@@ -1,0 +1,237 @@
+app/Modules/TCGFeatures/Sources/TCGCurrency/TCGCurrency.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 1-26,30-89,91-115,117-151
+  s_6ccb4ae0e68366::t_d11f17837e647a 27-29
+  s_6ccb4ae0e68366::t_2087450695f26a 90,116
+app/Modules/TCGFeatures/Sources/TCGCurrency/CurrencyAmount.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 1-9,11-15,18-22,24-27,29-30,32,34-40,42-51
+  s_e2644a5826910d::t_fc2c48bc79bf7e 10,16-17,23,28,31,33,41
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/CardsCSV.swift
+  s_6ccb4ae0e68366::t_d11f17837e647a 248-252
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormScreenModel.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 107-109,121-123
+  s_6ccb4ae0e68366::t_280c28c8c5af9d 27,41,110-120
+server/package.json
+  s_6ccb4ae0e68366::t_5e0fccb4d9cda6 25
+  s_6ccb4ae0e68366::t_8b0c03ed314c4e 24
+app/Modules/TCGClient/Sources/TCGClient/Models/ExchangeRates.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 1-29,32-40,42-46
+  s_6ccb4ae0e68366::t_40d238e66730a9 30-31
+  s_6ccb4ae0e68366::t_7fd11b30587e34 41
+app/Modules/TCGClient/Sources/TCGClient/TCGCurrencyClient.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 1-12,21,23-26,33,42,55-61,65-79,84-85
+  s_6ccb4ae0e68366::t_d11f17837e647a 14-20,27-32,34-36,39-41,44-54,62-64,80-82
+  s_6ccb4ae0e68366::t_83396793b6fe43 13
+  s_6ccb4ae0e68366::t_9e71130b765e60 22
+  s_6ccb4ae0e68366::t_76aeb5c0ae196c 37-38
+  s_6ccb4ae0e68366::t_144c9277c4c3a2 43
+  s_6ccb4ae0e68366::t_32dba6a4dbed17 83
+server/drizzle/20261017130828_magical_xorn/migration.sql
+  s_6ccb4ae0e68366::t_ba5b544a88ee5e 1-14
+server/src/auth/module.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 2-8,11,15-16,18-19,21,25-32,46-48,74-77,82-91,95-96,98-105,120-126
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1,33,42-45,49,69-72,78-81,97,106-110,118,127-128
+  s_6ccb4ae0e68366::t_0a8ecd04728d14 73,92-94,111-117,119
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 12,24-25,45,49-52,58
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 9-10,15,62-63,72-74,78-83,88-89,266
+  s_6ccb4ae0e68366::t_d11f17837e647a 64-71,75-77,84-87
+server/src/cards/routes/create-card.ts
+  s_6ccb4ae0e68366::t_69f5143d107661 57-58
+  s_6ccb4ae0e68366::t_34519acf361342 8
+server/drizzle/20261017130828_magical_xorn/snapshot.json
+  s_6ccb4ae0e68366::t_ba5b544a88ee5e 1-4,6-7,9-13,15-19,21-1914,1916-1917,1919-1927,1929-1930,1932-1940,1942-1943,1945-1953,1955-1956,1958-1966,1968-1969,1971-1979,1981-1982,1984-1991,1993-1999,2001-2007,2009-2015,2017-2023,2025-2031,2033-2039,2041-2047,2049-2055,2057-2063,2065-2071,2073-2079,2081-2087,2089-2096,2098-2105,2107-2170
+  s_6ccb4ae0e68366::t_d11f17837e647a 5,8,14,20,1915,1918,1928,1931,1941,1944,1954,1957,1967,1970,1980,1983,1992,2000,2008,2016,2024,2032,2040,2048,2056,2064,2072,2080,2088,2097,2106,2171
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CardFormValues.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 19-20,44,48-52,56-58,131,146,169
+  s_6ccb4ae0e68366::t_d11f17837e647a 53-55
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCurrencyAmountSnapshotTests.swift
+  s_6ccb4ae0e68366::t_1762839aa69503 1-26
+server/src/forex/currencies.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 4-35,40-42
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-3,37-39,43-47
+  s_6ccb4ae0e68366::t_ae7b63f3a5fc32 36
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 3,127,136
+server/src/card-pricing/types.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 2,12
+app/Modules/TCGFeatures/Sources/TCGCurrency/Localizable.xcstrings
+  s_6ccb4ae0e68366::t_d960197f9e4608 1-39
+server/src/db/schema/forex.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 13-22
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-12,23-24
+server/src/forex/schemas.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1,13
+  s_6ccb4ae0e68366::t_d11f17837e647a 3-7,9-11
+  s_6ccb4ae0e68366::t_6d72e33645e38c 2,8,12
+server/src/cards/utils/cards.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 12-16,19-23
+  s_6ccb4ae0e68366::t_9175cb6b7a3b46 3
+app/Modules/TCGFeatures/Sources/TCGCards/Views/PurchaseBatchFields.swift
+  s_6ccb4ae0e68366::t_d11f17837e647a 26-32,34,38-39
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 3,35-36,41-42,48
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardPriceView.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 10,17
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 22
+server/src/auth/tests/preferences.integration.test.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 12-55,65-66,68,73-74,76,81-82
+  s_6ccb4ae0e68366::t_08a58a0a6173e8 1-11,56-64,67,69-72,75,77-80,83
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormFields.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 3,8,54,88,91-93
+  s_6ccb4ae0e68366::t_4433c263219f82 89-90,94-95
+server/src/forex/route.ts
+  s_6ccb4ae0e68366::t_69f5143d107661 42-46
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-12,19,24-27
+  s_6ccb4ae0e68366::t_d11f17837e647a 13-18,20-23,29-40
+  s_e2644a5826910d::t_c6a4ea2566be42 28,41
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_6ccb4ae0e68366::t_1762839aa69503 9,19-31
+  s_6ccb4ae0e68366::t_c85fe523a55d6e 13
+server/src/app-api/index.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 19
+  s_6ccb4ae0e68366::t_1488c1a716b996 10
+server/src/cards/routes/update-card.ts
+  s_6ccb4ae0e68366::t_69f5143d107661 80-81
+  s_6ccb4ae0e68366::t_c21a103bc726d2 8
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_6ccb4ae0e68366::t_d960197f9e4608 181-182
+  s_6ccb4ae0e68366::t_da8dd45d7c82a6 183
+server/src/cards/tests/currency-purchases.integration.test.ts
+  s_6ccb4ae0e68366::t_42c0e2dae37245 1-18,22-23,25-34,38-39,41-42
+  s_6ccb4ae0e68366::t_acb059f460c830 19-21,24,35-37,40
+server/src/cards/utils/purchase-price.ts
+  s_6ccb4ae0e68366::t_69f5143d107661 37,41-45,58-68
+  s_6ccb4ae0e68366::t_d11f17837e647a 24-28,47-53,55
+  s_e2644a5826910d::t_473cffbc556fe9 3,46,54,56-57
+server/scripts/fetch-daily-currencies.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-8,13,18-21
+  s_6ccb4ae0e68366::t_d11f17837e647a 9-12,14-17
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 17,26,33,116,170
+justfile
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 150-154
+server/src/card-pricing/schemas/responses.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 16
+  s_6ccb4ae0e68366::t_f5c515cd9b75aa 4
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 4,106
+app/Modules/TCGFeatures/Tests/TCGCurrencyTests/TCGCurrencyTests.swift
+  s_6ccb4ae0e68366::t_d11f17837e647a 6-7
+  s_6ccb4ae0e68366::t_d86f650ad7de62 2-4,13,23,25-55,57-59,64,67-69,71,76,86,105-140,144,154,163-171,180-181,185-188,191-193
+  s_6ccb4ae0e68366::t_c85fe523a55d6e 89-99,102-103,141-143,146,148-149,151-153,155-162,172-179,190
+  s_6ccb4ae0e68366::t_cf6cff100006da 1,5,8-12,14-22,24,56,60-63,65-66,70,72-75,77-85,87-88,100-101,104,145,147,150,182-184,189
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPrice.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 65-66,68-78,80-101
+  s_6ccb4ae0e68366::t_75afea1aceda26 59,79
+server/src/forex/tests/forex.integration.test.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 14-18,33
+  s_6ccb4ae0e68366::t_fff3093baf1772 1-13,19-32,34-47
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenModelTests.swift
+  s_6ccb4ae0e68366::t_1762839aa69503 20-22,26-40
+  s_6ccb4ae0e68366::t_7f987042ae123c 23-25
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_6ccb4ae0e68366::t_69f5143d107661 53-68,143-158,225-240,318-396,912-946,1132-1153,1229,1231-1258,1260,1501,1503-1530,1532,1926,1928-1955,1957
+server/src/cards/routes/list-cards.ts
+  s_6ccb4ae0e68366::t_69f5143d107661 75,79
+  s_6ccb4ae0e68366::t_0c6c7f068780f1 9
+server/src/cards/tests/purchase-price.test.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 55-61
+  s_6ccb4ae0e68366::t_80757abdc36047 52-54,62
+app/Modules/TCGFeatures/Sources/TCGSettings/Localizable.xcstrings
+  s_6ccb4ae0e68366::t_d960197f9e4608 15-17,39-41,63-64
+  s_6ccb4ae0e68366::t_5ef3ce405a9cf2 65
+app/Modules/TCGApp/Package.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 23
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCurrencyClientTests.swift
+  s_6ccb4ae0e68366::t_d11f17837e647a 13-64,96,99-122,124
+  s_6ccb4ae0e68366::t_f7e74451eec886 1-12,65-95,97-98,123,125
+server/src/logging/tests/events.test.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 12
+  s_6ccb4ae0e68366::t_6b4f2581be9470 4
+server/src/forex/logging.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-3,10
+  s_6ccb4ae0e68366::t_d11f17837e647a 5-8
+  s_6ccb4ae0e68366::t_f3cde6f0804cb2 4,9
+app/Modules/TCGFeatures/Package.swift
+  s_6ccb4ae0e68366::t_d11f17837e647a 106-110
+  s_6ccb4ae0e68366::t_1762839aa69503 116,153-154
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 11,29-34,37,47,66,83,104-105,111-112
+server/src/auth/preferences.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-7,11,14,35
+  s_6ccb4ae0e68366::t_d11f17837e647a 22,25
+  s_6ccb4ae0e68366::t_4531d4d3bbbae1 8-10,12-13,15-21,23-24,26-34
+server/src/db/schema/cards.ts
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 108
+  s_6ccb4ae0e68366::t_43927a72f175be 19
+server/src/db/schema/index.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 17-23
+  s_6ccb4ae0e68366::t_3a2ff4a5e927a1 5-7
+server/src/forex/repository.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 14-18
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-8,11-13,20-21
+  s_6ccb4ae0e68366::t_c0a5d1dba6aec2 9-10,19
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_6ccb4ae0e68366::t_d960197f9e4608 99
+server/src/forex/collect.ts
+  s_6ccb4ae0e68366::t_d11f17837e647a 10-19,47-49,76
+  s_6ccb4ae0e68366::t_def9fcbb5210a3 1-6,9,21-22,24-25,27-31,34-43,51,54-74,77
+  s_6ccb4ae0e68366::t_f3b5aaffc92d11 7-8,20,23,26,32-33,44-46,50,52-53,75
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/PricedCardRow.swift
+  s_6ccb4ae0e68366::t_c321d6a0a2448b 8,64
+  s_e2644a5826910d::t_0a4791603fb7b6 89-93
+app/Modules/TCGClient/Sources/TCGClient/TCGAuthRequestHooks.swift
+  s_6ccb4ae0e68366::t_76b28221d8831f 91
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_6ccb4ae0e68366::t_41ffd600dab3f2 345
+app/Modules/TCGClient/Sources/TCGClient/Utils/PricedCardMapper.swift
+  s_6ccb4ae0e68366::t_8a41de5fb57d2a 70-72,74-81
+app/Modules/TCGClient/Tests/TCGClientTests/TCGAuthClientTests.swift
+  s_6ccb4ae0e68366::t_a60e04da940f37 848-849,975-976
+app/README.md
+  s_6ccb4ae0e68366::t_57615bef62b4ca 64,274-290
+pnpm-lock.yaml
+  s_6ccb4ae0e68366::t_077395393be1da 450-455,1175-1189,1867-1869,2270-2272,2639-2648,2925-2930,3307-3310,3689-3691,3940-3943,4736-4758,5176-5177,5616-5621,5965-5984,6253-6256,6619-6620,7083-7086,7384-7385
+server/README.md
+  s_6ccb4ae0e68366::t_dfb8efeef94527 51-70
+server/docs/logging.md
+  s_6ccb4ae0e68366::t_b7c234c6476cf3 41-48
+server/src/card-pricing/scrydex/normalize.ts
+  s_6ccb4ae0e68366::t_c99504b929efd9 4,6
+server/src/open-api.integration.test.ts
+  s_6ccb4ae0e68366::t_3d721a41f053e1 73-74
+app/TCG.xctestplan
+  s_435dc41b426ad0::t_cc0b41d35b9e66 29-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1431ffa09cc383e9199d3564fe4e159cfdc58bfc",
+  "prompts": {},
+  "sessions": {
+    "s_435dc41b426ad0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a149da-cd43-77e2-813a-d054858791a8",
+        "model": "unknown"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_6ccb4ae0e68366": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a149da-cce6-71c3-a86f-a70b48f261fc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_e2644a5826910d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a149f7-b986-7e33-8db2-11051210a52f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
