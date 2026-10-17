@@ -1,0 +1,44 @@
+scripts/run-with-xcpretty.ts
+  s_e2644a5826910d::t_de28e8debc2d97 1-15,22-29,31,34-66,75-76,87-155,158-166,168,170-175,178-185,187,189-204,206-230
+  s_e2644a5826910d::t_fa6b20024e1339 16-21,30,32-33,67-74,77-86,167,169,176-177,188,205
+  s_e2644a5826910d::t_17259e321dd38d 156-157,186
+scripts/run-with-xcpretty.test.ts
+  s_e2644a5826910d::t_fa6b20024e1339 7,9,24,32,66,71-78,83-85,91-97,107-113,145-151,160-170,175-178,183-188,196-200
+  s_e2644a5826910d::t_c9b612568a55d2 1-6,8,10-23,25-31,33-65,67-70,79-82,86-90,98-106,114-138,140-144,152-159,171-174,179-182,189-195,201-202
+  s_e2644a5826910d::t_2f33c8498883c6 139
+.github/workflows/ci.yml
+  s_e2644a5826910d::t_2d2b58f902a44d 99,114-116,167-175,186,202-204,234-235,261-267
+  s_e2644a5826910d::t_9fcc32bbc4b67b 268-269
+justfile
+  s_e2644a5826910d::t_2d2b58f902a44d 214,226,238,282,444-448
+scripts/run-ios-snapshots-ci.test.ts
+  s_e2644a5826910d::t_fa6b20024e1339 151
+  s_e2644a5826910d::t_243ec20437fe0a 134,139,148-150,152,155-156,228-240,259-260
+  s_e2644a5826910d::t_3b63af2f257368 16-18,241-258
+app/README.md
+  s_e2644a5826910d::t_2d2b58f902a44d 166-179
+tsconfig.scripts.json
+  s_e2644a5826910d::t_243ec20437fe0a 28-30
+.github/config/affected-areas.conf
+  s_e2644a5826910d::t_2d2b58f902a44d 32
+scripts/run-ios-snapshots-recipes.test.ts
+  s_e2644a5826910d::t_2d2b58f902a44d 16,30
+.github/scripts/determine-affected-areas.test.sh
+  s_e2644a5826910d::t_2d2b58f902a44d 56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6e5868ab42e4b255ace0709714e5fc8719281b0",
+  "prompts": {},
+  "sessions": {
+    "s_e2644a5826910d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a149f7-b986-7e33-8db2-11051210a52f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
