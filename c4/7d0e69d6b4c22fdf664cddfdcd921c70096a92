@@ -1,0 +1,34 @@
+server/src/card-pricing/scrydex/query.ts
+  s_8684bd7ea25d8f::t_fc85173c54be68 5,7,69-72
+  s_8684bd7ea25d8f::t_a7197903dff1e5 60
+  s_8684bd7ea25d8f::t_4638e5a5a9726d 73-74
+server/src/card-pricing/tests/scrydex-real-client.test.ts
+  s_8684bd7ea25d8f::t_a7197903dff1e5 10
+  s_8684bd7ea25d8f::t_ad65a0654961fa 8-9,11-30
+server/src/card-pricing/tests/query.test.ts
+  s_8684bd7ea25d8f::t_991efd09063204 55,81-85,91-94
+  s_8684bd7ea25d8f::t_5ae74328f8fffd 63-80,109-111
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_8684bd7ea25d8f::t_e39fa09eb4514f 10
+  s_8684bd7ea25d8f::t_a7197903dff1e5 53-66,68,70,72-91,93-99,101-113,115-123,125-131,141-151,159-186
+  s_8684bd7ea25d8f::t_3cfc829b75d61f 67,92,100,132,152-158,192,207
+  s_8684bd7ea25d8f::t_07befffdb5327c 14,30-51,69,71,114,124,133-140,187,420,427-428,443,456,464-465
+server/src/card-pricing/utils/query.ts
+  s_8684bd7ea25d8f::t_fc85173c54be68 18,24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c47d0e69d6b4c22fdf664cddfdcd921c70096a92",
+  "prompts": {},
+  "sessions": {
+    "s_8684bd7ea25d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15014-2e3f-78c0-9d43-3e8c1de1f7c0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
