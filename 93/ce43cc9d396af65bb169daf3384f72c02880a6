@@ -1,0 +1,21 @@
+server/src/persistence/postgres/cards.ts
+  s_e731b43f0e928d::t_327fe886421347 573-575
+oxlint.config.ts
+  s_e731b43f0e928d::t_124305fee36350 51-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93ce43cc9d396af65bb169daf3384f72c02880a6",
+  "prompts": {},
+  "sessions": {
+    "s_e731b43f0e928d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a173e9-0e51-76b2-bfd6-d8af45922a40",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
