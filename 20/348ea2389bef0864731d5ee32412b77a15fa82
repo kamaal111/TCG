@@ -1,0 +1,34 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/PurchaseBatchFields.swift
+  s_bcc9b26b5c91aa::t_31fecee6aa82ab 7,30
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormFields.swift
+  s_bcc9b26b5c91aa::t_31fecee6aa82ab 55-58
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenSnapshotTests.swift
+  s_bcc9b26b5c91aa::t_ff839af6ab5a4d 25,28-31,36-38
+  s_bcc9b26b5c91aa::t_523aa308de7f4b 32-35
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormScreenModel.swift
+  s_bcc9b26b5c91aa::t_31fecee6aa82ab 129-143
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenModelTests.swift
+  s_bcc9b26b5c91aa::t_31fecee6aa82ab 154
+  s_bcc9b26b5c91aa::t_4352b9e2c54023 78,85-87
+  s_bcc9b26b5c91aa::t_523aa308de7f4b 67-77,140-142
+  s_bcc9b26b5c91aa::t_1e63e605f37a1c 20-66,79-84,88-139,143-153,155-164
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CardFormValues.swift
+  s_bcc9b26b5c91aa::t_523aa308de7f4b 47-48
+  s_bcc9b26b5c91aa::t_31fecee6aa82ab 131,171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "20348ea2389bef0864731d5ee32412b77a15fa82",
+  "prompts": {},
+  "sessions": {
+    "s_bcc9b26b5c91aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a17f66-ea0d-7b10-839c-f238e339684a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
