@@ -1,0 +1,41 @@
+scripts/currency-schedule.ts
+  s_0e795ad089daa0::t_0e4f76ef761f3b 7
+  s_0e795ad089daa0::t_d057c3bd0cf975 50
+  s_0e795ad089daa0::t_c3b360f374411a 48,57-65,74-88,96-97,122-147
+  s_0e795ad089daa0::t_5ea094ff31a8fc 12,14,16,35,51,56,66,103,116,152,170
+  s_0e795ad089daa0::t_348e6cd04fdff1 1-6,8-11,13,15,17-34,36-47,49,52-55,67-73,89-95,98-102,104-115,117-121,148-151,153-169,171-182
+  s_0e795ad089daa0::t_4b0b3bfb5be128 183-192
+tsconfig.scripts.json
+  s_0e795ad089daa0::t_348e6cd04fdff1 20-21
+scripts/currency-schedule.test.ts
+  s_0e795ad089daa0::t_5a6c1e27c7d742 36,122,218
+  s_0e795ad089daa0::t_ec901478d9289b 58-60,62-65,72-73,121,134-136,199-217,221-239,243-250,254-258,261-269,278-290,294
+  s_0e795ad089daa0::t_c3b360f374411a 13,44,52,143-151
+  s_0e795ad089daa0::t_d057c3bd0cf975 1-6,8-12,14-19,27,39,42-43,53-57,75-81,84-107,109,111-113,123,127-132,138,153-198,295
+  s_0e795ad089daa0::t_3bfa69b856fa93 7,20-26,28-34,37-38,41,45-51,74,82-83,110,114-120,124-126,139-141
+  s_0e795ad089daa0::t_5ea094ff31a8fc 142,152
+  s_0e795ad089daa0::t_5f97c84f57fc12 61,66-71,133,137,219-220,240-242,251-253,259-260,270-277,291-293
+  s_0e795ad089daa0::t_74b4e94b325c50 108
+  s_0e795ad089daa0::t_86b48298c79af8 35,40
+server/README.md
+  s_0e795ad089daa0::t_5ea094ff31a8fc 74
+  s_0e795ad089daa0::t_7b5783b376b878 94-162
+justfile
+  s_0e795ad089daa0::t_348e6cd04fdff1 172-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55b923fef940936fc3087a7f1da09f77c2ae51cc",
+  "prompts": {},
+  "sessions": {
+    "s_0e795ad089daa0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18976-90f4-7f73-bc9f-a29389273a7a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
