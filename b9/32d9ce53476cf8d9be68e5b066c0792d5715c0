@@ -1,0 +1,99 @@
+server/src/collections/tests/security.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 8,11,35,38,51,55,71,77,85-88,90-95,97,99-104,108,124-125,131,147,181,196,217,262,313-317
+server/src/tests/fixtures.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 1-18,20-71
+  s_52ccf000f0fd88::t_c012e8dce0f0db 19
+server/src/tests/fixtures.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 1,4,12,15-19,22-31,35,47-55
+server/src/cards/tests/delete-card.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 3
+  s_52ccf000f0fd88::t_0881e77bd5f91e 15-18,20,47-50,54,69-72,74-78,80-82,84-88,90-93,95-96,100,105,114,117,125-126,140,143,151-152,156
+server/src/cards/tests/purchase-batches-concurrency.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 5
+  s_52ccf000f0fd88::t_cc8acf0e8ce890 9-10,16-17,20-21,51-52,62-63,80-87
+server/src/tests/auth.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 50-56
+  s_52ccf000f0fd88::t_7743afd196c286 4
+server/src/cards/tests/update-card.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 65,76-77,97-99,140-147,173-180
+  s_52ccf000f0fd88::t_57c374a39686d9 3-4,7,12,32-34,58-59,64
+server/src/card-pricing/tests/scrydex-owned.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 6
+  s_52ccf000f0fd88::t_3d13c8f5c29e43 7,22-63,67-68,74-75,92,99,113,132-134,159-160
+server/src/collections/tests/collections.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 5-6,12,93-94,96-100,153-154,156,194,246-249,251,253-275,277-289,293-294,296,330-333,335,388,417
+  s_52ccf000f0fd88::t_d821e7f39104bd 3,337,339-344,346-354,356-386,390-396,398-416,419-424,426-460,469
+server/src/cards/tests/utils.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 7,31-40
+  s_52ccf000f0fd88::t_646b240409e5d6 4,41
+server/src/collections/tests/utils.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 2,14-36,40-41
+  s_52ccf000f0fd88::t_93b0819488db4f 5
+  s_52ccf000f0fd88::t_8aa875d8443f54 37-39
+server/src/cards/tests/list-cards.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 33-37,74-75,86-97,101,121-122,132,143-145,148,159,183-186,188,195,245,252
+  s_52ccf000f0fd88::t_4aa068f62d7769 5,20-21,31-32,190-191,193-194,197-202,206,220,223,236-241,243-244,247-251,253-254,257,261,272-273,286
+server/src/collections/tests/fixtures.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 8,10,12
+server/src/auth/tests/preferences.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 8,81-111,116,149-205,238-252,254-259
+  s_52ccf000f0fd88::t_7a96695e6a8fd0 209-210,223
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 233-236,253-256,278,287-289,318-321,345,353,382,385,397,400,414-417,452-458,460,462-467,471-474,492,544-546
+  s_52ccf000f0fd88::t_6d4ea71d1cdef0 6,9-10,12,94,98-100,154,156,207,216-218,495-497,514,523-525,543,561-569,571-574,576,578-583,587,596-598,615-616,621,635
+server/src/tests/async.ts
+  s_52ccf000f0fd88::t_96e40cfba88af6 1-9
+server/src/collections/tests/placement.integration.test.ts
+  s_52ccf000f0fd88::t_378114ded29ce3 12
+  s_52ccf000f0fd88::t_8b0489770ab7c1 7-8,13-31,33-75,79,114,116,178,184
+server/src/auth/tests/sign-in.integration.test.ts
+  s_52ccf000f0fd88::t_8cbd21388c9446 24,83,97,107-108,121-122
+server/src/card-images/tests/get-image.integration.test.ts
+  s_52ccf000f0fd88::t_059fbcf9c8121c 10,46,59,100-105,107-111,113-118,120-121,123-126,128,130-133,135-140,142-146,148-175
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_52ccf000f0fd88::t_dd9e3a717b209e 9,13-14,30-64,66-71,73-75,77-78,80-82,84,86,104-117,119-137,139-159,161,163,167,176-180,182-184,186-195,197-209,211-214,216-218,220-227,231-232,255-277,279-309,311-316,318-319,321-322,324-328,332,334-336,362-367,369,371-373,375-380,382-390
+server/src/cards/tests/backup-cards.integration.test.ts
+  s_52ccf000f0fd88::t_d5c1206e6692ac 5,9,52-60,62-67,69-95,97-101,103,106,109,111-116,118,120-134,136-147,149-152,154-156,158-170,172-179,181-190,194-195,228,241,245,250,269-270,331,344,348,357,382,417,433,437,478-479,514-520,522-526,528-535,539,543,572-573,581
+server/src/cards/tests/create-card.integration.test.ts
+  s_52ccf000f0fd88::t_feb79ad1832dd3 3,19,60,68,85,95-96
+server/src/cards/tests/currency-purchases.integration.test.ts
+  s_52ccf000f0fd88::t_5276e724dab657 1,8-17,19-27,29-33,35-45,50,70
+server/src/cards/tests/pagination.integration.test.ts
+  s_52ccf000f0fd88::t_891b28a82becdf 6,21,34,44,52-87,90-91,97-105,107-108,114-119,121-122,124-126,128-130,132-138,140-144,148,170,177,184,193,204
+server/src/cards/tests/purchase-batches-performance.integration.test.ts
+  s_52ccf000f0fd88::t_86e94ca9e89bd7 3,11,31-32,40
+server/src/cards/tests/purchase-batches.integration.test.ts
+  s_52ccf000f0fd88::t_ccf50f081e5bb6 5,19-48,50-136,138-143,145-146,150,166,176
+server/src/forex/tests/display.integration.test.ts
+  s_52ccf000f0fd88::t_4d029962607e02 5,7,12-13,17,27,41,44,56-64,66-69,71-89,93
+server/src/forex/tests/forex.integration.test.ts
+  s_52ccf000f0fd88::t_61d652dff58898 26,177,179,212
+server/src/persistence/postgres/tests/collection-export.integration.test.ts
+  s_52ccf000f0fd88::t_66e540ee25caf8 11,59
+server/src/persistence/postgres/tests/collection-operation.integration.test.ts
+  s_52ccf000f0fd88::t_0b330a5f537b02 11
+server/src/auth/tests/session.integration.test.ts
+  s_52ccf000f0fd88::t_436bdb82628631 17,65
+server/src/auth/tests/sign-out.integration.test.ts
+  s_52ccf000f0fd88::t_726c82ade38f7e 13
+server/src/auth/tests/token.integration.test.ts
+  s_52ccf000f0fd88::t_7ec9fe9c6b0d13 18,79
+server/src/open-api.integration.test.ts
+  s_52ccf000f0fd88::t_66cf1def69a772 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b932d9ce53476cf8d9be68e5b066c0792d5715c0",
+  "prompts": {},
+  "sessions": {
+    "s_52ccf000f0fd88": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1893d-116d-76c2-b697-ebe1c3e3f02e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
