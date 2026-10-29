@@ -1,0 +1,32 @@
+.gitignore
+  s_107257dccbbb09::t_36339e26bcd2b8 371-373
+scripts/cleanup-worktree.sh
+  s_107257dccbbb09::t_36339e26bcd2b8 1-27
+scripts/create-worktree.sh
+  s_107257dccbbb09::t_36339e26bcd2b8 1-31
+scripts/native-worktree.test.ts
+  s_107257dccbbb09::t_f84485865a8d47 10,14,16,24-27,29,38,41,59-72,159-162,165,218-231
+  s_107257dccbbb09::t_79198af9300111 1-9,11-13,15,17-23,28,30-37,39-40,42-58,73-158,163-164,166-217,232
+docs/development.md
+  s_107257dccbbb09::t_44f106c6d15fcb 28-66
+scripts/native-worktree-common.sh
+  s_107257dccbbb09::t_36339e26bcd2b8 1-33
+justfile
+  s_107257dccbbb09::t_36339e26bcd2b8 74-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13163517251b5488f8b7fff7fdc9109559e1cd89",
+  "prompts": {},
+  "sessions": {
+    "s_107257dccbbb09": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a186d7-f075-7a01-89ab-660218750f2a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
