@@ -1,0 +1,23 @@
+docs/development.md
+  s_365617a700c564::t_0525ef9cd6af53 325-327
+.github/scripts/determine-affected-areas.sh
+  s_365617a700c564::t_0525ef9cd6af53 43-46
+.github/scripts/determine-affected-areas.test.sh
+  s_365617a700c564::t_7a94cfca16b30d 33,36-41,67-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c8dce298a0185b58a88befe11211267d64cc8ed0",
+  "prompts": {},
+  "sessions": {
+    "s_365617a700c564": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a19312-d976-74d3-8806-640288c36c3a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
