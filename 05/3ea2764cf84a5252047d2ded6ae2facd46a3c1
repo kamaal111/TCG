@@ -1,0 +1,162 @@
+server/src/storage/config.ts
+  s_4f8311ed089047::t_0c983a453750ac 1-27
+infra/environments/production/versions.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-14
+infra/modules/tcg/main.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-25,30-47,52-123,126-160
+  s_4f8311ed089047::t_dfb6b8eedc2859 48-51,124-125
+  s_4f8311ed089047::t_d697298bee1d02 26-29
+server/scripts/check-deployment.ts
+  s_4f8311ed089047::t_254021fda6af2b 1-6,8-12,14-21,24-28,30-37,39-43
+  s_4f8311ed089047::t_0c983a453750ac 7,22
+  s_4f8311ed089047::t_6ce11cddc3ac5d 13,23,29,38
+scripts/deployment-check.sh
+  s_4f8311ed089047::t_9cea20ebcb6b85 1-7
+.github/workflows/ci.yml
+  s_4f8311ed089047::t_e69bfe2f0c7eab 116-119
+  s_4f8311ed089047::t_11df219263aa05 88-90
+  s_4f8311ed089047::t_6c1d964d804fb8 95-115,120
+infra/ansible/pyproject.toml
+  s_4f8311ed089047::t_d697298bee1d02 4
+  s_4f8311ed089047::t_b0f2c29ef89665 1-3,5
+scripts/check-server-image-health.ts
+  s_4f8311ed089047::t_0c983a453750ac 6-9,11,14,17-19
+  s_4f8311ed089047::t_d64a219a95a67a 10
+deploy/release.sh
+  s_4f8311ed089047::t_370b62aaccdf01 8-15,75,77-78,80,82-83
+  s_4f8311ed089047::t_254021fda6af2b 1-7,16-74,76,79,81,84-100
+deploy/compose.yml
+  s_4f8311ed089047::t_254021fda6af2b 1-16,18-22,24-34,36-41,43-51,53-56
+  s_4f8311ed089047::t_6ce11cddc3ac5d 17,23,35,42,52
+infra/modules/tcg/variables.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-13,24-105
+  s_4f8311ed089047::t_4886437162e853 14-23
+infra/ansible/tests/templates.yml
+  s_4f8311ed089047::t_355b7453e0639f 1-7,9-22,24-38
+  s_4f8311ed089047::t_afac1c3c6ec53a 8,23
+scripts/test-migration-image.sh
+  s_4f8311ed089047::t_d697298bee1d02 1-30
+mise.toml
+  s_4f8311ed089047::t_d697298bee1d02 5-6
+infra/ansible/site.yml
+  s_4f8311ed089047::t_6ce11cddc3ac5d 23,25,27,42,47,51,64,74,78,85,112,120,140,146,151,158,162,165,167,170-172,176,181,186,193-194,199-201,203-206,209-210,214-215,226
+  s_4f8311ed089047::t_1134595b1018f2 21,26,28-30,32-33,35-41,43-46,48-50,52-63,65-73,75-77,79-84,86-111,113-119,121-139,141-145,147-148,150,152-157,159-161,163-164,166,168-169,173-175,177-180,182-185,187-192,196-198,202,207-208,211-213,216-217,219-221,223,225,227
+  s_4f8311ed089047::t_11df219263aa05 15
+  s_4f8311ed089047::t_b0f2c29ef89665 1-14,16-20,22,24,31,149,195,218,222,224
+  s_4f8311ed089047::t_0534bd866c035d 34
+infra/tailscale-policy.hujson
+  s_4f8311ed089047::t_b0f2c29ef89665 1-10
+Dockerfile
+  s_4f8311ed089047::t_254021fda6af2b 13,30-36
+  s_4f8311ed089047::t_0c983a453750ac 25
+server/docs/digitalocean-deployment.md
+  s_4f8311ed089047::t_cf8a81d7f1be3f 1,5-9,11-14,16-20,22-24,26,29-30,33-36
+  s_4f8311ed089047::t_57c654deceed15 2-4,10,15,21,25,27-28,31-32
+scripts/deployment.test.ts
+  s_4f8311ed089047::t_6e770f2f95804b 129
+  s_4f8311ed089047::t_6ce11cddc3ac5d 10,12,14,16,49,56-62,87-89,132-137,147-154
+  s_4f8311ed089047::t_d2f01be7227074 1-6,8-9,11,13,15,17-18,20-36,45-48,50-55,63-85,91-128,131,138-146,155,177
+  s_4f8311ed089047::t_d697298bee1d02 19,37-44,130,156-159,166-176
+  s_4f8311ed089047::t_4ff9f4459092aa 160,165
+  s_4f8311ed089047::t_6c1d964d804fb8 7,86,90,161-164
+justfile
+  s_4f8311ed089047::t_9cea20ebcb6b85 179-202
+  s_4f8311ed089047::t_d697298bee1d02 244,382-388
+  s_4f8311ed089047::t_3d5f47f67b1d49 389
+infra/environments/production/terraform.tfvars.example
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-6,9-29
+  s_4f8311ed089047::t_4886437162e853 7-8
+tsconfig.scripts.json
+  s_4f8311ed089047::t_9cea20ebcb6b85 15-16
+.github/workflows/release-server.yml
+  s_4f8311ed089047::t_d5059541996f33 1-136
+scripts/infrastructure.sh
+  s_4f8311ed089047::t_e69bfe2f0c7eab 11-15
+  s_4f8311ed089047::t_9cea20ebcb6b85 1-10,16-19,22,25,27-47,49-52
+  s_4f8311ed089047::t_df99ecd10d72e1 23-24,48
+  s_4f8311ed089047::t_355b7453e0639f 20-21
+  s_4f8311ed089047::t_92752995abfa8a 26
+infra/ansible/.python-version
+  s_4f8311ed089047::t_d697298bee1d02 1
+.dockerignore
+  s_4f8311ed089047::t_254021fda6af2b 12-16
+deploy/command.sh
+  s_4f8311ed089047::t_254021fda6af2b 1-16
+.github/actionlint.yaml
+  s_4f8311ed089047::t_e69bfe2f0c7eab 1-3
+infra/README.md
+  s_4f8311ed089047::t_cf8a81d7f1be3f 1-9,17-98,104-179,184-186,194-203,209-291,294-323
+  s_4f8311ed089047::t_afac1c3c6ec53a 10-16,180-183,187-193,204-208
+  s_4f8311ed089047::t_4886437162e853 99-103
+  s_4f8311ed089047::t_92752995abfa8a 292-293
+infra/modules/tcg/outputs.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-15,17-19,21-22,24-36
+  s_4f8311ed089047::t_11df219263aa05 16
+  s_4f8311ed089047::t_4886437162e853 20
+  s_4f8311ed089047::t_dfb6b8eedc2859 23
+scripts/build-server-image.ts
+  s_4f8311ed089047::t_d697298bee1d02 44-45
+  s_4f8311ed089047::t_3cd9645b819042 46-48,100,106
+infra/modules/tcg/versions.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-9
+server/README.md
+  s_4f8311ed089047::t_57c654deceed15 53
+infra/modules/tcg/.terraform.lock.hcl
+  s_4f8311ed089047::t_b724029acb9495 1-26
+scripts/check-infrastructure-plan.ts
+  s_4f8311ed089047::t_6ce11cddc3ac5d 24,31,34-36
+  s_4f8311ed089047::t_9cea20ebcb6b85 1-23,25-30,32-33,37-38
+.gitignore
+  s_4f8311ed089047::t_9cea20ebcb6b85 374-385
+server/src/runtime/node/app.ts
+  s_4f8311ed089047::t_0c983a453750ac 22,149
+.github/config/affected-areas.conf
+  s_4f8311ed089047::t_9cea20ebcb6b85 12-13
+infra/modules/tcg/tests/safety.tftest.hcl
+  s_4f8311ed089047::t_253e6f6246e7bf 26
+  s_4f8311ed089047::t_d2f01be7227074 45,63
+  s_4f8311ed089047::t_370b62aaccdf01 1-25,27-44,48-62,66-80
+  s_4f8311ed089047::t_7a33d89613582a 46-47,64-65
+server/src/tests/storage.ts
+  s_4f8311ed089047::t_4886437162e853 7
+  s_4f8311ed089047::t_0c983a453750ac 6,30-38
+infra/environments/production/main.tf
+  s_4f8311ed089047::t_ecdff3e51f13b6 1-4,6-7,10-33,35-36,39-58,65-72
+  s_4f8311ed089047::t_253e6f6246e7bf 8-9,37-38
+  s_4f8311ed089047::t_4886437162e853 5,34
+  s_4f8311ed089047::t_d697298bee1d02 59-64
+infra/ansible/ansible.cfg
+  s_4f8311ed089047::t_b0f2c29ef89665 1-5
+deploy/Caddyfile
+  s_4f8311ed089047::t_254021fda6af2b 1-3
+infra/ansible/templates/server.env.j2
+  s_4f8311ed089047::t_b0f2c29ef89665 1-2,4-12
+  s_4f8311ed089047::t_11df219263aa05 3
+.github/scripts/determine-affected-areas.test.sh
+  s_4f8311ed089047::t_9cea20ebcb6b85 49-50
+.github/workflows/infrastructure.yml
+  s_4f8311ed089047::t_6ce11cddc3ac5d 19
+  s_4f8311ed089047::t_d5059541996f33 1-18,20-116
+scripts/check-deployment-compose.sh
+  s_4f8311ed089047::t_92752995abfa8a 1-15
+infra/ansible/uv.lock
+  s_4f8311ed089047::t_f9021b7aa4fe8c 1-317
+infra/environments/production/.terraform.lock.hcl
+  s_4f8311ed089047::t_ba35b709304b04 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "053ea2764cf84a5252047d2ded6ae2facd46a3c1",
+  "prompts": {},
+  "sessions": {
+    "s_4f8311ed089047": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a192a5-eb03-7ed2-9af8-1f927318e428",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
