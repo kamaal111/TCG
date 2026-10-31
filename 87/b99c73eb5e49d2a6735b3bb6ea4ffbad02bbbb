@@ -1,0 +1,39 @@
+server/README.md
+  s_14c01e673ef181::t_13b1aeed213f5c 108-109
+scripts/forex-config.test.ts
+  s_14c01e673ef181::t_c13dc88ca5a816 1-2,68-97
+  s_14c01e673ef181::t_13b1aeed213f5c 3-46,48-55,57-67
+  s_14c01e673ef181::t_3ce55990f2539b 47,56
+  s_14c01e673ef181::t_097ebe7ab4d521 98-114
+server/scripts/fetch-daily-currencies.ts
+  s_14c01e673ef181::t_13b1aeed213f5c 1,9
+  s_14c01e673ef181::t_52a5d96157573e 10
+scripts/currency-schedule.test.ts
+  s_14c01e673ef181::t_6a69d18594752e 137
+  s_14c01e673ef181::t_c13dc88ca5a816 22,132-136,138-146,148
+  s_14c01e673ef181::t_94984c102f96ce 147,149
+server/src/config.ts
+  s_14c01e673ef181::t_13b1aeed213f5c 181-186
+scripts/validate-currency-schedule.ts
+  s_14c01e673ef181::t_13b1aeed213f5c 5,12-13
+tsconfig.scripts.json
+  s_14c01e673ef181::t_13b1aeed213f5c 21
+server/src/runtime/node/logging.ts
+  s_14c01e673ef181::t_13b1aeed213f5c 6,28,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87b99c73eb5e49d2a6735b3bb6ea4ffbad02bbbb",
+  "prompts": {},
+  "sessions": {
+    "s_14c01e673ef181": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a192d4-bc50-7333-8471-db07187234f9",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
