@@ -1,0 +1,27 @@
+justfile
+  s_e3177d2f549023::t_72e3ee61d00765 159-161,170-172
+server/README.md
+  s_e3177d2f549023::t_72e3ee61d00765 64-74
+  s_e3177d2f549023::t_9aa75a44ee8369 75
+scripts/database-url-recipes.test.ts
+  s_e3177d2f549023::t_7d895a7de7a94a 1-9,11-13,15-34,47,49-99
+  s_e3177d2f549023::t_08150f27aa97e7 10
+  s_e3177d2f549023::t_54920ff7fefe1c 35-46,48
+  s_e3177d2f549023::t_9aa75a44ee8369 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "279dad392902e58b7eb93580979807319bda407a",
+  "prompts": {},
+  "sessions": {
+    "s_e3177d2f549023": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a192ea-0a20-7960-81bd-c9c708d35c04",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
