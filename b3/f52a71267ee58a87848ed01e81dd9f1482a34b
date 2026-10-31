@@ -1,0 +1,19 @@
+server/README.md
+  s_f232ece5404f9d::t_7212afdfe0956a 102,109,121-122,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3f52a71267ee58a87848ed01e81dd9f1482a34b",
+  "prompts": {},
+  "sessions": {
+    "s_f232ece5404f9d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1929e-b65a-7431-9424-306b03709795",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
