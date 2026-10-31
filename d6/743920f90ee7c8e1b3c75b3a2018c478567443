@@ -1,0 +1,24 @@
+server/docs/digitalocean-database.md
+  s_4f8311ed089047::t_4e5dce34c11e77 1-128,130-131,133-134,139-178
+  s_4f8311ed089047::t_c39ba38981ef9d 129,132,135-138
+server/README.md
+  s_4f8311ed089047::t_4e5dce34c11e77 52,109-112
+  s_4f8311ed089047::t_c39ba38981ef9d 148,151,154-155
+  s_4f8311ed089047::t_3363e018686f24 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6743920f90ee7c8e1b3c75b3a2018c478567443",
+  "prompts": {},
+  "sessions": {
+    "s_4f8311ed089047": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a192a5-eb03-7ed2-9af8-1f927318e428",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
