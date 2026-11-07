@@ -1,0 +1,29 @@
+scripts/run-ios-snapshots-ci.ts
+  s_6e1d35dac0abf2::t_76e6ccc4ed126d 1,23,27,45-46,51,53,58,60-61,304,306-307,311-324,347-351
+  s_6e1d35dac0abf2::t_e716ba9b42a0f8 8-9,18-22,24-26,28-44,47,49-50,54-57,59
+  s_6e1d35dac0abf2::t_210dd97026c5e2 48,52
+scripts/run-ios-snapshots-ci.test.ts
+  s_6e1d35dac0abf2::t_2f4c032a2c5c6d 385-389,391-416,418-437
+  s_6e1d35dac0abf2::t_98900245f29425 26,346-350
+  s_6e1d35dac0abf2::t_74d6b3da2721b2 390
+  s_6e1d35dac0abf2::t_75ca88ae577956 8-13,22-25,27-32,55,74,111-114,154,167,187,333,356,376-377,440,451,463,472,481,490,500
+  s_6e1d35dac0abf2::t_210dd97026c5e2 345,417
+.github/workflows/ci.yml
+  s_6e1d35dac0abf2::t_e716ba9b42a0f8 225-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c8dbb653f2d879811d3123d616b17fee55367bc1",
+  "prompts": {},
+  "sessions": {
+    "s_6e1d35dac0abf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b67f-d1aa-79f0-b7db-c9798dc30483",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
