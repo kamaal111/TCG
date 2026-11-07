@@ -1,0 +1,23 @@
+scripts/resolve-ios-simulator.py
+  s_6e1d35dac0abf2::t_279d818c07646e 1-48
+scripts/resolve-ios-simulator.test.ts
+  s_6e1d35dac0abf2::t_279d818c07646e 1-56
+.github/workflows/ci.yml
+  s_6e1d35dac0abf2::t_6143878f38054d 260-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "39c062ff48947c93c2421239c896de63ba6940bb",
+  "prompts": {},
+  "sessions": {
+    "s_6e1d35dac0abf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b67f-d1aa-79f0-b7db-c9798dc30483",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
