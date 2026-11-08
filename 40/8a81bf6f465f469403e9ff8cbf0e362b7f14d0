@@ -1,0 +1,63 @@
+app/Modules/TCGClient/Sources/TCGClient/RequestDiagnosticsMiddleware.swift
+  s_8a4d10548d9ebe::t_c2e205a55b388c 1-88
+app/Modules/TCGClient/Tests/TCGClientTests/ClientLogCapture.swift
+  s_8a4d10548d9ebe::t_0950e3a9bf69df 1-12
+app/Modules/TCGClient/Tests/TCGClientTests/RequestDiagnosticsMiddlewareTests.swift
+  s_8a4d10548d9ebe::t_363156e4e11c91 1-96
+server/src/card-pricing/tests/pricing-concurrency.integration.test.ts
+  s_8a4d10548d9ebe::t_f1b0461a944579 1-109
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_8a4d10548d9ebe::t_37a9060713fbec 13,24-71
+server/src/card-pricing/tests/repository.integration.test.ts
+  s_8a4d10548d9ebe::t_33fe07deba5a0a 5,13,52-59,63,84,120,145-146,158-159,167,176
+server/src/persistence/postgres/coordinator.ts
+  s_8a4d10548d9ebe::t_bd29f93767f3b2 2,4,11,14-16,22,25-39,44,49-55,57-61,72-77,79
+server/src/persistence/postgres/tests/coordinator.integration.test.ts
+  s_8a4d10548d9ebe::t_78afce793837c1 1-89
+server/src/tests/utils.ts
+  s_8a4d10548d9ebe::t_59dd82d1d85499 14
+server/src/utils/pool-shutdown.ts
+  s_8a4d10548d9ebe::t_42598bbd6de4a9 22-30
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_8a4d10548d9ebe::t_0322cb8f4c1f55 196,225-228,230
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_8a4d10548d9ebe::t_81811a63850e70 164
+app/Modules/TCGClient/Sources/TCGClient/TCGCollectionsClient.swift
+  s_8a4d10548d9ebe::t_281c45cad6c890 261-264,277-280
+server/docs/logging.md
+  s_8a4d10548d9ebe::t_b6b4089c82239b 182,187-191
+server/src/card-pricing/exceptions.ts
+  s_8a4d10548d9ebe::t_c932043d9ec8d5 9,15,58,60-63
+server/src/card-pricing/logging.ts
+  s_8a4d10548d9ebe::t_cb97d24755bf4a 10
+server/src/card-pricing/operation.ts
+  s_8a4d10548d9ebe::t_9e17ba383b15cc 59,116
+server/src/card-pricing/service.ts
+  s_8a4d10548d9ebe::t_aa17428e4dcce2 4,148,156-160,162,166-168,170-172,175-179
+server/src/persistence/contracts.ts
+  s_8a4d10548d9ebe::t_5d0f75e19663f0 29
+server/src/persistence/postgres/index.ts
+  s_8a4d10548d9ebe::t_2842ecab70b6d1 13-14,16,19
+server/src/persistence/postgres/tests/contracts.integration.test.ts
+  s_8a4d10548d9ebe::t_b961d0eac4a312 14-15,35-39
+server/src/runtime/node/app.ts
+  s_8a4d10548d9ebe::t_03b515080b3eb8 188
+server/src/tests/pool-shutdown.test.ts
+  s_8a4d10548d9ebe::t_f6ff3b7a614ccf 4,86-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "408a81bf6f465f469403e9ff8cbf0e362b7f14d0",
+  "prompts": {},
+  "sessions": {
+    "s_8a4d10548d9ebe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1bc35-0800-7f81-9fe4-2930d20b3400",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
