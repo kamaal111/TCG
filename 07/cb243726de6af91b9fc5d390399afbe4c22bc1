@@ -1,0 +1,40 @@
+justfile
+  s_54e848197cb3e1::t_46f142a463871d 239,466,468,503,516
+app/README.md
+  s_54e848197cb3e1::t_46f142a463871d 10,30-35
+scripts/oxlint-prefer-nullish.test.ts
+  s_54e848197cb3e1::t_46f142a463871d 14
+scripts/oxlint-test-utils.ts
+  s_54e848197cb3e1::t_46f142a463871d 17-18,20
+  s_54e848197cb3e1::t_3dd4b1f0eb347e 19,21,23-24
+scripts/oxlint-config.test.ts
+  s_54e848197cb3e1::t_c34fa7e6370837 5,11,15,18,26,35
+  s_54e848197cb3e1::t_cfb07e6b9e988e 1-4,7-10,12-14,20-25,28-34,37-50
+  s_54e848197cb3e1::t_740851573d138c 6,16-17,19,27,36
+oxlint.config.ts
+  s_54e848197cb3e1::t_46f142a463871d 4,36,51,53,56
+.github/scripts/determine-affected-areas.test.sh
+  s_54e848197cb3e1::t_46f142a463871d 58-60
+.github/config/affected-areas.conf
+  s_54e848197cb3e1::t_46f142a463871d 8-10,34
+pnpm-lock.yaml
+  s_54e848197cb3e1::t_e5af5ab8863c81 186-187,346,1137-1140,1142-1143,1627-1629,4703,4705-4706,4715
+pnpm-workspace.yaml
+  s_54e848197cb3e1::t_6de5ef4f57e7a9 19,54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07cb243726de6af91b9fc5d390399afbe4c22bc1",
+  "prompts": {},
+  "sessions": {
+    "s_54e848197cb3e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1bbf8-c3dc-7803-ae3f-1d9ea2e020fb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
