@@ -1,0 +1,82 @@
+app/Configuration/ProjectCommon.xcconfig
+  s_d6bca45ea34851::t_eca59676bdd1a5 2,10-13,22,24-25,27,36,40,43
+  s_d6bca45ea34851::t_05b5423fe7557f 1,3-9,14-21,23,26,28-35,37-39,41-42,44-52
+app/Configuration/Info.plist
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-12
+app/Modules/TCGClient/Tests/TCGClientTests/ServerConfigurationTests.swift
+  s_d6bca45ea34851::t_18bcb6cad7887c 99
+  s_d6bca45ea34851::t_cc13688c4e978c 2-98,100-166
+  s_d6bca45ea34851::t_67aa15bfe0c6d9 1
+app/README.md
+  s_d6bca45ea34851::t_cc13688c4e978c 35,38-39,42-72
+app/TCG.xcodeproj/xcshareddata/xcschemes/TCG.xcscheme
+  s_d6bca45ea34851::t_eca59676bdd1a5 26
+app/TCG.xcodeproj/project.pbxproj
+  s_d6bca45ea34851::t_eca59676bdd1a5 17-20,49-53,85,145-159,171,178,183-196,199,206,211-224,233-234,243-244
+app/Modules/TCGClient/Sources/TCGClient/ServerConfiguration.swift
+  s_d6bca45ea34851::t_65b5ff7047606e 8-25
+  s_d6bca45ea34851::t_43ebf9eaf9d9b5 48-53
+  s_d6bca45ea34851::t_05b5423fe7557f 46-47
+  s_d6bca45ea34851::t_c5e1f11733d6e8 5-7
+  s_d6bca45ea34851::t_e84cd5c9271e8d 26-28,43-45
+  s_d6bca45ea34851::t_f3a342302142b3 54-56
+  s_d6bca45ea34851::t_ff2024dccf69fa 1-4,29-42,57-73
+.gitignore
+  s_d6bca45ea34851::t_eca59676bdd1a5 388-390
+app/Configuration/Remote.xcconfig
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-5
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_d6bca45ea34851::t_18bcb6cad7887c 139,215
+  s_d6bca45ea34851::t_65b5ff7047606e 131-138,140-145,160,163,165-167,169-171,173,216
+  s_d6bca45ea34851::t_eed83d4d01f36b 161-162
+  s_d6bca45ea34851::t_12d21d5f3af26f 164
+  s_d6bca45ea34851::t_e2a9db18879eb7 168
+  s_d6bca45ea34851::t_e0018128319fa3 172
+  s_d6bca45ea34851::t_f4a5518a12e848 213-214
+  s_d6bca45ea34851::t_26af7121e5076b 106,176,190,239,241-244,246
+"app/TCG.xcodeproj/xcshareddata/xcschemes/TCG Local.xcscheme"
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-81
+scripts/app-configuration.test.ts
+  s_d6bca45ea34851::t_cc13688c4e978c 1-66
+app/Configuration/Remote.example.xcconfig
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-2
+app/Configuration/App.xcconfig
+  s_d6bca45ea34851::t_05b5423fe7557f 3-6,8-10,12,14-15,17-18,20-21,23-24,26-30,33-47
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-2,7,11,13,16,19,22,25,31-32
+app/Configuration/ProjectRelease.xcconfig
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-3
+  s_d6bca45ea34851::t_05b5423fe7557f 4-5
+app/Modules/TCGClient/Sources/TCGClient/ModuleConfig.swift
+  s_d6bca45ea34851::t_43ebf9eaf9d9b5 13
+  s_d6bca45ea34851::t_18bcb6cad7887c 11-12
+  s_d6bca45ea34851::t_58b4d486d01b5d 14-16
+scripts/check-localizations.ts
+  s_d6bca45ea34851::t_ae5411462c5068 469
+scripts/check-localizations.test.ts
+  s_d6bca45ea34851::t_ae5411462c5068 379-380,394,412
+app/Configuration/ProjectDebug.xcconfig
+  s_d6bca45ea34851::t_05b5423fe7557f 3,7-10
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-2,4-6
+app/Configuration/Local.xcconfig
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-6
+scripts/check-app-configuration.sh
+  s_d6bca45ea34851::t_eca59676bdd1a5 1-14
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_d6bca45ea34851::t_13ed61449a481b 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5832a5c418672fe6366a35b9ab33bb4c6278bbfc",
+  "prompts": {},
+  "sessions": {
+    "s_d6bca45ea34851": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b701-5623-7ef1-94a3-f9109446b37b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
