@@ -1,0 +1,39 @@
+app/Configuration/Info.plist
+  s_0e003319ab277e::t_81b739447e18d7 6-8
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_0e003319ab277e::t_b6a8656602b579 21,34,58
+app/Modules/TCGApp/Sources/TCGApp/Localizable.xcstrings
+  s_0e003319ab277e::t_0c3d419c9f6063 7-8
+  s_0e003319ab277e::t_f579f29ef74ac9 6
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_0e003319ab277e::t_81b739447e18d7 133
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGCSVImportIntroduction.swift
+  s_0e003319ab277e::t_81b739447e18d7 13
+app/Configuration/App.xcconfig
+  s_0e003319ab277e::t_926eb879a03c32 21,40-41,52
+  s_0e003319ab277e::t_572e4debe4e65e 20
+  s_0e003319ab277e::t_81b739447e18d7 1
+app/Modules/TCGFeatures/Sources/TCGSettings/Localizable.xcstrings
+  s_0e003319ab277e::t_0c3d419c9f6063 28,52
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_0e003319ab277e::t_81b739447e18d7 20
+app/Configuration/Local.xcconfig
+  s_0e003319ab277e::t_81b739447e18d7 2
+  s_0e003319ab277e::t_926eb879a03c32 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff600c78340f08543a1c9fc7b43f3eab27aaa3d1",
+  "prompts": {},
+  "sessions": {
+    "s_0e003319ab277e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c202-a10f-7962-bac6-f8dbb3c26729",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
