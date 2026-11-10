@@ -1,0 +1,25 @@
+"app/TCG.xcodeproj/xcshareddata/xcschemes/TCG Local.xcscheme"
+  s_c40edb7b71476d::t_6e2bb885eed6d3 23-36
+app/TCG.xcodeproj/xcshareddata/xcschemes/MintomoDevportal.xcscheme
+  s_c40edb7b71476d::t_6e2bb885eed6d3 2-79
+devportal/src/agent-service.ts
+  s_c40edb7b71476d::t_6e2bb885eed6d3 103-136
+devportal/src/agent.test.ts
+  s_c40edb7b71476d::t_6e2bb885eed6d3 51-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc03cf0c56d9df50ca87095709bc35a4b9c213de",
+  "prompts": {},
+  "sessions": {
+    "s_c40edb7b71476d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c4aa-8103-73a1-b297-0a7eaf681d6f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
