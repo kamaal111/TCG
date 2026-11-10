@@ -1,0 +1,50 @@
+scripts/release/commits.ts
+  s_7ff6cbbb839e3a::t_a089d2c270c434 10-57
+  s_7ff6cbbb839e3a::t_362eccd0c3c6bb 1-9,58-59
+scripts/release/pipeline.test.ts
+  s_7ff6cbbb839e3a::t_96d4a0ede5a507 43
+  s_7ff6cbbb839e3a::t_a5180fd261570e 151-152,192-197,199-200,202-211
+  s_7ff6cbbb839e3a::t_a80e741d444e1e 1-2,89,141-142,198,201
+scripts/unreleased-server-commits.test.ts
+  s_7ff6cbbb839e3a::t_6effbc6f3403cd 154
+  s_7ff6cbbb839e3a::t_a089d2c270c434 1-81,84-91,94-150,153,155-166
+  s_7ff6cbbb839e3a::t_7afa864798928f 82-83,92-93,151-152
+scripts/release/pipeline.ts
+  s_7ff6cbbb839e3a::t_96d4a0ede5a507 12,48-49,81
+scripts/release/runtime.ts
+  s_7ff6cbbb839e3a::t_96d4a0ede5a507 22,113,130,132,169,354,357,426-427
+  s_7ff6cbbb839e3a::t_a089d2c270c434 8-9,61-64
+scripts/release/commits.test.ts
+  s_7ff6cbbb839e3a::t_a5180fd261570e 1-13,15-19,21-24,26-30,32-101,105
+  s_7ff6cbbb839e3a::t_a089d2c270c434 14,20,25,31,102-104
+scripts/release/connection.ts
+  s_7ff6cbbb839e3a::t_96d4a0ede5a507 1-46
+scripts/unreleased-server-commits.ts
+  s_7ff6cbbb839e3a::t_a089d2c270c434 42-74
+  s_7ff6cbbb839e3a::t_b938e4c081c2ef 1-41,75-76
+scripts/release-cli.test.ts
+  s_7ff6cbbb839e3a::t_6effbc6f3403cd 31-35
+  s_7ff6cbbb839e3a::t_dcf0e8246bec4b 28-30,36-38
+infra/release.md
+  s_7ff6cbbb839e3a::t_fc374018777b64 14,74-96
+scripts/release/runtime.test.ts
+  s_7ff6cbbb839e3a::t_b6565525f3fed0 159-160,167,186,239-240
+justfile
+  s_7ff6cbbb839e3a::t_d5f238a0a22fbc 214-218,220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6b40a2d9ab5909beb572014fa2c4a77c5777f10",
+  "prompts": {},
+  "sessions": {
+    "s_7ff6cbbb839e3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c4a4-ddb9-70b3-8350-3763ca1afd78",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
