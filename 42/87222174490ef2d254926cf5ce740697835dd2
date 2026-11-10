@@ -1,0 +1,58 @@
+scripts/release/runtime.ts
+  s_593a5da0f86e26::t_79ad7492862463 36,147,220-229,309,438
+  s_593a5da0f86e26::t_9037712ac5cd27 310
+  s_593a5da0f86e26::t_542a530a09c6ba 434-435,437
+  s_593a5da0f86e26::t_f52d9ff24dc0ed 315,393,410,424-426,428
+  s_593a5da0f86e26::t_4eff1888afd455 433
+infra/ansible/templates/server.env.j2
+  s_593a5da0f86e26::t_9cef8182de049a 13-17
+deploy/release.sh
+  s_593a5da0f86e26::t_542a530a09c6ba 120
+scripts/infra/credentials.ts
+  s_593a5da0f86e26::t_9cef8182de049a 9-10,14-28,120-121,150
+  s_593a5da0f86e26::t_4eff1888afd455 154
+scripts/release/runtime.test.ts
+  s_593a5da0f86e26::t_96e58c7d9adb4d 259-261
+  s_593a5da0f86e26::t_35f9e5046a087c 248-258,262-264
+  s_593a5da0f86e26::t_79ad7492862463 265-276
+infra/release.md
+  s_593a5da0f86e26::t_35f9e5046a087c 47-57
+infra/reference.md
+  s_593a5da0f86e26::t_35f9e5046a087c 129-132
+scripts/infra-cli.test.ts
+  s_593a5da0f86e26::t_a420d8836e4350 368-377
+  s_593a5da0f86e26::t_35f9e5046a087c 45-47,49-53,55-74
+  s_593a5da0f86e26::t_4eff1888afd455 48,54
+  s_593a5da0f86e26::t_542a530a09c6ba 148-150
+infra/ansible/site.yml
+  s_593a5da0f86e26::t_9cef8182de049a 7-9,11-18
+infra/ansible/tests/templates.yml
+  s_593a5da0f86e26::t_9cef8182de049a 19-21,36,47-58
+  s_593a5da0f86e26::t_a420d8836e4350 37-38
+scripts/infra/wizard.ts
+  s_593a5da0f86e26::t_9cef8182de049a 679-691
+scripts/release/pipeline.ts
+  s_593a5da0f86e26::t_542a530a09c6ba 113
+  s_593a5da0f86e26::t_f52d9ff24dc0ed 13,84
+  s_593a5da0f86e26::t_ada8bc46c46700 85
+scripts/release/pipeline.test.ts
+  s_593a5da0f86e26::t_542a530a09c6ba 125-127,129-130
+  s_593a5da0f86e26::t_f52d9ff24dc0ed 43,128,132
+  s_593a5da0f86e26::t_339a968f14028a 131,133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4287222174490ef2d254926cf5ce740697835dd2",
+  "prompts": {},
+  "sessions": {
+    "s_593a5da0f86e26": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c45e-4fac-7e03-b57b-8e27bd89b0cc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
