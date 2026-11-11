@@ -1,0 +1,21 @@
+vitest.config.ts
+  s_7c24806164d926::t_26c23bdcc3bdd9 5-6
+scripts/app-release/commands.test.ts
+  s_7c24806164d926::t_26c23bdcc3bdd9 114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46db22d78a3eda9c22d7ba72988e2389da1385cf",
+  "prompts": {},
+  "sessions": {
+    "s_7c24806164d926": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc4c-411c-7121-9c06-f23cf72f61be",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
