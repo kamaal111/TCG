@@ -1,0 +1,30 @@
+scripts/namu-worktree.test.ts
+  s_e7a73ad3aa22a4::t_2cd6e36b8221a1 30-148
+  s_e7a73ad3aa22a4::t_f26ab640ac6674 3,7,9-11,13,15-19,21-29
+.gitignore
+  s_e7a73ad3aa22a4::t_ecdebceb503f18 372
+.namu.toml
+  s_e7a73ad3aa22a4::t_75b4079cafeea6 1-2
+docs/development.md
+  s_e7a73ad3aa22a4::t_a003b29fba553c 30-32,36-37,40-45,47-75,83-89,169-171,191
+justfile
+  s_e7a73ad3aa22a4::t_d4bfcacc0bdce8 65-67,69,71-72,74,76-77
+scripts/install-namu.sh
+  s_e7a73ad3aa22a4::t_0a09e6f347b411 2,5-10,13-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "48ad4d7279b18353bb69b248a30713423a29bca9",
+  "prompts": {},
+  "sessions": {
+    "s_e7a73ad3aa22a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc48-c501-71f3-9cb9-cf59fcff8b8f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
