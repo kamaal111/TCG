@@ -1,0 +1,19 @@
+app/Configuration/Info.plist
+  s_c7d0a5baceebcb::t_417f133c8a4357 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "151d62c28eb6e86d4ae0ece1baa52624effa11f9",
+  "prompts": {},
+  "sessions": {
+    "s_c7d0a5baceebcb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ccb4-644a-7050-9c02-ce6e69a07d72",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
