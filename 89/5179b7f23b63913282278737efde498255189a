@@ -1,0 +1,42 @@
+devportal/src/app-releases.test.ts
+  s_7c24806164d926::t_ffa84a0a91842c 167-176
+app/release.md
+  s_7c24806164d926::t_ffa84a0a91842c 81-89
+scripts/app-release/commands.test.ts
+  s_7c24806164d926::t_7a3499b887e0d4 47-48,65-81
+  s_7c24806164d926::t_fbb8473d9551c2 42-45,54-62
+  s_7c24806164d926::t_469bb950bc8053 15,27,36-41,46,49-53,64
+  s_7c24806164d926::t_3038889c9849fa 63,82
+scripts/app-release/environment.test.ts
+  s_7c24806164d926::t_ffa84a0a91842c 46-51
+  s_7c24806164d926::t_7a3499b887e0d4 12
+  s_7c24806164d926::t_dfebb25ccbedf2 1-11,13-45,52-69
+scripts/app-release-cli.ts
+  s_7c24806164d926::t_ffa84a0a91842c 102
+devportal/src/sessions.ts
+  s_7c24806164d926::t_ffa84a0a91842c 395-405
+scripts/app-release/commands.ts
+  s_7c24806164d926::t_fbb8473d9551c2 4,13,17,29,35-37,63,65-74,76,84-86,88-89,91,95-98,106-122
+  s_7c24806164d926::t_ffa84a0a91842c 23
+  s_7c24806164d926::t_5ee21e871c3c17 20,99-105
+scripts/app-release/environment.ts
+  s_7c24806164d926::t_8ece2eb8a25578 1-64
+scripts/app-release/runtime.ts
+  s_7c24806164d926::t_6483c3820b42ed 8,103-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "895179b7f23b63913282278737efde498255189a",
+  "prompts": {},
+  "sessions": {
+    "s_7c24806164d926": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc4c-411c-7121-9c06-f23cf72f61be",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
