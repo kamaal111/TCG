@@ -1,0 +1,37 @@
+devportal/README.md
+  s_7c24806164d926::t_0671b1e251e273 104-106
+scripts/app-release/setup.ts
+  s_7c24806164d926::t_05931c4c497e51 22,75-79,81,91,121-131
+  s_7c24806164d926::t_e8d5131adf3d60 80
+scripts/app-release-cli.ts
+  s_7c24806164d926::t_05931c4c497e51 13-16,18,24,46
+  s_7c24806164d926::t_40af2229c05551 17
+scripts/app-release-cli.test.ts
+  s_7c24806164d926::t_f6a6517d75f393 14,21,44-52,132,138-139,143-146,160,165,250-269,271,280,308-312
+  s_7c24806164d926::t_7a30fc5c41179a 313-314
+app/release.md
+  s_7c24806164d926::t_0671b1e251e273 17-18,27-33,36-54,79,144-147
+  s_7c24806164d926::t_a3a9d4cc0ca25e 34-35
+scripts/app-release.sh
+  s_7c24806164d926::t_05931c4c497e51 25,94,106-107,353-357
+  s_7c24806164d926::t_0671b1e251e273 240-247
+  s_7c24806164d926::t_f6a6517d75f393 108,325,346
+scripts/app-release/setup.test.ts
+  s_7c24806164d926::t_6e0ab023e1ee61 156,158,233,240-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "baf0678cc545bb24aae6ab9684cd7b2e04f11e30",
+  "prompts": {},
+  "sessions": {
+    "s_7c24806164d926": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc4c-411c-7121-9c06-f23cf72f61be",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
