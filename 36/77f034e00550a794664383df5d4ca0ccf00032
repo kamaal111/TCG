@@ -1,0 +1,30 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_68a67a96b7aea8::t_5722e51e6d3f91 22
+  s_68a67a96b7aea8::t_57f0d92728e3f2 29,41,157-164,166
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_68a67a96b7aea8::t_57f0d92728e3f2 64-71,73,75
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_68a67a96b7aea8::t_8f2bd21325d6d6 110
+  s_68a67a96b7aea8::t_db1049cb744bc5 116-134,142-146,150
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardModalCloseIcon.swift
+  s_68a67a96b7aea8::t_5722e51e6d3f91 1-13
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardFormScreen.swift
+  s_68a67a96b7aea8::t_5722e51e6d3f91 127-128
+  s_68a67a96b7aea8::t_57f0d92728e3f2 129-130,134-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3677f034e00550a794664383df5d4ca0ccf00032",
+  "prompts": {},
+  "sessions": {
+    "s_68a67a96b7aea8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d1c4-cb89-7fd3-9124-907dc6a8ccbb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
