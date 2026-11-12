@@ -1,0 +1,94 @@
+app/Modules/TCGClient/Sources/TCGClient/Utils/CollectionMapper.swift
+  s_b5357aaf2e1c21::t_69125d75c25fad 41-44
+  s_b5357aaf2e1c21::t_79c20b64d88826 38,40
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCardsClient.swift
+  s_b5357aaf2e1c21::t_69125d75c25fad 33-48
+  s_b5357aaf2e1c21::t_67dd32605da98c 28-32,49-52
+app/README.md
+  s_b5357aaf2e1c21::t_9073045f38d327 441-446
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_b5357aaf2e1c21::t_78dd9ba5c0436c 3732-3734,3739
+  s_b5357aaf2e1c21::t_e8839dc0fe1619 3735-3738
+server/src/collections/schemas/payloads.ts
+  s_b5357aaf2e1c21::t_78dd9ba5c0436c 51-58,60-62
+  s_b5357aaf2e1c21::t_0fc107da35c2b8 44-47,59
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCollectionsClient.swift
+  s_b5357aaf2e1c21::t_69125d75c25fad 61-63,67,73
+  s_b5357aaf2e1c21::t_741fbee5252cd1 4-9,52-56,59-60,64-66,68-72,74
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderCardPicker.swift
+  s_b5357aaf2e1c21::t_169335539c1332 14-20,33-39,69-72,79
+  s_b5357aaf2e1c21::t_a7d511718a7629 12-13,21-23
+app/Modules/TCGFeatures/Sources/TCGCards/Views/BinderSlotEditorModel.swift
+  s_b5357aaf2e1c21::t_69125d75c25fad 128-131
+  s_b5357aaf2e1c21::t_169335539c1332 1-15,17-28,31-79,81-86,88-127,132-137
+  s_b5357aaf2e1c21::t_13fc0d2decd7d7 16,29-30,80,87
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderSlotEditor.swift
+  s_b5357aaf2e1c21::t_69125d75c25fad 69,83-88,120-123,151-154,157-161,164-166
+  s_b5357aaf2e1c21::t_169335539c1332 9,12-13,16-17,19,22-26,28,30,33-38,41-57,59,71,73-75,77,79-82,96-98,100-101,104-115,119,124-131,139,142-150,155-156,162-163,167-170,172-177
+  s_b5357aaf2e1c21::t_97edf61304570f 18,72,76,78,93,116-118,132-138,140-141
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_b5357aaf2e1c21::t_169335539c1332 36,38-40
+  s_b5357aaf2e1c21::t_b426f08e52e9e9 37,48,53-121,244-245,252-253
+server/src/persistence/postgres/collections.ts
+  s_b5357aaf2e1c21::t_78dd9ba5c0436c 3,242-284
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCollectionsClientTests.swift
+  s_5369892157ddab::t_2f7c4d84bb0b36 76,81-120
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_b5357aaf2e1c21::t_1d0ae4f875d619 116-118,134-136,255-257,743-745
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_b5357aaf2e1c21::t_7ddf51cf167da6 67,69,75,77,87
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCollections.swift
+  s_5369892157ddab::t_566e8de4727440 176-182
+app/Modules/TCGFeatures/Tests/TCGCardsTests/BinderSlotEditorModelTests.swift
+  s_b5357aaf2e1c21::t_b3730813ba570d 1-184
+app/Modules/TCGFeatures/Tests/TCGCardsTests/CollectionTestFixtures.swift
+  s_b5357aaf2e1c21::t_dcecd84b128b49 38-47
+server/src/collections/tests/unfiled-placement.integration.test.ts
+  s_68a67a96b7aea8::t_9d18f8ff01093f 1-200
+app/Modules/TCGClient/Sources/TCGClient/Models/SaveBinderLayoutPayload.swift
+  s_1b38fa4ebf8b46::t_49364b123a50e6 1-11
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_1b38fa4ebf8b46::t_05a3a64ae27fd9 128
+app/Modules/TCGClient/Sources/TCGClient/TCGCollectionsClient.swift
+  s_1b38fa4ebf8b46::t_bc337daef02233 51-52,235-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fdbecc438293726a5e6fa3c2cb59e5562a099fb",
+  "prompts": {},
+  "sessions": {
+    "s_1b38fa4ebf8b46": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d1bd-8877-70d0-b698-495bd3030a8c",
+        "model": "unknown"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_5369892157ddab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d15e-2c18-7881-818e-e9b5e0c02e98",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_68a67a96b7aea8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d1c4-cb89-7fd3-9124-907dc6a8ccbb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_b5357aaf2e1c21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d1bd-8842-72b3-a3a8-fbaadeec7cc3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
