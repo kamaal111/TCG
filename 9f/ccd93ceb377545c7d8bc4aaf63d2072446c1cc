@@ -1,0 +1,48 @@
+scripts/app-release/config.ts
+  s_7c24806164d926::t_f4143a6c236732 68-97
+devportal/src/inspection.ts
+  s_7c24806164d926::t_f4143a6c236732 14
+  s_7c24806164d926::t_2845a520c86a78 151-154
+scripts/app-release-cli.test.ts
+  s_7c24806164d926::t_f4143a6c236732 13,35-38,49,64-116,134,178-180,208,238-246,248,342-437
+  s_7c24806164d926::t_1e91673b212e18 2,438-478,483,672,674-675
+devportal/README.md
+  s_7c24806164d926::t_8d82d348720fd5 104-105
+  s_7c24806164d926::t_7b95dd2450a61d 88
+scripts/app-release/setup.ts
+  s_7c24806164d926::t_f4143a6c236732 4,14,17,87,144-177,179-211
+  s_7c24806164d926::t_bed42053667b0a 178
+scripts/app-release-cli.ts
+  s_7c24806164d926::t_f4143a6c236732 7
+  s_7c24806164d926::t_512fb6945b6614 6,17,25,42-43,50-56
+justfile
+  s_7c24806164d926::t_8d82d348720fd5 218
+scripts/app-release-signing.py
+  s_7c24806164d926::t_b2a1820370de5b 1-25,38-52,54-90,92-98,100-117,119-123,125-126,128,130-139,145-186,188-189,191-194,196-199,202,204-210,212-215,219,221-228
+  s_7c24806164d926::t_e6f7233bc80ec9 91,99,127,143-144,200-201
+  s_7c24806164d926::t_8d82d348720fd5 53
+  s_7c24806164d926::t_9c1ad9294372f8 26-37,118,124,129,140-142,187,190,195,203,211,216-218,220
+app/release.md
+  s_7c24806164d926::t_8d82d348720fd5 7,19-27,30-31,39-43,46-51,57-63,65-66,128-138
+  s_7c24806164d926::t_55297fbb2a8cc6 44-45
+scripts/app-release.sh
+  s_7c24806164d926::t_512199800e3075 25,243,320-324,357-363,367-368,381-383,389-392,394
+.gitignore
+  s_7c24806164d926::t_10eeac87fef34f 395-397
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9fccd93ceb377545c7d8bc4aaf63d2072446c1cc",
+  "prompts": {},
+  "sessions": {
+    "s_7c24806164d926": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc4c-411c-7121-9c06-f23cf72f61be",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
