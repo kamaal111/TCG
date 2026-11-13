@@ -1,0 +1,36 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderCardPicker.swift
+  s_78982da5584b35::t_b26dbb5c71ea38 76-81
+  s_78982da5584b35::t_e61344af5016bc 3
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSearchKeyboardScope.swift
+  s_78982da5584b35::t_551e823e828fe1 33-40,48,50,113-233,240,245,247,254,263,268
+  s_78982da5584b35::t_add57016fae490 93-94
+  s_78982da5584b35::t_444b97ddef8db3 1-32,41-47,49,51-92,95-112,234-239,241-244,246,248-253,255-262,264-267,269-271
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_78982da5584b35::t_add57016fae490 87
+  s_78982da5584b35::t_b26dbb5c71ea38 31,82-86
+  s_78982da5584b35::t_610de0456f8c5b 88-89
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_78982da5584b35::t_b26dbb5c71ea38 37,87-89
+  s_78982da5584b35::t_add57016fae490 90-92,94,106-107,126-127
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/Localizable.xcstrings
+  s_78982da5584b35::t_2ac970c518ffea 19-20
+  s_78982da5584b35::t_dad19689f6ecb7 18
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchInput.swift
+  s_78982da5584b35::t_d9d6023a5ec303 3,15,44-76,79-84,109-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33382ee7920a240f73d7c2e0d786f19ed61d1dbd",
+  "prompts": {},
+  "sessions": {
+    "s_78982da5584b35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d690-d7f6-75f3-a720-56ff69e8dbfb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
