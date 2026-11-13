@@ -1,0 +1,30 @@
+server/src/card-pricing/tests/query.test.ts
+  s_cd8a8a628b32d9::t_8fe944ea791aff 83,117,119
+  s_cd8a8a628b32d9::t_4d00f210379ae9 165-189
+server/src/card-pricing/utils/query.ts
+  s_cd8a8a628b32d9::t_c794344a6362a8 19
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_cd8a8a628b32d9::t_0b7add853aaf1b 672
+  s_cd8a8a628b32d9::t_4d00f210379ae9 661-671,673-702
+  s_cd8a8a628b32d9::t_b6176b07f74d11 660
+server/src/card-pricing/scrydex/query.ts
+  s_cd8a8a628b32d9::t_c794344a6362a8 14-29,98-99,101,104,106-118
+  s_cd8a8a628b32d9::t_0b7add853aaf1b 105
+  s_cd8a8a628b32d9::t_40d0fa558f6cb6 30-31,58-59,66-67,69-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3924355c28d39f37bb263c1ee558b863f1b22a5",
+  "prompts": {},
+  "sessions": {
+    "s_cd8a8a628b32d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d6a2-2d54-7033-86db-5809b8e59d1c",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
