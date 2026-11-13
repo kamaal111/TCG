@@ -1,0 +1,57 @@
+server/src/card-pricing/repository.ts
+  s_a2bc9eba09b82d::t_76edd3e38f9e7b 2,14-15,18-19,37
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_a2bc9eba09b82d::t_2c3ef66b902668 1-2,9,58-77,173-231,239
+  s_a2bc9eba09b82d::t_cc2fe22be649d6 259
+  s_a2bc9eba09b82d::t_99a9ffa63f0bc3 232-238,240-258,260-263,321
+app/Modules/TCGClient/Sources/TCGClient/Payloads/Cards/UpsertCardPayload.swift
+  s_a2bc9eba09b82d::t_b4fa3e4fb41c72 18,27-28,37,46
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormScreenModel.swift
+  s_a2bc9eba09b82d::t_b4fa3e4fb41c72 21,23,103,108
+server/src/card-pricing/service.ts
+  s_a2bc9eba09b82d::t_76edd3e38f9e7b 21-22,200-220,228-235,253,259
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_a2bc9eba09b82d::t_fad1d2abafcc63 2973-2977
+server/src/persistence/postgres/card-pricing.ts
+  s_a2bc9eba09b82d::t_76edd3e38f9e7b 14-15,54,61-65,68-84,244,249,256-263,266-267
+  s_a2bc9eba09b82d::t_b5060f1541fc66 264-265
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_a2bc9eba09b82d::t_b4fa3e4fb41c72 426-427
+server/src/persistence/postgres/cards.ts
+  s_a2bc9eba09b82d::t_76edd3e38f9e7b 29
+  s_a2bc9eba09b82d::t_fa2e9d39464a46 235,250,543,580
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CardFormValues.swift
+  s_a2bc9eba09b82d::t_b4fa3e4fb41c72 26,95,116-117
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_a2bc9eba09b82d::t_ecd25268ae7cfa 85,93-94,107-109,111
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenModelTests.swift
+  s_a2bc9eba09b82d::t_f6a657ddd428aa 365-388
+server/src/cards/policies.ts
+  s_a2bc9eba09b82d::t_1e65592f358507 6-9
+server/src/cards/repository.ts
+  s_a2bc9eba09b82d::t_353e3af787baff 4,21-22
+server/src/cards/routes/create-card.ts
+  s_a2bc9eba09b82d::t_f8d74873c86923 53-55,57
+server/src/cards/routes/update-card.ts
+  s_a2bc9eba09b82d::t_9c1fbaa3cfefba 61-63,65
+server/src/cards/schemas/payloads.ts
+  s_a2bc9eba09b82d::t_0f7aec199bced6 49-65
+server/src/cards/types.ts
+  s_a2bc9eba09b82d::t_b54586b25331e3 31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c4e41216a157a84b3ac1927076b99264588bbb55",
+  "prompts": {},
+  "sessions": {
+    "s_a2bc9eba09b82d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d686-cdde-7911-80a1-0c344402134e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
