@@ -1,0 +1,79 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchResultAddView.swift
+  s_375dec01e0858f::t_121c6bb67c0b5a 58-61
+  s_375dec01e0858f::t_e3f62b12f74d77 1-57,62-93
+server/src/card-pricing/scrydex/static-client.ts
+  s_375dec01e0858f::t_121c6bb67c0b5a 190-191
+  s_375dec01e0858f::t_af3b4b836ac997 182-183,189
+  s_375dec01e0858f::t_2741df76d24341 13,172-178
+  s_375dec01e0858f::t_881f952ab490a8 1
+server/src/card-pricing/schemas/responses.ts
+  s_375dec01e0858f::t_af3b4b836ac997 93
+server/src/card-pricing/utils/illustrator.ts
+  s_375dec01e0858f::t_121c6bb67c0b5a 11-14
+  s_375dec01e0858f::t_fb028fc6dccca9 15
+server/src/card-pricing/scrydex/normalize.ts
+  s_375dec01e0858f::t_2741df76d24341 5,7-14,49-89
+  s_375dec01e0858f::t_af3b4b836ac997 34-35,37-38,40-41,44-48,90,99-101,103-105,110,116-123,125-134,138-139,142-153,161,163,171,173-175,199,204
+  s_375dec01e0858f::t_121c6bb67c0b5a 6,27,42-43,91-98,102,106-109,111-114,124,135-137,140-141,167-169,172
+  s_375dec01e0858f::t_fb028fc6dccca9 115,166,170
+  s_375dec01e0858f::t_be60c8653152b8 39
+server/src/card-pricing/constants.ts
+  s_375dec01e0858f::t_af3b4b836ac997 4-5
+server/src/card-pricing/utils/query.ts
+  s_375dec01e0858f::t_af3b4b836ac997 19
+server/src/persistence/postgres/card-pricing.ts
+  s_375dec01e0858f::t_af3b4b836ac997 5,78-80
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_375dec01e0858f::t_af3b4b836ac997 2837-2839
+server/src/card-pricing/tests/query.test.ts
+  s_375dec01e0858f::t_af3b4b836ac997 107,112,192
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_375dec01e0858f::t_121c6bb67c0b5a 4,11,115-221,548-553,568,586,594
+  s_375dec01e0858f::t_af3b4b836ac997 592
+server/src/card-pricing/tests/scrydex-real-client.test.ts
+  s_375dec01e0858f::t_af3b4b836ac997 207
+server/src/card-pricing/types.ts
+  s_375dec01e0858f::t_af3b4b836ac997 39
+server/src/card-pricing/scrydex/real-client.ts
+  s_375dec01e0858f::t_121c6bb67c0b5a 50-53
+  s_375dec01e0858f::t_2741df76d24341 11,34
+  s_375dec01e0858f::t_af3b4b836ac997 38-39,49
+server/src/card-pricing/utils/pricing.ts
+  s_375dec01e0858f::t_af3b4b836ac997 51
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPrice.swift
+  s_375dec01e0858f::t_67f156a9a613fd 283,310,322,343
+app/Modules/TCGClient/Sources/TCGClient/Utils/PricedCardMapper.swift
+  s_375dec01e0858f::t_a8b4e215e97020 30
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_375dec01e0858f::t_6992559b618bd4 16-35
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardFormScreenModel.swift
+  s_375dec01e0858f::t_44bbf7b06ab060 128,131-136
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_375dec01e0858f::t_8a9ffac9dd4858 59-61,179-181
+app/Modules/TCGFeatures/Sources/TCGSearch/Models/SearchResultGroup.swift
+  s_375dec01e0858f::t_adf12e14654935 1-29
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_375dec01e0858f::t_2cc261a180285d 15,18-22,24,62-64,92-97,101-104
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_375dec01e0858f::t_dca14516ea796d 20,81-85,87-90,233,255-256,262
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchScreenModel.swift
+  s_375dec01e0858f::t_23a7c8c84b4d4f 137-140
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenModelTests.swift
+  s_375dec01e0858f::t_92dedc8d8e9c88 13-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ac6455e05b312921266d9288eaf534e3ff46fb16",
+  "prompts": {},
+  "sessions": {
+    "s_375dec01e0858f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d6d4-102d-71f3-ae5e-86aa5ed868ab",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
