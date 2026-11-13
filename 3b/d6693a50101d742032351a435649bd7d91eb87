@@ -1,0 +1,56 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchImagePresentation.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 6,9-13,15,17-19,21-27
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchVariantPicker.swift
+  s_375dec01e0858f::t_6d514b1c5b7747 23-37
+  s_375dec01e0858f::t_d2cb5279a89656 38-49,51
+  s_375dec01e0858f::t_caa3a5b1497fd2 1-22,50,52-113
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchArtworkCollage.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 1-28
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchResultAddView.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 17
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchScreenModel.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 50-51,55-56,59-61
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 38,41-46,48,56-61
+app/Modules/TCGFeatures/Sources/TCGSearch/Models/SearchDetailVariantSelection.swift
+  s_375dec01e0858f::t_7efcfe24327dae 1-14
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPresentationTests.swift
+  s_375dec01e0858f::t_8de40f94d8cdcf 17,19,26-28,30,36-37,53,57-74,103-108,110-118,123
+  s_375dec01e0858f::t_7efcfe24327dae 75-89,109,119
+  s_375dec01e0858f::t_f5bba0252bc206 120-122,124
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_375dec01e0858f::t_6c131e364bd7f3 23-28,44-46,101-103,179-181,195,198
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/PricedCardRow.swift
+  s_375dec01e0858f::t_8de40f94d8cdcf 67,102-106
+  s_375dec01e0858f::t_caa3a5b1497fd2 14,17-18,28,31,66,68-70
+  s_375dec01e0858f::t_80240059325666 107-108
+app/Modules/TCGFeatures/Sources/TCGSearch/Models/SearchResultGroup.swift
+  s_375dec01e0858f::t_2484172b6a70b5 17-22
+  s_375dec01e0858f::t_caa3a5b1497fd2 15-16,23-33
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_375dec01e0858f::t_7efcfe24327dae 13,56-61,91,128,131-133
+  s_375dec01e0858f::t_caa3a5b1497fd2 14-15,45-55,62,64-68,87-90,92,95,102,129-130,137
+  s_375dec01e0858f::t_7e044e9c9a13d1 134-135
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenModelTests.swift
+  s_375dec01e0858f::t_8de40f94d8cdcf 13-33
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_375dec01e0858f::t_8de40f94d8cdcf 24-45
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_375dec01e0858f::t_caa3a5b1497fd2 80,82-83,92,257,265,269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3bd6693a50101d742032351a435649bd7d91eb87",
+  "prompts": {},
+  "sessions": {
+    "s_375dec01e0858f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d6d4-102d-71f3-ae5e-86aa5ed868ab",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
