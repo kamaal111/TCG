@@ -1,0 +1,45 @@
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_3c72c34fbd7a00::t_d33b03448044cf 578-580
+server/src/collections/tests/placement.integration.test.ts
+  s_3c72c34fbd7a00::t_7d767029531d3c 15,25,29,31,40,43,48,56,59,123-131,175,182-183
+server/README.md
+  s_3c72c34fbd7a00::t_6b62f2935b3fb1 214-215
+  s_3c72c34fbd7a00::t_ba569d87063d80 211-213
+server/src/persistence/postgres/collection-placement.ts
+  s_3c72c34fbd7a00::t_78cbac1f9a2aa8 72
+  s_3c72c34fbd7a00::t_fb2f8065aa9515 3,39-46,48-52,57,61,63
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGBinderScreen.swift
+  s_3c72c34fbd7a00::t_af6f59fb4eda19 125-126
+  s_3c72c34fbd7a00::t_cf6366be9bb986 43,113,120
+app/Modules/TCGFeatures/Tests/TCGCardsTests/BinderSlotMovementTests.swift
+  s_3c72c34fbd7a00::t_7d767029531d3c 13-17,21,23
+  s_3c72c34fbd7a00::t_72210acad71288 33-34
+server/src/cards/routes/create-card.ts
+  s_3c72c34fbd7a00::t_d33b03448044cf 24
+app/Modules/TCGFeatures/Tests/TCGCardsTests/BinderLayoutSaveFailureTests.swift
+  s_3c72c34fbd7a00::t_af6f59fb4eda19 36-41
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_3c72c34fbd7a00::t_af26c434718aae 116-130
+app/Modules/TCGFeatures/Sources/TCGCards/Models/BinderLayout.swift
+  s_3c72c34fbd7a00::t_08c2d9d9f77ad5 5-9,20-21,27
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/BinderPageActions.swift
+  s_3c72c34fbd7a00::t_d186cbbbeaecfc 6,11-30
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsTests.swift
+  s_3c72c34fbd7a00::t_e7b7fc067644cc 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7a58ab2043d48e964e9ddbc8491ec4ce77ecbe4",
+  "prompts": {},
+  "sessions": {
+    "s_3c72c34fbd7a00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d69b-b5fb-7160-8d52-843ef944f9f3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
