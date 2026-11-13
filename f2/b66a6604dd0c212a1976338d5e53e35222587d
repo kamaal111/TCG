@@ -1,0 +1,24 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenSnapshotTests.swift
+  s_dacab0e5371102::t_58ec9faa0350ba 92-102
+  s_dacab0e5371102::t_a8cb77544e4c89 91
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CardCollectionField.swift
+  s_dacab0e5371102::t_3ebdd3f79b4a20 12
+  s_dacab0e5371102::t_58ec9faa0350ba 11,13-14,21,46-51
+  s_dacab0e5371102::t_ced102294cf80d 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2b66a6604dd0c212a1976338d5e53e35222587d",
+  "prompts": {},
+  "sessions": {
+    "s_dacab0e5371102": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d676-f6fc-7fa1-a933-6b7748151c68",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
