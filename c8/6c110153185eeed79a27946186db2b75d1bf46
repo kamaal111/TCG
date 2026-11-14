@@ -1,0 +1,19 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/BinderDimensionFields.swift
+  s_76c877502952e4::t_3b9360455372e0 17-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c86c110153185eeed79a27946186db2b75d1bf46",
+  "prompts": {},
+  "sessions": {
+    "s_76c877502952e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d90a-19d3-7af3-8d36-1acb65af4626",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
