@@ -1,0 +1,41 @@
+.github/scripts/affected-areas.sh
+  s_a9559988e39e1a::t_f93fb16b490c26 1-53
+.github/scripts/commit-affected-areas.sh
+  s_a9559988e39e1a::t_42dc9455aa0466 1-15
+.github/scripts/determine-affected-areas.sh
+  s_a9559988e39e1a::t_bf8ec1d2e507ef 8,18,22-27
+devportal/web/src/portal.test.tsx
+  s_a9559988e39e1a::t_b371ec8f2c078e 2,26,61-89
+devportal/web/src/release-review.tsx
+  s_a9559988e39e1a::t_da02989d68ec7e 4-10,57-61
+devportal/web/src/styles.css
+  s_a9559988e39e1a::t_ed02a244e6962e 109,133-149
+scripts/git.ts
+  s_a9559988e39e1a::t_0a65ca5e7ad0c4 16
+scripts/release/commits.test.ts
+  s_a9559988e39e1a::t_621ee59e1b8531 26-33,39-41,49,57,104,109-113,123-126,129-131,136-152,156-159,171-173
+scripts/release/commits.ts
+  s_a9559988e39e1a::t_267e1152c9bccf 1-3,9-10,54,59,61,65-78
+scripts/release/contracts.ts
+  s_a9559988e39e1a::t_332f78114cf8a4 8
+server/devportal/app.test.ts
+  s_a9559988e39e1a::t_5264de1e10b012 33
+server/devportal/contracts.ts
+  s_a9559988e39e1a::t_9c77a9e5ca7901 3,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "786bdff23d848005b857de2b5540d3d9bd0e58a6",
+  "prompts": {},
+  "sessions": {
+    "s_a9559988e39e1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d9ad-ac05-7481-ac7e-8dda3ea8dd3d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
