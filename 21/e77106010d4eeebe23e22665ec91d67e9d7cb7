@@ -1,0 +1,27 @@
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionHost.swift
+  s_62d900a8324706::t_b740fe99f9465a 74-78,88-90,93-96,110
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_62d900a8324706::t_b740fe99f9465a 53-58
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollection.swift
+  s_62d900a8324706::t_b740fe99f9465a 19,24,51-52,55,69-73,77,119-125,127-128,164,167,178
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionViews.swift
+  s_62d900a8324706::t_b740fe99f9465a 92,99-100
+app/Modules/TCGApp/Tests/TCGAppTests/OfflineCollectionTests.swift
+  s_62d900a8324706::t_1031eccb67fc2a 9-39,97,115-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21e77106010d4eeebe23e22665ec91d67e9d7cb7",
+  "prompts": {},
+  "sessions": {
+    "s_62d900a8324706": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d97a-b0b3-7721-bfaa-e4bfc68991f3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
