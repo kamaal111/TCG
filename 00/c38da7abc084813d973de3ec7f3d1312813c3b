@@ -1,0 +1,21 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchScreenModel.swift
+  s_ff9f5083d5efc8::t_a6f92d0160cd8b 14-15,19,21,37
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenModelTests.swift
+  s_ff9f5083d5efc8::t_a2d1850f087ea9 371,375,377,379,384,386-421
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00c38da7abc084813d973de3ec7f3d1312813c3b",
+  "prompts": {},
+  "sessions": {
+    "s_ff9f5083d5efc8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d941-abaf-77b3-8810-8e248fa692ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
