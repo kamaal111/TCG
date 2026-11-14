@@ -1,0 +1,44 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/URLSessionCardImageLoader.swift
+  s_1dc28bb9217a08::t_05937be7837ceb 18-21,27,29,34-37,46,53,60,64-66,68-70,72-74,76-78,80-82,84-85,88-90,94-104,108-120,126,145-146,162,189-190,194-195,199-248,250-252,255-330
+  s_1dc28bb9217a08::t_f7bbe1dfc8b662 249,253-254
+  s_1dc28bb9217a08::t_d66572cfb54757 1,3,16,188,191-193,196-198
+app/Modules/TCGApp/Sources/TCGApp/TCGAppSettings.swift
+  s_1dc28bb9217a08::t_33370644e308f6 3
+  s_1dc28bb9217a08::t_05937be7837ceb 22-24
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardArtworkCacheSettings.swift
+  s_1dc28bb9217a08::t_33370644e308f6 1-4,11,13,17,25,56,74,87,94,96-97,119,121-123,127,138,140,158-160,164,182
+  s_1dc28bb9217a08::t_8574515316542a 15,139,141-148,150-156
+  s_1dc28bb9217a08::t_2525e94b1d4ccc 105,149
+  s_1dc28bb9217a08::t_3356cbbc30c414 24
+  s_1dc28bb9217a08::t_05937be7837ceb 5-10,12,14,16,18-23,26-55,57-73,75-86,88-93,95,98-104,106-118,120,124-126,128-137,157,161-163,165-181
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageEnvironment.swift
+  s_1dc28bb9217a08::t_05937be7837ceb 4
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_1dc28bb9217a08::t_f7bbe1dfc8b662 318
+  s_1dc28bb9217a08::t_05937be7837ceb 23,81-83,313,319-321
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/CardImageViewSnapshotTests.swift
+  s_1dc28bb9217a08::t_8574515316542a 33-41,44,52-53,63,96-97,101
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/URLSessionCardImageLoaderTests.swift
+  s_1dc28bb9217a08::t_2525e94b1d4ccc 83
+  s_1dc28bb9217a08::t_05937be7837ceb 8-82,84-107,268-271,276,279,290-294
+  s_1dc28bb9217a08::t_3356cbbc30c414 289,295-296
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/Localizable.xcstrings
+  s_1dc28bb9217a08::t_f7bbe1dfc8b662 12-14,18-20,24-38,42-44,63-65,69-71,81-82
+  s_1dc28bb9217a08::t_2478b56564b6d4 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53a31fd5a611b6a58070c1cbc2b21afab5bb9556",
+  "prompts": {},
+  "sessions": {
+    "s_1dc28bb9217a08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d908-b242-7672-895c-b3689dc0b808",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
