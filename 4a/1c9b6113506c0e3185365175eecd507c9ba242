@@ -1,0 +1,30 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 43-45,49-63,105,109-115
+app/Modules/TCGFeatures/Sources/TCGSearch/Models/SearchResultGroup.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 34-37
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 25-34
+  s_375dec01e0858f::t_9e3636a7641aa6 24
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 81-83,86
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPresentationTests.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 2,81-87
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchVariantDestination.swift
+  s_375dec01e0858f::t_4015ecb7f605c4 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4a1c9b6113506c0e3185365175eecd507c9ba242",
+  "prompts": {},
+  "sessions": {
+    "s_375dec01e0858f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1d6d4-102d-71f3-ae5e-86aa5ed868ab",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
