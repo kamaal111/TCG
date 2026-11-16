@@ -1,0 +1,25 @@
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/CardImageZoomTests.swift
+  s_d81f292d50338f::t_121ca9e4027877 13-14,40-41,60-61
+  s_d81f292d50338f::t_2aff597333daa6 9-12,15-39,42-59,62-68
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageExplorer.swift
+  s_d81f292d50338f::t_fa4b4c91a79ad2 10-12,85-86,104,106-109,111,115-120
+  s_d81f292d50338f::t_2ec22fd1d833d4 67-70
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageZoom.swift
+  s_d81f292d50338f::t_fa4b4c91a79ad2 12-34,36,53-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "753952cb8e8f23c7d8126f22111851e622119fea",
+  "prompts": {},
+  "sessions": {
+    "s_d81f292d50338f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e3fb-bb8d-7450-8912-6e3c384a7fa7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
