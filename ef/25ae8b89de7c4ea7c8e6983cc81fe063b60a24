@@ -1,0 +1,70 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_7933234b7ae490::t_ded4aef7018383 114-118
+  s_7933234b7ae490::t_d92259d1bf8f61 113,119-122
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_7933234b7ae490::t_cc3f9a2b2b3f47 15-21,24,26,36,41
+  s_7933234b7ae490::t_461a24fa0a997f 57-60,64-65,74-77
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/BinderSpreadView.swift
+  s_7933234b7ae490::t_ded4aef7018383 52-55
+  s_7933234b7ae490::t_cc3f9a2b2b3f47 29,147-159,168,171,177
+  s_7933234b7ae490::t_63f36fd5ee913e 27-28,73,78-79,83-92,133-134,138-146,178,193-196,200-202,204,214-217,223
+app/Modules/TCGFeatures/Tests/TCGCardsTests/CollectionPriceStatusTests.swift
+  s_7933234b7ae490::t_ded4aef7018383 1-20
+app/Modules/TCGClient/Sources/TCGClient/Models/OwnedCardPrice.swift
+  s_7933234b7ae490::t_afb114c67fbbad 34
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCollections.swift
+  s_7933234b7ae490::t_5117c7d0feb413 23,129,148-152,210,214,222,313,343-344,348,351-352,357,378,382
+  s_7933234b7ae490::t_cee1bd3a249c1b 24-26,29-32,60,98,102,108,111,117-118,128,130-134,137-138,147,154-155,159-160,165,168,183,185,195,202-205,211-212,237,245,255-256,295,311-312,342,349-350,353-354,358-360,363-365,371-377,379-381,383-394,419-420
+  s_7933234b7ae490::t_ded4aef7018383 135,174,182,190,198,206,220,346
+  s_7933234b7ae490::t_e65462c43af164 27-28
+  s_7933234b7ae490::t_bf937f3c8ddcf4 355-356
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CollectionPricing.swift
+  s_7933234b7ae490::t_afb114c67fbbad 1-22,24-34,36-40,42-52,54-59,61-64,67-80,86-131
+  s_7933234b7ae490::t_06760fe3199448 41
+  s_7933234b7ae490::t_cc3f9a2b2b3f47 65-66,81-85
+  s_7933234b7ae490::t_cebceb4d0d33af 23,35,53,60
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardsListScreenModel.swift
+  s_7933234b7ae490::t_cc3f9a2b2b3f47 92-95
+app/Modules/TCGClient/Sources/TCGClient/Payloads/Cards/ListCardsQuery.swift
+  s_7933234b7ae490::t_06760fe3199448 3
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_7933234b7ae490::t_5117c7d0feb413 1083
+  s_7933234b7ae490::t_cebceb4d0d33af 105,130,138,140,146,155,157,176,180,182,184,207,209-267,269-298,941-942,944-947,955-958,963-971,976,992-998,1055-1076
+  s_7933234b7ae490::t_6ca68b13054802 82,90-91,93-96,101-103,106-129,131-137,139,141-145,147-150,152-154,156,158-175,177-179,181,183,185-206,208,1077-1082,1086,1088
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_7933234b7ae490::t_afb114c67fbbad 7,14,22-37,44-46,57-109,137-138,140-143,158-159
+app/Modules/TCGFeatures/Sources/TCGCards/Models/SharedCollectionReads.swift
+  s_7933234b7ae490::t_afb114c67fbbad 1-26
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CollectionPriceStatus.swift
+  s_7933234b7ae490::t_ded4aef7018383 14-21
+  s_7933234b7ae490::t_22bbb9dd6a08aa 8-13
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_7933234b7ae490::t_cc3f9a2b2b3f47 34-36,73,127,130,176-183,185,188-193,196-201,203-205,269,275,318,332-333,343,392,464,490-491,626
+  s_7933234b7ae490::t_5117c7d0feb413 627-629
+  s_7933234b7ae490::t_cee1bd3a249c1b 41,91-94,635-636
+  s_7933234b7ae490::t_06760fe3199448 28-31,56-60,63-64,74-76,121-126,129,136,150,152-157,186,202,232,235,237,243,251,265,267,270,338-341,382-388,412,424,451,456-463,465-466,473-484,487,514,551,578,612,624-625,630-634,639,644,652-653
+  s_7933234b7ae490::t_daf58cc887686c 148-149
+  s_7933234b7ae490::t_6f1d0bf64648d7 271
+  s_7933234b7ae490::t_f170ea8dcdf39c 389-391
+  s_7933234b7ae490::t_2364cc4a48fcbe 393
+  s_7933234b7ae490::t_d9f7a3685a5051 485-486
+  s_7933234b7ae490::t_799ca77d4ae224 488-489
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_7933234b7ae490::t_b84aaca935a7a5 15,54-55,109-136,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef25ae8b89de7c4ea7c8e6983cc81fe063b60a24",
+  "prompts": {},
+  "sessions": {
+    "s_7933234b7ae490": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e248-08ad-7d82-86a2-e86c22264967",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
