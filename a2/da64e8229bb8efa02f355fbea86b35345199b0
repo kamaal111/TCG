@@ -1,0 +1,34 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardArtworkView.swift
+  s_26b0af9a5847f4::t_c0a82be6b99907 6,37,48,54,144
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_26b0af9a5847f4::t_c0a82be6b99907 91
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/URLSessionCardImageLoader.swift
+  s_26b0af9a5847f4::t_318c79da71197b 329-330,332-333,336-340,349,354
+  s_26b0af9a5847f4::t_1220d1e6d3b2d7 20,26,50,55-56,63-67,71-79,98-107,110,113-115,118,222-226,228-230,232,236,238,241-250,252,257,265,272,276-291,293-328,331,334-335,341-348,350,353,355-370,374-375,381-391,406-407,436-451,453,461-462,471-479,495
+  s_26b0af9a5847f4::t_c46e2c772ec263 262-264,292,351,408-412
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageEnvironment.swift
+  s_26b0af9a5847f4::t_c0a82be6b99907 25-65
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/URLSessionCardImageLoaderTests.swift
+  s_26b0af9a5847f4::t_5a28e15929dfb0 2,22,39,41,60,68,70,75,90,94,261-262,266-276,279-287,289-291,293-305,308-320,322-326,331,342,368
+  s_26b0af9a5847f4::t_b4284861d66695 277-278,288,292,306-307,321,361-367,369-370
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_26b0af9a5847f4::t_c0a82be6b99907 13,45
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageLoader.swift
+  s_26b0af9a5847f4::t_c0a82be6b99907 3-7,30-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2da64e8229bb8efa02f355fbea86b35345199b0",
+  "prompts": {},
+  "sessions": {
+    "s_26b0af9a5847f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e25b-a04c-71f3-bde1-00ed0d9b0364",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
