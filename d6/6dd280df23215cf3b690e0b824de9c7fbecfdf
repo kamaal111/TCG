@@ -1,0 +1,19 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_fec06633888e03::t_b9d506e88e2e90 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d66dd280df23215cf3b690e0b824de9c7fbecfdf",
+  "prompts": {},
+  "sessions": {
+    "s_fec06633888e03": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e874-5118-7cd3-a056-67c4878e7311",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
