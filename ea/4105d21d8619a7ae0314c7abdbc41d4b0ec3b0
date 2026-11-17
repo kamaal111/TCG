@@ -1,0 +1,104 @@
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_cb3a2135c3c893::t_e668016740cc9e 92
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 32-43
+  s_cb3a2135c3c893::t_cb72ed3144c17e 44-46
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenSnapshotTests.swift
+  s_cb3a2135c3c893::t_e668016740cc9e 69,79,111
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 88-89,103-104,120-121,137,268,294-302,323
+  s_cb3a2135c3c893::t_e668016740cc9e 149,160-161,267,278,322
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardFormScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 70-71
+  s_cb3a2135c3c893::t_4a2fdc6c895896 72-76
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImagePresentation.swift
+  s_cb3a2135c3c893::t_4a2fdc6c895896 21-23
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGCSVImportIntroduction.swift
+  s_cb3a2135c3c893::t_4a2fdc6c895896 2
+  s_cb3a2135c3c893::t_00bd2d2bef5792 10-25,28-32,35-36,38
+  s_cb3a2135c3c893::t_4ffcda55a57fab 39-41,43
+  s_cb3a2135c3c893::t_6f2570d8ce2b61 42
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_cb3a2135c3c893::t_e668016740cc9e 188
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageExplorer.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 46-49
+  s_cb3a2135c3c893::t_0dad004f03d5e7 11,78,96-99
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/CollectionImportScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 49-53
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCollectionsScreen.swift
+  s_cb3a2135c3c893::t_c509722596f0f6 91
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 57-58,60
+  s_cb3a2135c3c893::t_a2e6a13cae79a6 59
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGBinderScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 68-71
+  s_cb3a2135c3c893::t_c509722596f0f6 74,78
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/NewCollectionScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 24-26,28-35,38-40
+  s_cb3a2135c3c893::t_6778afdde69a09 27
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_cb3a2135c3c893::t_c509722596f0f6 49-52
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSheet.swift
+  s_cb3a2135c3c893::t_5e3cb48e693477 46
+  s_cb3a2135c3c893::t_4ffcda55a57fab 1-8,10-17,19-20,29-30,43,45,47-48,50-56,58,65-67
+  s_cb3a2135c3c893::t_2246bb7fc06b63 9,18,21-28,31-41,44,49,57,59-64
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/TCGCardsImportReviewScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 49-52,54
+  s_cb3a2135c3c893::t_00bd2d2bef5792 28-40,42,45-47,122-128
+  s_cb3a2135c3c893::t_4a2fdc6c895896 2
+  s_cb3a2135c3c893::t_817fe26d56cd97 53,129
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/CSVRowEditor.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 44-45,47-52
+  s_cb3a2135c3c893::t_4a2fdc6c895896 2
+  s_cb3a2135c3c893::t_00bd2d2bef5792 19-24,26-34,36-37,41-43
+  s_cb3a2135c3c893::t_8658cf45bc7c94 46,53
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardArtworkCacheSettings.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 66-69
+  s_cb3a2135c3c893::t_c509722596f0f6 27-29,32,34,37-38,40-45,47-49,51,55,71-87
+  s_cb3a2135c3c893::t_344f2745cf1315 56-57,59,63,65,70
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/CSVCardEditor.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 3,26-27,29
+  s_cb3a2135c3c893::t_00bd2d2bef5792 18-22
+  s_cb3a2135c3c893::t_1d039cf696cec9 28
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchVariantPicker.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 39-42
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchImagePresentation.swift
+  s_cb3a2135c3c893::t_4a2fdc6c895896 9-11
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/CollectionTransferControls.swift
+  s_cb3a2135c3c893::t_c509722596f0f6 31,41
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CardCollectionField.swift
+  s_cb3a2135c3c893::t_c509722596f0f6 39-40
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderLayoutEditor.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 61-62,64
+  s_cb3a2135c3c893::t_c296aafb947e3f 63
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/CollectionExportScreen.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 30-31,33-37,39
+  s_cb3a2135c3c893::t_5d012a5eb64305 32
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderSlotEditor.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 74-77,79,81-84,86
+  s_cb3a2135c3c893::t_c509722596f0f6 94,101-106
+  s_cb3a2135c3c893::t_27724f237a6519 78,107-108
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchHelpView.swift
+  s_cb3a2135c3c893::t_4ffcda55a57fab 3,19-20
+  s_cb3a2135c3c893::t_4a2fdc6c895896 21-23
+app/Modules/TCGFeatures/Package.swift
+  s_cb3a2135c3c893::t_c509722596f0f6 90
+app/TCG.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_cb3a2135c3c893::t_ad6c81aee6b000 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea4105d21d8619a7ae0314c7abdbc41d4b0ec3b0",
+  "prompts": {},
+  "sessions": {
+    "s_cb3a2135c3c893": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e870-f915-7b62-a835-3097861b6112",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
