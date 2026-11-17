@@ -1,0 +1,126 @@
+server/drizzle/20261117131606_wishlist/snapshot.json
+  s_46ceb5974cd183::t_2a70339ba9145c 1-2998
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionContentView.swift
+  s_46ceb5974cd183::t_967dbb5e8b8a4b 9,38-42
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPrice.swift
+  s_46ceb5974cd183::t_988e7fabef0638 278,305,321,344
+server/src/context.ts
+  s_46ceb5974cd183::t_1a957e8c133272 49,116
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_46ceb5974cd183::t_988e7fabef0638 22,34,44,227
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_46ceb5974cd183::t_7df4b41e5d2228 5,12,21,35,40,71,76,80,87,121,136,142
+  s_46ceb5974cd183::t_882fc1353b3178 44,90,118,132
+  s_46ceb5974cd183::t_a60aff1d3cd03f 1-4,6-11,13-20,22-34,36-39,43,45,48-70,72-75,77-79,83-84,88-89,91-117,119-120,122-131,133-135,137-141,143-145
+  s_46ceb5974cd183::t_839e31bdc05ca5 41-42,46-47,81-82,85-86
+server/src/wishlist/route.ts
+  s_46ceb5974cd183::t_9d890b7d17bc4b 104-107,115,125,133
+  s_46ceb5974cd183::t_4821bcc56c2131 8,10
+  s_46ceb5974cd183::t_a877b5b0af15f4 45
+  s_46ceb5974cd183::t_1a957e8c133272 1-7,9,11-44,46-103,108-114,116-124,126-132,134-137
+server/src/app-api/index.ts
+  s_46ceb5974cd183::t_1a957e8c133272 19,31-32
+server/src/persistence/contracts.ts
+  s_46ceb5974cd183::t_1a957e8c133272 13,29
+server/src/wishlist/schemas.ts
+  s_46ceb5974cd183::t_9d890b7d17bc4b 1,6,33,37-42,46-49,51
+  s_46ceb5974cd183::t_7df4b41e5d2228 29
+  s_46ceb5974cd183::t_4821bcc56c2131 5
+  s_46ceb5974cd183::t_a8423d7ed6cbf6 2-4,7-28,30-32,34-36,43-45,50,52-55
+server/src/wishlist/repository.ts
+  s_46ceb5974cd183::t_9d890b7d17bc4b 4-7
+  s_46ceb5974cd183::t_a8423d7ed6cbf6 1-3,8-14
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_46ceb5974cd183::t_882fc1353b3178 3,47
+  s_46ceb5974cd183::t_e3511fe388f3f7 31
+  s_46ceb5974cd183::t_53d45631f28195 33-37,43-45,51-52,60-64,66-71,81-90,112-116
+  s_46ceb5974cd183::t_1bff79a6a3d392 1-2,4-30,32,38-42,46,48-49,53-59,65,72-80,91-111,117-126
+  s_46ceb5974cd183::t_f344c0e1bef9a4 50
+app/Modules/TCGClient/Sources/TCGClient/Utils/PricedCardMapper.swift
+  s_46ceb5974cd183::t_988e7fabef0638 24
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionSwitcher.swift
+  s_46ceb5974cd183::t_967dbb5e8b8a4b 8,13,16-31,35,38-42,48
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_46ceb5974cd183::t_e3511fe388f3f7 41-43,122-127,134-136,158-160,197-199,215-225
+  s_46ceb5974cd183::t_09d9facc33095c 226
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPresentationTests.swift
+  s_46ceb5974cd183::t_967dbb5e8b8a4b 93-115
+server/src/card-pricing/schemas/responses.ts
+  s_46ceb5974cd183::t_4821bcc56c2131 82-83,90
+server/src/db/schema/index.ts
+  s_46ceb5974cd183::t_1a957e8c133272 17-18
+app/Modules/TCGClient/Tests/TCGClientTests/TCGWishlistClientTests.swift
+  s_46ceb5974cd183::t_53d45631f28195 1-70,72-77,79-130
+  s_46ceb5974cd183::t_e66396c6cff28c 71,78
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_46ceb5974cd183::t_839e31bdc05ca5 13,22-24,89,91,95,100-111
+  s_46ceb5974cd183::t_b9b07333484402 94,112
+server/src/persistence/postgres/index.ts
+  s_46ceb5974cd183::t_1a957e8c133272 9,28
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_46ceb5974cd183::t_e3511fe388f3f7 801-802
+  s_46ceb5974cd183::t_7e212af70e36da 800
+app/Modules/TCGClient/Sources/TCGClient/TCGWishlistClient.swift
+  s_46ceb5974cd183::t_4821bcc56c2131 7-11
+  s_46ceb5974cd183::t_988e7fabef0638 1-6,12-56,58-60,65-77,80-112
+  s_46ceb5974cd183::t_53d45631f28195 61-64
+  s_46ceb5974cd183::t_bc05fc208d6486 57,78-79
+server/src/persistence/postgres/wishlist.ts
+  s_46ceb5974cd183::t_9d890b7d17bc4b 14-17,27-34,37,44,46-49,54-59,67-70,72-73,76
+  s_46ceb5974cd183::t_a8423d7ed6cbf6 1-3,5-13,18-26,36,38-43,45,50-53,60-66,74-75,77-87
+  s_46ceb5974cd183::t_1a957e8c133272 4,71
+  s_46ceb5974cd183::t_8ea9964f056a9b 35
+server/src/card-pricing/utils/pricing.ts
+  s_46ceb5974cd183::t_1a957e8c133272 2,46,48-58,67
+server/src/card-pricing/utils/printing-key.ts
+  s_46ceb5974cd183::t_a8423d7ed6cbf6 2-3,5
+  s_46ceb5974cd183::t_9d890b7d17bc4b 1,4
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCollectionsScreen.swift
+  s_46ceb5974cd183::t_53d45631f28195 27,29-30
+  s_46ceb5974cd183::t_967dbb5e8b8a4b 121-142
+  s_46ceb5974cd183::t_a090795faa5081 4,7-8,16-20,32-33,37,45,116-120,143-145
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_46ceb5974cd183::t_1bff79a6a3d392 11-13,15-16,22-23,25-29,37-38,41-43,74,97-100,107-108,110,120-122,127-132,138,144-155,161-162,188-202,204-212,220-231,233,259
+  s_46ceb5974cd183::t_839e31bdc05ca5 17,185-187,247-249,264
+  s_46ceb5974cd183::t_53d45631f28195 101-106,111-119,133-137,139-143,156-160
+  s_46ceb5974cd183::t_4821bcc56c2131 24,174,183-184,203,213-219
+  s_46ceb5974cd183::t_529dac573b3502 14,109,232
+server/src/db/schema/wishlist.ts
+  s_46ceb5974cd183::t_9d890b7d17bc4b 9-11,16-21
+  s_46ceb5974cd183::t_a8423d7ed6cbf6 1-8,12-15,22
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_46ceb5974cd183::t_53d45631f28195 73-94,510-518
+  s_46ceb5974cd183::t_99dd438ced817d 72,519
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_46ceb5974cd183::t_a877b5b0af15f4 1979-2131,3040-3042
+app/Modules/TCGClient/Sources/TCGClient/Localizable.xcstrings
+  s_46ceb5974cd183::t_e3511fe388f3f7 39-41,45-47,51-52
+  s_46ceb5974cd183::t_ba9ed0577472bb 53
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/WishlistAcquisitionPrompt.swift
+  s_46ceb5974cd183::t_53d45631f28195 26-33,42-51
+  s_46ceb5974cd183::t_839e31bdc05ca5 1-25,34-41,52-72
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_46ceb5974cd183::t_01b18d2f856398 28,43
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_46ceb5974cd183::t_0e58a953dcef0d 4,14,20-21,31,43,56-70
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionSidebar.swift
+  s_46ceb5974cd183::t_884ecd4d667d70 7,16,24-25,30-36,45-52
+server/drizzle/20261117131606_wishlist/migration.sql
+  s_46ceb5974cd183::t_abd4a6ab0d5790 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3c17ba76ce33121d53c318bdaaa31a2208dfffb0",
+  "prompts": {},
+  "sessions": {
+    "s_46ceb5974cd183": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e996-f0f0-7462-8342-9e5241438560",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
