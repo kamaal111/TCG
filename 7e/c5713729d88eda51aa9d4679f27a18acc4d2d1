@@ -1,0 +1,22 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_632292ff30ca2e::t_5bcb0cd1e9c365 182-191
+  s_632292ff30ca2e::t_d09f7155e24bb5 176-181,192-196
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionSwitcher.swift
+  s_632292ff30ca2e::t_d09f7155e24bb5 10-20,30,40,52,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ec5713729d88eda51aa9d4679f27a18acc4d2d1",
+  "prompts": {},
+  "sessions": {
+    "s_632292ff30ca2e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ef9b-618b-7162-a67f-10666e3a2c88",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
