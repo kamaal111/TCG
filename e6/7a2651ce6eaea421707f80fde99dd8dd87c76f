@@ -1,0 +1,23 @@
+server/src/card-pricing/tests/scrydex-real-client.test.ts
+  s_83122e8528ece0::t_cedf6f887c0263 9,14,38,44,51
+  s_83122e8528ece0::t_8c9d6bf695999f 10-13,15-31,33-37,39-43,45-50
+  s_83122e8528ece0::t_662fa43959e7e1 32
+server/src/card-pricing/scrydex/normalize.ts
+  s_83122e8528ece0::t_cedf6f887c0263 46-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e67a2651ce6eaea421707f80fde99dd8dd87c76f",
+  "prompts": {},
+  "sessions": {
+    "s_83122e8528ece0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ef07-1138-7971-b7f5-1b1a8a24387d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
