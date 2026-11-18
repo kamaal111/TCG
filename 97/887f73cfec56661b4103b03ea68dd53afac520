@@ -1,0 +1,88 @@
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_36b9160b291bc7::t_3f1d8d63965ca7 74,82
+  s_36b9160b291bc7::t_1784fdea49b949 75-81,83-89
+server/src/cards/schemas/params.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 50-51
+server/src/persistence/postgres/offline-collection.ts
+  s_36b9160b291bc7::t_2852170d57dbca 2,43-45,47,56-61
+server/src/cards/schemas/responses.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 10
+server/src/card-pricing/types.ts
+  s_36b9160b291bc7::t_3f1d8d63965ca7 28
+  s_36b9160b291bc7::t_6cb7d1d12ed057 25-27,29-30
+server/src/card-pricing/tests/illustrator.integration.test.ts
+  s_36b9160b291bc7::t_81aa110d2c0033 23-60
+  s_36b9160b291bc7::t_76de2a8ee2b7b6 61
+server/src/cards/routes/list-cards.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 65
+server/src/db/schema/cards.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 36
+app/Modules/TCGClient/Sources/TCGClient/Models/Card.swift
+  s_36b9160b291bc7::t_1784fdea49b949 67,75,78,97-98,107,141,204-205
+server/src/persistence/postgres/english-search-alias.ts
+  s_36b9160b291bc7::t_2852170d57dbca 1-33,40-66,68-77
+  s_36b9160b291bc7::t_3f1d8d63965ca7 67
+  s_36b9160b291bc7::t_81aa110d2c0033 34-39
+server/drizzle/20261118164524_calm_shen/snapshot.json
+  s_36b9160b291bc7::t_2f10cf10acb894 1-4,6-7,9-13,15-19,21-2622,2624-2625,2627-2635,2637-2638,2640-2648,2650-2651,2653-2661,2663-2664,2666-2674,2676-2677,2679-2687,2689-2690,2692-2700,2702-2703,2705-2713,2715-2716,2718-2726,2728-2729,2731-2739,2741-2742,2744-2752,2754-2755,2757-2765,2767-2768,2770-2777,2779-2785,2787-2793,2795-2801,2803-2809,2811-2817,2819-2825,2827-2833,2835-2841,2843-2849,2851-2857,2859-2865,2867-2873,2875-2881,2883-2889,2891-2897,2899-2905,2907-2913,2915-2922,2924-2931,2933-3010
+  s_36b9160b291bc7::t_81aa110d2c0033 5,8,14,20,2623,2626,2636,2639,2649,2652,2662,2665,2675,2678,2688,2691,2701,2704,2714,2717,2727,2730,2740,2743,2753,2756,2766,2769,2778,2786,2794,2802,2810,2818,2826,2834,2842,2850,2858,2866,2874,2882,2890,2898,2906,2914,2923,2932,3011
+server/src/cards/tests/list-cards.integration.test.ts
+  s_36b9160b291bc7::t_0f4bf95215bec7 10-11,19-25,27-35,42-44,82,86-92,94-100,102-104,108-112,116-122,125,127-129,131-138
+  s_36b9160b291bc7::t_80db99972f27a2 26,93,101,126,130
+  s_36b9160b291bc7::t_81aa110d2c0033 36-41,45-81,83-85,105-107,113-115,123-124
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_36b9160b291bc7::t_7479053b9945be 677-678,682-683,2575
+  s_36b9160b291bc7::t_d39da3d8fe4f07 2576
+server/src/persistence/postgres/card-pricing.ts
+  s_36b9160b291bc7::t_3f1d8d63965ca7 15,171
+  s_36b9160b291bc7::t_1784fdea49b949 7-13,169-170,172-174,179,185-186,191-193,199-201
+server/src/cards/tests/offline-collection.integration.test.ts
+  s_36b9160b291bc7::t_80db99972f27a2 30,35,65
+  s_36b9160b291bc7::t_8db96f80426b32 1-2,40-42
+  s_36b9160b291bc7::t_81aa110d2c0033 23-29,31-34,36-39,51-54
+  s_36b9160b291bc7::t_76de2a8ee2b7b6 3,9-10,20-22,43-50,55-64,66-81
+server/src/cards/types.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 26
+server/drizzle/20261118164524_calm_shen/migration.sql
+  s_36b9160b291bc7::t_2f10cf10acb894 1
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_36b9160b291bc7::t_4e0915b6fa15dd 22-55,1150-1163
+  s_36b9160b291bc7::t_ee27d03e6e41b7 21
+  s_36b9160b291bc7::t_a27ea07f4eeef8 1164
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_36b9160b291bc7::t_3f1d8d63965ca7 458
+app/Modules/TCGClient/Sources/TCGClient/Utils/CardMapper.swift
+  s_36b9160b291bc7::t_1784fdea49b949 212-213
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_36b9160b291bc7::t_8db96f80426b32 19-46,929-935
+  s_36b9160b291bc7::t_606405e2303837 18
+  s_36b9160b291bc7::t_39605882f1bad6 936
+server/src/card-pricing/utils/english-search-alias.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 1-2,4-5
+  s_36b9160b291bc7::t_3f1d8d63965ca7 3
+app/Modules/TCGClient/Tests/TCGClientTests/TCGOfflineCollectionClientTests.swift
+  s_36b9160b291bc7::t_8db96f80426b32 9-23
+  s_36b9160b291bc7::t_5b9fc68ae68dac 96
+server/src/cards/repository.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 18
+server/src/persistence/postgres/cards.ts
+  s_36b9160b291bc7::t_2852170d57dbca 17,84,131,145,209-212,232,236-240
+server/src/cards/utils/cards.ts
+  s_36b9160b291bc7::t_6cb7d1d12ed057 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97887f73cfec56661b4103b03ea68dd53afac520",
+  "prompts": {},
+  "sessions": {
+    "s_36b9160b291bc7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ef84-e5b6-7d92-ade5-5a13fffc23eb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
