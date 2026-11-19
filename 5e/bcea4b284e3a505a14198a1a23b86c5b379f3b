@@ -1,0 +1,35 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderCardPicker.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 64
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionContentView.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 3,65
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/View+NavigationAccent.swift
+  s_a3998bb3e72267::t_0252c6ed511e9e 23,28
+  s_a3998bb3e72267::t_ac249f1ca54daa 1-2,6,8-10,12,24-25,45-56
+  s_a3998bb3e72267::t_cc6a0fde7a6e31 3-5,7,11,13-22,26-27,29-44
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionSwitcher.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 3,73
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderSlotEditor.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 71
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSheet.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 28,39-40,42,51,106
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionOptionsMenu.swift
+  s_a3998bb3e72267::t_ac249f1ca54daa 2,38
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_a3998bb3e72267::t_cc6a0fde7a6e31 32-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ebcea4b284e3a505a14198a1a23b86c5b379f3b",
+  "prompts": {},
+  "sessions": {
+    "s_a3998bb3e72267": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f268-e848-7bc2-9a1c-ea1eca1fb882",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
