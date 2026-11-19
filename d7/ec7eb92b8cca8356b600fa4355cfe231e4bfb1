@@ -1,0 +1,27 @@
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_a3998bb3e72267::t_1f8fa60c380672 108-114,116-117,120
+  s_a3998bb3e72267::t_08fd1d63a02d8b 42-45,107
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSheetIconButton.swift
+  s_a3998bb3e72267::t_21f6300ef52add 3,24-27
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSheet.swift
+  s_a3998bb3e72267::t_21f6300ef52add 62,74-78,82
+  s_a3998bb3e72267::t_29eee85d57711d 80,99,102,110-111,130
+  s_a3998bb3e72267::t_4974bbee742c8f 27-29,33,36-37,39-58,71,79,83,95-98,101,104-109,112-129,131-140
+  s_a3998bb3e72267::t_f25d6713450a6e 72,100,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7ec7eb92b8cca8356b600fa4355cfe231e4bfb1",
+  "prompts": {},
+  "sessions": {
+    "s_a3998bb3e72267": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f268-e848-7bc2-9a1c-ea1eca1fb882",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
