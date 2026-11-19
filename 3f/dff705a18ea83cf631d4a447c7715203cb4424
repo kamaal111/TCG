@@ -1,0 +1,29 @@
+server/src/persistence/postgres/wishlist.ts
+  s_36b9160b291bc7::t_342ad137f71efa 41
+  s_36b9160b291bc7::t_0c14e35a52d9c4 2,4,6,9,18,22,27,34,40,42-59,68-71
+server/src/wishlist/schemas/params.ts
+  s_36b9160b291bc7::t_0c14e35a52d9c4 12
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_36b9160b291bc7::t_e06bacdab87ea8 210-212
+  s_36b9160b291bc7::t_342ad137f71efa 178,187,197
+  s_36b9160b291bc7::t_5be5dce14946a2 5,8,174-177,179-186,188-196,198-209,213-247
+  s_36b9160b291bc7::t_982970ebd4420a 248-250
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_36b9160b291bc7::t_6493f6de0f1570 1987-1989,1993-1994
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fdff705a18ea83cf631d4a447c7715203cb4424",
+  "prompts": {},
+  "sessions": {
+    "s_36b9160b291bc7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ef84-e5b6-7d92-ade5-5a13fffc23eb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
