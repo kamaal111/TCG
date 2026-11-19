@@ -1,0 +1,19 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGNavigationButton.swift
+  s_a3998bb3e72267::t_7638019af1a444 13-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5adf69ecd70134f9e7bdcbd0aa14d0990b198466",
+  "prompts": {},
+  "sessions": {
+    "s_a3998bb3e72267": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f268-e848-7bc2-9a1c-ea1eca1fb882",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
