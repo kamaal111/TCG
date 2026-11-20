@@ -1,0 +1,51 @@
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CardCollectionPages.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 3,6,10-17,21-22
+app/Modules/TCGFeatures/Sources/TCGListSupport/AccountSnapshotStore.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 1-45
+app/Modules/TCGFeatures/Sources/TCGListSupport/CachedListLoad.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 1-33,36-51
+  s_2e15cf50fb3b40::t_f278f1e8e0af3d 34-35
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGWishlistScreenModel.swift
+  s_2e15cf50fb3b40::t_f1a980d51d79c6 4,9-10,14,22,26,28-31,33,37,41,45-47,52-57,66-77,80-111,115,119-125,127,129,131-133,135,137-175,177-187,190,194-196
+  s_2e15cf50fb3b40::t_cb9b57d4113744 78-79,197
+app/Modules/TCGFeatures/Package.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 30,52,72
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGWishlistScreenModelTests.swift
+  s_2e15cf50fb3b40::t_a3fb61003bc7e9 98-336,340-350,370-378,410
+  s_2e15cf50fb3b40::t_30c47b31257540 379-382,386,388-392,395,408-409
+app/Modules/TCGFeatures/Sources/TCGListSupport/CursorPages.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 1-36
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 3,49,56,64-67,71-73,94,123,130,143-147,149,174
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_2e15cf50fb3b40::t_f1a980d51d79c6 17,22,27-36,38-39
+  s_2e15cf50fb3b40::t_1cff6e6dec1c51 37
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_2e15cf50fb3b40::t_f1a980d51d79c6 14,400,402
+  s_2e15cf50fb3b40::t_ac7fbe426ed9e9 384,396-399,401,403-409,411,414
+  s_2e15cf50fb3b40::t_94f93323129bc9 412-413
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_2e15cf50fb3b40::t_a722a0d1044c11 55-57
+app/Modules/TCGFeatures/Sources/TCGSearch/TCGWishlist.swift
+  s_2e15cf50fb3b40::t_a3bf27eae6753e 1,5,10-22,24-31,33-42,44-79,87-91,95-111
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_2e15cf50fb3b40::t_3b24b1704ec353 59-60,73,78-85
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_2e15cf50fb3b40::t_eb97b901c59132 290-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "776c35b807604c1d125ae080c94d741b3dbb3e07",
+  "prompts": {},
+  "sessions": {
+    "s_2e15cf50fb3b40": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f7b6-87cb-7420-8c16-e13087662406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
