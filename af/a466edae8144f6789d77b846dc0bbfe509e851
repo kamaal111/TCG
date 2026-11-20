@@ -1,0 +1,59 @@
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_ce3fd8351d716c::t_789d41c758134f 9
+  s_ce3fd8351d716c::t_20b94e5bbdb89d 1,120-150,160,189-190,208
+  s_ce3fd8351d716c::t_d377c0ccdf3b7e 34-49,53-62,64-66,70-78,89-93,95-99,101,105-112,114,153-159,161-166,168-175,177-183,191-193,199-203,211-213,217-218
+  s_ce3fd8351d716c::t_0b69a39fe458cf 2,5,11,13-14,16,31-33,51,63,68-69,79-82,84-85,87-88,94,100,102-104,113,115-119,151-152,185-188,194-198,204-206
+  s_ce3fd8351d716c::t_ac05dd54344464 50,52,67,83,86,167,176,184
+  s_ce3fd8351d716c::t_354f3a38754406 207,209-210,214-216,219
+server/src/wishlist/routes/list-wishlist.ts
+  s_ce3fd8351d716c::t_ac05dd54344464 47,54,70,72
+  s_ce3fd8351d716c::t_79d34ecd80e6eb 6-7,36-37,39,44-46,48-53,55-58,69,71,73
+  s_ce3fd8351d716c::t_d377c0ccdf3b7e 40-43,59-68
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/PricedCardRow.swift
+  s_ce3fd8351d716c::t_160bc0e2fb6471 79,139-152
+  s_ce3fd8351d716c::t_9e6cce34c570e7 153-155
+  s_ce3fd8351d716c::t_5f365633a545c4 156
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_ce3fd8351d716c::t_76c899bd719e97 84
+  s_ce3fd8351d716c::t_a1ffec2f30ca27 74,83,85-114
+  s_ce3fd8351d716c::t_b202b5ea30e050 115
+server/src/card-pricing/service.ts
+  s_ce3fd8351d716c::t_ac05dd54344464 203,208,212,222,226,229,234,242,247,250,263,337,357,385
+  s_ce3fd8351d716c::t_d377c0ccdf3b7e 214-216,219-221,223-225,338-343,377,397
+  s_ce3fd8351d716c::t_97dd95adcd8f09 6,182,255
+  s_ce3fd8351d716c::t_e530b19cb53996 27,29,199-202,204-207,209-211,213,217-218,227-228,230-233,235,238-241,243-246,248-249,251-254,256-261,264-266,358-361,364-368,371-372,382-384,386,390,393,400,404,413-417
+  s_ce3fd8351d716c::t_79d34ecd80e6eb 236,356,363
+  s_ce3fd8351d716c::t_fa718109789df8 31,191,237,262
+  s_ce3fd8351d716c::t_8626f38b8f2bf4 30
+app/Modules/TCGClient/Tests/TCGClientTests/TCGWishlistClientTests.swift
+  s_ce3fd8351d716c::t_76c899bd719e97 76-109
+server/src/card-pricing/exceptions.ts
+  s_ce3fd8351d716c::t_fa718109789df8 20
+server/src/wishlist/repository.ts
+  s_ce3fd8351d716c::t_b49c474dae9685 1,5-9,16
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_ce3fd8351d716c::t_dc540ec84217fd 172
+  s_ce3fd8351d716c::t_160bc0e2fb6471 171,188-195
+server/src/persistence/postgres/wishlist.ts
+  s_ce3fd8351d716c::t_d377c0ccdf3b7e 87-103
+  s_ce3fd8351d716c::t_b49c474dae9685 8,105-106,108-118
+  s_ce3fd8351d716c::t_ac05dd54344464 104
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_ce3fd8351d716c::t_160bc0e2fb6471 3,8-9,39,76,81,134-139,141-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "afa466edae8144f6789d77b846dc0bbfe509e851",
+  "prompts": {},
+  "sessions": {
+    "s_ce3fd8351d716c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f7ae-e3c6-7a61-a7f5-8cc301ca7fe7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
