@@ -1,0 +1,19 @@
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_6e7983278e034b::t_b0ab16f79d2753 232,234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1529d5d70742450a8c60370341c2d2f5133c2d8a",
+  "prompts": {},
+  "sessions": {
+    "s_6e7983278e034b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f8c7-d2f2-7361-a911-13826b616610",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
