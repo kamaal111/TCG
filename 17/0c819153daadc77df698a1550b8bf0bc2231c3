@@ -1,0 +1,38 @@
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_6e7983278e034b::t_a7b532cce8e934 713-714,726-733,739-740
+  s_6e7983278e034b::t_efbf2f9445b100 718-725
+app/Modules/TCGFeatures/Sources/TCGCurrency/Localizable.xcstrings
+  s_6e7983278e034b::t_10db363eb0e77f 34-43,46-55
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_6e7983278e034b::t_a7b532cce8e934 235-236,242
+app/Modules/TCGFeatures/Sources/TCGCurrency/CurrencyAmount.swift
+  s_6e7983278e034b::t_efbf2f9445b100 56-63
+  s_6e7983278e034b::t_38769fddc6a959 6,13,23-30,34,37-55
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCurrencyAmountSnapshotTests.swift
+  s_6e7983278e034b::t_a7b532cce8e934 17,19
+server/src/card-pricing/tests/condition-values.test.ts
+  s_6e7983278e034b::t_efbf2f9445b100 61-65
+  s_6e7983278e034b::t_d18585a5aae3b2 19,45,49,58-60,66-75
+  s_6e7983278e034b::t_4a131296b8b0cb 76
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_6e7983278e034b::t_d4566ea2537d54 202-215,217-223,229-253,256,269-273
+server/src/card-pricing/utils/conditions.ts
+  s_6e7983278e034b::t_3ff1f6945addeb 70,76
+  s_6e7983278e034b::t_6b05f128a6cbb6 1,23,68-69,71-75,77-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "170c819153daadc77df698a1550b8bf0bc2231c3",
+  "prompts": {},
+  "sessions": {
+    "s_6e7983278e034b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f8c7-d2f2-7361-a911-13826b616610",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
