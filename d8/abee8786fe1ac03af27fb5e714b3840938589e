@@ -1,0 +1,74 @@
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_54292599cbbe33::t_b7bd61d962b2d1 58,66,157-166
+  s_54292599cbbe33::t_c6dd1f9da1e102 16-17,39,55,60-61,80-109,111-130,143,151,154
+  s_54292599cbbe33::t_078b8a5518e760 56-57,59,110,142,144-150,152-153,155-156
+app/Modules/TCGApp/Tests/TCGAppTests/OfflineCollectionTests.swift
+  s_54292599cbbe33::t_6be0aeeef7d161 2,53-68,151
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionGrant.swift
+  s_54292599cbbe33::t_6be0aeeef7d161 11,51
+  s_54292599cbbe33::t_c6dd1f9da1e102 52
+app/Modules/TCGApp/Sources/TCGApp/StartupCollection.swift
+  s_54292599cbbe33::t_6be0aeeef7d161 1-68
+app/Modules/TCGClient/Tests/TCGClientTests/TCGAuthClientTests.swift
+  s_54292599cbbe33::t_085f83775ec813 974,978-980,982-1008,1010-1012
+  s_54292599cbbe33::t_53c63be9eabcd5 975,977
+  s_54292599cbbe33::t_7f6bc1ed48c505 976,981,1009
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollection.swift
+  s_54292599cbbe33::t_6be0aeeef7d161 2,155,157-173,178
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_54292599cbbe33::t_d9c9cba1248c37 141-144,147-164
+  s_54292599cbbe33::t_b7bd61d962b2d1 7,19,26,35,40,145-146
+app/Modules/TCGApp/Tests/TCGAppTests/StartupCollectionTests.swift
+  s_54292599cbbe33::t_085f83775ec813 1-94
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CollectionPricing.swift
+  s_54292599cbbe33::t_b7bd61d962b2d1 6
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsTests.swift
+  s_54292599cbbe33::t_53c63be9eabcd5 10
+  s_54292599cbbe33::t_085f83775ec813 11-36
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionHost.swift
+  s_54292599cbbe33::t_b7bd61d962b2d1 158-159
+  s_54292599cbbe33::t_c6dd1f9da1e102 3,6,28-30,34-38,41,54,85,88,90,92-95,97-101,104,108,118-136,140-154,156-157,160-165,175-178
+  s_54292599cbbe33::t_503044d310e65a 86-87,89,91,96,155
+app/Modules/TCGApp/Sources/TCGApp/Localizable.xcstrings
+  s_54292599cbbe33::t_49c851fdf6f36a 9-11,15-17,57-59,73-75,79-95
+  s_54292599cbbe33::t_744ab15363bf97 96
+app/Modules/TCGApp/Sources/TCGApp/StartupCollectionViews.swift
+  s_54292599cbbe33::t_c6dd1f9da1e102 1-80
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_54292599cbbe33::t_c6dd1f9da1e102 53,61-63
+  s_54292599cbbe33::t_79bbe5d8b69a14 81-82
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_54292599cbbe33::t_d9c9cba1248c37 239
+  s_54292599cbbe33::t_da344a0d4ee2a4 74-83
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_54292599cbbe33::t_d9c9cba1248c37 62-87
+app/Modules/TCGFeatures/Sources/TCGListSupport/AccountSnapshotStore.swift
+  s_54292599cbbe33::t_b7bd61d962b2d1 21,28-30,33
+  s_54292599cbbe33::t_d9c9cba1248c37 17,19,22-27,31-32,48-54
+app/Configuration/Info.plist
+  s_54292599cbbe33::t_4e1cdbdc45956a 12
+app/Modules/TCGApp/Sources/TCGApp/TCGAppSettings.swift
+  s_54292599cbbe33::t_6802b00ea1b777 1,4,11-13,17-37
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCollections.swift
+  s_54292599cbbe33::t_16fa9d86ed7c36 123-126
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_54292599cbbe33::t_7d48ee1f84262f 41,44,50,63,147-149,151-168
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_54292599cbbe33::t_a00c9481b9bbb8 151-152,159-160,240-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8abee8786fe1ac03af27fb5e714b3840938589e",
+  "prompts": {},
+  "sessions": {
+    "s_54292599cbbe33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a201e3-6107-7d61-91e3-68edaf6f2a6a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
