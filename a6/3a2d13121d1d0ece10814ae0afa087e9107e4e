@@ -1,0 +1,40 @@
+server/src/card-pricing/utils/query.ts
+  s_74f56e93db70e5::t_2ff8e4f8d4b76e 3,18
+server/src/card-pricing/tests/scrydex-real-client.test.ts
+  s_74f56e93db70e5::t_2ff8e4f8d4b76e 7,259,270-275
+  s_74f56e93db70e5::t_9be19696bfa5db 262,266-269,276-281
+  s_74f56e93db70e5::t_0bffbbf15b531f 282-283
+server/src/card-pricing/service.ts
+  s_74f56e93db70e5::t_11cc8a982f46ec 324-326,329,331-332,334-337,341-342,344-345,348,352,354
+  s_74f56e93db70e5::t_f3b11a075865dd 7,18,319,338-339,346-347
+  s_74f56e93db70e5::t_64cff16d94dac2 316-318,320-322
+  s_74f56e93db70e5::t_cd88183116da82 315
+server/src/card-pricing/tests/query.test.ts
+  s_74f56e93db70e5::t_2ff8e4f8d4b76e 4,59-60,108-110,112,193-195
+  s_74f56e93db70e5::t_f3b11a075865dd 113
+server/src/card-pricing/scrydex/normalize.ts
+  s_74f56e93db70e5::t_f3b11a075865dd 92-94
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_74f56e93db70e5::t_64cff16d94dac2 26,59,256,264,267,274,283,308,317,347,358
+  s_74f56e93db70e5::t_34001b63f9396d 54-58,66-69,252-254,257-263,270,291-293
+  s_74f56e93db70e5::t_11cc8a982f46ec 60-65,70-72,247-251,265,268-269,271-273,275-282,284,286-290,294-307,309,311-316,318-342,344-346,348-351,353-357,359-370
+  s_74f56e93db70e5::t_2ff8e4f8d4b76e 255,266,285,310,343,352,723,751,761
+  s_74f56e93db70e5::t_f3b11a075865dd 738-740,771-772,774,776
+  s_74f56e93db70e5::t_1a5b0e961d7c94 371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a63a2d13121d1d0ece10814ae0afa087e9107e4e",
+  "prompts": {},
+  "sessions": {
+    "s_74f56e93db70e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20328-2631-7903-b255-4e0cefb9215f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
