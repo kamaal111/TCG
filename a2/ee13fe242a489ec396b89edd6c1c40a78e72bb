@@ -1,0 +1,25 @@
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_5d5ced7630f761::t_47797657ab6b9c 78,127-132,147,152
+  s_5d5ced7630f761::t_cb7dc39048b0e9 68-77
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/SettingsLayout.swift
+  s_5d5ced7630f761::t_47797657ab6b9c 1,3-5,15,19-25,30,32-35,46-47,50-51,57-68,70-71,74-78,81,83-85,87-89,91-95,105,109-114,116,118-121,125-130,132,134-137,141-143,145,147-151,154-155,157-158,161-169,171-176,178-179,181-189,193-195,197,199,278-280,282,285-289,292-293,295-311,313-351
+  s_5d5ced7630f761::t_522f7b11ae5fc1 2,6-7,9-14,17-18,26-27,31,104,106-108,117,122-124,133,138-140,146,159-160,170,190-192,198
+  s_5d5ced7630f761::t_cb7dc39048b0e9 16,36-45,48-49,52-56,69,72-73,79-80,82,86,90,96-102,115,131,144,152-153,156,177,180,196,200-277,281,283-284,290-291,294,312
+  s_5d5ced7630f761::t_4fefb8639c4f27 8,28-29,103,352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2ee13fe242a489ec396b89edd6c1c40a78e72bb",
+  "prompts": {},
+  "sessions": {
+    "s_5d5ced7630f761": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20293-f188-7c83-94a9-e7467b662780",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
