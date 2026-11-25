@@ -1,0 +1,96 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_757cb9008a77d8::t_9be4ccf9ba3317 312
+  s_757cb9008a77d8::t_161673f54adc23 320
+  s_757cb9008a77d8::t_e2c75a60a61800 291-311,313-319
+  s_757cb9008a77d8::t_f1895dfd56668d 286-290
+packages/scrydex/src/client.ts
+  s_757cb9008a77d8::t_bd0bad70080668 14-18,51,113
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_757cb9008a77d8::t_3fec06d324c3a8 3059-3075,3081-3085,3105-3108,3177-3180
+  s_757cb9008a77d8::t_b416f0ef00f513 3076-3080
+packages/scrydex/src/schemas.ts
+  s_757cb9008a77d8::t_11f2145081ba56 23-27
+  s_757cb9008a77d8::t_bd0bad70080668 46
+server/src/card-pricing/utils/pricing.ts
+  s_757cb9008a77d8::t_8c56c96deda92a 29
+  s_757cb9008a77d8::t_fb3313f6ab4aab 30-31,57,90-91,94-95,97-100,102,108,114
+  s_757cb9008a77d8::t_94aed5612de761 19-24,27-28,86-89
+server/src/wishlist/routes/list-wishlist.ts
+  s_757cb9008a77d8::t_fb3313f6ab4aab 73
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_757cb9008a77d8::t_4a9b9d007cacdc 68,111,116,134
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_757cb9008a77d8::t_9be4ccf9ba3317 73,79,107-108,113-114
+  s_757cb9008a77d8::t_94aed5612de761 105-106,109-112,115-116
+  s_757cb9008a77d8::t_72619312366e58 59-60,74,80
+server/src/card-pricing/types.ts
+  s_757cb9008a77d8::t_bd0bad70080668 73
+  s_757cb9008a77d8::t_11f2145081ba56 67-72,74-75,82
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchDetailView.swift
+  s_757cb9008a77d8::t_dd39aa943a2a9d 198
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_757cb9008a77d8::t_9be4ccf9ba3317 762-763
+  s_757cb9008a77d8::t_3162cf5eccc4bd 274-276,280,599,725,744-745,748-753,756-761,764-809,867
+  s_757cb9008a77d8::t_161673f54adc23 746-747,754-755
+server/src/card-pricing/scrydex/normalize.ts
+  s_757cb9008a77d8::t_516791e4f5e098 34-42
+  s_757cb9008a77d8::t_8c56c96deda92a 43-44,276,281,285,299-300,303-305
+  s_757cb9008a77d8::t_11f2145081ba56 17,265-267,272-275,277-280,282-284,286-287,296-298
+  s_757cb9008a77d8::t_3079b9065789b6 232
+  s_757cb9008a77d8::t_94aed5612de761 268-271,301-302
+  s_757cb9008a77d8::t_b416f0ef00f513 288-295
+  s_757cb9008a77d8::t_bd0bad70080668 45-47,234,260-264,306-332
+  s_757cb9008a77d8::t_4b1a5a834e380a 333
+server/src/card-pricing/tests/scrydex-owned.integration.test.ts
+  s_757cb9008a77d8::t_1a5eef40491e68 46
+  s_757cb9008a77d8::t_72619312366e58 70-83,85-104
+  s_757cb9008a77d8::t_8c56c96deda92a 84
+  s_757cb9008a77d8::t_c5e3d42d49f056 69
+server/src/forex/display.ts
+  s_757cb9008a77d8::t_fb3313f6ab4aab 43-47,50-53,95
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_757cb9008a77d8::t_2cbc6ade29d30c 56,168
+  s_757cb9008a77d8::t_7a55f549d8b9b3 141-167,169-176,184-188,294,321,333-336,340-341,343-344,368,370
+  s_757cb9008a77d8::t_b68fff945e1145 177-183
+  s_757cb9008a77d8::t_7b2b1553d23aba 118,129-140
+  s_757cb9008a77d8::t_b56bb927eda95c 287
+  s_757cb9008a77d8::t_94aed5612de761 327-332,337-339
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_757cb9008a77d8::t_b416f0ef00f513 250-258
+  s_757cb9008a77d8::t_4a9b9d007cacdc 206,216,218,226-231,233,239-247,268,270-271
+  s_757cb9008a77d8::t_1a5eef40491e68 232,248-249,269
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPrice.swift
+  s_757cb9008a77d8::t_dd39aa943a2a9d 269-274,276,278-282,284-286,293,303-322,329,338,374,409-454,472,486,505
+  s_757cb9008a77d8::t_b68fff945e1145 275,277,283
+packages/scrydex/src/types.ts
+  s_757cb9008a77d8::t_3079b9065789b6 9
+app/Modules/TCGFeatures/Sources/TCGCardDetails/Localizable.xcstrings
+  s_757cb9008a77d8::t_8eba5faed6f16e 65-66
+  s_757cb9008a77d8::t_ab244eef67f159 38-39
+  s_757cb9008a77d8::t_aacce977158532 37,64
+server/src/card-pricing/schemas/responses.ts
+  s_757cb9008a77d8::t_11f2145081ba56 86-92,94-96,117,120,129,158
+  s_757cb9008a77d8::t_bd0bad70080668 93
+app/Modules/TCGClient/Sources/TCGClient/Utils/PricedCardMapper.swift
+  s_757cb9008a77d8::t_b68fff945e1145 75-76
+  s_757cb9008a77d8::t_dd39aa943a2a9d 48,56,69-74,77
+  s_757cb9008a77d8::t_ea460383bd6d16 78-79
+packages/scrydex/tests/client.test.ts
+  s_757cb9008a77d8::t_1a5eef40491e68 19-22,35,60-63,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0391dcd9a647919bf7ae616ae8c640cba38e704e",
+  "prompts": {},
+  "sessions": {
+    "s_757cb9008a77d8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2125c-ed8a-7652-9f0e-6311d0e634c7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
