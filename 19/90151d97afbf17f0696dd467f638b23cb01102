@@ -1,0 +1,22 @@
+server/src/index.ts
+  s_757cb9008a77d8::t_016a5e768d4490 1-4
+scripts/application-config.test.ts
+  s_757cb9008a77d8::t_d86b9a20b74959 90-101,103,105,116,119
+  s_757cb9008a77d8::t_cd608fdb86c527 102,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1990151d97afbf17f0696dd467f638b23cb01102",
+  "prompts": {},
+  "sessions": {
+    "s_757cb9008a77d8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2125c-ed8a-7652-9f0e-6311d0e634c7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
