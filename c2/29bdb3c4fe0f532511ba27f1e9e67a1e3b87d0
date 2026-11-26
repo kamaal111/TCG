@@ -1,0 +1,117 @@
+server/scripts/card-catalog-refresh.ts
+  s_cf2365d0967cb3::t_c8b647781836c3 14,51,53,176
+  s_cf2365d0967cb3::t_11e446c4363f53 180,184
+  s_cf2365d0967cb3::t_72032caa5b7546 1-7,22-40,52,81-136,181-183,187,200
+  s_cf2365d0967cb3::t_01667ec5863ab0 15,146-148,150-153,156,159
+  s_cf2365d0967cb3::t_45f6ffe06f78bd 18-21,64,71,78,149,154,157-158,161-174,194,197
+  s_cf2365d0967cb3::t_297fe4aa20b5f8 8-13,16-17,41-50,54-63,65-70,72-77,79-80,137-145,155,160,175,177-179,185-186,188-193,195-196,198-199,201-202
+server/src/card-pricing/catalog-metadata.ts
+  s_cf2365d0967cb3::t_f1e48f3b14bce6 5,56,83,98
+server/scripts/build-card-catalog.ts
+  s_cf2365d0967cb3::t_72032caa5b7546 1-3,6,22,31,54,72,82-96,110,114-115
+  s_cf2365d0967cb3::t_786506e51924c1 4-5,7-21,23-30,32-45,47-53,55-60,65-71,73,81,103-104,107-109,111-113,116-118,120-121
+  s_cf2365d0967cb3::t_12497fb2cd92e5 46,61-64,74-80,97-102,105-106,119
+scripts/deployment.test.ts
+  s_cf2365d0967cb3::t_4189590ed55486 44
+server/docs/api.md
+  s_cf2365d0967cb3::t_11e446c4363f53 121-144
+deploy/release.sh
+  s_cf2365d0967cb3::t_4189590ed55486 23
+server/scripts/card-catalog-file.ts
+  s_cf2365d0967cb3::t_72032caa5b7546 1-4,13-14,18-19,22,29,59,62,64,66
+  s_cf2365d0967cb3::t_786506e51924c1 5-10,12,15-17,20-21,23-28,30-53,55-58,60-61,65,67-68
+  s_cf2365d0967cb3::t_302ec18b2df62e 63
+  s_cf2365d0967cb3::t_8c04bccceebb7c 11,54
+scripts/release/pipeline.test.ts
+  s_cf2365d0967cb3::t_4189590ed55486 4,53,192
+.gitignore
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 398-400
+justfile
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 85-87,172-175,181-184
+  s_cf2365d0967cb3::t_11e446c4363f53 176-180,475-476,487
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_cf2365d0967cb3::t_43bdcfb5fa7bd4 14,18,61,64-65,67-69,71,80,118-119,134-135,143,163-164,166-167,170,172,175,181,183-184,186-187,191-192,275
+  s_cf2365d0967cb3::t_72032caa5b7546 2-4,9,15,173-174,177-178,188
+  s_cf2365d0967cb3::t_23606f9a620956 70,190
+server/card-catalog.json
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 1-5
+.github/workflows/build-server-images.yml
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 59-60,67
+server/src/card-pricing/scrydex/query.ts
+  s_cf2365d0967cb3::t_01667ec5863ab0 1-2,20-53
+server/src/card-pricing/scrydex/real-client.ts
+  s_cf2365d0967cb3::t_01667ec5863ab0 13,133,137-138,140,144,146
+  s_cf2365d0967cb3::t_e71b959a4ac5a8 1
+server/src/card-pricing/service.ts
+  s_cf2365d0967cb3::t_f1e48f3b14bce6 181,183,187-190,192
+  s_cf2365d0967cb3::t_a86b496770fadd 184
+scripts/publish-card-catalog.sh
+  s_cf2365d0967cb3::t_11e446c4363f53 1-42
+.dockerignore
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 17
+server/src/card-pricing/catalog.ts
+  s_cf2365d0967cb3::t_f1e48f3b14bce6 7-8,10,14-15,18-22,24-25,29-35,38-44,46-47,49-65,67-68,71,74-77,79-84,87-90,92,96-97,100-103,105-110,114-115,117-118,120-123,136-140,142-144,146-152,154-156,158,160-161,164-168,170-191,195-199
+  s_cf2365d0967cb3::t_72032caa5b7546 1-2,12,26-28,36-37,48,69,72,111-113,119,128-131,169
+  s_cf2365d0967cb3::t_ac5e592ac98e4f 16,45,104,124-127,132-135,192-194
+scripts/build-server-image.ts
+  s_cf2365d0967cb3::t_11e446c4363f53 44,46-47,49,100-108
+  s_cf2365d0967cb3::t_72032caa5b7546 137
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 56,98-99,109-110,115,134-136
+scripts/release/pipeline.ts
+  s_cf2365d0967cb3::t_4189590ed55486 24,103,165,169
+scripts/stage-card-catalog.ts
+  s_cf2365d0967cb3::t_302ec18b2df62e 92
+  s_cf2365d0967cb3::t_72032caa5b7546 1-4,24,26-29,46,50,55-57,73,77-84,93,95-96,98-99
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 5-23,25,30-45,47-49,51-54,58-72,74-76,85-87,89-91,94,97,100-102
+  s_cf2365d0967cb3::t_8c46f36736c57b 88
+deploy/command.sh
+  s_cf2365d0967cb3::t_4189590ed55486 12
+server/src/card-pricing/logging.ts
+  s_cf2365d0967cb3::t_4189590ed55486 1
+server/src/runtime/node/app.ts
+  s_cf2365d0967cb3::t_72032caa5b7546 179,183
+  s_cf2365d0967cb3::t_f1e48f3b14bce6 13,117-120,178,180-182
+scripts/release/runtime.ts
+  s_cf2365d0967cb3::t_4189590ed55486 22,99,250,459-460
+Dockerfile
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 39,44
+scripts/release-server.sh
+  s_cf2365d0967cb3::t_11e446c4363f53 77,79,81
+  s_cf2365d0967cb3::t_a0bef7f800a6c0 72,78,80
+scripts/build-server-image.test.ts
+  s_cf2365d0967cb3::t_469472f35fb29d 84-87,125-126
+scripts/release/runtime.test.ts
+  s_cf2365d0967cb3::t_a1a191a0b2dd9c 100-104
+scripts/workflow-scripts.test.ts
+  s_cf2365d0967cb3::t_fd925053dad384 104-108,196-197
+server/src/card-pricing/tests/catalog-update.test.ts
+  s_cf2365d0967cb3::t_5dcf573cebb19e 1-159
+packages/scrydex/src/client.ts
+  s_1662fbfbd4d87d::t_54ecfe4e632698 63,65
+packages/scrydex/tests/client.test.ts
+  s_1662fbfbd4d87d::t_9aefd718bdd7b4 51,57-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c229bdb3c4fe0f532511ba27f1e9e67a1e3b87d0",
+  "prompts": {},
+  "sessions": {
+    "s_1662fbfbd4d87d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21694-0022-7bf2-ae6f-8976d77967c3",
+        "model": "unknown"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_cf2365d0967cb3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21246-c95a-7a22-8435-c5f36639fd55",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
