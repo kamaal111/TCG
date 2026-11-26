@@ -1,0 +1,31 @@
+server/src/card-pricing/logging.ts
+  s_cf2365d0967cb3::t_2e7f2f8157e336 12
+server/src/card-pricing/catalog.ts
+  s_cf2365d0967cb3::t_2e7f2f8157e336 25,248-262
+  s_cf2365d0967cb3::t_df5125546072b7 263-264
+deploy/release.sh
+  s_cf2365d0967cb3::t_6460cea2899112 20-21,109-134,144
+scripts/workflow-scripts.test.ts
+  s_cf2365d0967cb3::t_27061423a6645d 183,186-194
+scripts/deployment.test.ts
+  s_cf2365d0967cb3::t_6460cea2899112 47-53,152,154,156-161,163-166,168-174,189,193
+  s_cf2365d0967cb3::t_da671800ec2b8e 162,167
+scripts/deployment-ssh.sh
+  s_cf2365d0967cb3::t_2e7f2f8157e336 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a2dfc376ade24d7eb4aa392950913e98ab691ca",
+  "prompts": {},
+  "sessions": {
+    "s_cf2365d0967cb3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21246-c95a-7a22-8435-c5f36639fd55",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
