@@ -1,0 +1,23 @@
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_cf2365d0967cb3::t_5b7adcebb1a134 212-217,223-227,229-240
+  s_cf2365d0967cb3::t_a89e497ddadb65 218-222
+  s_cf2365d0967cb3::t_87c0cb645c124c 228
+server/src/card-pricing/catalog.ts
+  s_cf2365d0967cb3::t_930ffa2163793e 25,125-131,148-149,152,175,184-185,188-189,194-199,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1c32d387f3dc107fb67cfb4babab7f000af16bc",
+  "prompts": {},
+  "sessions": {
+    "s_cf2365d0967cb3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21246-c95a-7a22-8435-c5f36639fd55",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
