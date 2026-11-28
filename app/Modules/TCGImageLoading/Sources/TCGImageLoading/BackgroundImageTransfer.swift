@@ -1,15 +1,19 @@
 #if os(iOS)
     import Foundation
     import KamaalLogger
+    import Synchronization
 
     protocol BackgroundImageTransferring: Sendable {
         var events: AsyncStream<BackgroundImageTransfer.Event> { get }
+        var completionTimeout: Duration { get }
 
         func restore() async -> [BackgroundImageTransfer.Restored]
 
         func save(_ request: BackgroundImageTransfer.Request, id: UUID) throws
 
         func start(_ url: URL, id: UUID)
+
+        func cancel(_ id: UUID)
 
         func discard(_ id: UUID)
     }
@@ -20,6 +24,8 @@
         private static let logger = KamaalLogger(from: BackgroundImageTransfer.self)
 
         let events: AsyncStream<Event>
+        let completionTimeout: Duration
+        private let delegate: Delegate
         private let directory: URL
         private let session: URLSession
 
@@ -27,7 +33,9 @@
             self.directory = directory
             let (events, delivery) = AsyncStream<Event>.makeStream()
             self.events = events
+            completionTimeout = .seconds(configuration.timeoutIntervalForResource + 5)
             let delegate = Delegate(directory: directory, delivery: delivery)
+            self.delegate = delegate
             session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         }
 
@@ -39,7 +47,7 @@
         }
 
         func restore() async -> [Restored] {
-            let tasks = await session.allTasks
+            guard let tasks = await restoredTasks() else { return [] }
             var active: [UUID: URLSessionTask] = [:]
             for task in tasks {
                 guard let id = Self.transferID(for: task) else { continue }
@@ -67,6 +75,7 @@
                     continue
                 }
                 if let task = active.removeValue(forKey: id) {
+                    delegate.track(task, id: id)
                     if task.state == .suspended { task.resume() }
                     restoredURLs.insert(request.url.absoluteString)
                     let response = task.state == .completed ? try? Self.readResponse(id, in: directory) : nil
@@ -85,6 +94,25 @@
             return restored
         }
 
+        private func restoredTasks() async -> [URLSessionTask]? {
+            let (results, delivery) = AsyncStream<[URLSessionTask]>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            let deadline = Task {
+                do {
+                    try await Task.sleep(for: .seconds(5))
+                } catch {
+                    return
+                }
+                delivery.finish()
+            }
+            defer { deadline.cancel() }
+            session.getAllTasks { tasks in
+                delivery.yield(tasks)
+                delivery.finish()
+            }
+            var iterator = results.makeAsyncIterator()
+            return await iterator.next()
+        }
+
         func save(_ request: Request, id: UUID) throws {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let file = Self.file(id, extension: "request", in: directory)
@@ -94,10 +122,16 @@
         func start(_ url: URL, id: UUID) {
             let task = session.downloadTask(with: url)
             task.taskDescription = id.uuidString
+            delegate.track(task, id: id)
             task.resume()
         }
 
+        func cancel(_ id: UUID) {
+            delegate.takeTask(id)?.cancel()
+        }
+
         func discard(_ id: UUID) {
+            _ = delegate.takeTask(id)
             Self.removeResult(id, in: directory)
             try? FileManager.default.removeItem(at: Self.file(id, extension: "request", in: directory))
         }
@@ -149,6 +183,10 @@
             let response: Response?
         }
 
+        enum CompletionError: Error {
+            case callbackTimedOut
+        }
+
         enum Event: Sendable {
             case completed(UUID, Result<Response, any Error>)
             case invalidated
@@ -170,10 +208,19 @@
         private final class Delegate: NSObject, URLSessionDownloadDelegate {
             private let directory: URL
             private let delivery: AsyncStream<Event>.Continuation
+            private let tasks = Mutex<[UUID: URLSessionTask]>([:])
 
             init(directory: URL, delivery: AsyncStream<Event>.Continuation) {
                 self.directory = directory
                 self.delivery = delivery
+            }
+
+            func track(_ task: URLSessionTask, id: UUID) {
+                tasks.withLock { $0[id] = task }
+            }
+
+            func takeTask(_ id: UUID) -> URLSessionTask? {
+                tasks.withLock { $0.removeValue(forKey: id) }
             }
 
             func urlSession(
@@ -209,6 +256,7 @@
 
             func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
                 guard let id = transferID(for: task) else { return }
+                _ = takeTask(id)
                 if let error {
                     removeResult(id, in: directory)
                     delivery.yield(.completed(id, .failure(error)))

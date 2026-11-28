@@ -15,8 +15,21 @@ public struct CardImageView: View {
         self.size = size
     }
 
+    /// Returns a thumbnail with the supplied artwork loading behavior.
+    public func artworkLoading(
+        priority: CardImageRequestPriority,
+        isEnabled: Bool,
+        onSettled: (() -> Void)?
+    ) -> some View {
+        thumbnail(loading: .init(priority: priority, isEnabled: isEnabled, onSettled: onSettled))
+    }
+
     public var body: some View {
-        CardArtworkView(url: url, isThumbnail: true, onLoad: { _ in })
+        thumbnail(loading: .standard)
+    }
+
+    private func thumbnail(loading: CardArtworkView.LoadingOptions) -> some View {
+        CardArtworkView(url: url, isThumbnail: true, loading: loading, onLoad: { _ in })
             .frame(width: size.width, height: size.height)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
             .clipShape(RoundedRectangle(cornerRadius: 6))

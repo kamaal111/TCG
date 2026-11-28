@@ -14,14 +14,15 @@ public struct CardArtworkView: View {
     private let onLoad: (Bool) -> Void
     private var onExplore: (() -> Void)?
     private var onSizeChange: (CGSize) -> Void = { _ in }
+    private let loading: LoadingOptions
 
     public init(url: URL?, onExplore: (() -> Void)?) {
-        self.init(url: url, isThumbnail: false, onLoad: { _ in })
+        self.init(url: url, isThumbnail: false, loading: .standard, onLoad: { _ in })
         self.onExplore = onExplore
     }
 
     public init(thumbnailURL: URL?) {
-        self.init(url: thumbnailURL, isThumbnail: true, onLoad: { _ in })
+        self.init(url: thumbnailURL, isThumbnail: true, loading: .standard, onLoad: { _ in })
     }
 
     public init(logoURL: URL) {
@@ -29,25 +30,28 @@ public struct CardArtworkView: View {
         contentMode = .fit
     }
 
-    init(url: URL?, isThumbnail: Bool, onLoad: @escaping (Bool) -> Void) {
+    init(url: URL?, isThumbnail: Bool, loading: LoadingOptions, onLoad: @escaping (Bool) -> Void) {
         self.url = url
         self.isThumbnail = isThumbnail
         contentMode = isThumbnail ? .fill : .fit
         self.onLoad = onLoad
+        self.loading = loading
     }
 
     init(url: URL?, onLoad: @escaping (Bool) -> Void, onSizeChange: @escaping (CGSize) -> Void) {
-        self.init(url: url, isThumbnail: false, onLoad: onLoad)
+        self.init(url: url, isThumbnail: false, loading: .standard, onLoad: onLoad)
         self.onSizeChange = onSizeChange
     }
 
     public var body: some View {
         RemoteImage(
-            request: url.map { ArtworkRequest(url: $0, policy: cachePolicy) },
+            request: url.map { ArtworkRequest(url: $0, policy: cachePolicy, priority: loading.priority) },
+            loads: loading.isEnabled,
             retriesOnForeground: retriesOnForeground,
             cachedImage: { loader.cachedImage(for: $0.url, policy: $0.policy) },
-            image: { await loader.image(for: $0.url, policy: $0.policy) },
+            image: { await loader.image(for: $0.url, policy: $0.policy, priority: $0.priority) },
             onLoad: onLoad,
+            onSettled: loading.onSettled,
             content: { phase, retry in
                 content(phase, retry: retry)
             }
@@ -127,8 +131,17 @@ public struct CardArtworkView: View {
             .foregroundStyle(color)
     }
 
+    struct LoadingOptions {
+        let priority: CardImageRequestPriority
+        let isEnabled: Bool
+        let onSettled: (() -> Void)?
+
+        static var standard: Self { Self(priority: .standard, isEnabled: true, onSettled: nil) }
+    }
+
     private struct ArtworkRequest: Equatable {
         let url: URL
         let policy: CardArtworkCachePolicy
+        let priority: CardImageRequestPriority
     }
 }
