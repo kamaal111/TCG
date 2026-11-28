@@ -1,0 +1,50 @@
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/RemoteImageForegroundRetryTests.swift
+  s_f710a89a8a229c::t_694d6335e9fbb8 12-13,16-18,21-24,34-37,48-49
+  s_f710a89a8a229c::t_9f045df8d392c3 1-11,14-15,19-20,25-33,38-47,50-51
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_f710a89a8a229c::t_0065c94d3cdcae 57-63
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/URLSessionCardImageLoaderTests.swift
+  s_f710a89a8a229c::t_9f045df8d392c3 359-448,551-599
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/RemoteImage.swift
+  s_f710a89a8a229c::t_c6a87032666a75 62
+  s_f710a89a8a229c::t_e7102f75fcc41e 1-16,18-29,35,37-61,63-79,81-122
+  s_f710a89a8a229c::t_166fe61ce2d277 17,30-34,36,80
+app/Modules/TCGFeatures/Tests/TCGSetsTests/SetLogoImageTests.swift
+  s_f710a89a8a229c::t_694d6335e9fbb8 1-68
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardArtworkView.swift
+  s_f710a89a8a229c::t_e7102f75fcc41e 42-43,48,80
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/URLSessionCardImageLoader.swift
+  s_f710a89a8a229c::t_5de6f489be787a 39,48,50,53-54
+  s_f710a89a8a229c::t_9f045df8d392c3 71-76,89-94,381-387,410-414,423-428,480-486
+  s_f710a89a8a229c::t_166fe61ce2d277 41-47
+  s_f710a89a8a229c::t_c6a87032666a75 82,200,464,503-504,506-507,521,548,573
+  s_f710a89a8a229c::t_0065c94d3cdcae 463,465-479,487-502,505,508-520,522-547,549-572,574-589
+  s_f710a89a8a229c::t_1b62ec0e7a6c1e 26,30-35,40,49,51,62,69-70,77-81,83-88,95-110,113,134-137,157-159,197-199,201-215,229-230,233,235,245-246,292-293,341-349,363-375,380,388-389,391-409,415-422,429-442,445-458,460,753-757,816,818-820,832-835,845
+app/TCG/TCGApp.swift
+  s_f710a89a8a229c::t_0065c94d3cdcae 11-14,16-19,24-35
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageEnvironment.swift
+  s_f710a89a8a229c::t_09fd5f5d9f4c34 55-57
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/BackgroundImageTransfer.swift
+  s_f710a89a8a229c::t_09fd5f5d9f4c34 53,64,71,75,127,129-138,223
+  s_f710a89a8a229c::t_166fe61ce2d277 7,9,11,13,194,202-207
+  s_f710a89a8a229c::t_c6a87032666a75 5-6,8,10,12,14-16,18,72-73
+  s_f710a89a8a229c::t_d207be6c88c266 1-4,17,19-48,51-52,54-63,69-70,74,76-126,128,139-179,183,187,193,195-201,208-222,224-252
+  s_f710a89a8a229c::t_9f045df8d392c3 49-50,180-182,184-186,188-192
+  s_f710a89a8a229c::t_0065c94d3cdcae 65-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1201145569bace84079481f81a86c7cb56cd206f",
+  "prompts": {},
+  "sessions": {
+    "s_f710a89a8a229c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22123-dd1e-78a3-b9a6-cb706b11106b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
