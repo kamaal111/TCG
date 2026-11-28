@@ -1,0 +1,30 @@
+server/scripts/check-deployment.ts
+  s_e4bc5c91c72a4f::t_38a830d19ad480 7,10-29,33,35-36,38-47,50-52,55,59,61,64-68,70
+scripts/release/runtime.ts
+  s_e4bc5c91c72a4f::t_a5033ea1053c5a 120
+  s_e4bc5c91c72a4f::t_25e88d169ced2d 100-104
+  s_e4bc5c91c72a4f::t_181e1e0ed07b49 53,131-132,264-265
+scripts/release/runtime.test.ts
+  s_e4bc5c91c72a4f::t_38a830d19ad480 135,137-138,239-242,244-250
+  s_e4bc5c91c72a4f::t_853bb00532122e 252-257
+  s_e4bc5c91c72a4f::t_181e1e0ed07b49 136,243,251
+  s_e4bc5c91c72a4f::t_37a15871fe9bc6 258-259
+scripts/release/pipeline.ts
+  s_e4bc5c91c72a4f::t_38a830d19ad480 171-180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd163376c2d4d4f48fd28c925ee1422dff984c6a",
+  "prompts": {},
+  "sessions": {
+    "s_e4bc5c91c72a4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2217d-51e3-7b03-ae13-52fb4a71ed9c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
