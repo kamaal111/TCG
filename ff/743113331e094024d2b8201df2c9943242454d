@@ -1,0 +1,47 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardArtworkView.swift
+  s_04597f2581d069::t_3a1c5e45df30aa 14-16,30-36,56-57,60,62,145
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageLoader.swift
+  s_04597f2581d069::t_3a1c5e45df30aa 16,18,45-46,57-61,79-83,85
+  s_04597f2581d069::t_9873d0ca8b6dd3 17
+  s_04597f2581d069::t_39e802cb825597 84
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/RemoteImage.swift
+  s_04597f2581d069::t_3a1c5e45df30aa 20,25,30-31,63,77,89
+  s_04597f2581d069::t_55246bdcbdea43 48-50
+app/Modules/TCGImageLoading/Tests/TCGImageLoadingTests/ImageLoaderTests.swift
+  s_04597f2581d069::t_132ee154d083c1 516-560,771,782,796,804-807,809
+  s_04597f2581d069::t_a4e8e8448a7b76 359-380,459-515,561-609,643-646,653-675
+  s_04597f2581d069::t_57b4aa36ea669c 676-677
+app/Modules/TCGFeatures/Tests/TCGSearchTests/SearchArtworkCollageTests.swift
+  s_04597f2581d069::t_19b28d300dc5c6 1-118
+app/Modules/TCGImageLoading/Sources/TCGImageLoading/ImageLoader.swift
+  s_04597f2581d069::t_4d28899928e19a 7,10,12,14-16,133-137,155-158,162-163,239-240,242-248,261-262,264,274,280-281,323,329-330
+  s_04597f2581d069::t_a4e8e8448a7b76 165-166
+  s_04597f2581d069::t_55246bdcbdea43 9,11,13
+  s_04597f2581d069::t_b0a6fef1d50235 8,164
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/CardImage/CardImageView.swift
+  s_04597f2581d069::t_3a1c5e45df30aa 8-10,17-30,33-35,39
+app/Modules/TCGImageLoading/Sources/TCGImageLoading/ImageRequestCoordinator.swift
+  s_04597f2581d069::t_19b28d300dc5c6 165,167-168,210,212-213,219
+  s_04597f2581d069::t_a133f214d69673 81,100,104,166,211,214-217,345,349,370-373
+  s_04597f2581d069::t_ef55c548985ce0 23-25,38,41,48-49,51,53,56-60,76-78,80,83,85-98,101-103,105-108,119-120,122-133,135,138,144-146,148-164,169-193,196-209,218,224,227-231,235-237,239-240,264,272,613-622,624-625,631-639
+  s_04597f2581d069::t_a4e8e8448a7b76 54-55,61-75,194-195
+  s_04597f2581d069::t_267e319202179d 99
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/SearchArtworkCollage.swift
+  s_04597f2581d069::t_3a1c5e45df30aa 8-26,30-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff743113331e094024d2b8201df2c9943242454d",
+  "prompts": {},
+  "sessions": {
+    "s_04597f2581d069": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22225-fa0b-7ef2-a8e5-198e79b3bc37",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
