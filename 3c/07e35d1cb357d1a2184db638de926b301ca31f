@@ -1,0 +1,95 @@
+app/Modules/TCGCache/README.md
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-48
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 12,31-32
+app/Modules/TCGFeatures/Package.swift
+  s_2ffecef99dcc66::t_ffc06176618f10 36-37,39,106-107,109
+  s_2ffecef99dcc66::t_d57880bd55ccee 31,38,45,66,108,118
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCollections.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 7,27-29
+app/Modules/TCGApp/Sources/TCGApp/SQLiteSnapshotContainer.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-95
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 2,131-132
+app/Modules/TCGCache/Sources/TCGCache/CacheFreshness.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-11
+app/Modules/TCGCache/Package.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-26
+app/Modules/TCGApp/Tests/TCGAppTests/OfflineCollectionStoreTests.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 8-28
+  s_2ffecef99dcc66::t_7caabbe90f6680 2
+app/README.md
+  s_2ffecef99dcc66::t_730bf275656751 173-174
+  s_2ffecef99dcc66::t_d57880bd55ccee 164,172
+app/Modules/TCGImageLoading/Sources/TCGImageLoading/ImageLoader.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 20,62,98
+  s_2ffecef99dcc66::t_dece146d3ca2fa 5,25,138,196-197,201,205-208
+app/Modules/TCGImageLoading/Sources/TCGImageLoading/ImageRequestCoordinator.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 18
+  s_2ffecef99dcc66::t_dece146d3ca2fa 4,22,456,466,474,492,547,598,605
+app/CACHING.md
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-39
+app/Modules/TCGCache/Tests/CacheContainerTests.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 1-68
+app/Modules/TCGFeatures/Sources/TCGCurrency/TCGCurrency.swift
+  s_2ffecef99dcc66::t_5e1f2516bab08d 6,18,41,43,45,48-55,262
+  s_2ffecef99dcc66::t_94e88c8585091b 44,72,105
+app/Modules/TCGApp/Package.swift
+  s_2ffecef99dcc66::t_d57880bd55ccee 20,37
+  s_2ffecef99dcc66::t_7caabbe90f6680 52
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetPageState.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 2
+app/Modules/TCGFeatures/Sources/TCGSets/TCGSets.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 4,52,55-56
+  s_2ffecef99dcc66::t_d57880bd55ccee 53-54
+app/Modules/TCGImageLoading/Package.swift
+  s_2ffecef99dcc66::t_ffc06176618f10 13
+  s_2ffecef99dcc66::t_d57880bd55ccee 14,20
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionStore.swift
+  s_2ffecef99dcc66::t_dece146d3ca2fa 3,31-33,50,54,60,67,87,91
+  s_2ffecef99dcc66::t_94e88c8585091b 29-30,42,46
+app/TCG.xctestplan
+  s_2ffecef99dcc66::t_d57880bd55ccee 45-49
+  s_2ffecef99dcc66::t_41523f4085d671 43-44
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsTests.swift
+  s_2ffecef99dcc66::t_7667b4d5e63909 11-37
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetChecklistScreenModel.swift
+  s_2ffecef99dcc66::t_ffc06176618f10 3
+app/Modules/TCGFeatures/Sources/TCGWishlist/TCGWishlist.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 4
+app/Modules/TCGFeatures/Sources/TCGListSupport/CachedListLoad.swift
+  s_2ffecef99dcc66::t_bb759dcb6a4483 3
+  s_2ffecef99dcc66::t_d57880bd55ccee 7
+app/Modules/TCGCache/Sources/TCGCache/AccountSnapshotCache.swift
+  s_2ffecef99dcc66::t_b639e786971727 4,8-9,11,17-19,22
+app/Modules/TCGCache/Sources/TCGCache/AccountSnapshotStore.swift
+  s_2ffecef99dcc66::t_9b0a6851e32f58 5-10,13-14,17,22-26,28,32,35-36,39,41,44-46
+app/Modules/TCGCache/Sources/TCGCache/BoundedMemoryCache.swift
+  s_2ffecef99dcc66::t_2a5311e3834b29 1-47
+app/Modules/TCGCache/Sources/TCGCache/CacheContainer.swift
+  s_2ffecef99dcc66::t_289b81a40cb892 1-37
+app/Modules/TCGCache/Sources/TCGCache/CursorPageCache.swift
+  s_2ffecef99dcc66::t_1fe1a85009a18b 3-5,7,15-16,21,28,33,57,59,65,68,72,75,80,85,101,117-119,121-122,124-125,128,133,156
+app/Modules/TCGCache/Sources/TCGCache/FileCacheContainer.swift
+  s_2ffecef99dcc66::t_c31f4d46988b39 1-54
+app/Modules/TCGCache/Sources/TCGCache/InFlightRequests.swift
+  s_2ffecef99dcc66::t_118e5c87078ca1 4-7,12-18,20-21,23-33,35,38-41,43-44
+app/Modules/TCGCache/Tests/InFlightRequestsTests.swift
+  s_2ffecef99dcc66::t_722b6264d729b1 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3c07e35d1cb357d1a2184db638de926b301ca31f",
+  "prompts": {},
+  "sessions": {
+    "s_2ffecef99dcc66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22510-5cb0-75f0-a0ab-30d61824b83c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
