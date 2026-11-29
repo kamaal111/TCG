@@ -1,0 +1,51 @@
+app/Modules/TCGClient/Sources/TCGClient/TCGSetsClient.swift
+  s_5f390875681c82::t_2ce4aa6f8bc606 13,23,47,70-73
+app/Modules/TCGFeatures/Tests/TCGSetsTests/SetLogoImageTests.swift
+  s_5f390875681c82::t_ad5885b952122c 13,17,42,55-57,62-67,72-76
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_5f390875681c82::t_a8ccac4a5f8af2 48
+app/Modules/TCGFeatures/Sources/TCGSets/Views/TCGSetsScreenModel.swift
+  s_5f390875681c82::t_a8ccac4a5f8af2 40,44,51,54-57,64-65,71,73-75,81,93,96,102,108-109
+  s_5f390875681c82::t_a316504ff8e04f 66-70,76-80,83-87,97-101
+  s_5f390875681c82::t_ad5885b952122c 88-92
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenModelTests.swift
+  s_5f390875681c82::t_1af23b40a5795e 1,52-210,214,218-223,231,237,248
+app/Modules/TCGFeatures/Sources/TCGSets/SetPageCache.swift
+  s_5f390875681c82::t_b6d4e234693b19 139
+  s_5f390875681c82::t_2ce4aa6f8bc606 1-6,8-11,13-26,37-40,43-45,51-62,64-77,79-86,88-91,93,95-101,105-108,110,117,148,160,176-177,179-185,187-193
+  s_5f390875681c82::t_600daad805487c 27-35,42,46-50,63,78,87,92,94,102-104,109,111-116,118-138,140-147,149-159,161-175,178,186
+  s_5f390875681c82::t_ad5885b952122c 7,12,36,41
+app/Modules/TCGFeatures/Sources/TCGSets/TCGSets.swift
+  s_5f390875681c82::t_600daad805487c 37-38,47,51,60
+  s_5f390875681c82::t_a8ccac4a5f8af2 1,11,13-26,28-36,48,52,61-62,68,75
+  s_5f390875681c82::t_a316504ff8e04f 43,45-46,49-50,58-59,63-67,69-74
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetLogo.swift
+  s_5f390875681c82::t_2ce4aa6f8bc606 11
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetPageState.swift
+  s_5f390875681c82::t_a8ccac4a5f8af2 46-49
+  s_5f390875681c82::t_600daad805487c 8,27,34,36,42
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetChecklistScreenModel.swift
+  s_5f390875681c82::t_600daad805487c 42-46,60,63
+  s_5f390875681c82::t_a316504ff8e04f 37-41
+  s_5f390875681c82::t_a8ccac4a5f8af2 28,32-36,49,54,57,59
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_5f390875681c82::t_a8ccac4a5f8af2 101,104-105
+  s_5f390875681c82::t_b6d4e234693b19 212
+  s_5f390875681c82::t_eab3fba426baa7 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0bd9fb42897738c3c7e655f1df1501712ec0751a",
+  "prompts": {},
+  "sessions": {
+    "s_5f390875681c82": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a224d3-d1a8-7c60-ade8-e3aa4bc9b6d1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
