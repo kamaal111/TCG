@@ -1,3 +1,4 @@
+import { ScrydexExpansionRecordSchema } from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
@@ -12,6 +13,8 @@ const ImageURLSchema = z.url().refine(value => {
 
 const GameSchema = z.enum(CARD_GAME_MAP);
 
+export const SetProviderIdSchema = z.string().trim().nonempty().toLowerCase();
+
 export const SetExpansionSchema = z.object({
   game: GameSchema,
   id: z.string().nonempty(),
@@ -22,6 +25,7 @@ export const SetExpansionSchema = z.object({
   releaseDate: z.string().nullish(),
   logo: ImageURLSchema.nullish(),
   symbol: ImageURLSchema.nullish(),
+  providerRecord: ScrydexExpansionRecordSchema.optional(),
 });
 
 export const SetPrintingSchema = z.object({

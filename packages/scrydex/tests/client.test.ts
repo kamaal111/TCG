@@ -63,21 +63,38 @@ describe('Scrydex request construction', () => {
     });
   });
 
-  it.each([
-    {
-      collection: 'cards',
-      select: 'id,name,number,printed_number,language_code,expansion,translation,variants,images',
-    },
-    { collection: 'expansions', select: 'id,name,code,translation,language_code,release_date,logo,symbol' },
-  ] as const)('lists full $collection metadata for the set catalog without prices', async ({ collection, select }) => {
+  it('selects card checklist metadata and images without prices', async () => {
     const transport = vi.fn<ScrydexFetch>().mockResolvedValue(Response.json({ data: [card], totalCount: 101 }));
-    const result = await makeClient(transport, {}).listSetCatalog('pokemon', collection, 2);
+    const result = await makeClient(transport, {}).listSetCatalog('pokemon', 'cards', 2);
     assert(result.isOk());
     expect(result.value).toMatchObject({ cards: [card], catalogTotal: 101, hasMore: false });
     const [input] = transport.mock.calls[0] ?? [];
     assert(input instanceof URL);
-    expect(input.pathname).toBe(`/pokemon/v1/${collection}`);
-    expect(Object.fromEntries(input.searchParams)).toEqual({ orderBy: 'id', select, page: '2', page_size: '100' });
+    expect(input.pathname).toBe('/pokemon/v1/cards');
+    expect(Object.fromEntries(input.searchParams)).toEqual({
+      orderBy: 'id',
+      select: 'id,name,number,printed_number,language_code,expansion,translation,variants,images',
+      page: '2',
+      page_size: '100',
+    });
+  });
+
+  it('requests complete expansion records and preserves fields without card-specific parsing', async () => {
+    const expansion = {
+      id: 'OP01',
+      name: 'Romance Dawn',
+      variants: { future: [true, null, { value: 42 }], ['__proto__']: 'provider value' },
+    };
+
+    const transport = vi.fn<ScrydexFetch>().mockResolvedValue(Response.json({ data: [expansion], totalCount: 101 }));
+    const result = await makeClient(transport, {}).listSetCatalog('one_piece', 'expansions', 2);
+    assert(result.isOk());
+    expect(result.value).toMatchObject({ catalogTotal: 101, hasMore: false, rejectedCount: 0 });
+    expect(JSON.stringify(result.value.cards)).toBe(JSON.stringify([expansion]));
+    const [input] = transport.mock.calls[0] ?? [];
+    assert(input instanceof URL);
+    expect(input.pathname).toBe('/onepiece/v1/expansions');
+    expect(Object.fromEntries(input.searchParams)).toEqual({ orderBy: 'id', page: '2', page_size: '100' });
   });
 
   it.each(['https://scrydex.test/proxy', 'https://scrydex.test/proxy/'])(

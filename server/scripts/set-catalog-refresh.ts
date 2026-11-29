@@ -1,16 +1,61 @@
 import { InternalServerError } from '@tcg/http/exceptions';
-import { SCRYDEX_CATALOG_COLLECTION_MAP, type ScrydexClient, type ScrydexRawCard } from '@tcg/scrydex';
+import {
+  SCRYDEX_CATALOG_COLLECTION_MAP,
+  ScrydexExpansionRecordSchema,
+  type ScrydexClient,
+  type ScrydexExpansionRecord,
+  type ScrydexRawCard,
+} from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { catalogPages } from './catalog-pages.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
 import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
 import { splitScrydexPricingId } from '../src/card-pricing/scrydex/normalize.ts';
-import { CARD_GAME_MAP, PRICING_SOURCES } from '../src/card-pricing/types.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { readEnglishSearchAlias } from '../src/card-pricing/utils/english-search-alias.ts';
-import { SetExpansionSchema, SetPrintingSchema, type SetExpansion, type SetPrinting } from '../src/sets/catalog.ts';
+import {
+  SetExpansionSchema,
+  SetPrintingSchema,
+  SetProviderIdSchema,
+  type SetExpansion,
+  type SetPrinting,
+} from '../src/sets/catalog.ts';
 
 const TextSchema = z.string().trim().nonempty();
+
+export type SetProviderRecords = ReadonlyMap<CardGame, ReadonlyMap<string, ScrydexExpansionRecord>>;
+
+async function fetchExpansionRecords(client: ScrydexClient, pages: ReturnType<typeof catalogPages>, game: CardGame) {
+  const records = await pages.fetchScope(page => {
+    return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, page);
+  });
+
+  const byId = new Map<string, ScrydexExpansionRecord>();
+
+  for (const record of records) {
+    const id = SetProviderIdSchema.parse(record.id);
+
+    if (byId.has(id)) {
+      throw new InternalServerError(undefined, { diagnosticMessage: `Duplicate normalized set ID ${game}/${id}` });
+    }
+
+    byId.set(id, ScrydexExpansionRecordSchema.parse(record));
+  }
+
+  return byId;
+}
+
+export async function fetchSetProviderRecords(client: ScrydexClient, budget: number) {
+  const pages = catalogPages(budget);
+  const providerRecords = new Map<CardGame, ReadonlyMap<string, ScrydexExpansionRecord>>();
+
+  for (const game of Object.values(CARD_GAME_MAP)) {
+    providerRecords.set(game, await fetchExpansionRecords(client, pages, game));
+  }
+
+  return { providerRecords, requests: pages.requests };
+}
 
 function frontImage(images: ScrydexRawCard['images']) {
   const front = frontCardImage(images);
@@ -25,18 +70,15 @@ export async function fetchSetInventory(client: ScrydexClient, budget: number) {
   let numberless = 0;
 
   for (const game of Object.values(CARD_GAME_MAP)) {
-    const rawExpansions = await pages.fetchScope(page => {
-      return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, page);
-    });
+    const rawExpansions = await fetchExpansionRecords(client, pages, game);
+    const expansionIndex = catalogExpansions([...rawExpansions.values()]);
 
-    const expansionIndex = catalogExpansions(rawExpansions);
-
-    for (const raw of rawExpansions) {
+    for (const [id, raw] of rawExpansions) {
       const alias = readEnglishSearchAlias({ game, pricingSource: PRICING_SOURCES.SCRYDEX_REAL, raw });
       expansions.push(
         SetExpansionSchema.parse({
           game,
-          id: TextSchema.parse(raw.id).toLowerCase(),
+          id,
           name: raw.name,
           aliases: alias == null ? [] : [alias],
           code: raw.code,
@@ -44,6 +86,7 @@ export async function fetchSetInventory(client: ScrydexClient, budget: number) {
           releaseDate: TextSchema.safeParse(raw.release_date).data?.replaceAll('/', '-'),
           logo: raw.logo,
           symbol: raw.symbol,
+          providerRecord: raw,
         }),
       );
     }

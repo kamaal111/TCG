@@ -97,6 +97,14 @@ export const ScrydexRawCardSchema = z
 
 export const ScrydexCardResponseSchema = z.object({ data: ScrydexRawCardSchema }).catchall(z.unknown());
 
+const ExpansionJSONSchema = z.record(z.string(), z.json());
+
+export type ScrydexExpansionRecord = z.infer<typeof ExpansionJSONSchema>;
+
+export const ScrydexExpansionRecordSchema = z.custom<ScrydexExpansionRecord>(
+  value => ExpansionJSONSchema.safeParse(value).success,
+);
+
 export const ScrydexSearchResponseSchema = z
   .object({
     data: z.array(z.unknown()),
