@@ -85,7 +85,10 @@ public struct TCGSetsScreen<AddForm: View>: View {
             hidesScrollBackground: false,
             showsEmptyContent: false
         ) {
-            TCGGameFilter(selection: gameBinding)
+            TCGSortFilterControls(
+                summary: [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)],
+                controls: [.game(selection: gameBinding)]
+            )
         } rows: {
             if showsInProgress {
                 Section {

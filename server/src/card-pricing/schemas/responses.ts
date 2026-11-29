@@ -4,6 +4,7 @@ import { CARD_CONDITION_MAP, CARD_CONDITIONS, CARD_GAMES } from '../../cards/typ
 import { CurrencySchema } from '../../forex/currencies.ts';
 import { ApiCommonDatetime, UuidSchema } from '../../schemas/common.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
+import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 import { CONDITION_VALUE_BASIS_MAP, QUOTED_CONDITIONS } from '../types.ts';
 
 export const PRICE_HEADLINE_METRICS = { LOWEST_NEAR_MINT: 'lowest_near_mint' } as const;
@@ -193,12 +194,14 @@ export const PricedCardSchema = z
     },
   });
 
-export const PricingSearchResponseSchema = paginatedResponseSchema(PricedCardSchema).meta({
-  $id: 'PricingSearchResponse',
-  title: 'Pricing Search Response',
-  description: 'Card pricing search results in match order',
-  example: { entries: [], next_cursor: null },
-});
+export const PricingSearchResponseSchema = paginatedResponseSchema(PricedCardSchema)
+  .extend({ available_rarities: RarityChoicesSchema })
+  .meta({
+    $id: 'PricingSearchResponse',
+    title: 'Pricing Search Response',
+    description: 'Card pricing search results in match order',
+    example: { entries: [], next_cursor: null },
+  });
 
 export const OwnedCardPriceSchema = z
   .object({

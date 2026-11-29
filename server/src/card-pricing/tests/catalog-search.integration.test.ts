@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { ScrydexRawCard } from '@tcg/scrydex';
+import { z } from 'zod';
 
 import { createTestScrydexClient } from './utils.ts';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
@@ -16,7 +17,13 @@ import { integrationTest } from '../../tests/fixtures.ts';
 import { catalogExpansions, catalogPrintings } from '../catalog-metadata.ts';
 import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
-import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, PRICING_SOURCES, type CardGame } from '../types.ts';
+import {
+  CARD_GAME_MAP,
+  PRICING_SEARCH_MODE_MAP,
+  PRICING_SOURCES,
+  type CardGame,
+  type PricingSearchMode,
+} from '../types.ts';
 
 const VSTAR = { id: 'swsh12a_ja', code: 'S12A', name: 'VSTAR Universe' };
 const VS = { id: 'vs1_ja', name: 'Pokémon VS' };
@@ -34,7 +41,12 @@ const ENTEI_CARDS = [
 ];
 
 const SHIFTRY = pokemonCard(WILD_FORCE, '72', '072/071', 'ダーテング', 'JA', 'Shiftry');
-const CHARIZARD = pokemonCard(SET_151, '199', '199/165', 'Charizard ex', 'EN', undefined);
+
+const CHARIZARD = {
+  ...pokemonCard(SET_151, '199', '199/165', 'Charizard ex', 'EN', undefined),
+  rarity: 'Special Illustration Rare',
+};
+
 const UNRELATED = pokemonCard(SET_151, '25', '025/165', 'Entei', 'EN', undefined);
 
 const NAMI = {
@@ -105,12 +117,77 @@ describe('Catalog search through the authenticated pricing API', () => {
       expect(
         (await page(search(first, 'charizard 151', CARD_GAME_MAP.POKEMON))).entries.map(card => card.card_number),
       ).toEqual(['199/165']);
+
+      const rareResponse = await first.request(
+        `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&search_by=card&query=charizard&rarity=Special%20Illustration%20Rare`,
+        { headers: sessionHeaders(user.sessionToken) },
+      );
+
+      expect(rareResponse.status).toBe(200);
+      const rare = PricingSearchResponseSchema.parse(await rareResponse.json());
+      expect(rare.entries.map(card => card.card_number)).toEqual(['199/165']);
+      expect(rare.available_rarities).toContain('Special Illustration Rare');
+
+      const wrongRarity = await first.request(
+        `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&search_by=card&query=charizard&rarity=Common`,
+        { headers: sessionHeaders(user.sessionToken) },
+      );
+
+      expect(PricingSearchResponseSchema.parse(await wrongRarity.json()).entries).toEqual([]);
+
       expect(
         (await page(search(first, 'sv5m 072/071', CARD_GAME_MAP.POKEMON))).entries.map(card => card.card_number),
       ).toEqual(['072/071']);
       expect(
         (await page(search(first, 'shiftry wild', CARD_GAME_MAP.POKEMON))).entries.map(card => card.card_number),
       ).toEqual(['072/071']);
+    },
+  );
+
+  integrationTest(
+    'combines Pokémon card and illustrator matches within the selected game',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      const artist = 'Akira Egawa';
+      const named = { ...UNRELATED, name: artist, artist };
+      const illustrated = { ...CHARIZARD, artist };
+      feed.cards = [named, illustrated];
+
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+      const defaults = { searchBy: PRICING_SEARCH_MODE_MAP.ALL };
+
+      const combined = await page(search(app, artist, CARD_GAME_MAP.POKEMON, defaults));
+      expect(combined.entries.map(card => card.card_number)).toEqual(['025/165', '199/165']);
+      expect(combined.available_rarities).toContain('Special Illustration Rare');
+      const byName = await page(search(app, artist, CARD_GAME_MAP.POKEMON));
+      expect(byName.entries.map(card => card.card_number)).toEqual(['025/165']);
+      const otherGame = await page(search(app, artist, CARD_GAME_MAP.ONE_PIECE, defaults));
+      expect(otherGame.entries).toEqual([]);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'finds artist matches when the packaged catalog has no illustrator entries',
+    async ({ createApp, user }) => {
+      const catalog = await openCatalog([CHARIZARD]);
+      const artist = 'Akira Egawa';
+      const queries: (string | null)[] = [];
+
+      const client = createTestScrydexClient(async input => {
+        queries.push(z.instanceof(URL).parse(input).searchParams.get('q'));
+
+        return Response.json({ data: [{ ...CHARIZARD, artist }] });
+      }, {});
+
+      const app = createApp({ config, pricingClient: client, cardCatalog: catalog });
+      const search = searchAs(user.sessionToken);
+      const result = await page(search(app, artist, CARD_GAME_MAP.POKEMON, { searchBy: PRICING_SEARCH_MODE_MAP.ALL }));
+
+      expect(result.entries.map(card => card.illustrator)).toEqual([artist]);
+      expect(queries).toEqual([expect.stringContaining('artist:"Akira Egawa"')]);
     },
   );
 
@@ -239,9 +316,9 @@ function searchAs(sessionToken: string) {
     app: { request(path: string, options: RequestInit): Response | Promise<Response> },
     query: string,
     game: CardGame,
-    options?: { languages?: string; cursor?: string; signal?: AbortSignal },
+    options?: { languages?: string; cursor?: string; signal?: AbortSignal; searchBy?: PricingSearchMode },
   ) => {
-    const params = new URLSearchParams({ game, query, search_by: PRICING_SEARCH_MODE_MAP.CARD });
+    const params = new URLSearchParams({ game, query, search_by: options?.searchBy ?? PRICING_SEARCH_MODE_MAP.CARD });
 
     if (options?.languages != null) {
       params.set('languages', options.languages);

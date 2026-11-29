@@ -14,6 +14,7 @@ struct TCGSetsClientTests {
                 {
                     "entries": [{"number":"2","printed_number":"002/295","name":"Ivysaur","owned":false}],
                     "next_cursor": "next",
+                    "available_rarities": ["Common", "Secret Rare"],
                     "set": {"id":"me2pt5","name":"Ascended Heroes","collected":184,"total":295}
                 }
                 """
@@ -24,13 +25,25 @@ struct TCGSetsClientTests {
                 transport: transport
             )
         )
-        let page = try await client.checklist(game: .pokemon, setID: "me2pt5", filter: .missing, cursor: "first").get()
+        let result = await client.checklist(
+            game: .pokemon,
+            setID: "me2pt5",
+            filter: .missing,
+            order: .descending,
+            rarity: .init(labels: ["Secret Rare"]),
+            cursor: "first"
+        )
+        let page = try result.get()
         let request = try #require(await transport.request)
         #expect(request.method == .get)
-        #expect(request.path == "/app-api/sets/pokemon/me2pt5/cards?filter=missing&cursor=first")
+        #expect(
+            request.path
+                == "/app-api/sets/pokemon/me2pt5/cards?filter=missing&rarity=Secret%20Rare&order=desc&cursor=first"
+        )
         #expect(await transport.operationID == "getAppApiSetChecklist")
         #expect(page.set.progress == .init(collected: 184, total: 295))
         #expect(page.cards.nextCursor == "next")
+        #expect(page.availableRarities == ["Common", "Secret Rare"])
         #expect(page.cards.entries.first?.owned == false)
     }
 

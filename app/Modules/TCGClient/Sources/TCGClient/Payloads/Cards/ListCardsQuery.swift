@@ -27,7 +27,7 @@ public struct ListCardsQuery: Hashable, Sendable {
         illustrators: Set<String>
     ) {
         self.init(
-            filters: .init(game: game, setNames: setNames, illustrators: illustrators, query: query),
+            filters: .init(game: game, setNames: setNames, illustrators: illustrators, query: query, rarity: nil),
             cursor: cursor,
             collectionID: collectionID
         )

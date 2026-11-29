@@ -14,8 +14,10 @@ public final class TCGWishlist {
         let game: ClientCardGame?
         let setNames: Set<String>?
         let illustrators: Set<String>?
+        let rarity: CardFilterSelection?
         package let availableSetNames: Set<String>?
         package let availableIllustrators: Set<String>?
+        package let availableRarities: Set<String>?
         package var entries: [PricedCard]
         package let pagination: CursorPagination
         package var checkedAt: Date?
@@ -26,6 +28,7 @@ public final class TCGWishlist {
             filters: CardListFilters,
             availableSetNames: Set<String>?,
             availableIllustrators: Set<String>?,
+            availableRarities: Set<String>?,
             entries: [PricedCard],
             pagination: CursorPagination,
             checkedAt: Date?,
@@ -36,8 +39,10 @@ public final class TCGWishlist {
             game = filters.game
             setNames = filters.setNames
             illustrators = filters.illustrators
+            rarity = filters.rarity
             self.availableSetNames = availableSetNames
             self.availableIllustrators = availableIllustrators
+            self.availableRarities = availableRarities
             self.entries = entries
             self.pagination = pagination
             self.checkedAt = checkedAt
@@ -46,7 +51,13 @@ public final class TCGWishlist {
         }
 
         var filters: CardListFilters {
-            .init(game: game, setNames: setNames ?? [], illustrators: illustrators ?? [], query: query)
+            .init(
+                game: game,
+                setNames: setNames ?? [],
+                illustrators: illustrators ?? [],
+                query: query,
+                rarity: rarity
+            )
         }
     }
 
@@ -119,6 +130,19 @@ public final class TCGWishlist {
 
     package func snapshot(for filters: CardListFilters) -> Snapshot? {
         snapshots.first { $0.filters == filters }
+    }
+
+    package func cachedRowsBeforeApplyingRarity(for filters: CardListFilters) -> [PricedCard] {
+        guard let rarity = filters.rarity else { return [] }
+        let base = CardListFilters(
+            game: filters.game,
+            setNames: filters.setNames,
+            illustrators: filters.illustrators,
+            query: filters.query,
+            rarity: nil
+        )
+        guard let cached = snapshot(for: base) else { return [] }
+        return cached.entries.filter { rarity.matches($0.rarity) }
     }
 
     package func saveSnapshot(_ snapshot: Snapshot, replacing version: UUID?) -> Bool {

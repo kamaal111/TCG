@@ -19,6 +19,7 @@ import type { OwnedCard } from '../../cards/types.ts';
 import type { Database } from '../../db/index.ts';
 import { cardPrice, cardPriceSearch } from '../../db/schema/card-pricing.ts';
 import { card, cardMetadata } from '../../db/schema/cards.ts';
+import { RarityLabelSchema } from '../../schemas/rarity-filter.ts';
 import { isNonEmpty, type NonEmptyArray } from '../../utils/type-utils.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
 
@@ -166,8 +167,9 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
         const illustrator = cachedIllustrator({ prices: value.card.pricing, raw: value.raw });
 
         const alias = readEnglishSearchAlias(value);
+        const rarity = RarityLabelSchema.safeParse(value.card.pricing.rarity).data;
 
-        if (illustrator == null && alias == null) {
+        if (illustrator == null && alias == null && rarity == null) {
           continue;
         }
 
@@ -179,12 +181,14 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
           game: value.game,
           pricingCardId: value.card.id,
           illustrator: illustrator ?? existing?.illustrator,
+          rarity: rarity ?? existing?.rarity,
           englishSearchAlias: alias ?? existing?.englishSearchAlias,
         });
       }
 
       if (metadata.size > 0) {
         const illustrator = sql`coalesce(excluded.illustrator, ${cardMetadata.illustrator})`;
+        const rarity = sql`coalesce(excluded.rarity, ${cardMetadata.rarity})`;
         const alias = sql`coalesce(excluded.english_search_alias, ${cardMetadata.englishSearchAlias})`;
 
         await tx
@@ -192,8 +196,9 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
           .values([...metadata.values()])
           .onConflictDoUpdate({
             target: [cardMetadata.pricingSource, cardMetadata.game, cardMetadata.pricingCardId],
-            set: { illustrator, englishSearchAlias: alias },
+            set: { illustrator, rarity, englishSearchAlias: alias },
             setWhere: sql`${cardMetadata.illustrator} is distinct from ${illustrator}
+              or ${cardMetadata.rarity} is distinct from ${rarity}
               or ${cardMetadata.englishSearchAlias} is distinct from ${alias}`,
           });
       }

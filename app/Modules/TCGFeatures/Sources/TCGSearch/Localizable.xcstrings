@@ -42,22 +42,16 @@
     "All" : {
 
     },
-    "All languages" : {
-
-    },
     "Cancel" : {
 
     },
     "Card name or number" : {
 
     },
-    "Card name or set + number" : {
-
-    },
     "Card search" : {
 
     },
-    "Cards" : {
+    "Card, number, or illustrator" : {
 
     },
     "Change your set filter to see more cards." : {
@@ -81,13 +75,10 @@
     "Done" : {
 
     },
-    "English" : {
-
-    },
     "Enter a card name or full card number to see current market pricing." : {
 
     },
-    "Enter a card name, number, or set + number to see current market pricing." : {
+    "Enter a card name, number, or illustrator to see current market pricing." : {
 
     },
     "Enter at least two characters to search." : {
@@ -106,12 +97,6 @@
 
     },
     "Illustrator name" : {
-
-    },
-    "Japanese" : {
-
-    },
-    "Languages" : {
 
     },
     "Load more" : {
@@ -150,9 +135,6 @@
     "Search again for current prices" : {
 
     },
-    "Search by" : {
-
-    },
     "Search cards" : {
 
     },
@@ -183,10 +165,10 @@
     "This removes searches for the selected game from this device." : {
 
     },
-    "Try a card number, like OP14-069, or a name and card number, like Nami OP01-016." : {
+    "Try a card name, a set and printed number, or an illustrator like Akira Egawa." : {
 
     },
-    "Try a name and card number, like Charizard ex 199, or a set and printed number, like sv5m 072/071." : {
+    "Try a card number, like OP14-069, or a name and card number, like Nami OP01-016." : {
 
     },
     "Try an illustrator name, like Mitsuhiro Arita." : {

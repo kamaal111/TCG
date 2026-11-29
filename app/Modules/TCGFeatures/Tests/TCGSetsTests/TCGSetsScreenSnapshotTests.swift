@@ -62,7 +62,13 @@ struct TCGSetsScreenSnapshotTests {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        SetChecklistHeader(summary: ascendedHeroes, filter: .constant(.all))
+                        SetChecklistHeader(
+                            summary: ascendedHeroes,
+                            filter: .constant(.all),
+                            order: .constant(.ascending),
+                            availableRarities: ["Common", "Rare"],
+                            rarity: .constant(.init(labels: []))
+                        )
                         SetChecklistGrid(cards: cards) { _ in }
                     }
                     .padding()
@@ -100,6 +106,8 @@ private struct SetsSnapshotClient: TCGSetsClient {
         game: ClientCardGame,
         setID: String,
         filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         .failure(.unavailable)

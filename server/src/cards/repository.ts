@@ -26,6 +26,7 @@ export interface CardRepository {
       game?: CardGame;
       setNames: string[];
       illustrators: string[];
+      rarities?: string[];
       collection_id?: string;
       query?: string;
       backfillEnglishAliases?: boolean;

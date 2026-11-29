@@ -15,6 +15,7 @@ public final class CardListFilterState {
             guard game != oldValue else { return }
             setNames = []
             illustrators = []
+            rarity = .init(labels: [])
             preferences?.set(game?.clientGame.rawValue, forKey: keys.game)
         }
     }
@@ -25,6 +26,7 @@ public final class CardListFilterState {
         didSet { preferences?.set(illustrators.sorted(), forKey: keys.illustrators) }
     }
     public var query = ""
+    public var rarity = CardFilterSelection(labels: [])
 
     private let preferences: UserDefaults?
     private let keys: PreferenceKeys
@@ -46,7 +48,13 @@ public final class CardListFilterState {
     }
 
     public var filters: CardListFilters {
-        CardListFilters(game: game?.clientGame, setNames: setNames, illustrators: illustrators, query: query)
+        CardListFilters(
+            game: game?.clientGame,
+            setNames: setNames,
+            illustrators: illustrators,
+            query: query,
+            rarity: rarity
+        )
     }
 
     public func setChoices(_ available: Set<String>) -> [String] {

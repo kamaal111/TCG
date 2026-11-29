@@ -16,8 +16,10 @@ struct TCGSearchPresentationTests {
             client: .preview(pricingOutcome: .success),
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
         )
-        try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
         let card = try #require(feature.results.first)
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.showDetails(of: .init(card: card, variants: [card]))

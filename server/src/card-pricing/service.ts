@@ -41,6 +41,7 @@ import type { CatalogPrinting } from '../cards/types.ts';
 import type { HonoContext } from '../context.ts';
 import { isNonEmpty, type NonEmptyArray } from '../utils/type-utils.ts';
 import { RealScrydexClient } from './scrydex/real-client.ts';
+import { StaticScrydexClient } from './scrydex/static-client.ts';
 import { cachedIllustrator } from './utils/illustrator.ts';
 import { searchPageKey } from './utils/pagination.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from './utils/pricing.ts';
@@ -165,6 +166,14 @@ export class CardPricingService {
     return result.value;
   }
 
+  availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] | undefined {
+    if (this.client instanceof StaticScrydexClient) {
+      return this.client.availableRarities(game, languages);
+    }
+
+    return this.c.get('cardCatalog')?.availableRarities(game, languages);
+  }
+
   async searchCatalogAndPrice(
     game: CardGame,
     query: string,
@@ -188,7 +197,9 @@ export class CardPricingService {
     const page = catalog.search({
       game,
       query: buildCatalogQuery(game, query),
+      includeIllustrators: options.searchBy === PRICING_SEARCH_MODE_MAP.ALL && game === CARD_GAME_MAP.POKEMON,
       languages: normalizeCardLanguages(game, options.languages),
+      rarities: options.rarities,
       offset,
     });
 

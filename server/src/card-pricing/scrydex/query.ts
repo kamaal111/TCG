@@ -10,6 +10,7 @@ import {
   pokemonPrintedNumber,
   pokemonSetAndNumber,
 } from '../utils/identifiers.ts';
+import { normalizeName } from '../utils/query.ts';
 
 const RESERVED_CHARACTERS = /([+\-!(){}[\]^"~*?:\\/]|&&|\|\|)/g;
 
@@ -53,20 +54,30 @@ export function buildScrydexIdBatches(providerIds: readonly string[]) {
 }
 
 export function buildScrydexQuery(game: CardGame, query: string, options: PricingSearchOptions): string {
-  const search =
-    options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
-      ? `artist:"${escapeScrydexValue(query.trim().replace(/\s+/g, ' '))}"`
-      : buildCardQuery(game, query);
+  const search = buildSearchClause(game, query, options.searchBy);
 
   const selected = normalizeCardLanguages(game, options.languages);
 
-  if (selected.length === 0) {
-    return search;
+  const languages = selected.map(code => `!language_code:${code.toUpperCase()}`).join(' OR ');
+  const rarities = options.rarities?.map(rarity => `rarity:"${escapeScrydexValue(rarity)}"`).join(' OR ');
+  const filters = [languages, rarities].filter(Boolean);
+
+  return filters.length === 0 ? search : [search, ...filters].map(clause => `(${clause})`).join(' AND ');
+}
+
+function buildSearchClause(game: CardGame, query: string, mode: PricingSearchOptions['searchBy']): string {
+  const artist = () => `artist:"${escapeScrydexValue(normalizeName(query))}"`;
+
+  switch (mode) {
+    case PRICING_SEARCH_MODE_MAP.CARD:
+      return buildCardQuery(game, query);
+    case PRICING_SEARCH_MODE_MAP.ILLUSTRATOR:
+      return artist();
+    case PRICING_SEARCH_MODE_MAP.ALL:
+      return game === CARD_GAME_MAP.POKEMON
+        ? `(${buildCardQuery(game, query)}) OR (${artist()})`
+        : buildCardQuery(game, query);
   }
-
-  const languageQuery = selected.map(code => `!language_code:${code.toUpperCase()}`).join(' OR ');
-
-  return `(${search}) AND (${languageQuery})`;
 }
 
 function buildCardQuery(game: CardGame, query: string): string {

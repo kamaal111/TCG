@@ -14,7 +14,16 @@
     "%lld sets" : {
 
     },
+    "All" : {
+
+    },
     "All games" : {
+
+    },
+    "All languages" : {
+
+    },
+    "All matches" : {
 
     },
     "All sets" : {
@@ -33,6 +42,9 @@
 
     },
     "Close" : {
+
+    },
+    "Collector number" : {
 
     },
     "Couldn't load more cards" : {
@@ -59,6 +71,9 @@
     "Done" : {
 
     },
+    "English" : {
+
+    },
     "Error: %@" : {
 
     },
@@ -74,16 +89,34 @@
     "Game" : {
 
     },
+    "Highest first" : {
+
+    },
+    "Illustrator" : {
+
+    },
     "Illustrators" : {
 
     },
     "Image could not be loaded." : {
 
     },
+    "Japanese" : {
+
+    },
+    "Languages" : {
+
+    },
     "Loading image…" : {
 
     },
     "Loading more cards…" : {
+
+    },
+    "Lowest first" : {
+
+    },
+    "Missing" : {
 
     },
     "No cached card images" : {
@@ -101,10 +134,22 @@
     "OK" : {
 
     },
+    "Owned" : {
+
+    },
+    "Ownership" : {
+
+    },
+    "Rarity" : {
+
+    },
     "Reset" : {
 
     },
     "Retry" : {
+
+    },
+    "Search by" : {
 
     },
     "Search cards" : {
@@ -114,6 +159,9 @@
 
     },
     "Settings" : {
+
+    },
+    "Sort & Filter" : {
 
     },
     "Try again" : {

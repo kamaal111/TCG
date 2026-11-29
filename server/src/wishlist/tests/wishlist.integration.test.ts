@@ -32,6 +32,44 @@ const alternateArt = {
 const pageSchema = WishlistPageSchema.extend({ entries: z.array(WishlistCardSchema) });
 
 integrationTest(
+  'returns saved provider rarity choices and filters Wishlist before paging',
+  async ({ app, db, authenticatedHeaders: headers }) => {
+    const rows = await db
+      .insert(cardPrice)
+      .values([
+        {
+          ...alternateArt,
+          pricedOn: todayUTC(),
+          prices: { ...alternateArt.prices, rarity: 'Secret Rare' },
+        },
+        {
+          ...alternateArt,
+          pricingCardId: 'op05-118',
+          pricedOn: todayUTC(),
+          prices: { ...alternateArt.prices, rarity: 'Common' },
+        },
+      ])
+      .returning();
+
+    for (const saved of rows) {
+      const result = await app.request(path, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ priced_card_id: saved.id }),
+      });
+
+      expect(result.status).toBe(204);
+    }
+
+    const response = await app.request(`${path}?rarity=Secret%20Rare`, { headers });
+    expect(response.status).toBe(200);
+    const page = WishlistPageSchema.parse(await response.json());
+    expect(page.entries.map(({ rarity }) => rarity)).toEqual(['Secret Rare']);
+    expect(page.available_rarities).toEqual(['Common', 'Secret Rare']);
+  },
+);
+
+integrationTest(
   'fetches the exact saved printing once per day and displays it in the preferred currency',
   async ({ app, db, authenticatedHeaders, pricingClient }) => {
     const [saved] = await db
@@ -316,6 +354,7 @@ integrationTest(
       next_cursor: null,
       available_set_names: [],
       available_illustrators: [],
+      available_rarities: [],
     });
     expect((await app.request(`${path}/${key}`, { headers, method: 'DELETE' })).status).toBe(204);
 

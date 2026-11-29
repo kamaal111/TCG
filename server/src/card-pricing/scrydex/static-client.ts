@@ -6,6 +6,7 @@ import {
 } from '@tcg/scrydex';
 import { ok } from 'neverthrow';
 
+import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
 import type { PricingClient, PricingClientResult, PricingSearchResult } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {
@@ -150,6 +151,14 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
 export class StaticScrydexClient implements PricingClient {
   readonly source = PRICING_SOURCES.SCRYDEX_STATIC;
 
+  availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] {
+    return rarityChoices(
+      CANNED_CARDS[game]
+        .filter(card => matchesLanguage(card, languages))
+        .map(card => RarityLabelSchema.safeParse(card.rarity).data),
+    );
+  }
+
   async searchCards(
     game: CardGame,
     query: string,
@@ -162,13 +171,29 @@ export class StaticScrydexClient implements PricingClient {
       return ok(emptySearchResult());
     }
 
-    const matches = CANNED_CARDS[game].filter(card => {
-      const haystack =
-        options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
-          ? IllustratorNameSchema.catch('').parse(card.artist).toLowerCase()
-          : `${String(card.name)} ${String(card.number)} ${String(card.printed_number)}`.toLowerCase();
+    const terms = normalized.split(/\s+/);
 
-      return normalized.split(/\s+/).every(term => haystack.includes(term));
+    const includesTerms = (value: string) => {
+      const normalizedValue = value.toLowerCase();
+
+      return terms.every(term => normalizedValue.includes(term));
+    };
+
+    const matches = CANNED_CARDS[game].filter(card => {
+      const artistMatches = () => includesTerms(IllustratorNameSchema.catch('').parse(card.artist));
+
+      const cardMatches = () => {
+        return includesTerms(`${String(card.name)} ${String(card.number)} ${String(card.printed_number)}`);
+      };
+
+      switch (options.searchBy) {
+        case PRICING_SEARCH_MODE_MAP.CARD:
+          return cardMatches();
+        case PRICING_SEARCH_MODE_MAP.ILLUSTRATOR:
+          return artistMatches();
+        case PRICING_SEARCH_MODE_MAP.ALL:
+          return cardMatches() || (game === CARD_GAME_MAP.POKEMON && artistMatches());
+      }
     });
 
     const rawCards =
@@ -178,9 +203,13 @@ export class StaticScrydexClient implements PricingClient {
 
     const selected = normalizeCardLanguages(game, options.languages);
 
-    const filtered = rawCards.filter(
-      card => selected.length === 0 || selected.some(code => card.language_code === code.toUpperCase()),
-    );
+    const rarities = new Set(options.rarities);
+
+    const filtered = rawCards.filter(card => {
+      const rarity = RarityLabelSchema.safeParse(card.rarity).data;
+
+      return matchesLanguage(card, selected) && (rarities.size === 0 || (rarity != null && rarities.has(rarity)));
+    });
 
     const end = page * SCRYDEX_SEARCH_PAGE_SIZE;
     const pageCards = filtered.slice(end - SCRYDEX_SEARCH_PAGE_SIZE, end);
@@ -206,6 +235,10 @@ export class StaticScrydexClient implements PricingClient {
 
     return ok(normalized != null ? { card: normalized.card, raw } : null);
   }
+}
+
+function matchesLanguage(card: ScrydexRawCard, languages: PricingSearchOptions['languages']): boolean {
+  return languages.length === 0 || languages.some(code => card.language_code === code.toUpperCase());
 }
 
 function emptySearchResult(): PricingSearchResult {

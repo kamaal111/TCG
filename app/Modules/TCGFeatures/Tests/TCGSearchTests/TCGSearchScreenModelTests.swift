@@ -124,6 +124,22 @@ struct TCGSearchScreenModelTests {
     }
 
     @Test
+    func `Default Pokémon search requests all matches within Pokémon`() async {
+        let transport = HistoryPricingTransport(suspended: false)
+        let feature = makeFeature(transport: transport)
+        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        model.query = "Akira Egawa"
+
+        await model.performSearch(using: feature)
+
+        #expect(
+            await transport.paths == ["/app-api/pricing/search?search_by=all&game=pokemon&query=Akira%20Egawa"]
+        )
+        #expect(feature.completedSearch?.mode == .all)
+        #expect(feature.history.entries.map(\.mode) == [.card])
+    }
+
+    @Test
     func `An old card response cannot replace an illustrator search with identical text`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
@@ -541,8 +557,10 @@ struct TCGSearchScreenModelTests {
             client: .preview(pricingOutcome: .success),
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
         )
-        try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.query = "x"
         model.languages = [.japanese]

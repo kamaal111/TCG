@@ -248,8 +248,13 @@ it('backfills full expansion records from two requests and preserves the v2 pare
   expect(() => verifyReleaseSetInventory(backfilled, true)).not.toThrow();
 });
 
-it('stores full expansion records in a regular set inventory refresh', async () => {
+it('refreshes set records, rarity, and illustrator search in one provider pass', async () => {
   const { parent, output } = await makeFiles();
+
+  {
+    using previous = new sqlite.DatabaseSync(parent);
+    previous.exec('DROP TABLE catalog_illustrator_fts');
+  }
 
   const fetch = vi
     .fn<ScrydexFetch>()
@@ -262,6 +267,7 @@ it('stores full expansion records in a regular set inventory refresh', async () 
         printed_number: 'OP01-016',
         language_code: 'EN',
         expansion: onePieceRecord,
+        rarity: 'Common',
         variants: [{ name: 'normal' }],
       }),
     )
@@ -274,19 +280,35 @@ it('stores full expansion records in a regular set inventory refresh', async () 
         printed_number: '1/102',
         language_code: 'EN',
         expansion: pokemonRecord,
+        rarity: 'Rare Holo',
+        artist: 'Ken Sugimori',
         variants: [{ name: 'normal' }],
       }),
     );
 
   const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch });
-  const { inventory, requests } = await fetchSetInventory(client, 4);
-  await writeCatalog(output, [], parent, inventory);
+  const { inventory, searchPrintings, requests } = await fetchSetInventory(client, 4);
+  await writeCatalog(output, searchPrintings, parent, inventory);
 
   using catalog = new SQLiteCardCatalog(output);
   expect(requests).toBe(4);
   expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.expansions[0]?.providerRecord).toEqual(onePieceRecord);
   expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.expansions[0]?.providerRecord).toEqual(pokemonRecord);
   expect(() => verifyReleaseSetInventory(catalog, true)).not.toThrow();
+  expect(catalog.availableRarities(CARD_GAME_MAP.POKEMON, [])).toEqual(['Rare Holo']);
+  expect(catalog.availableRarities(CARD_GAME_MAP.ONE_PIECE, [])).toEqual(['Common']);
+  expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.printings[0]?.rarity).toBe('Rare Holo');
+  expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.rarity).toBe('Common');
+  expect(catalog.supportsIllustratorSearch).toBe(true);
+  expect(
+    catalog.search({
+      game: CARD_GAME_MAP.POKEMON,
+      query: buildCatalogQuery(CARD_GAME_MAP.POKEMON, 'Ken Sugimori'),
+      languages: [],
+      offset: 0,
+      includeIllustrators: true,
+    }).printings,
+  ).toMatchObject([{ pricingId: 'base-1' }]);
 });
 
 it('rejects publication when the catalog has a checklist but lacks the matching expansion record', async () => {
@@ -361,7 +383,7 @@ it('rejects a corrupt catalog file before search can use it', async () => {
   expect(() => new SQLiteCardCatalog(output)).toThrow('Could not verify SQLite card catalog');
 });
 
-it('adds a scoped One Piece reprint while keeping the original set searchable', async () => {
+it('adds a scoped One Piece reprint to search and checklists with the same card page', async () => {
   const { parent, output } = await makeFiles();
 
   const fetch = vi
@@ -401,8 +423,14 @@ it('adds a scoped One Piece reprint while keeping the original set searchable', 
 
   expect(delta.requests).toBe(2);
   expect(delta.rows).toMatchObject([{ setKey: 'prb01', setName: 'Premium Booster' }]);
-  await writeCatalog(output, delta.rows, parent);
+  assert(delta.scopedInventory != null);
+  await writeCatalog(output, delta.rows, parent, { scopedInventory: delta.scopedInventory });
+
   using catalog = new SQLiteCardCatalog(output);
+  expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)).toMatchObject({
+    expansions: [{ id: 'prb01', providerRecord: { id: 'PRB01' } }],
+    printings: [{ setId: 'prb01', number: 'OP01-016', name: 'Nami' }],
+  });
 
   expect(
     catalog.search({
@@ -412,4 +440,64 @@ it('adds a scoped One Piece reprint while keeping the original set searchable', 
       offset: 0,
     }).printings,
   ).toEqual([{ pricingId: 'OP01-016', providerId: 'OP01-016', setName: 'Romance Dawn' }]);
+});
+
+it('reuses the stored expansion record when refreshing a checklist', async () => {
+  const { parent, output } = await makeFiles();
+  const previous = path.join(path.dirname(parent), 'previous.sqlite');
+
+  await writeCatalog(previous, [], parent, {
+    ...setInventory,
+    expansions: [
+      { game: CARD_GAME_MAP.ONE_PIECE, id: 'op01', name: 'Romance Dawn', aliases: [], providerRecord: onePieceRecord },
+      { game: CARD_GAME_MAP.POKEMON, id: 'base', name: 'Base Set', aliases: [] },
+    ],
+  });
+
+  const fetch = vi.fn<ScrydexFetch>().mockResolvedValue(
+    catalogPage({
+      id: 'OP01-017',
+      name: 'Nico Robin',
+      number: '17',
+      printed_number: 'OP01-017',
+      language_code: 'EN',
+      expansion: onePieceRecord,
+      variants: [{ name: 'normal', printings: ['OP01'] }],
+    }),
+  );
+
+  const delta = await fetchCatalogDelta({
+    parent: previous,
+    game: CARD_GAME_MAP.ONE_PIECE,
+    cards: [],
+    expansions: ['OP01'],
+    budget: 1,
+    local: [],
+    client: new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch }),
+  });
+
+  assert(delta.scopedInventory != null);
+  await writeCatalog(output, delta.rows, previous, { scopedInventory: delta.scopedInventory });
+
+  using catalog = new SQLiteCardCatalog(output);
+  expect(delta.requests).toBe(1);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings).toMatchObject([{ name: 'Nico Robin' }]);
+  expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.printings).toMatchObject([{ name: 'Alakazam' }]);
+});
+
+it('fills missing rarity from saved values without replacing catalog data', async () => {
+  const { previous, output } = await makeChecklistFiles();
+
+  const count = await writeCatalog(output, [{ ...printing, rarity: 'Rare' }], previous, undefined, [
+    { game: CARD_GAME_MAP.ONE_PIECE, pricingId: 'OP01-016', rarity: 'Common' },
+    { game: CARD_GAME_MAP.POKEMON, pricingId: 'OP01-016', rarity: 'Uncommon' },
+    { game: CARD_GAME_MAP.POKEMON, pricingId: 'unknown', rarity: 'Ultra Rare' },
+  ]);
+
+  using catalog = new SQLiteCardCatalog(output);
+  expect(count).toBe(1);
+  expect(catalog.availableRarities(CARD_GAME_MAP.ONE_PIECE, [])).toEqual(['Rare']);
+  expect(catalog.availableRarities(CARD_GAME_MAP.POKEMON, [])).toEqual(['Uncommon']);
+  expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.rarity).toBe('Rare');
 });

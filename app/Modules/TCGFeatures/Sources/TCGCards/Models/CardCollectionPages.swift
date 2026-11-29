@@ -6,6 +6,7 @@ struct CardCollectionPages {
     private var pages: CursorPages<CardWithPrice, UUID>
     private(set) var availableSetNames: Set<String> = []
     private(set) var availableIllustrators: Set<String> = []
+    private(set) var availableRarities: Set<String> = []
 
     var cards: [CardWithPrice] { pages.rows }
     var pagination: CursorPagination { pages.pagination }
@@ -22,6 +23,7 @@ struct CardCollectionPages {
 
         availableSetNames = page.availableSetNames
         availableIllustrators = page.availableIllustrators
+        availableRarities = page.availableRarities
         return true
     }
 }

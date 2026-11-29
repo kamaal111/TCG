@@ -72,12 +72,20 @@ extension CatalogSetPage: Encodable where Entry: Encodable {}
 extension CatalogSetPage: Decodable where Entry: Decodable {}
 
 public struct CatalogChecklistPage: Codable, Sendable {
+    public let availableRarities: Set<String>?
     public let cards: CatalogSetPage<CatalogSetCard>
     public let set: CatalogSetSummary
 }
 
 public enum CatalogChecklistFilter: String, Codable, CaseIterable, Identifiable, Sendable {
     case all, missing, owned
+
+    public var id: Self { self }
+}
+
+public enum CatalogChecklistOrder: String, Codable, CaseIterable, Identifiable, Sendable {
+    case ascending = "asc"
+    case descending = "desc"
 
     public var id: Self { self }
 }
@@ -101,6 +109,8 @@ public protocol TCGSetsClient: Sendable {
         game: ClientCardGame,
         setID: String,
         filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError>
 
@@ -160,6 +170,8 @@ struct TCGSetsClientImpl: TCGSetsClient {
         game: ClientCardGame,
         setID: String,
         filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         let context: [LogField] = [
@@ -170,7 +182,12 @@ struct TCGSetsClientImpl: TCGSetsClient {
         return await perform(operation: "sets.checklist", context: context) {
             let response = try await client.getAppApiSetChecklist(
                 path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID),
-                query: .init(filter: .init(rawValue: filter.rawValue), cursor: cursor)
+                query: .init(
+                    filter: .init(rawValue: filter.rawValue),
+                    rarity: rarity.queryParameters,
+                    order: .init(rawValue: order.rawValue),
+                    cursor: cursor
+                )
             )
             switch response {
             case .ok(let response):
@@ -186,6 +203,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
                 }
                 return .success(
                     .init(
+                        availableRarities: body.availableRarities.map { Set($0) },
                         cards: .init(entries: entries, nextCursor: body.nextCursor),
                         set: Self.makeSummary(body.set)
                     )

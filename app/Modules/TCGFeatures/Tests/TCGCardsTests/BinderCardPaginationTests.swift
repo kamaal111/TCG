@@ -133,7 +133,8 @@ struct BinderCardPaginationTests {
             collectionID: nil,
             allocationAdjustments: nil,
             illustrator: source.illustrator,
-            englishSearchAlias: source.englishSearchAlias
+            englishSearchAlias: source.englishSearchAlias,
+            rarity: source.rarity
         )
         return CardWithPrice(
             card: card,

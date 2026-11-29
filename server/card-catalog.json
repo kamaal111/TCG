@@ -1,5 +1,5 @@
 {
-  "image": "ghcr.io/kamaal111/tcg-card-catalog@sha256:6d17f01f71e4a2b57c5d2d8a92d3617684411f5806af5152242bea4e6aa9ca5f",
-  "sha256": "f2ee9a068bf90e66368d2f52e61d38cb83af3d493f9c74647e8819ff4b6d1ee8",
-  "version": "80b90703-d610-41d1-8318-0e9423ce6494"
+  "image": "ghcr.io/kamaal111/tcg-card-catalog@sha256:0d25d1b0218e0690f056fb64d995a8ed6916b4443c762c86cab703d2a2428db8",
+  "sha256": "225886adec797f5255a61345bbfc48348167e74ad570ba128fea374f4af38d24",
+  "version": "82ad4899-75e7-4bde-9403-682abb90792c"
 }

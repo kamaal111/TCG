@@ -44,7 +44,10 @@ describe('Scrydex request construction', () => {
   });
 
   it.each([
-    { collection: 'cards', select: 'id,name,number,printed_number,language_code,expansion,translation,variants' },
+    {
+      collection: 'cards',
+      select: 'id,name,number,printed_number,language_code,expansion,translation,variants,rarity,artist',
+    },
     { collection: 'expansions', select: 'id,name,code,translation' },
   ] as const)('paginates catalog $collection in stable order without prices', async ({ collection, select }) => {
     const transport = vi.fn<ScrydexFetch>().mockResolvedValue(Response.json({ data: [card], totalCount: 201 }));
@@ -63,9 +66,9 @@ describe('Scrydex request construction', () => {
     });
   });
 
-  it('selects card checklist metadata and images without prices', async () => {
+  it('selects Pokémon checklist metadata, rarity, illustrator, and images without prices', async () => {
     const transport = vi.fn<ScrydexFetch>().mockResolvedValue(Response.json({ data: [card], totalCount: 101 }));
-    const result = await makeClient(transport, {}).listSetCatalog('pokemon', 'cards', 2);
+    const result = await makeClient(transport, {}).listSetCatalog('pokemon', 'cards', 2, '!expansion.id:sv5m');
     assert(result.isOk());
     expect(result.value).toMatchObject({ cards: [card], catalogTotal: 101, hasMore: false });
     const [input] = transport.mock.calls[0] ?? [];
@@ -73,7 +76,8 @@ describe('Scrydex request construction', () => {
     expect(input.pathname).toBe('/pokemon/v1/cards');
     expect(Object.fromEntries(input.searchParams)).toEqual({
       orderBy: 'id',
-      select: 'id,name,number,printed_number,language_code,expansion,translation,variants,images',
+      q: '!expansion.id:sv5m',
+      select: 'id,name,number,printed_number,language_code,expansion,translation,variants,rarity,artist,images',
       page: '2',
       page_size: '100',
     });

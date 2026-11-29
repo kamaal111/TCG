@@ -1,6 +1,7 @@
 public struct CardCollectionPage: Equatable, Sendable {
     public let cards: [CardWithPrice]
     public let availableIllustrators: Set<String>
+    public let availableRarities: Set<String>
     public let availableSetNames: Set<String>
     public let nextCursor: String?
 
@@ -8,8 +9,10 @@ public struct CardCollectionPage: Equatable, Sendable {
         cards: [CardWithPrice],
         availableSetNames: Set<String>,
         nextCursor: String?,
-        availableIllustrators: Set<String>
+        availableIllustrators: Set<String>,
+        availableRarities: Set<String>
     ) {
+        self.availableRarities = availableRarities
         self.availableIllustrators = availableIllustrators
         self.cards = cards
         self.availableSetNames = availableSetNames

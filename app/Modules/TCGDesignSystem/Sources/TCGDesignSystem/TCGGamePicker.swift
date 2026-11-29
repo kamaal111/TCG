@@ -7,29 +7,34 @@ import SwiftUI
 import TCGModels
 
 public struct TCGGamePicker: View {
-    @Binding private var selection: CardGame?
+    private enum Selection {
+        case game(Binding<CardGame>)
+        case allGames(Binding<CardGame?>)
+    }
 
-    private let includesAllGames: Bool
+    private let selection: Selection
 
     public init(selection: Binding<CardGame>) {
-        _selection = Binding(selection)
-        includesAllGames = false
+        self.selection = .game(selection)
     }
 
     public init(allGames selection: Binding<CardGame?>) {
-        _selection = selection
-        includesAllGames = true
+        self.selection = .allGames(selection)
     }
 
     public var body: some View {
-        Picker("Game", selection: $selection) {
-            if includesAllGames {
-                Text("All games").tag(CardGame?.none)
-            }
-            ForEach(CardGame.allCases, id: \.self) { game in
-                Text(game.title).tag(Optional(game))
-            }
+        switch selection {
+        case .game(let selection):
+            menu(game: selection.wrappedValue, control: .game(selection: selection))
+        case .allGames(let selection):
+            menu(game: selection.wrappedValue, control: .allGames(selection: selection))
         }
-        .pickerStyle(.segmented)
+    }
+
+    private func menu(game: CardGame?, control: TCGSortFilterControls.Control) -> some View {
+        TCGSortFilterControls(
+            summary: [TCGSortFilterControls.gameLabel(game)],
+            controls: [control]
+        )
     }
 }

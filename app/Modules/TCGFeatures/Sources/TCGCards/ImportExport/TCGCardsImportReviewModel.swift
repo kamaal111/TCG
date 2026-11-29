@@ -183,7 +183,8 @@ final class TCGCardsImportReviewModel {
             collectionID: original.collectionID,
             allocationAdjustments: nil,
             illustrator: nil,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         )
         let oldRows = cards[index].rows
         let includedRows = oldRows.filter(\.isIncluded)

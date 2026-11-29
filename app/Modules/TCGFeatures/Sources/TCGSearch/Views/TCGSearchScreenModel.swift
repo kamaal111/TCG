@@ -16,10 +16,16 @@ import TCGListSupport
 final class TCGSearchScreenModel {
 
     var query = ""
-    var mode: ClientCardSearchMode = .card
+    var mode: ClientCardSearchMode = .card {
+        didSet {
+            if mode != oldValue { rarity = .init(labels: []) }
+        }
+    }
+    var rarity = CardFilterSelection(labels: [])
     var setNames: Set<String> = []
     var game: ClientCardGame {
         didSet {
+            if game != oldValue { rarity = .init(labels: []) }
             if gameSelection.game != game { gameSelection.game = game }
             languages = loadLanguages(for: game)
             if game != .pokemon { mode = .card }
@@ -27,6 +33,11 @@ final class TCGSearchScreenModel {
     }
     var languages: Set<ClientCardLanguage> = [] {
         didSet {
+            if ClientCardLanguage.normalized(languages, for: game)
+                != ClientCardLanguage.normalized(oldValue, for: game)
+            {
+                rarity = .init(labels: [])
+            }
             preferences?.set(languages.map(\.rawValue).sorted(), forKey: Self.preferenceKey(for: game))
         }
     }
@@ -139,6 +150,12 @@ final class TCGSearchScreenModel {
         scheduleSearch(using: search)
     }
 
+    func updateRarity(_ value: CardFilterSelection, using search: TCGSearch) {
+        guard rarity != value else { return }
+        rarity = value
+        scheduleSearch(using: search)
+    }
+
     func availableSetNames(using search: TCGSearch) -> [String] {
         search.results
             .reduce(Set<String>()) { partialResult, card in
@@ -172,15 +189,12 @@ final class TCGSearchScreenModel {
     }
 
     func scheduleSearch(using search: TCGSearch) {
-        invalidateSearch(using: search)
-        let normalizedQuery = query.trimmingByWhitespacesAndNewLines
-        guard normalizedQuery.count >= 2 else { return }
+        let pricingQuery = pricingRequest
+        invalidateSearch(pricingQuery, using: search)
+        guard pricingQuery.query.count >= 2 else { return }
 
         let request = SearchRequest(
-            game: game,
-            mode: mode,
-            query: normalizedQuery,
-            languages: languages,
+            pricingQuery: pricingQuery,
             revision: revision,
             recordImmediately: false
         )
@@ -192,14 +206,11 @@ final class TCGSearchScreenModel {
     }
 
     func performSearch(using search: TCGSearch) async {
-        invalidateSearch(using: search)
-        let normalizedQuery = query.trimmingByWhitespacesAndNewLines
-        guard normalizedQuery.count >= 2 else { return }
+        let pricingQuery = pricingRequest
+        invalidateSearch(pricingQuery, using: search)
+        guard pricingQuery.query.count >= 2 else { return }
         let request = SearchRequest(
-            game: game,
-            mode: mode,
-            query: normalizedQuery,
-            languages: languages,
+            pricingQuery: pricingQuery,
             revision: revision,
             recordImmediately: true
         )
@@ -248,14 +259,23 @@ final class TCGSearchScreenModel {
         search.history.clear(game: game)
     }
 
-    private func invalidateSearch(using search: TCGSearch) {
+    private var pricingRequest: PricingSearchQuery {
+        .init(
+            game: game,
+            query: query.trimmingByWhitespacesAndNewLines,
+            languages: languages,
+            mode: game == .pokemon && mode == .card ? .all : mode,
+            cursor: nil,
+            rarity: rarity
+        )
+    }
+
+    private func invalidateSearch(_ request: PricingSearchQuery, using search: TCGSearch) {
         revision = UUID()
         candidate = nil
         searchTask?.cancel()
         searchTask = nil
-        let identity = TCGSearch.SearchIdentity(
-            .init(game: game, query: query, languages: languages, mode: mode, cursor: nil)
-        )
+        let identity = TCGSearch.SearchIdentity(request)
         if identity.query.count < 2 || identity != search.completedSearch {
             search.clear()
         } else {
@@ -270,24 +290,14 @@ final class TCGSearchScreenModel {
     }
 
     private struct SearchRequest {
-        let game: ClientCardGame
-        let mode: ClientCardSearchMode
-        let query: String
-        let languages: Set<ClientCardLanguage>
+        let pricingQuery: PricingSearchQuery
         let revision: UUID
         let recordImmediately: Bool
     }
 
     private func performSearch(_ request: SearchRequest, using search: TCGSearch) async {
-        let result = await search.searchWithOutcome(
-            .init(
-                game: request.game,
-                query: request.query,
-                languages: request.languages,
-                mode: request.mode,
-                cursor: nil
-            )
-        )
+        let query = request.pricingQuery
+        let result = await search.searchWithOutcome(query)
         guard request.revision == revision else { return }
         guard !Task.isCancelled else { return }
         switch result {
@@ -296,9 +306,9 @@ final class TCGSearchScreenModel {
             guard applied else { return }
             dismissToast()
             guard !search.results.isEmpty else { return }
-            candidate = (request.query, request.game, request.mode)
+            candidate = (query.query, query.game, mode)
             if request.recordImmediately {
-                search.history.record(query: request.query, game: request.game, mode: request.mode)
+                search.history.record(query: query.query, game: query.game, mode: mode)
                 candidate = nil
             }
         }

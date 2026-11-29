@@ -6,6 +6,7 @@ enum CardMapper {
         .init(
             cursor: query.cursor,
             illustrator: query.filters.illustratorParameters,
+            rarity: query.filters.rarity?.queryParameters,
             collectionId: query.collectionID.map(UUIDCoding.encode),
             query: query.query,
             game: query.game.map(Self.makeListGame),
@@ -22,7 +23,8 @@ enum CardMapper {
                     cards: cards,
                     availableSetNames: Set(collection.availableSetNames),
                     nextCursor: collection.nextCursor,
-                    availableIllustrators: Set(collection.availableIllustrators)
+                    availableIllustrators: Set(collection.availableIllustrators),
+                    availableRarities: Set(collection.availableRarities ?? [])
                 )
             }
     }
@@ -228,7 +230,8 @@ enum CardMapper {
                                     collectionID: collectionID,
                                     allocationAdjustments: card.allocationAdjustments,
                                     illustrator: card.illustrator,
-                                    englishSearchAlias: card.englishSearchAlias
+                                    englishSearchAlias: card.englishSearchAlias,
+                                    rarity: card.rarity
                                 )
                             }
                     }

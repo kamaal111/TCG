@@ -20,6 +20,7 @@ import TCGListSupport
 public final class TCGCards {
     private(set) var cards: [CardWithPrice] = []
     private(set) var availableIllustrators: Set<String> = []
+    private(set) var availableRarities: Set<String> = []
     private(set) var availableSetNames: Set<String> = []
     private(set) var isLoadingNextPage = false
     private(set) var nextPageError: TCGCardsOperationError?
@@ -108,6 +109,7 @@ public final class TCGCards {
         collectionState = CollectionState(illustrators: [], generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
+        availableRarities = []
         snapshot.useAccount(account)
     }
 
@@ -128,6 +130,7 @@ public final class TCGCards {
             game: collectionState.game,
             sets: collectionState.setNames.sorted(),
             illustrators: collectionState.illustrators.map { $0.lowercased() }.sorted(),
+            rarities: collectionState.rarity.queryParameters,
             query: collectionState.query?.trimmingByWhitespacesAndNewLines
         )
     }
@@ -263,7 +266,7 @@ public final class TCGCards {
         selectedCollection = collection
         if changed || (loadsList && !hasLoadedCurrentCollection && !isLoading) {
             invalidateDisplayPrices()
-            if loadsList { _ = await load(game: nil, setNames: [], query: nil, illustrators: []) }
+            if loadsList { _ = await load(filters: .unfiltered) }
         }
     }
 
@@ -289,6 +292,7 @@ public final class TCGCards {
         collectionState = CollectionState(illustrators: [], generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
+        availableRarities = []
     }
 
     public func refreshDisplayPrices(for identity: TCGCurrency.DisplayIdentity, refreshVisible: Bool) async {
@@ -312,18 +316,23 @@ public final class TCGCards {
         displayRefreshError = nil
     }
 
-    func load(game: ClientCardGame?, setNames: Set<String>, query: String?, illustrators: Set<String>)
-        async -> Result<
-            Void, TCGCardsOperationError
-        >
-    {
+    func load(filters: CardListFilters) async -> Result<Void, TCGCardsOperationError> {
+        let rarity = filters.rarity ?? .init(labels: [])
         let pageCount =
-            game == collectionState.game && setNames == collectionState.setNames && query == collectionState.query
-                && illustrators == collectionState.illustrators
+            filters.game == collectionState.game && filters.setNames == collectionState.setNames
+                && filters.query == collectionState.query
+                && filters.illustrators == collectionState.illustrators && rarity == collectionState.rarity
             ? max(1, collectionState.pageCount) : 1
 
         return await loadCollection(
-            .init(game: game, setNames: setNames, query: query, pageCount: pageCount, illustrators: illustrators),
+            .init(
+                game: filters.game,
+                setNames: filters.setNames,
+                query: filters.query,
+                pageCount: pageCount,
+                illustrators: filters.illustrators,
+                rarity: rarity
+            ),
             force: false
         )
     }
@@ -374,11 +383,13 @@ public final class TCGCards {
         if request.game != collectionState.game {
             availableSetNames = []
             availableIllustrators = []
+            availableRarities = []
         }
         collectionState = CollectionState(
             game: request.game,
             setNames: request.setNames,
             illustrators: request.illustrators,
+            rarity: request.rarity,
             query: request.query,
             generation: collectionState.generation + 1,
             status: .loading,
@@ -405,8 +416,8 @@ public final class TCGCards {
             }
             availableSetNames = Set(scoped.map(\.card.setName))
             availableIllustrators = Set(scoped.filter { $0.card.game == .pokemon }.compactMap(\.card.illustrator))
-            let query = request.query?.trimmingByWhitespacesAndNewLines ?? ""
-            setCards(query.isEmpty ? scoped : scoped.filter { $0.card.matchesSearch(query) })
+            availableRarities = Set(scoped.compactMap { $0.card.rarity ?? $0.price?.price?.rarity })
+            setCards(scoped)
             collectionState.status = .loaded
             logger.info(
                 "collection.load.completed",
@@ -422,6 +433,7 @@ public final class TCGCards {
             setCards(fresh.cards.map(compatibleDisplay))
             availableSetNames = list.sets
             availableIllustrators = list.illustrators
+            availableRarities = list.rarities ?? []
             collectionState.nextCursor = list.nextCursor
             collectionState.visitedCursors = list.visitedCursors
             collectionState.pageCount = list.pageCount
@@ -497,12 +509,15 @@ public final class TCGCards {
 
         let result = await readListPage(
             .init(
-                game: collectionState.game,
-                setNames: collectionState.setNames,
+                filters: .init(
+                    game: collectionState.game,
+                    setNames: collectionState.setNames,
+                    illustrators: collectionState.illustrators,
+                    query: collectionState.query,
+                    rarity: collectionState.rarity
+                ),
                 cursor: pages.nextCursor,
-                collectionID: selectedCollection?.id,
-                query: collectionState.query,
-                illustrators: collectionState.illustrators
+                collectionID: selectedCollection?.id
             )
         )
 
@@ -557,6 +572,7 @@ public final class TCGCards {
                 pageCount: pages.pageCount,
                 sets: pages.availableSetNames,
                 illustrators: pages.availableIllustrators,
+                rarities: pages.availableRarities,
                 requiresPricing: requiresPricing
             )
         )
@@ -565,6 +581,7 @@ public final class TCGCards {
         }
         availableSetNames = pages.availableSetNames
         availableIllustrators = pages.availableIllustrators
+        availableRarities = pages.availableRarities
         collectionState.nextCursor = pages.nextCursor
         collectionState.visitedCursors = pages.visitedCursors
         collectionState.pageCount = pages.pageCount
@@ -575,7 +592,7 @@ public final class TCGCards {
         CardSearchResult, SearchPricingErrors
     > {
         await client.pricing.search(
-            .init(game: game, query: "\(name) \(cardNumber)", languages: [], mode: .card, cursor: cursor)
+            .init(game: game, query: "\(name) \(cardNumber)", languages: [], mode: .card, cursor: cursor, rarity: nil)
         )
     }
 
@@ -807,7 +824,8 @@ public final class TCGCards {
                 setNames: collectionState.setNames,
                 query: collectionState.query,
                 pageCount: max(1, collectionState.pageCount),
-                illustrators: collectionState.illustrators
+                illustrators: collectionState.illustrators,
+                rarity: collectionState.rarity
             ),
             force: force
         )
@@ -833,7 +851,9 @@ public final class TCGCards {
             }
 
             let matchesSet = collectionState.setNames.isEmpty || collectionState.setNames.contains(entry.card.setName)
-            guard matchesSet else { return false }
+            guard matchesSet, collectionState.rarity.matches(entry.card.rarity ?? entry.price?.price?.rarity) else {
+                return false
+            }
 
             guard !collectionState.illustrators.isEmpty else { return true }
             guard entry.card.game == .pokemon else { return false }
@@ -856,6 +876,7 @@ public final class TCGCards {
         var game: ClientCardGame?
         var setNames: Set<String> = []
         var illustrators: Set<String>
+        var rarity = CardFilterSelection(labels: [])
         var query: String?
         var generation = 0
         var status: Status = .idle
@@ -876,6 +897,7 @@ public final class TCGCards {
         let query: String?
         let pageCount: Int
         let illustrators: Set<String>
+        let rarity: CardFilterSelection
     }
 
     private func mapCreateError(_ error: CreateCardErrors) -> TCGCardsOperationError {

@@ -10,7 +10,7 @@ public protocol TCGWishlistClient: Sendable {
 
 extension TCGWishlistClient {
     public func list(cursor: String?, query: String?) async -> Result<WishlistPage, WishlistError> {
-        let filters = CardListFilters(game: nil, setNames: [], illustrators: [], query: query)
+        let filters = CardListFilters(game: nil, setNames: [], illustrators: [], query: query, rarity: nil)
         return await list(.init(filters: filters, cursor: cursor))
     }
 
@@ -25,6 +25,7 @@ struct TCGWishlistClientImpl: TCGWishlistClient {
     func list(_ request: WishlistListQuery) async -> Result<WishlistPage, WishlistError> {
         do {
             let query = Operations.GetAppApiWishlist.Input.Query(
+                rarity: request.filters.rarity?.queryParameters,
                 illustrator: request.filters.illustratorParameters,
                 game: request.filters.game.map(Self.makeListGame),
                 setName: request.filters.setNameParameters,
@@ -41,7 +42,8 @@ struct TCGWishlistClientImpl: TCGWishlistClient {
                         entries: page.entries.map(PricedCardMapper.makePricedCard),
                         nextCursor: page.nextCursor,
                         availableSetNames: Set(page.availableSetNames ?? []),
-                        availableIllustrators: Set(page.availableIllustrators ?? [])
+                        availableIllustrators: Set(page.availableIllustrators ?? []),
+                        availableRarities: Set(page.availableRarities ?? [])
                     )
                 )
             case .badRequest(let response):

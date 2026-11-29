@@ -207,7 +207,8 @@ struct TCGCardsClientTests {
             collectionID: nil,
             allocationAdjustments: nil,
             illustrator: nil,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         )
         let input = ImportCardsPayload(cards: [.init(card: source, pricedCardID: ClientTestIDs.responseCard)])
         let result = try await makeClient(transport: transport).cards.importCards(input).get()
@@ -1178,7 +1179,8 @@ private let expectedCard = Card(
     collectionID: nil,
     allocationAdjustments: nil,
     illustrator: nil,
-    englishSearchAlias: nil
+    englishSearchAlias: nil,
+    rarity: nil
 )
 
 private let expectedPrice = OwnedCardPrice(

@@ -45,7 +45,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 collectionID: collectionID,
                 allocationAdjustments: card.allocationAdjustments,
                 illustrator: card.illustrator,
-                englishSearchAlias: card.englishSearchAlias
+                englishSearchAlias: card.englishSearchAlias,
+                rarity: card.rarity
             )
             return .success(())
         }
@@ -131,7 +132,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                     collectionID: cards.first(where: { $0.id == input.id })?.collectionID,
                     allocationAdjustments: nil,
                     illustrator: printing.illustrator,
-                    englishSearchAlias: nil
+                    englishSearchAlias: nil,
+                    rarity: nil
                 )
                 if let index = cards.firstIndex(where: { $0.id == input.id }) {
                     if cards[index] != imported {
@@ -204,7 +206,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                     cards.compactMap { entry in
                         entry.card.game == .pokemon ? entry.card.illustrator : nil
                     }
-                )
+                ),
+                availableRarities: []
             )
         )
     }
@@ -231,7 +234,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             collectionID: Self.collectionID(payload.collectionID),
             allocationAdjustments: nil,
             illustrator: printing.illustrator,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         )
         state.cards.withLock { $0.append(card) }
         return .success(
@@ -266,7 +270,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 collectionID: Self.collectionID(payload.collectionID ?? previous.collectionID),
                 allocationAdjustments: nil,
                 illustrator: previous.illustrator,
-                englishSearchAlias: previous.englishSearchAlias
+                englishSearchAlias: previous.englishSearchAlias,
+                rarity: previous.rarity
             )
             cards[index] = card
             return .success(CardWithPrice(card: card, price: Self.price(for: card), imageURL: nil))
@@ -339,7 +344,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             collectionID: nil,
             allocationAdjustments: nil,
             illustrator: nil,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         ),
         Card(
             id: UUID(uuid: (0, 0, 0, 0, 0, 0, 64, 0, 128, 0, 0, 0, 0, 0, 0, 2)),
@@ -366,7 +372,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             collectionID: nil,
             allocationAdjustments: nil,
             illustrator: "Mitsuhiro Arita",
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         ),
     ]
 

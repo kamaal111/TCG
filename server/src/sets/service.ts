@@ -2,12 +2,13 @@ import { compactMap } from '@kamaalio/kamaal/arrays';
 import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
 
 import type { SetExpansion } from './catalog.ts';
-import { matchesSet, setChecklists } from './checklist.ts';
+import { matchesSet, setChecklists, type Slot } from './checklist.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import type { CardGame } from '../card-pricing/types.ts';
 import type { HonoContext } from '../context.ts';
 import { serializePage } from '../schemas/pagination.ts';
+import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
 import type { ChecklistQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
 import { setPage } from './utils/pagination.ts';
 
@@ -47,7 +48,7 @@ export class SetsService {
     return serializePage(summaries, nextCursor);
   }
 
-  async checklist({ game, set_id }: SetPath, { filter: requestedFilter, cursor }: ChecklistQuery) {
+  async checklist({ game, set_id }: SetPath, { filter: requestedFilter, order, cursor, rarity }: ChecklistQuery) {
     const filter = requestedFilter ?? SET_CHECKLIST_FILTER_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
     const checklist = checklists.byId.get(set_id.toLowerCase());
@@ -57,16 +58,39 @@ export class SetsService {
     }
 
     const owned = await this.ownedSlots(game, checklists);
-    const scope = JSON.stringify(['checklist', catalog.version, game, checklist.expansion.id, filter]);
+    const descending = order === 'desc';
+    const rarityScope = rarityCursorScope(rarity);
+    const selected = new Set(rarity);
 
-    const { entries, nextCursor } = setPage(this.c, scope, cursor, checklist.slots, slot => {
-      return filter === SET_CHECKLIST_FILTER_MAP.ALL || (filter === SET_CHECKLIST_FILTER_MAP.OWNED) === owned.has(slot);
+    const scope = JSON.stringify([
+      'checklist',
+      catalog.version,
+      game,
+      checklist.expansion.id,
+      filter,
+      ...(descending ? ['desc'] : []),
+      ...(rarityScope != null ? [rarityScope] : []),
+    ]);
+
+    const slots = descending ? checklist.slots.toReversed() : checklist.slots;
+
+    const printingFor = ({ printings }: Slot) => {
+      return selected.size === 0
+        ? printings[0]
+        : printings.find(printing => printing.rarity != null && selected.has(printing.rarity));
+    };
+
+    const { entries, nextCursor } = setPage(this.c, scope, cursor, slots, slot => {
+      const matchesOwnership =
+        filter === SET_CHECKLIST_FILTER_MAP.ALL || (filter === SET_CHECKLIST_FILTER_MAP.OWNED) === owned.has(slot);
+
+      return matchesOwnership && printingFor(slot) != null;
     });
 
     return {
       ...serializePage(
         entries.flatMap(slot => {
-          const printing = slot.printings[0];
+          const printing = printingFor(slot);
 
           return printing == null
             ? []
@@ -82,6 +106,10 @@ export class SetsService {
         }),
         nextCursor,
       ),
+      available_rarities:
+        cursor == null
+          ? rarityChoices(checklist.slots.values().flatMap(slot => slot.printings.map(printing => printing.rarity)))
+          : undefined,
       set: summarize(
         checklist.expansion,
         checklist.slots.filter(slot => owned.has(slot)).length,

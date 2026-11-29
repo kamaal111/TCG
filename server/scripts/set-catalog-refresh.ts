@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { catalogPages } from './catalog-pages.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
+import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
 import { splitScrydexPricingId } from '../src/card-pricing/scrydex/normalize.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
@@ -63,32 +64,56 @@ function frontImage(images: ScrydexRawCard['images']) {
   return front?.small ?? front?.medium ?? front?.large;
 }
 
+export function catalogSetExpansion(game: CardGame, raw: ScrydexExpansionRecord): SetExpansion {
+  const alias = readEnglishSearchAlias({ game, pricingSource: PRICING_SOURCES.SCRYDEX_REAL, raw });
+
+  return SetExpansionSchema.parse({
+    game,
+    id: SetProviderIdSchema.parse(raw.id),
+    name: raw.name,
+    aliases: alias == null ? [] : [alias],
+    code: raw.code,
+    language: TextSchema.safeParse(raw.language_code).data?.toLowerCase(),
+    releaseDate: TextSchema.safeParse(raw.release_date).data?.replaceAll('/', '-'),
+    logo: raw.logo,
+    symbol: raw.symbol,
+    providerRecord: raw,
+  });
+}
+
+export function catalogSetPrinting(raw: ScrydexRawCard, row: CatalogPrinting): SetPrinting {
+  const { game, pricingId, rarity, setKey, collectorNumber, printedNumber } = row;
+  const { variantName } = splitScrydexPricingId(game, pricingId);
+
+  const variant = raw.variants?.find(entry => {
+    return variantName != null && TextSchema.safeParse(entry.name).data?.toLowerCase() === variantName;
+  });
+
+  return SetPrintingSchema.parse({
+    game,
+    setId: setKey,
+    pricingId,
+    rarity,
+    number: game === CARD_GAME_MAP.ONE_PIECE ? printedNumber.toUpperCase() : collectorNumber,
+    name: raw.name,
+    printedNumber,
+    image: frontImage(variant?.images) ?? frontImage(raw.images),
+  });
+}
+
 export async function fetchSetInventory(client: ScrydexClient, budget: number) {
   const pages = catalogPages(budget);
   const expansions: SetExpansion[] = [];
   const printings: SetPrinting[] = [];
+  const searchPrintings: CatalogPrinting[] = [];
   let numberless = 0;
 
   for (const game of Object.values(CARD_GAME_MAP)) {
     const rawExpansions = await fetchExpansionRecords(client, pages, game);
     const expansionIndex = catalogExpansions([...rawExpansions.values()]);
 
-    for (const [id, raw] of rawExpansions) {
-      const alias = readEnglishSearchAlias({ game, pricingSource: PRICING_SOURCES.SCRYDEX_REAL, raw });
-      expansions.push(
-        SetExpansionSchema.parse({
-          game,
-          id,
-          name: raw.name,
-          aliases: alias == null ? [] : [alias],
-          code: raw.code,
-          language: TextSchema.safeParse(raw.language_code).data?.toLowerCase(),
-          releaseDate: TextSchema.safeParse(raw.release_date).data?.replaceAll('/', '-'),
-          logo: raw.logo,
-          symbol: raw.symbol,
-          providerRecord: raw,
-        }),
-      );
+    for (const raw of rawExpansions.values()) {
+      expansions.push(catalogSetExpansion(game, raw));
     }
 
     const rawCards = await pages.fetchScope(page => {
@@ -109,32 +134,18 @@ export async function fetchSetInventory(client: ScrydexClient, budget: number) {
         });
       }
 
+      searchPrintings.push(...rows);
+
       for (const row of rows) {
         // Some provider cards have no expansion and cannot fill a set checklist slot.
         if (row.setKey === '') {
           continue;
         }
 
-        const { variantName } = splitScrydexPricingId(game, row.pricingId);
-
-        const variant = raw.variants?.find(entry => {
-          return variantName != null && TextSchema.safeParse(entry.name).data?.toLowerCase() === variantName;
-        });
-
-        printings.push(
-          SetPrintingSchema.parse({
-            game,
-            setId: row.setKey,
-            pricingId: row.pricingId,
-            number: game === CARD_GAME_MAP.ONE_PIECE ? row.printedNumber.toUpperCase() : row.collectorNumber,
-            name: raw.name,
-            printedNumber: row.printedNumber,
-            image: frontImage(variant?.images) ?? frontImage(raw.images),
-          }),
-        );
+        printings.push(catalogSetPrinting(raw, row));
       }
     }
   }
 
-  return { inventory: { expansions, printings }, requests: pages.requests, numberless };
+  return { inventory: { expansions, printings }, searchPrintings, requests: pages.requests, numberless };
 }

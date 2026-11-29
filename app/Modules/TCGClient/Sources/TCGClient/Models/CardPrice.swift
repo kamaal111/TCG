@@ -513,19 +513,21 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
 ///
 /// - Example:
 ///   ```swift
-///   let result = CardSearchResult(matches: [], nextCursor: nil)
+///   let result = CardSearchResult(matches: [], nextCursor: nil, availableRarities: nil)
 ///   ```
 public struct CardSearchResult: Codable, Hashable, Sendable {
     public let matches: [PricedCard]
+    public let availableRarities: Set<String>?
     public let nextCursor: String?
 
     /// Creates a search result from its ordered matches.
     ///
     /// - Example:
     ///   ```swift
-    ///   let result = CardSearchResult(matches: [], nextCursor: nil)
+    ///   let result = CardSearchResult(matches: [], nextCursor: nil, availableRarities: nil)
     ///   ```
-    public init(matches: [PricedCard], nextCursor: String?) {
+    public init(matches: [PricedCard], nextCursor: String?, availableRarities: Set<String>?) {
+        self.availableRarities = availableRarities
         self.matches = matches
         self.nextCursor = nextCursor
     }

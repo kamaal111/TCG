@@ -37,6 +37,7 @@ if (mode === 'fixture') {
     primarySet: true,
     collectorNumber: '1',
     printedNumber: '1',
+    rarity: 'Common',
   }));
 
   await writeCatalog(file, fixture, undefined, {

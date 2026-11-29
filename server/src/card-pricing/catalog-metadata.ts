@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { catalogTerms } from './catalog-query.ts';
 import type { CatalogPrinting } from './catalog.ts';
+import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
 import { normalizeScrydexSearch } from './scrydex/normalize.ts';
 import { CARD_GAME_MAP, type CardGame, type PricingSource } from './types.ts';
 import { readEnglishSearchAlias } from './utils/english-search-alias.ts';
@@ -96,6 +97,8 @@ export function catalogPrintings(
 
       sets.set(setKey, {
         game,
+        rarity: RarityLabelSchema.safeParse(raw.rarity).data,
+        illustratorTokens: card.pricing.illustrator != null ? catalogTerms(card.pricing.illustrator) : undefined,
         providerId: metadata.id,
         pricingId: card.id,
         language: metadata.language_code.toLowerCase(),

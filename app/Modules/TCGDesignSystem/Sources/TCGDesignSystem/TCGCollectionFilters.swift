@@ -6,65 +6,39 @@ public struct TCGCollectionFilters: View {
 
     private let availableSets: Set<String>
     private let availableIllustrators: Set<String>
+    private let availableRarities: Set<String>
 
-    public init(state: CardListFilterState, availableSets: Set<String>, availableIllustrators: Set<String>) {
+    public init(
+        state: CardListFilterState,
+        availableSets: Set<String>,
+        availableIllustrators: Set<String>,
+        availableRarities: Set<String>
+    ) {
+        self.availableRarities = availableRarities
         self.state = state
         self.availableSets = availableSets
         self.availableIllustrators = availableIllustrators
     }
 
     public var body: some View {
-        TCGFilterMenu(gameTitle: gameTitle, summary: summary) {
-            Picker(selection: $state.game) {
-                Text("All games", bundle: .module).tag(CardGame?.none)
-                ForEach(CardGame.allCases, id: \.self) { game in
-                    Text(verbatim: game.title).tag(Optional(game))
-                }
-            } label: {
-                Text("Game", bundle: .module)
-            }
-            if state.game != .onePiece && !illustratorChoices.isEmpty {
-                Menu {
-                    ForEach(illustratorChoices, id: \.self) { name in
-                        Toggle(isOn: illustratorBinding(name)) { Text(verbatim: name) }
-                    }
-                } label: {
-                    Text("Illustrators", bundle: .module)
-                }
-            }
-            TCGSetFilterSection(
-                availableSetNames: state.setChoices(availableSets),
-                selection: $state.setNames,
-                presentation: .submenu
-            )
-        }
+        TCGSortFilterControls(
+            summary: [TCGSortFilterControls.gameLabel(state.game)] + filterSummary,
+            controls: [
+                .allGames(selection: $state.game),
+                .illustrators(choices: illustratorChoices, selection: $state.illustrators),
+                .rarity(available: availableRarities, selection: $state.rarity),
+                .setNames(choices: state.setChoices(availableSets), selection: $state.setNames),
+            ]
+        )
     }
 
     private var illustratorChoices: [String] {
-        state.illustratorChoices(availableIllustrators)
+        state.game == .onePiece ? [] : state.illustratorChoices(availableIllustrators)
     }
 
-    private var gameTitle: Text {
-        guard let game = state.game else { return Text("All games", bundle: .module) }
-        return Text(verbatim: game.title)
-    }
-
-    private var summary: Text {
-        let sets = TCGSetFilterSection.summary(for: state.setNames)
-        guard !state.illustrators.isEmpty else { return sets }
-        return Text("\(sets) · \(state.illustrators.sorted().joined(separator: ", "))", bundle: .module)
-    }
-
-    private func illustratorBinding(_ name: String) -> Binding<Bool> {
-        Binding(
-            get: { state.illustrators.contains(name) },
-            set: { selected in
-                if selected {
-                    state.illustrators.insert(name)
-                } else {
-                    state.illustrators.remove(name)
-                }
-            }
-        )
+    private var filterSummary: [Text] {
+        [TCGSortFilterControls.setSummary(for: state.setNames)]
+            + [state.illustrators, state.rarity.labels]
+            .compactMap { TCGSortFilterControls.selectedNamesSummary(for: $0) }
     }
 }

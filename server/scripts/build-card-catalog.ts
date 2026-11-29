@@ -12,10 +12,15 @@ import { verifyReleaseSetInventory } from './card-catalog-release.ts';
 import { fetchSetInventory, fetchSetProviderRecords } from './set-catalog-refresh.ts';
 import { CatalogPrintingSchema } from '../src/card-pricing/catalog.ts';
 import { SQLiteCardCatalog } from '../src/persistence/sqlite/card-catalog.ts';
+import { RarityLabelSchema } from '../src/schemas/rarity-filter.ts';
 
 const ExportRowSchema = CatalogPrintingSchema.extend({ printingCount: z.int().positive() });
 
 const CatalogDeltaSchema = z.array(CatalogPrintingSchema).nonempty();
+
+const CachedRaritiesSchema = z.array(
+  CatalogPrintingSchema.pick({ game: true, pricingId: true }).extend({ rarity: RarityLabelSchema }),
+);
 
 const RequestLimitSchema = z.coerce.number().int().positive();
 
@@ -50,6 +55,7 @@ const options = util.parseArgs({
     export: { type: 'string' },
     parent: { type: 'string' },
     delta: { type: 'string' },
+    'rarity-delta': { type: 'string' },
     game: { type: 'string' },
     card: { type: 'string', multiple: true },
     expansion: { type: 'string', multiple: true },
@@ -74,6 +80,7 @@ if (options.sets || options['set-metadata-only']) {
     !options.parent ||
     options.export ||
     options.delta ||
+    options['rarity-delta'] ||
     fetchRequested ||
     options.game ||
     (options.sets && options['set-metadata-only'])
@@ -94,15 +101,19 @@ if (options.sets || options['set-metadata-only']) {
     await writeCatalog(output, [], options.parent, { providerRecords });
     console.log(`Set metadata written with ${requests} Scrydex expansion requests.`);
   } else {
-    const { inventory, requests, numberless } = await fetchSetInventory(client, requestLimit);
+    const { inventory, searchPrintings, requests, numberless } = await fetchSetInventory(client, requestLimit);
 
-    await writeCatalog(output, [], options.parent, inventory);
+    await writeCatalog(output, searchPrintings, options.parent, inventory);
     console.log(
       `Set catalog written with ${requests} Scrydex requests. Provider records without collector numbers: ${numberless}.`,
     );
   }
-} else if (options.parent && !options.export && (options.delta || fetchRequested)) {
+} else if (options.parent && !options.export && (options.delta || options['rarity-delta'] || fetchRequested)) {
   const delta = options.delta ? CatalogDeltaSchema.parse(JSON.parse(await fs.readFile(options.delta, 'utf8'))) : [];
+
+  const cachedRarities = options['rarity-delta']
+    ? CachedRaritiesSchema.parse(JSON.parse(await fs.readFile(options['rarity-delta'], 'utf8')))
+    : [];
 
   const fetched = fetchRequested
     ? await fetchCatalogDelta({
@@ -116,9 +127,20 @@ if (options.sets || options['set-metadata-only']) {
       })
     : undefined;
 
-  await writeCatalog(output, [...(fetched?.rows ?? []), ...delta], options.parent);
-  console.log(`Catalog written with ${fetched?.requests ?? 0} Scrydex requests.`);
-} else if (options.export && !options.parent && !options.delta && !fetchRequested) {
+  const scoped = fetched?.scopedInventory;
+
+  const enriched = await writeCatalog(
+    output,
+    [...(fetched?.rows ?? []), ...delta],
+    options.parent,
+    scoped != null ? { scopedInventory: scoped } : undefined,
+    cachedRarities,
+  );
+
+  console.log(
+    `Catalog written with ${fetched?.requests ?? 0} Scrydex requests and ${enriched} rarity gaps filled from saved data.`,
+  );
+} else if (options.export && !options.parent && !options.delta && !options['rarity-delta'] && !fetchRequested) {
   const rows = (await fs.readFile(options.export, 'utf8'))
     .trim()
     .split('\n')

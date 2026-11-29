@@ -32,8 +32,14 @@ struct TCGWishlistScreenModelTests {
 
         #expect(
             await client.requests == [
-                .init(filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy"), cursor: nil),
-                .init(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy"), cursor: nil),
+                .init(
+                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    cursor: nil
+                ),
+                .init(
+                    filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    cursor: nil
+                ),
             ]
         )
         #expect(model.entries.isEmpty)
@@ -61,7 +67,10 @@ struct TCGWishlistScreenModelTests {
 
         #expect(
             await client.requests == [
-                .init(filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu"), cursor: nil),
+                .init(
+                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu", rarity: nil),
+                    cursor: nil
+                ),
                 .init(filters: .unfiltered, cursor: nil),
             ]
         )
@@ -94,7 +103,8 @@ struct TCGWishlistScreenModelTests {
             game: .onePiece,
             setNames: ["Awakening of the New Era"],
             illustrators: [],
-            query: "Luffy"
+            query: "Luffy",
+            rarity: nil
         )
         #expect(
             await client.requests == [
@@ -197,7 +207,13 @@ struct TCGWishlistScreenModelTests {
                 Self.page(entries: [WishlistTestClient.luffy], nextCursor: nil),
                 Self.empty,
                 .success(
-                    .init(entries: [], nextCursor: nil, availableSetNames: ["Base Set"], availableIllustrators: [])
+                    .init(
+                        entries: [],
+                        nextCursor: nil,
+                        availableSetNames: ["Base Set"],
+                        availableIllustrators: [],
+                        availableRarities: []
+                    )
                 ),
             ],
             firstRequestGate: nil,
@@ -232,9 +248,18 @@ struct TCGWishlistScreenModelTests {
         #expect(filtered.availableSetNames == ["Base Set"])
         #expect(
             await client.requests == [
-                .init(filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy"), cursor: nil),
-                .init(filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu"), cursor: nil),
-                .init(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy"), cursor: nil),
+                .init(
+                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    cursor: nil
+                ),
+                .init(
+                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu", rarity: nil),
+                    cursor: nil
+                ),
+                .init(
+                    filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    cursor: nil
+                ),
             ]
         )
     }
@@ -425,7 +450,10 @@ struct TCGWishlistScreenModelTests {
         #expect(
             await slowClient.requests == [
                 .init(filters: .unfiltered, cursor: nil),
-                .init(filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy"), cursor: nil),
+                .init(
+                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    cursor: nil
+                ),
             ]
         )
     }
@@ -519,7 +547,15 @@ struct TCGWishlistScreenModelTests {
     }
 
     private static func page(entries: [PricedCard], nextCursor: String?) -> Result<WishlistPage, WishlistError> {
-        .success(.init(entries: entries, nextCursor: nextCursor, availableSetNames: [], availableIllustrators: []))
+        .success(
+            .init(
+                entries: entries,
+                nextCursor: nextCursor,
+                availableSetNames: [],
+                availableIllustrators: [],
+                availableRarities: []
+            )
+        )
     }
 
     private static let empty: Result<WishlistPage, WishlistError> = Self.page(entries: [], nextCursor: nil)

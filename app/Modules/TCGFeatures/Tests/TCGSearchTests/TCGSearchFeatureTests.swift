@@ -30,7 +30,9 @@ struct TCGSearchFeatureTests {
         let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
         let original = Task {
-            await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
+            await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
         }
         await transport.waitUntilStarted(count: 1)
         #expect(await currency.save(.eur))
@@ -58,8 +60,10 @@ struct TCGSearchFeatureTests {
         let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
         let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
-        try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
         #expect(!feature.results.isEmpty)
         #expect(await currency.save(.eur))
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
@@ -74,11 +78,18 @@ struct TCGSearchFeatureTests {
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
         )
         try await feature.search(
-            .init(game: .pokemon, query: "  Giratina  ", languages: [.english, .japanese], mode: .card, cursor: nil)
+            .init(
+                game: .pokemon,
+                query: "  Giratina  ",
+                languages: [.english, .japanese],
+                mode: .card,
+                cursor: nil,
+                rarity: nil
+            )
         )
         .get()
         let identity = TCGSearch.SearchIdentity(
-            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil)
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         #expect(feature.completedSearch == identity)
         feature.cancel()
@@ -97,7 +108,9 @@ struct TCGSearchFeatureTests {
         await transport.setOutcome(.sets, for: 2)
         let feature = makePaginationFeature(transport)
         let first = Task {
-            await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
+            await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
         }
         await transport.waitUntilStarted(count: 1)
         await transport.resume(count: 1)
@@ -120,13 +133,22 @@ struct TCGSearchFeatureTests {
     }
 
     @Test
-    func `Retry preserves loaded cards and requests the same cursor after a failure`() async throws {
+    func `Retry keeps the language and rarity filters with the same cursor`() async throws {
         let transport = HistoryPricingTransport(suspended: false)
         await transport.setOutcome(.firstPage, for: 1)
         await transport.setOutcome(.unavailable, for: 2)
         let feature = makePaginationFeature(transport)
-        try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(
+                game: .pokemon,
+                query: "Giratina",
+                languages: [.japanese],
+                mode: .card,
+                cursor: nil,
+                rarity: .init(labels: ["Secret Rare"])
+            )
+        )
+        .get()
         let cursor = try #require(feature.nextCursor)
 
         await feature.loadNextPage(cursor, retry: false)
@@ -137,7 +159,7 @@ struct TCGSearchFeatureTests {
         await feature.loadNextPage(cursor, retry: true)
 
         let continuationPath =
-            "/app-api/pricing/search?search_by=card&cursor=continue-search&game=pokemon&query=Giratina"
+            "/app-api/pricing/search?search_by=card&languages=ja&rarity=Secret%20Rare&cursor=continue-search&game=pokemon&query=Giratina"
         let paths = await transport.paths
         #expect(Array(paths.dropFirst()) == [continuationPath, continuationPath])
         #expect(feature.results.map(\.id) == ["zenith", "giratina"])
@@ -152,7 +174,9 @@ struct TCGSearchFeatureTests {
         await transport.setOutcome(.empty, for: 3)
         let feature = makePaginationFeature(transport)
         let first = Task {
-            await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
+            await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
         }
         await transport.waitUntilStarted(count: 1)
         await transport.resume(count: 1)
@@ -162,7 +186,9 @@ struct TCGSearchFeatureTests {
         await transport.waitUntilStarted(count: 2)
 
         let replacement = Task {
-            await feature.search(.init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil))
+            await feature.search(
+                .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
         }
         await transport.waitUntilStarted(count: 3)
         await transport.resume(count: 3)
@@ -194,8 +220,10 @@ struct TCGSearchFeatureTests {
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
         )
 
-        try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
 
         #expect(feature.hasSearched)
         #expect(feature.results == [PreviewTCGPricingClient.samplePricedCards[1]])
@@ -210,8 +238,10 @@ struct TCGSearchFeatureTests {
             logger: KamaalLogger(from: TCGSearch.self, holder: holder)
         )
 
-        try await feature.search(.init(game: .onePiece, query: "Missing", languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .onePiece, query: "Missing", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
 
         #expect(feature.hasSearched)
         #expect(feature.results.isEmpty)
@@ -238,8 +268,10 @@ struct TCGSearchFeatureTests {
         )
 
         await #expect(throws: TCGSearchOperationError.serverUnavailable) {
-            try await feature.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-                .get()
+            try await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+            .get()
         }
     }
 
@@ -254,12 +286,12 @@ struct TCGSearchFeatureTests {
         let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
         let first = Task {
             await feature.search(
-                .init(game: .pokemon, query: "Shiftry", languages: [.japanese], mode: .card, cursor: nil)
+                .init(game: .pokemon, query: "Shiftry", languages: [.japanese], mode: .card, cursor: nil, rarity: nil)
             )
         }
         await transport.waitUntilStarted()
         try await feature.search(
-            .init(game: .pokemon, query: "Shiftry", languages: [.english], mode: .card, cursor: nil)
+            .init(game: .pokemon, query: "Shiftry", languages: [.english], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         await transport.releaseFirstSearch()
@@ -271,7 +303,14 @@ struct TCGSearchFeatureTests {
         #expect(
             feature.completedSearch
                 == TCGSearch.SearchIdentity(
-                    .init(game: .pokemon, query: "Shiftry", languages: [.english], mode: .card, cursor: nil)
+                    .init(
+                        game: .pokemon,
+                        query: "Shiftry",
+                        languages: [.english],
+                        mode: .card,
+                        cursor: nil,
+                        rarity: nil
+                    )
                 )
         )
         #expect(
@@ -292,7 +331,9 @@ struct TCGSearchFeatureTests {
         )
         let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
         let task = Task {
-            await feature.search(.init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil))
+            await feature.search(
+                .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
         }
         await transport.waitUntilStarted()
 

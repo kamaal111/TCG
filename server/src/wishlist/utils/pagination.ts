@@ -6,6 +6,10 @@ import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 const CursorSchema = z.strictObject({
   savedAt: z.iso.datetime({ precision: 6 }),
   printingKey: PrintingKeySchema,
+  rarityScope: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 
 export type WishlistCursor = z.infer<typeof CursorSchema>;

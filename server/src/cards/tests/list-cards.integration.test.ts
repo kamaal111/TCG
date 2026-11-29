@@ -9,7 +9,7 @@ import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { todayUTC } from '../../card-pricing/utils/query.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
-import { card, cardMetadata } from '../../db/schema/cards.ts';
+import { card, cardCollection, cardMetadata } from '../../db/schema/cards.ts';
 import { appRelations } from '../../db/schema/index.ts';
 import { expectErrorResponse } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
@@ -201,6 +201,7 @@ describe('List cards integration', () => {
       entries: [],
       available_set_names: [],
       available_illustrators: [],
+      available_rarities: [],
       next_cursor: null,
     });
   });
@@ -259,6 +260,64 @@ describe('List cards integration', () => {
     const body = CardsListResponseSchema.parse(await response.json());
     expect(body.entries.map(card => card.id)).toEqual([onePiece.id]);
   });
+
+  integrationTest(
+    'filters before paging and returns rarity choices for the requested owned collection only',
+    async ({ app, db, user, createUser, authenticatedHeaders: headers }) => {
+      const other = await createUser({});
+
+      const [collection, unrelated] = await db
+        .insert(cardCollection)
+        .values([
+          { name: 'Favorites', userId: user.userId },
+          { name: 'Other collection', userId: other.userId },
+        ])
+        .returning();
+
+      assert(collection);
+      assert(unrelated);
+      const identity = { game: CARD_GAME_MAP.ONE_PIECE, pricingSource: 'scrydex_static' } as const;
+      const seed = { ...identity, userId: user.userId, collectionId: collection.id, setName: 'Romance Dawn' };
+
+      const cards = [
+        { name: 'Common card', cardNumber: 'OP01-001', pricingCardId: 'common', rarity: 'Common' },
+        { name: 'Rare card', cardNumber: 'OP01-002', pricingCardId: 'rare', rarity: 'Rare' },
+        { name: 'Other list card', cardNumber: 'OP01-003', pricingCardId: 'secret', rarity: 'Secret Rare' },
+      ];
+
+      await db
+        .insert(cardMetadata)
+        .values(cards.map(({ pricingCardId, rarity }) => ({ ...identity, pricingCardId, rarity })));
+      await db.insert(card).values(
+        cards.map(({ name, cardNumber, pricingCardId }, index) => ({
+          ...seed,
+          collectionId: index === 2 ? unrelated.id : collection.id,
+          userId: index === 2 ? other.userId : user.userId,
+          name,
+          cardNumber,
+          pricingCardId,
+          createdAt: new Date(Date.UTC(2026, 0, 10 - index)),
+        })),
+      );
+
+      const route = `${LIST_CARDS_ROUTE_PATH}?collection_id=${collection.id}&limit=1`;
+      const first = await app.request(route, { headers });
+      expect(first.status).toBe(200);
+      const unfiltered = CardsListResponseSchema.parse(await first.json());
+      expect(unfiltered.entries.map(({ rarity }) => rarity)).toEqual(['Common']);
+      expect(unfiltered.available_rarities).toEqual(['Common', 'Rare']);
+
+      const filtered = await app.request(`${route}&rarity=Rare&rarity=Secret%20Rare`, { headers });
+      expect(filtered.status).toBe(200);
+      const page = CardsListResponseSchema.parse(await filtered.json());
+      expect(page.entries.map(({ rarity }) => rarity)).toEqual(['Rare']);
+      expect(page.available_rarities).toEqual(['Common', 'Rare']);
+      expect(page.next_cursor).toBeNull();
+      expect((await app.request(`${route}&rarity=Rare&cursor=${unfiltered.next_cursor}`, { headers })).status).toBe(
+        400,
+      );
+    },
+  );
 
   integrationTest(
     'combines game and repeated exact sets while retaining all owned set choices',
@@ -349,6 +408,7 @@ describe('List cards integration', () => {
         entries: [],
         available_set_names: ['Romance Dawn'],
         available_illustrators: [],
+        available_rarities: [],
         next_cursor: null,
       });
       expect(statements.filter(statement => statement.includes('from "card"'))).toHaveLength(3);
@@ -371,6 +431,7 @@ describe('List cards integration', () => {
         entries: [],
         available_set_names: [],
         available_illustrators: [],
+        available_rarities: [],
         next_cursor: null,
       });
     },

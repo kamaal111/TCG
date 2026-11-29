@@ -54,7 +54,7 @@ export const LIST_CARDS_ROUTE_PATH = `${APP_API_ROUTE_NAME}${CARDS_ROUTE_NAME}` 
 const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    const { game, set_name, illustrator, ...pagination } = c.req.valid('query');
+    const { game, set_name, illustrator, rarity, ...pagination } = c.req.valid('query');
 
     const repository = c.get('cardRepository');
 
@@ -63,6 +63,7 @@ const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
       game,
       setNames: set_name ?? [],
       illustrators: illustrator ?? [],
+      rarities: rarity,
       backfillEnglishAliases: true,
     });
 

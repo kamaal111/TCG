@@ -34,4 +34,4 @@ English and Japanese cards are searched together. English names can also match t
 
 ## Search by illustrator
 
-Choose **Illustrator**, then enter a name such as **Mitsuhiro Arita**. Language filters still apply. Search returns up to 20 cards.
+Enter an illustrator name such as **Akira Egawa** to find cards they illustrated. To limit the results to illustrator matches, choose **Sort & Filter → Search by → Illustrator**. Language filters still apply.

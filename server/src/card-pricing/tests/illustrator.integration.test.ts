@@ -115,6 +115,39 @@ describe('Illustrator search and owned filtering', () => {
   );
 
   integrationTest(
+    'combines card and artist clauses without a catalog and keeps illustrator-only scoped',
+    async ({ createApp, authenticatedHeaders }) => {
+      const name = 'Mitsuhiro Arita';
+      const sameName = { ...ARITA_CARD, id: 'base1-7', name, artist: 'Another Artist' };
+      const queries: (string | null)[] = [];
+
+      const app = createApp({
+        pricingClient: createTestScrydexClient(async input => {
+          const query = z.instanceof(URL).parse(input).searchParams.get('q');
+          queries.push(query);
+
+          return Response.json({ data: query?.includes('name:') ? [ARITA_CARD, sameName] : [ARITA_CARD] });
+        }, {}),
+      });
+
+      const search = async (searchBy: string) => {
+        const params = new URLSearchParams({ game: 'pokemon', query: name, search_by: searchBy });
+        const response = await app.request(`${SEARCH_PRICING_ROUTE_PATH}?${params}`, { headers: authenticatedHeaders });
+        expect(response.status).toBe(200);
+
+        return PricingSearchResponseSchema.parse(await response.json()).entries.map(card => card.name);
+      };
+
+      expect(await search('all')).toEqual(['Charizard', name]);
+      expect(await search('illustrator')).toEqual(['Charizard']);
+      expect(queries).toEqual([
+        '((name:"Mitsuhiro Arita" OR name:"Mitsuhiro-Arita")) OR (artist:"Mitsuhiro Arita")',
+        'artist:"Mitsuhiro Arita"',
+      ]);
+    },
+  );
+
+  integrationTest(
     'updates shared metadata in batches and preserves credits when a response omits the artist',
     async ({ db, user }) => {
       const repository = new PostgresCardPricingRepository(db, { requireUserId: () => user.userId });

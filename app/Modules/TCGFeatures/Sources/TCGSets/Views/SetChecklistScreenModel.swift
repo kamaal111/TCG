@@ -10,10 +10,15 @@ import TCGDesignSystem
 final class SetChecklistScreenModel {
     struct Request: Hashable {
         let filter: CatalogChecklistFilter
+        let order: CatalogChecklistOrder
+        let rarity: CardFilterSelection
         let collectionRevision: Int
     }
 
     var filter: CatalogChecklistFilter = .all
+    var order: CatalogChecklistOrder = .ascending
+    var rarity = CardFilterSelection(labels: [])
+    private(set) var availableRarities: Set<String> = []
     var selected: CatalogSetCard?
     private(set) var page = SetPageState<CatalogSetCard>()
     private(set) var summary: CatalogSetSummary?
@@ -26,7 +31,7 @@ final class SetChecklistScreenModel {
     }
 
     func request(collectionRevision: Int) -> Request {
-        .init(filter: filter, collectionRevision: collectionRevision)
+        .init(filter: filter, order: order, rarity: rarity, collectionRevision: collectionRevision)
     }
 
     func search(_ request: Request, using sets: TCGSets) async {
@@ -34,7 +39,8 @@ final class SetChecklistScreenModel {
     }
 
     func nextScrollPage(for request: Request) -> TCGScrollPageID<UUID>? {
-        guard loadedRequest == request, filter == request.filter else { return nil }
+        guard loadedRequest == request, filter == request.filter, order == request.order, rarity == request.rarity
+        else { return nil }
         return page.nextScrollPage
     }
 
@@ -45,9 +51,10 @@ final class SetChecklistScreenModel {
     private func reload(_ request: Request, using sets: TCGSets, force: Bool) async {
         sets.updateCollectionRevision(request.collectionRevision)
         let scope = TCGSets.Scope.checklist(
-            game: destination.game,
-            setID: destination.set.id,
-            filter: request.filter
+            for: destination,
+            filter: request.filter,
+            order: request.order,
+            rarity: request.rarity
         )
         if !force, activeRequest == request, let firstPageID = page.firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
@@ -63,7 +70,11 @@ final class SetChecklistScreenModel {
             )
             return
         }
-        if request.filter != activeRequest?.filter { page = .init() }
+        if request.filter != activeRequest?.filter || request.order != activeRequest?.order
+            || request.rarity != activeRequest?.rarity
+        {
+            page = .init()
+        }
         if activeRequest != request { loadedRequest = nil }
         activeRequest = request
         await load(request, cursor: nil, force: force, using: sets)
@@ -72,7 +83,9 @@ final class SetChecklistScreenModel {
     }
 
     func loadMore(for request: Request, using sets: TCGSets) async {
-        guard activeRequest == request, page.canLoadMore, !page.isLoading else { return }
+        guard activeRequest == request, filter == request.filter, order == request.order, rarity == request.rarity,
+            page.canLoadMore, !page.isLoading
+        else { return }
         await load(request, cursor: page.nextCursor, force: page.nextCursor == nil, using: sets)
     }
 
@@ -86,10 +99,22 @@ final class SetChecklistScreenModel {
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         sets.logger.info("sets.page.started", fields: fields)
-        let result = await sets.checklist(for: destination, filter: request.filter, cursor: cursor, force: force)
+        let result = await sets.checklist(
+            for: destination,
+            filter: request.filter,
+            order: request.order,
+            rarity: request.rarity,
+            cursor: cursor,
+            force: force
+        )
+        guard filter == request.filter, order == request.order, rarity == request.rarity else {
+            SetPageOutcome.discarded.log(to: sets.logger, fields: fields)
+            return
+        }
         let outcome = page.finish(id, result: result.map { $0.map(\.cards) }, replacing: cursor == nil)
         if case .applied = outcome, case .success(let data) = result {
             summary = data.value.set
+            if let choices = data.value.availableRarities { availableRarities = choices }
         }
         outcome.log(to: sets.logger, fields: fields)
     }

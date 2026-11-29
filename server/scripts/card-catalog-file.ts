@@ -7,9 +7,11 @@ import { InternalServerError } from '@tcg/http/exceptions';
 
 import type { SetProviderRecords } from './set-catalog-refresh.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
+import { CARD_GAME_MAP } from '../src/card-pricing/types.ts';
 import {
   SQLiteCardCatalog,
   initializeCatalogSchema,
+  initializeIllustratorIndex,
   upgradeCatalogSchema,
 } from '../src/persistence/sqlite/card-catalog.ts';
 import { SetExpansionSchema, type SetInventory } from '../src/sets/catalog.ts';
@@ -31,12 +33,19 @@ function writeProviderRecords(db: sqlite.DatabaseSync, providerRecords: SetProvi
   }
 }
 
+function hasIllustratorIndex(db: sqlite.DatabaseSync): boolean {
+  return (
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_illustrator_fts'").get() != null
+  );
+}
+
 export async function writeCatalog(
   file: string,
   printings: readonly CatalogPrinting[],
   parent?: string,
-  sets?: SetInventory | { providerRecords: SetProviderRecords },
-): Promise<void> {
+  sets?: SetInventory | { providerRecords: SetProviderRecords } | { scopedInventory: SetInventory },
+  cachedRarities?: readonly Pick<CatalogPrinting, 'game' | 'pricingId' | 'rarity'>[],
+): Promise<number> {
   const temporary = await fs.mkdtemp(path.join(path.dirname(file), '.catalog-'));
   const target = path.join(temporary, 'catalog.sqlite');
 
@@ -53,22 +62,56 @@ export async function writeCatalog(
       initializeCatalogSchema(db);
     }
 
-    db.exec('BEGIN');
+    db.exec(`BEGIN;
+      CREATE TABLE IF NOT EXISTS printing_rarity (
+        game TEXT NOT NULL, pricing_id TEXT NOT NULL, rarity TEXT NOT NULL,
+        PRIMARY KEY (game, pricing_id)
+      ) WITHOUT ROWID;`);
+
+    const upsertRarity = db.prepare(`
+      INSERT INTO printing_rarity (game, pricing_id, rarity) VALUES (?, ?, ?)
+      ON CONFLICT (game, pricing_id) DO UPDATE SET rarity = excluded.rarity
+    `);
 
     if (sets != null) {
       upgradeCatalogSchema(db);
     }
 
+    let rebuiltIllustratorIndex = parent == null;
+
     if (sets != null && 'providerRecords' in sets) {
       writeProviderRecords(db, sets.providerRecords);
     } else if (sets != null) {
-      db.exec('DELETE FROM set_printing; DELETE FROM expansion;');
+      const inventory = 'scopedInventory' in sets ? sets.scopedInventory : sets;
+
+      if ('scopedInventory' in sets) {
+        const removeChecklist = db.prepare('DELETE FROM set_printing WHERE game = ? AND set_id = ?');
+        const removeSearch = db.prepare('DELETE FROM printing WHERE game = ? AND set_key = ?');
+
+        const removeIllustrators = hasIllustratorIndex(db)
+          ? db.prepare(`DELETE FROM catalog_illustrator_fts WHERE rowid IN
+              (SELECT id FROM printing WHERE game = ? AND set_key = ?)`)
+          : undefined;
+
+        for (const { game, id } of inventory.expansions) {
+          removeIllustrators?.run(game, id);
+          removeSearch.run(game, id);
+          removeChecklist.run(game, id);
+        }
+      } else {
+        initializeIllustratorIndex(db);
+        rebuiltIllustratorIndex = true;
+        db.exec('DELETE FROM set_printing; DELETE FROM expansion;');
+      }
 
       const insertExpansion = db.prepare(`INSERT INTO expansion
         (game, id, name, aliases, code, language, release_date, logo, symbol, provider_record)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (game, id) DO UPDATE SET name=excluded.name, aliases=excluded.aliases,
+          code=excluded.code, language=excluded.language, release_date=excluded.release_date,
+          logo=excluded.logo, symbol=excluded.symbol, provider_record=excluded.provider_record`);
 
-      for (const expansion of sets.expansions) {
+      for (const expansion of inventory.expansions) {
         const { game, id, name, aliases, code, language, releaseDate, logo, symbol, providerRecord } = expansion;
         insertExpansion.run(
           game,
@@ -86,8 +129,12 @@ export async function writeCatalog(
 
       const insertPrinting = db.prepare('INSERT INTO set_printing VALUES (?, ?, ?, ?, ?, ?, ?)');
 
-      for (const { game, setId, pricingId, number, name, printedNumber, image } of sets.printings) {
+      for (const { game, setId, pricingId, number, name, printedNumber, image, rarity } of inventory.printings) {
         insertPrinting.run(game, setId, pricingId, number, name, printedNumber, image ?? null);
+
+        if (rarity != null) {
+          upsertRarity.run(game, pricingId, rarity);
+        }
       }
     }
 
@@ -101,7 +148,16 @@ export async function writeCatalog(
         primary_set=excluded.primary_set, collector_number=excluded.collector_number, printed_number=excluded.printed_number
     `);
 
+    const upsertIllustrator = hasIllustratorIndex(db)
+      ? db.prepare(`INSERT OR REPLACE INTO catalog_illustrator_fts(rowid, tokens)
+        SELECT id, ? FROM printing WHERE game = ? AND pricing_id = ? AND set_key = ?`)
+      : undefined;
+
     for (const printing of printings) {
+      if (printing.rarity != null) {
+        upsertRarity.run(printing.game, printing.pricingId, printing.rarity);
+      }
+
       insert.run(
         printing.game,
         printing.pricingId,
@@ -117,6 +173,34 @@ export async function writeCatalog(
         printing.collectorNumber,
         printing.printedNumber,
       );
+
+      if (printing.game === CARD_GAME_MAP.POKEMON && printing.illustratorTokens != null) {
+        upsertIllustrator?.run(
+          printing.illustratorTokens.join(' '),
+          printing.game,
+          printing.pricingId,
+          printing.setKey,
+        );
+      }
+    }
+
+    if (
+      rebuiltIllustratorIndex &&
+      printings.some(row => row.game === CARD_GAME_MAP.POKEMON && row.illustratorTokens?.length)
+    ) {
+      db.exec('CREATE TABLE IF NOT EXISTS catalog_illustrator_complete (ready INTEGER PRIMARY KEY)');
+    }
+
+    const addCachedRarity = db.prepare(`INSERT INTO printing_rarity (game, pricing_id, rarity)
+      SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM printing WHERE game = ? AND pricing_id = ?)
+      ON CONFLICT (game, pricing_id) DO NOTHING`);
+
+    let enrichedRarities = 0;
+
+    for (const { game, pricingId, rarity } of cachedRarities ?? []) {
+      if (rarity != null) {
+        enrichedRarities += Number(addCachedRarity.run(game, pricingId, rarity, game, pricingId).changes);
+      }
     }
 
     db.exec("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild'); DELETE FROM catalog_version;");
@@ -126,6 +210,8 @@ export async function writeCatalog(
     using _catalog = new SQLiteCardCatalog(target);
     await fs.chmod(target, 0o600);
     await fs.link(target, file);
+
+    return enrichedRarities;
   } finally {
     await fs.rm(temporary, { recursive: true, force: true });
   }
