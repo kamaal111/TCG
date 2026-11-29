@@ -162,6 +162,17 @@ inventory. Provider rows without a collector number cannot fill a checklist slot
 just build-card-catalog --parent server/catalog.sqlite --sets --request-limit 800 --output next.sqlite
 ```
 
+Set refreshes store the complete Scrydex expansion records in SQLite. To update
+these records for existing sets while preserving the card and checklist rows,
+fetch only the expansion pages:
+
+```sh
+just build-card-catalog --parent server/catalog.sqlite --set-metadata-only --request-limit 20 --output next.sqlite
+```
+
+This update requires an expansion record for every existing set. Use `--sets`
+when adding sets and their checklists.
+
 After verification, publish the resulting artifact and update the pin using the
 same procedure as a search catalog refresh.
 

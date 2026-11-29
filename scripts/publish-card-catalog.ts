@@ -27,7 +27,7 @@ try {
   await fs.copyFile(source, file);
 
   using catalog = new SQLiteCardCatalog(file);
-  verifyReleaseSetInventory(catalog);
+  verifyReleaseSetInventory(catalog, true);
 
   const sha256 = await cardCatalogSha256(file);
 

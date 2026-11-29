@@ -3,19 +3,39 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sqlite from 'node:sqlite';
 
+import { InternalServerError } from '@tcg/http/exceptions';
+
+import type { SetProviderRecords } from './set-catalog-refresh.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import {
   SQLiteCardCatalog,
   initializeCatalogSchema,
   upgradeCatalogSchema,
 } from '../src/persistence/sqlite/card-catalog.ts';
-import type { SetInventory } from '../src/sets/catalog.ts';
+import { SetExpansionSchema, type SetInventory } from '../src/sets/catalog.ts';
+
+const ExpansionKeySchema = SetExpansionSchema.pick({ game: true, id: true });
+
+function writeProviderRecords(db: sqlite.DatabaseSync, providerRecords: SetProviderRecords) {
+  const update = db.prepare('UPDATE expansion SET provider_record = ? WHERE game = ? AND id = ?');
+
+  for (const row of db.prepare('SELECT game, id FROM expansion').all()) {
+    const { game, id } = ExpansionKeySchema.parse(row);
+    const record = providerRecords.get(game)?.get(id);
+
+    if (record == null) {
+      throw new InternalServerError(undefined, { diagnosticMessage: `Missing Scrydex record for set ${game}/${id}` });
+    }
+
+    update.run(JSON.stringify(record), game, id);
+  }
+}
 
 export async function writeCatalog(
   file: string,
   printings: readonly CatalogPrinting[],
   parent?: string,
-  inventory?: SetInventory,
+  sets?: SetInventory | { providerRecords: SetProviderRecords },
 ): Promise<void> {
   const temporary = await fs.mkdtemp(path.join(path.dirname(file), '.catalog-'));
   const target = path.join(temporary, 'catalog.sqlite');
@@ -35,12 +55,21 @@ export async function writeCatalog(
 
     db.exec('BEGIN');
 
-    if (inventory != null) {
+    if (sets != null) {
       upgradeCatalogSchema(db);
-      db.exec('DELETE FROM set_printing; DELETE FROM expansion;');
-      const insertExpansion = db.prepare('INSERT INTO expansion VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    }
 
-      for (const { game, id, name, aliases, code, language, releaseDate, logo, symbol } of inventory.expansions) {
+    if (sets != null && 'providerRecords' in sets) {
+      writeProviderRecords(db, sets.providerRecords);
+    } else if (sets != null) {
+      db.exec('DELETE FROM set_printing; DELETE FROM expansion;');
+
+      const insertExpansion = db.prepare(`INSERT INTO expansion
+        (game, id, name, aliases, code, language, release_date, logo, symbol, provider_record)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+
+      for (const expansion of sets.expansions) {
+        const { game, id, name, aliases, code, language, releaseDate, logo, symbol, providerRecord } = expansion;
         insertExpansion.run(
           game,
           id,
@@ -51,12 +80,13 @@ export async function writeCatalog(
           releaseDate ?? null,
           logo ?? null,
           symbol ?? null,
+          providerRecord != null ? JSON.stringify(providerRecord) : null,
         );
       }
 
       const insertPrinting = db.prepare('INSERT INTO set_printing VALUES (?, ?, ?, ?, ?, ?, ?)');
 
-      for (const { game, setId, pricingId, number, name, printedNumber, image } of inventory.printings) {
+      for (const { game, setId, pricingId, number, name, printedNumber, image } of sets.printings) {
         insertPrinting.run(game, setId, pricingId, number, name, printedNumber, image ?? null);
       }
     }

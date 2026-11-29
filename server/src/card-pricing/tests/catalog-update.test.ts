@@ -9,6 +9,7 @@ import { ScrydexClient, type ScrydexFetch } from '@tcg/scrydex';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { fetchCatalogDelta } from '../../../scripts/card-catalog-refresh.ts';
 import { verifyReleaseSetInventory } from '../../../scripts/card-catalog-release.ts';
+import { fetchSetInventory, fetchSetProviderRecords } from '../../../scripts/set-catalog-refresh.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { buildCatalogQuery } from '../catalog-query.ts';
 import type { CatalogPrinting } from '../catalog.ts';
@@ -29,6 +30,55 @@ const printing = {
   collectorNumber: '16',
   printedNumber: 'OP01-016',
 } satisfies CatalogPrinting;
+
+const onePieceRecord = { id: 'OP01', name: 'Romance Dawn', type: 'Booster Pack', total: 121 };
+
+const pokemonRecord = {
+  id: 'base',
+  name: 'Base Set',
+  series: 'Base',
+  total: 102,
+  printed_total: 102,
+  is_online_only: false,
+  future_field: { items: [true, 0, null, 'ポケモン'] },
+};
+
+const setInventory = {
+  expansions: [
+    { game: CARD_GAME_MAP.ONE_PIECE, id: 'op01', name: 'Romance Dawn', aliases: [] },
+    { game: CARD_GAME_MAP.POKEMON, id: 'base', name: 'Base Set', aliases: [] },
+  ],
+  printings: [
+    {
+      game: CARD_GAME_MAP.ONE_PIECE,
+      setId: 'op01',
+      pricingId: 'OP01-016',
+      name: 'Nami',
+      number: 'OP01-016',
+      printedNumber: 'OP01-016',
+    },
+    {
+      game: CARD_GAME_MAP.POKEMON,
+      setId: 'base',
+      pricingId: 'base-1',
+      name: 'Alakazam',
+      number: '1',
+      printedNumber: '1/102',
+    },
+  ],
+};
+
+function catalogPage(...data: unknown[]) {
+  return Response.json({ totalCount: data.length, data });
+}
+
+async function makeChecklistFiles() {
+  const { parent, output } = await makeFiles();
+  const previous = path.join(path.dirname(parent), 'previous.sqlite');
+  await writeCatalog(previous, [], parent, setInventory);
+
+  return { previous, output };
+}
 
 async function makeFiles() {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-catalog-update-'));
@@ -141,6 +191,139 @@ it('rejects a searchable catalog without set printings for every game', async ()
 
   expect(() => verifyReleaseSetInventory(searchOnly)).toThrow('Card catalog is missing set checklist data');
   expect(() => verifyReleaseSetInventory(partial)).toThrow('Card catalog is missing set checklist data for one_piece');
+});
+
+it('backfills full expansion records from two requests and preserves the v2 parent and its card data', async () => {
+  const { previous, output } = await makeChecklistFiles();
+
+  {
+    using db = new sqlite.DatabaseSync(previous);
+    db.exec('ALTER TABLE expansion DROP COLUMN provider_record; PRAGMA user_version = 2');
+  }
+
+  const before = await fs.readFile(previous);
+
+  const fetch = vi
+    .fn<ScrydexFetch>()
+    .mockResolvedValueOnce(catalogPage(onePieceRecord, { id: 'OP02', name: 'Paramount War' }))
+    .mockResolvedValueOnce(catalogPage(pokemonRecord));
+
+  const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch });
+  const { providerRecords, requests } = await fetchSetProviderRecords(client, 2);
+  await writeCatalog(output, [], previous, { providerRecords });
+
+  using parent = new SQLiteCardCatalog(previous);
+  using backfilled = new SQLiteCardCatalog(output);
+
+  const paths = fetch.mock.calls.map(([input]) => {
+    assert(input instanceof URL);
+    expect(input.searchParams.has('select')).toBe(false);
+
+    return input.pathname;
+  });
+
+  const search = {
+    game: CARD_GAME_MAP.ONE_PIECE,
+    query: buildCatalogQuery(CARD_GAME_MAP.ONE_PIECE, 'nami romance'),
+    languages: [],
+    offset: 0,
+  };
+
+  expect(requests).toBe(2);
+  expect(paths).toEqual(['/onepiece/v1/expansions', '/pokemon/v1/expansions']);
+  expect(await fs.readFile(previous)).toEqual(before);
+  expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.expansions).toMatchObject([{ id: 'base' }]);
+  expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.expansions[0]?.providerRecord).toBeUndefined();
+  expect(backfilled.setInventory(CARD_GAME_MAP.ONE_PIECE)).toMatchObject({
+    expansions: [{ id: 'op01', providerRecord: onePieceRecord }],
+    printings: [setInventory.printings[0]],
+  });
+  expect(backfilled.setInventory(CARD_GAME_MAP.POKEMON)).toMatchObject({
+    expansions: [{ id: 'base', providerRecord: pokemonRecord }],
+    printings: [setInventory.printings[1]],
+  });
+  expect(backfilled.version).not.toBe(parent.version);
+  expect(backfilled.search(search)).toEqual(parent.search(search));
+  expect(backfilled.search(search).printings).toHaveLength(1);
+  expect(() => verifyReleaseSetInventory(backfilled, true)).not.toThrow();
+});
+
+it('stores full expansion records in a regular set inventory refresh', async () => {
+  const { parent, output } = await makeFiles();
+
+  const fetch = vi
+    .fn<ScrydexFetch>()
+    .mockResolvedValueOnce(catalogPage(onePieceRecord))
+    .mockResolvedValueOnce(
+      catalogPage({
+        id: 'OP01-016',
+        name: 'Nami',
+        number: '16',
+        printed_number: 'OP01-016',
+        language_code: 'EN',
+        expansion: onePieceRecord,
+        variants: [{ name: 'normal' }],
+      }),
+    )
+    .mockResolvedValueOnce(catalogPage(pokemonRecord))
+    .mockResolvedValueOnce(
+      catalogPage({
+        id: 'base-1',
+        name: 'Alakazam',
+        number: '1',
+        printed_number: '1/102',
+        language_code: 'EN',
+        expansion: pokemonRecord,
+        variants: [{ name: 'normal' }],
+      }),
+    );
+
+  const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch });
+  const { inventory, requests } = await fetchSetInventory(client, 4);
+  await writeCatalog(output, [], parent, inventory);
+
+  using catalog = new SQLiteCardCatalog(output);
+  expect(requests).toBe(4);
+  expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.expansions[0]?.providerRecord).toEqual(onePieceRecord);
+  expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.expansions[0]?.providerRecord).toEqual(pokemonRecord);
+  expect(() => verifyReleaseSetInventory(catalog, true)).not.toThrow();
+});
+
+it('rejects publication when the catalog has a checklist but lacks the matching expansion record', async () => {
+  const { previous } = await makeChecklistFiles();
+
+  using catalog = new SQLiteCardCatalog(previous);
+  expect(() => verifyReleaseSetInventory(catalog, true)).toThrow(
+    'missing a matching Scrydex record for set one_piece/op01',
+  );
+});
+
+it('fails the backfill without publishing an output when Scrydex omits an existing set', async () => {
+  const { previous, output } = await makeChecklistFiles();
+  const before = await fs.readFile(previous);
+  const providerRecords = new Map([[CARD_GAME_MAP.ONE_PIECE, new Map([['op01', onePieceRecord]])]]);
+
+  await expect(writeCatalog(output, [], previous, { providerRecords })).rejects.toThrow(
+    'Missing Scrydex record for set pokemon/base',
+  );
+  await expect(fs.stat(output)).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await fs.readFile(previous)).toEqual(before);
+});
+
+it('rejects records whose IDs collide after normalization', async () => {
+  const fetch = vi.fn<ScrydexFetch>().mockResolvedValue(catalogPage(onePieceRecord, { ...onePieceRecord, id: 'op01' }));
+  const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch });
+
+  await expect(fetchSetProviderRecords(client, 2)).rejects.toThrow('Duplicate normalized set ID one_piece/op01');
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it('shares the metadata backfill request limit across games', async () => {
+  const fetch = vi.fn<ScrydexFetch>().mockResolvedValue(catalogPage(onePieceRecord));
+  const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch });
+
+  await expect(fetchSetProviderRecords(client, 1)).rejects.toThrow('Catalog request budget exhausted');
+  expect(fetch).toHaveBeenCalledOnce();
 });
 
 it('stops after the allotted targeted metadata request and leaves the parent unchanged', async () => {

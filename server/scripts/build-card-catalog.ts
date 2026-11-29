@@ -8,8 +8,10 @@ import { z } from 'zod';
 
 import { writeCatalog } from './card-catalog-file.ts';
 import { fetchCatalogDelta } from './card-catalog-refresh.ts';
-import { fetchSetInventory } from './set-catalog-refresh.ts';
+import { verifyReleaseSetInventory } from './card-catalog-release.ts';
+import { fetchSetInventory, fetchSetProviderRecords } from './set-catalog-refresh.ts';
 import { CatalogPrintingSchema } from '../src/card-pricing/catalog.ts';
+import { SQLiteCardCatalog } from '../src/persistence/sqlite/card-catalog.ts';
 
 const ExportRowSchema = CatalogPrintingSchema.extend({ printingCount: z.int().positive() });
 
@@ -52,6 +54,7 @@ const options = util.parseArgs({
     card: { type: 'string', multiple: true },
     expansion: { type: 'string', multiple: true },
     sets: { type: 'boolean' },
+    'set-metadata-only': { type: 'boolean' },
     'request-limit': { type: 'string' },
   },
 }).values;
@@ -66,19 +69,38 @@ const cards = options.card ?? [];
 const expansions = options.expansion ?? [];
 const fetchRequested = cards.length + expansions.length > 0;
 
-if (options.sets) {
-  if (!options.parent || options.export || options.delta || fetchRequested || options.game) {
-    throw new InternalServerError(undefined, { diagnosticMessage: 'Use --sets with --parent and --request-limit' });
+if (options.sets || options['set-metadata-only']) {
+  if (
+    !options.parent ||
+    options.export ||
+    options.delta ||
+    fetchRequested ||
+    options.game ||
+    (options.sets && options['set-metadata-only'])
+  ) {
+    throw new InternalServerError(undefined, {
+      diagnosticMessage: 'Use either --sets or --set-metadata-only with --parent and --request-limit',
+    });
   }
 
   const client = createScrydexClient();
   const requestLimit = RequestLimitSchema.parse(options['request-limit']);
-  const { inventory, requests, numberless } = await fetchSetInventory(client, requestLimit);
 
-  await writeCatalog(output, [], options.parent, inventory);
-  console.log(
-    `Set catalog written with ${requests} Scrydex requests. Provider records without collector numbers: ${numberless}.`,
-  );
+  if (options['set-metadata-only']) {
+    using parent = new SQLiteCardCatalog(options.parent);
+    verifyReleaseSetInventory(parent);
+
+    const { providerRecords, requests } = await fetchSetProviderRecords(client, requestLimit);
+    await writeCatalog(output, [], options.parent, { providerRecords });
+    console.log(`Set metadata written with ${requests} Scrydex expansion requests.`);
+  } else {
+    const { inventory, requests, numberless } = await fetchSetInventory(client, requestLimit);
+
+    await writeCatalog(output, [], options.parent, inventory);
+    console.log(
+      `Set catalog written with ${requests} Scrydex requests. Provider records without collector numbers: ${numberless}.`,
+    );
+  }
 } else if (options.parent && !options.export && (options.delta || fetchRequested)) {
   const delta = options.delta ? CatalogDeltaSchema.parse(JSON.parse(await fs.readFile(options.delta, 'utf8'))) : [];
 

@@ -2,6 +2,7 @@ import { err, ok } from 'neverthrow';
 
 import {
   ScrydexCardResponseSchema,
+  ScrydexExpansionRecordSchema,
   ScrydexRawCardSchema,
   ScrydexSearchResponseSchema,
   type ScrydexRawCard,
@@ -33,11 +34,6 @@ const CARD_INCLUDES = {
 const CATALOG_FIELDS = {
   [SCRYDEX_CATALOG_COLLECTION_MAP.CARDS]: 'id,name,number,printed_number,language_code,expansion,translation,variants',
   [SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS]: 'id,name,code,translation',
-} satisfies Record<ScrydexCatalogCollection, string>;
-
-const SET_FIELDS = {
-  [SCRYDEX_CATALOG_COLLECTION_MAP.CARDS]: 'images',
-  [SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS]: 'language_code,release_date,logo,symbol',
 } satisfies Record<ScrydexCatalogCollection, string>;
 
 export interface ScrydexClientOptions {
@@ -79,9 +75,13 @@ export class ScrydexClient {
   }
 
   listSetCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, page: number) {
+    if (collection === SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS) {
+      return this.list(game, collection, page, { orderBy: 'id' });
+    }
+
     return this.list(game, collection, page, {
       orderBy: 'id',
-      select: `${CATALOG_FIELDS[collection]},${SET_FIELDS[collection]}`,
+      select: `${CATALOG_FIELDS[collection]},images`,
     });
   }
 
@@ -130,8 +130,11 @@ export class ScrydexClient {
     const cards: ScrydexRawCard[] = [];
     let rejectedCount = 0;
 
+    const recordSchema =
+      collection === SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS ? ScrydexExpansionRecordSchema : ScrydexRawCardSchema;
+
     for (const value of parsed.data.data) {
-      const raw = ScrydexRawCardSchema.safeParse(value);
+      const raw = recordSchema.safeParse(value);
 
       if (!raw.success) {
         rejectedCount += 1;
