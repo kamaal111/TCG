@@ -17,7 +17,7 @@ struct TCGAppLogsTests {
         let holder = LogHolder(max: 1)
         let logger = KamaalLogger(label: "TCGCards", holder: holder)
         logger.info(
-            "example",
+            "collection.load.completed",
             fields: [
                 .init("value", "a=b; c=d", privacy: .public),
                 .init("value", "second", privacy: .public),
@@ -27,10 +27,10 @@ struct TCGAppLogsTests {
         )
 
         let entry = try #require(TCGAppLog.recent(in: await holder.logs, disclosure: .redacted).first)
-        #expect(entry.message == "example")
+        #expect(entry.message == "collection.load.completed")
         #expect(
             Array(entry.fields.dropLast()) == [
-                .init(key: nil, value: "example"),
+                .init(key: nil, value: "collection.load.completed"),
                 .init(key: "value", value: "a=b; c=d"),
                 .init(key: "value", value: "second"),
                 .init(key: "empty", value: ""),
@@ -43,24 +43,25 @@ struct TCGAppLogsTests {
 
     @Test
     @MainActor
-    func `Copy writes only the selected approved value to the platform pasteboard`() async throws {
+    func `Release diagnostics let users copy the server request ID without exposing private fields`() async throws {
         let holder = LogHolder(max: 1)
-        AppLogFixture.requestFailure(into: holder)
+        let identifier = "sets_test-123"
+        AppLogFixture.requestFailure(into: holder, requestID: identifier)
         let entry = try #require(TCGAppLog.recent(in: await holder.logs, disclosure: .redacted).first)
-        let status = try #require(entry.fields.first { $0.key == "status" })
-        #expect(entry.fields.allSatisfy { $0.key != "request_id" && !$0.value.contains("example-secret") })
+        let requestID = try #require(entry.fields.first { $0.key == "request_id" })
+        #expect(entry.fields.allSatisfy { $0.key != "description" && !$0.value.contains("example-secret") })
 
         #if os(macOS)
             let pasteboard = NSPasteboard.withUniqueName()
             defer { pasteboard.releaseGlobally() }
-            #expect(TCGAppLogDetail.copy(status.value, to: pasteboard))
-            #expect(pasteboard.string(forType: .string) == "503")
+            #expect(TCGAppLogDetail.copy(requestID.value, to: pasteboard))
+            #expect(pasteboard.string(forType: .string) == identifier)
         #elseif os(iOS)
             let name = UIPasteboard.Name(rawValue: UUID().uuidString)
             let pasteboard = try #require(UIPasteboard(name: name, create: true))
             defer { UIPasteboard.remove(withName: name) }
-            #expect(TCGAppLogDetail.copy(status.value, to: pasteboard))
-            #expect(pasteboard.string == "503")
+            #expect(TCGAppLogDetail.copy(requestID.value, to: pasteboard))
+            #expect(pasteboard.string == identifier)
         #endif
     }
 
@@ -68,18 +69,33 @@ struct TCGAppLogsTests {
     func `Shows the newest log first and keeps repeated rows individually selectable`() async throws {
         let holder = LogHolder(max: 3)
         AppLogFixture.currencyPreference(into: holder)
-        AppLogFixture.requestFailure(into: holder)
-        AppLogFixture.requestFailure(into: holder)
+        AppLogFixture.requestFailure(into: holder, requestID: nil)
+        AppLogFixture.requestFailure(into: holder, requestID: nil)
 
         let logs = await holder.logs
         let rows = TCGAppLog.recent(in: logs, disclosure: .redacted)
-        #expect(rows.map(\.id) == [2, 1, 0])
+        #expect(Set(rows.map(\.id)).count == 3)
         #expect(rows.map(\.source) == ["RequestDiagnosticsMiddleware", "RequestDiagnosticsMiddleware", "TCGCurrency"])
         let first = try #require(rows.first)
         #expect(first.level == .error)
         #expect(first.timestamp == logs.last?.timestamp)
         #expect(first.summaryContext == "cards.list")
         #expect(rows.last?.fields.map(\.value) == ["currency.preference.applied", "initialize"])
+    }
+
+    @Test
+    func `Refresh includes new entries and keeps existing row identities after eviction`() async throws {
+        let holder = LogHolder(max: 2)
+        let logger = KamaalLogger(label: "RequestDiagnosticsMiddleware", holder: holder)
+        logger.info("api.request.started")
+        logger.warning("api.request.waiting")
+        let before = TCGAppLog.recent(in: await holder.logs, disclosure: .redacted)
+        let waiting = try #require(before.first)
+
+        logger.warning("api.request.failed")
+        let after = TCGAppLog.recent(in: await holder.logs, disclosure: .redacted)
+        #expect(after.map(\.message) == ["api.request.failed", "api.request.waiting"])
+        #expect(after.last?.id == waiting.id)
     }
 
     @Test(arguments: ["AuthTokenProvider", "KeychainCredentialsStore", "Unknown"])
@@ -91,7 +107,7 @@ struct TCGAppLogsTests {
     @Test(arguments: [
         ("OfflineCollection", "offline.sync.failed", "account"),
         ("URLSessionCardImageLoader", "test event", "url"),
-        ("TCGSearch", "test event", "description"),
+        ("TCGSearch", "Card pricing search failed", "description"),
         ("TCGCardsClientImpl", "test event", "path"),
         ("TCGCurrency", "test event", "rate_date"),
     ])
@@ -117,9 +133,9 @@ struct TCGAppLogsTests {
         #expect(debug.first?.fields.map(\.value) == [message, "failed", "example-secret"])
     }
 
-    @Test
-    func `Release excludes unreviewed offline messages`() {
-        let log = HoldedLog(label: "OfflineCollection", level: .info, message: "raw payload", timestamp: .distantPast)
+    @Test(arguments: ["OfflineCollection", "RequestDiagnosticsMiddleware", "TCGCards", "TCGCollections", "TCGSearch"])
+    func `Release excludes unreviewed messages from instrumented sources`(source: String) {
+        let log = HoldedLog(label: source, level: .info, message: "raw payload", timestamp: .distantPast)
         #expect(TCGAppLog.recent(in: [log], disclosure: .redacted).isEmpty)
     }
 
@@ -144,16 +160,17 @@ struct TCGAppLogsTests {
 }
 
 enum AppLogFixture {
-    static func requestFailure(into holder: LogHolder) {
+    static func requestFailure(into holder: LogHolder, requestID: String?) {
+        let requestFields: [LogField] = requestID.map { [.init("request_id", $0, privacy: .public)] } ?? []
         let logger = KamaalLogger(label: "RequestDiagnosticsMiddleware", holder: holder)
         logger.error(
             "api.request.failed",
             fields: [
                 .init("operation", "cards.list", privacy: .public),
                 .init("status", object: 503, privacy: .public),
-                .init("request_id", "example-secret"),
+                .init("description", "example-secret"),
                 .init("duration_ms", object: 45, privacy: .public),
-            ]
+            ] + requestFields
         )
     }
 

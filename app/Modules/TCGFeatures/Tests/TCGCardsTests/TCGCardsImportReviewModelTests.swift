@@ -1,6 +1,7 @@
 import Foundation
 import HTTPTypes
 import KamaalAuth
+import KamaalLogger
 import OpenAPIRuntime
 import Testing
 
@@ -114,7 +115,11 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `A persisted import with a failed refresh offers refresh instead of import retry`() async throws {
         let transport = ImportRefreshTransport()
-        let collection = try CSVImportTestClient.makeCollection(transport: transport)
+        let holder = LogHolder(max: nil)
+        let collection = try CSVImportTestClient.makeCollection(
+            transport: transport,
+            logger: KamaalLogger(from: TCGCards.self, holder: holder)
+        )
         let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
         await model.submit(using: collection)
         let completion = try #require(model.completion)
@@ -123,6 +128,12 @@ struct TCGCardsImportReviewModelTests {
         #expect(model.submissionError == nil)
         #expect(!model.canImport)
         #expect(await transport.paths == ["/app-api/cards/import", "/app-api/cards"])
+        let logs = await holder.logs.filter { $0.message.hasPrefix("cards.import.") }
+        #expect(
+            logs.map(\.message) == ["cards.import.started", "cards.import.accepted", "cards.import.refresh_failed"]
+        )
+        let attempt = try #require(logs.first?.fields().first { $0.name == "attempt_id" })
+        #expect(logs.allSatisfy { $0.fields().contains(attempt) })
     }
 
     @Test

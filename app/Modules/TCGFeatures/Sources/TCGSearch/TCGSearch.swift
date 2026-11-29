@@ -113,6 +113,12 @@ public final class TCGSearch {
         let game = request.game
         let query = request.query
         let searchID = UUID()
+        let context: [LogField] = [
+            .init("attempt_id", searchID.uuidString, privacy: .public),
+            .init("game", game.rawValue, privacy: .public),
+            .init("page", request.cursor == nil ? "first" : "next", privacy: .public),
+        ]
+        logger.info("pricing.search.started", fields: context)
         lastSearch = SearchIdentity(request)
         activePageID = nil
         if completedSearch != lastSearch {
@@ -132,10 +138,7 @@ public final class TCGSearch {
         guard !Task.isCancelled, activeSearchID == searchID else {
             logger.info(
                 "Cancelled a superseded card pricing search",
-                fields: [
-                    .init("game", game.rawValue, privacy: .public),
-                    .init("queryLength", object: query.count, privacy: .public),
-                ]
+                fields: context + [.init("queryLength", object: query.count, privacy: .public)]
             )
             return .success(false)
         }
@@ -152,19 +155,13 @@ public final class TCGSearch {
                 if request.cursor == nil {
                     logger.info(
                         "pricing.search.completed",
-                        fields: [
-                            .init("game", game.rawValue, privacy: .public),
-                            .init("result_count", object: result.matches.count, privacy: .public),
-                        ]
+                        fields: context + [.init("result_count", object: result.matches.count, privacy: .public)]
                     )
                 }
                 return true
             }
             .mapError { error -> TCGSearchOperationError in
-                let context: [LogField] = [
-                    .init("game", game.rawValue, privacy: .public),
-                    .init("queryLength", object: query.count, privacy: .public),
-                ]
+                let fields = context + [.init("queryLength", object: query.count, privacy: .public)]
                 switch error {
                 case .badRequest(let validations):
                     logger.warning(
@@ -172,7 +169,7 @@ public final class TCGSearch {
                         fields: [
                             .init("reason", "invalid_query", privacy: .public),
                             .init("validationCount", object: validations.count, privacy: .public),
-                        ] + context
+                        ] + fields
                     )
                     return .invalidQuery
                 case .unauthorized:
@@ -180,7 +177,7 @@ public final class TCGSearch {
                         "Card pricing search failed",
                         fields: [
                             .init("reason", "unauthorized", privacy: .public)
-                        ] + context
+                        ] + fields
                     )
                     return .serverUnavailable
                 case .unavailable:
@@ -188,7 +185,7 @@ public final class TCGSearch {
                         "Card pricing search failed",
                         fields: [
                             .init("reason", "server_unavailable", privacy: .public)
-                        ] + context
+                        ] + fields
                     )
                     return .serverUnavailable
                 case .unknown(let status, _, let cause):
@@ -201,7 +198,7 @@ public final class TCGSearch {
                         fields: [
                             .init("reason", "unknown", privacy: .public),
                             .init("status", "\(status)", privacy: .public),
-                        ] + context + details
+                        ] + fields + details
                     )
                     return .serverUnavailable
                 }
@@ -214,6 +211,12 @@ public final class TCGSearch {
         else { return }
 
         let pageID = UUID()
+        let fields: [LogField] = [
+            .init("attempt_id", pageID.uuidString, privacy: .public),
+            .init("game", request.game.rawValue, privacy: .public),
+            .init("page", "next", privacy: .public),
+        ]
+        logger.info("pricing.search.started", fields: fields)
         activePageID = pageID
         didFailToLoadNextPage = false
         defer {
@@ -229,15 +232,24 @@ public final class TCGSearch {
                 cursor: cursor
             )
         )
-        guard !Task.isCancelled, activePageID == pageID else { return }
+        guard !Task.isCancelled, activePageID == pageID else {
+            logger.info("Cancelled a superseded card pricing search", fields: fields)
+            return
+        }
 
         switch result {
         case .success(let page):
             var seenIDs = Set(results.map(\.id))
-            results.append(contentsOf: page.matches.filter { seenIDs.insert($0.id).inserted })
+            let appended = page.matches.filter { seenIDs.insert($0.id).inserted }
+            results.append(contentsOf: appended)
             nextCursor = page.nextCursor
+            logger.info(
+                "pricing.search.completed",
+                fields: fields + [.init("result_count", object: appended.count, privacy: .public)]
+            )
         case .failure:
             didFailToLoadNextPage = true
+            logger.warning("Card pricing search failed", fields: fields)
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Observation
 import TCGCardDetails
 import TCGClient
@@ -137,6 +138,14 @@ final class TCGWishlistScreenModel {
             invalidateRequest()
             error = nil
             failedCursor = nil
+            wishlist.logger.info(
+                "wishlist.load.completed",
+                fields: [
+                    .init("attempt_id", UUID().uuidString, privacy: .public),
+                    .init("source", "cache", privacy: .public),
+                    .init("result_count", object: entries.count, privacy: .public),
+                ]
+            )
             return
         }
 
@@ -185,6 +194,11 @@ final class TCGWishlistScreenModel {
         debounce: Bool
     ) async {
         let id = UUID()
+        let fields: [LogField] = [
+            .init("attempt_id", id.uuidString, privacy: .public),
+            .init("source", "network", privacy: .public),
+        ]
+        wishlist.logger.info("wishlist.load.started", fields: fields)
         requestID = id
         requestedDepth = depth
         isLoading = true
@@ -200,7 +214,10 @@ final class TCGWishlistScreenModel {
         }
 
         if debounce { try? await Task.sleep(for: .milliseconds(300)) }
-        guard checkLoadContext() else { return }
+        guard checkLoadContext() else {
+            wishlist.logger.info("wishlist.load.cancelled", fields: fields)
+            return
+        }
 
         let result = await CachedListLoad.load(
             initial,
@@ -253,8 +270,24 @@ final class TCGWishlistScreenModel {
                 }
             }
         )
-        guard checkLoadContext() else { return }
-        if case .failure(let error) = result {
+        guard checkLoadContext() else {
+            wishlist.logger.info("wishlist.load.cancelled", fields: fields)
+            return
+        }
+        switch result {
+        case .success:
+            wishlist.logger.info(
+                "wishlist.load.completed",
+                fields: fields + [.init("result_count", object: entries.count, privacy: .public)]
+            )
+        case .failure(let error):
+            wishlist.logger.warning(
+                "wishlist.load.failed",
+                fields: fields + [
+                    .init("reason", TCGWishlist.logReason(error), privacy: .public),
+                    .init("retained_count", object: entries.count, privacy: .public),
+                ]
+            )
             if error == .unauthorized {
                 resetList(keepingChoices: false)
                 wishlist.clearSnapshots()

@@ -1,11 +1,17 @@
 import Foundation
 
+public enum CursorPageSource: String, Sendable {
+    case cache, network
+    case sharedRequest = "shared_request"
+}
+
 public struct CachedCursorPage<Value: Sendable>: Sendable {
     public let id: UUID
     public let value: Value
+    public let source: CursorPageSource
 
     public func map<Mapped: Sendable>(_ transform: (Value) -> Mapped) -> CachedCursorPage<Mapped> {
-        .init(id: id, value: transform(value))
+        .init(id: id, value: transform(value), source: source)
     }
 }
 
@@ -93,21 +99,25 @@ public final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: C
 
         let key = Key(scope: scope, cursor: cursor)
         let result: Result<Entry, Failure>
+        let source: CursorPageSource
         let generation = self.generation
         if !force, let cached = freshEntry(for: key) {
+            source = .cache
             result = .success(cached)
         } else {
             let task: Task<Result<Entry, Failure>, Never>
             if !force, let existing = requests.request(for: key) {
+                source = .sharedRequest
                 task = existing.task
             } else {
+                source = .network
                 task = start(key, fetch: fetch)
             }
             result = await task.value
         }
         updateAccount()
         guard generation == self.generation else { return .failure(policy.failures.invalidated) }
-        return result.map { entry in .init(id: entry.id, value: entry.page) }
+        return result.map { entry in .init(id: entry.id, value: entry.page, source: source) }
     }
 
     private func start(

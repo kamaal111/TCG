@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 
 public struct CatalogSetReference: Codable, Hashable, Sendable, Identifiable {
     public let id: String
@@ -111,6 +112,7 @@ public protocol TCGSetsClient: Sendable {
 }
 
 struct TCGSetsClientImpl: TCGSetsClient {
+    private static let diagnostics = KamaalLogger(from: RequestDiagnosticsMiddleware.self)
     private let client: Client
 
     init(client: Client) {
@@ -123,7 +125,12 @@ struct TCGSetsClientImpl: TCGSetsClient {
         inProgress: Bool,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        do {
+        let context: [LogField] = [
+            .init("game", game.rawValue, privacy: .public),
+            .init("section", inProgress ? "in_progress" : "all", privacy: .public),
+            .init("page", cursor == nil ? "first" : "next", privacy: .public),
+        ]
+        return await perform(operation: "sets.list", context: context) {
             let response = try await client.getAppApiSets(
                 query: .init(
                     game: game == .pokemon ? .pokemon : .onePiece,
@@ -134,7 +141,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
             )
             switch response {
             case .ok(let response):
-                guard let body = try? response.body.json else { return .failure(.unavailable) }
+                let body = try response.body.json
                 return .success(.init(entries: body.entries.map(Self.makeSummary), nextCursor: body.nextCursor))
             case .badRequest(let response):
                 return .failure(
@@ -146,8 +153,6 @@ struct TCGSetsClientImpl: TCGSetsClient {
             case .notFound: return .failure(.notFound)
             case .serviceUnavailable, .undocumented: return .failure(.unavailable)
             }
-        } catch {
-            return .failure(.unavailable)
         }
     }
 
@@ -157,14 +162,19 @@ struct TCGSetsClientImpl: TCGSetsClient {
         filter: CatalogChecklistFilter,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
-        do {
+        let context: [LogField] = [
+            .init("game", game.rawValue, privacy: .public),
+            .init("filter", filter.rawValue, privacy: .public),
+            .init("page", cursor == nil ? "first" : "next", privacy: .public),
+        ]
+        return await perform(operation: "sets.checklist", context: context) {
             let response = try await client.getAppApiSetChecklist(
                 path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID),
                 query: .init(filter: .init(rawValue: filter.rawValue), cursor: cursor)
             )
             switch response {
             case .ok(let response):
-                guard let body = try? response.body.json else { return .failure(.unavailable) }
+                let body = try response.body.json
                 let entries = body.entries.map { card in
                     CatalogSetCard(
                         number: card.number,
@@ -190,8 +200,6 @@ struct TCGSetsClientImpl: TCGSetsClient {
             case .notFound: return .failure(.notFound)
             case .serviceUnavailable, .undocumented: return .failure(.unavailable)
             }
-        } catch {
-            return .failure(.unavailable)
         }
     }
 
@@ -200,13 +208,16 @@ struct TCGSetsClientImpl: TCGSetsClient {
         setID: String,
         number: String
     ) async -> Result<[PricedCard], CatalogSetsError> {
-        do {
+        let context: [LogField] = [
+            .init("game", game.rawValue, privacy: .public)
+        ]
+        return await perform(operation: "sets.card_detail", context: context) {
             let response = try await client.getAppApiSetCardDetail(
                 path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID, number: number)
             )
             switch response {
             case .ok(let response):
-                guard let body = try? response.body.json else { return .failure(.unavailable) }
+                let body = try response.body.json
                 return .success(body.printings.map(PricedCardMapper.makePricedCard))
             case .badRequest(let response):
                 return .failure(
@@ -218,8 +229,22 @@ struct TCGSetsClientImpl: TCGSetsClient {
             case .notFound: return .failure(.notFound)
             case .serviceUnavailable, .undocumented: return .failure(.unavailable)
             }
-        } catch {
-            return .failure(.unavailable)
+        }
+    }
+
+    private func perform<Value: Sendable>(
+        operation: String,
+        context: [LogField],
+        request: () async throws -> Result<Value, CatalogSetsError>
+    ) async -> Result<Value, CatalogSetsError> {
+        let scope = RequestDiagnosticsMiddleware.Context(operation: operation, fields: context)
+        return await RequestDiagnosticsMiddleware.$context.withValue(scope) {
+            do {
+                return try await request()
+            } catch {
+                RequestDiagnosticsMiddleware.processingFailure(error, operation: operation, logger: Self.diagnostics)
+                return .failure(.unavailable)
+            }
         }
     }
 

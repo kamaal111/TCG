@@ -127,7 +127,12 @@ struct TCGCollectionsTests {
     @Test func `Downloaded collections include empty binders and Unfiled and load binder pages locally`() async throws {
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
         let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let holder = LogHolder(max: nil)
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: KamaalLogger(from: TCGCollections.self, holder: holder)
+        )
         let savedCards = PreviewTCGCardsClient.sampleCards.map { card in
             CardWithPrice(
                 card: card,
@@ -170,6 +175,18 @@ struct TCGCollectionsTests {
             try await collections.page(CollectionTestFixtures.emptyPage.id, using: cards, force: false).get().cards
                 .isEmpty
         )
+        let pageLogs = await holder.logs
+        #expect(
+            pageLogs.map(\.message) == [
+                "collection.page.started", "collection.page.completed", "collection.page.started",
+                "collection.page.completed",
+            ]
+        )
+        let completed = pageLogs.filter { $0.message == "collection.page.completed" }
+        #expect(completed.allSatisfy { $0.fields().contains(.init("source", "offline", privacy: .public)) })
+        let resultCounts = completed.compactMap { $0.fields().first { $0.name == "result_count" }?.value.displayText }
+        #expect(resultCounts == ["1", "0"])
+
         await collections.select(.named(unfiled.id), using: cards, loadsList: true)
         #expect(cards.cards == savedCards.filter { $0.card.collectionID == nil })
         await collections.select(.allCards, using: cards, loadsList: true)

@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import TCGCache
 import TCGClient
 import TCGDesignSystem
@@ -33,17 +34,17 @@ struct SetPageState<Entry: Identifiable & Sendable> {
         _ id: UUID,
         result: Result<CachedCursorPage<CatalogSetPage<Entry>>, CatalogSetsError>,
         replacing: Bool
-    ) -> Bool {
-        guard requestID == id else { return false }
+    ) -> SetPageOutcome {
+        guard requestID == id else { return .discarded }
         requestID = nil
-        guard !Task.isCancelled else { return false }
+        guard !Task.isCancelled else { return .discarded }
         switch result {
         case .success(let loaded):
             var updated = replacing ? Self.emptyPages() : pages
             guard updated.append(loaded.value.entries, nextCursor: loaded.value.nextCursor) else {
                 failed = true
                 retryFromStart = true
-                return false
+                return .invalidPagination
             }
             pages = updated
             if replacing {
@@ -52,19 +53,55 @@ struct SetPageState<Entry: Identifiable & Sendable> {
             }
             failed = false
             retryFromStart = false
-            return true
-        case .failure(.invalidRequest):
+            return .applied(count: updated.rows.count, source: loaded.source)
+        case .failure(let error):
             failed = true
-            retryFromStart = true
-            return false
-        case .failure:
-            failed = true
-            retryFromStart = replacing
-            return false
+            if case .invalidRequest = error {
+                retryFromStart = true
+            } else {
+                retryFromStart = replacing
+            }
+            return .failed(error)
         }
     }
 
     private static func emptyPages() -> CursorPages<Entry, Entry.ID> {
         .init(rows: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0), identity: \.id)
+    }
+}
+
+enum SetPageOutcome {
+    case applied(count: Int, source: CursorPageSource)
+    case discarded
+    case invalidPagination
+    case failed(CatalogSetsError)
+
+    func log(to logger: KamaalLogger, fields: [LogField]) {
+        switch self {
+        case .applied(let count, let source):
+            logger.info(
+                "sets.page.applied",
+                fields: fields + [
+                    .init("source", source.rawValue, privacy: .public),
+                    .init("result_count", object: count, privacy: .public),
+                ]
+            )
+        case .discarded:
+            logger.info("sets.page.cancelled", fields: fields)
+        case .invalidPagination:
+            logger.warning(
+                "sets.page.failed",
+                fields: fields + [.init("reason", "invalid_pagination", privacy: .public)]
+            )
+        case .failed(let error):
+            let reason =
+                switch error {
+                case .invalidRequest: "invalid_request"
+                case .unauthorized: "unauthorized"
+                case .notFound: "not_found"
+                case .unavailable: "unavailable"
+                }
+            logger.warning("sets.page.failed", fields: fields + [.init("reason", reason, privacy: .public)])
+        }
     }
 }

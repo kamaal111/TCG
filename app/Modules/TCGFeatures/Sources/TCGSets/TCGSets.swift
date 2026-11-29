@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Observation
 import SwiftUI
 import TCGCache
@@ -30,6 +31,7 @@ public final class TCGSets {
 
     private let client: TCGSetsClient
     private let cache: CursorPageCache<Scope, Page, CatalogSetsError>
+    let logger: KamaalLogger
     @ObservationIgnored private var collectionRevision = 0
 
     public convenience init(client: TCGSetsClient) {
@@ -45,8 +47,25 @@ public final class TCGSets {
         )
     }
 
-    init(client: TCGSetsClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
+    convenience init(client: TCGSetsClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
+        self.init(
+            client: client,
+            accountID: accountID,
+            cacheRoot: cacheRoot,
+            now: now,
+            logger: KamaalLogger(from: TCGSets.self)
+        )
+    }
+
+    init(
+        client: TCGSetsClient,
+        accountID: (() -> String?)?,
+        cacheRoot: URL,
+        now: @escaping () -> Date,
+        logger: KamaalLogger
+    ) {
         self.client = client
+        self.logger = logger
         cache = CursorPageCache(
             storage: .init(accountID: accountID, root: cacheRoot, namespace: TCGClient.authenticationStorageNamespace),
             policy: .init(
