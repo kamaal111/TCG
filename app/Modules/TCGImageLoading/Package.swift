@@ -10,14 +10,15 @@ let package = Package(
         .library(name: "TCGImageLoading", targets: ["TCGImageLoading"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0"))
+        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0")),
+        .package(path: "../TCGCache"),
     ],
     targets: [
         .target(
             name: "TCGImageLoading",
             dependencies: [
+                .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
-                .product(name: "KamaalUtils", package: "KamaalSwift"),
             ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),

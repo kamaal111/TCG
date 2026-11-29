@@ -3,6 +3,7 @@ import KamaalAuth
 import KamaalLogger
 import Observation
 import SwiftUI
+import TCGCache
 import TCGClient
 
 @MainActor
@@ -14,7 +15,7 @@ public final class TCGCurrency {
     public private(set) var preferenceLoaded = false
     public private(set) var saveFailed = false
     private let client: TCGCurrencyClient
-    private let defaults: UserDefaults?
+    private let storage: DefaultsCacheContainer?
     private let logger: KamaalLogger
     private var account: String?
     private var generation = UUID()
@@ -37,21 +38,21 @@ public final class TCGCurrency {
 
     init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
         self.client = client.currency
-        self.defaults = defaults
+        storage = defaults.map(DefaultsCacheContainer.init)
         self.logger = logger
-        if let data = defaults?.data(forKey: Self.rateCacheKey) {
-            do {
-                rates = try JSONDecoder().decode(ExchangeRates.self, from: data)
+        do {
+            if let savedRates: ExchangeRates = try storage?.readValue(Self.rateCacheKey) {
+                rates = savedRates
                 logRates(source: "cache")
-            } catch {
-                logger.warning(
-                    "currency.cache.rejected",
-                    fields: [
-                        .init("cache", "rates", privacy: .public),
-                        .init("reason", "decoding_failed", privacy: .public),
-                    ]
-                )
             }
+        } catch {
+            logger.warning(
+                "currency.cache.rejected",
+                fields: [
+                    .init("cache", "rates", privacy: .public),
+                    .init("reason", "decoding_failed", privacy: .public),
+                ]
+            )
         }
     }
 
@@ -67,9 +68,8 @@ public final class TCGCurrency {
         if let previous = self.account, previous != account { clearSession() }
         self.account = account
         guard !preferenceLoaded else { return }
-        guard let data = defaults?.data(forKey: Self.preferenceCacheKey) else { return }
         do {
-            let cached = try JSONDecoder().decode(CachedPreference.self, from: data)
+            guard let cached: CachedPreference = try storage?.readValue(Self.preferenceCacheKey) else { return }
             guard cached.account == account else {
                 logger.debug(
                     "currency.cache.skipped",
@@ -102,8 +102,7 @@ public final class TCGCurrency {
 
     private func storeCache(_ value: some Encodable, key: String, kind: String) {
         do {
-            let data = try JSONEncoder().encode(value)
-            defaults?.set(data, forKey: key)
+            try storage?.writeValue(value, for: key)
         } catch {
             logger.warning(
                 "currency.cache.write_failed",
@@ -260,7 +259,7 @@ public final class TCGCurrency {
     public func clearSession() {
         generation = UUID()
         account = nil
-        defaults?.removeObject(forKey: Self.preferenceCacheKey)
+        storage?.remove(Self.preferenceCacheKey)
         preferredCurrency = .fallback
         preferenceLoaded = false
         isSaving = false

@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import KamaalLogger
-import KamaalUtils
+import TCGCache
 
 public enum ImageCachePolicy: Sendable {
     case temporary
@@ -15,10 +15,11 @@ public struct CachedImage: Identifiable, Sendable {
 }
 
 actor ImageRequestCoordinator {
-    private static let searchLifetime: TimeInterval = 86_400
+    private static let searchLifetime: TimeInterval = 24 * 60 * 60
     private static let fileKeys: Set<URLResourceKey> = [.fileSizeKey, .isRegularFileKey, .contentModificationDateKey]
 
     private let root: URL
+    private let files = FileCacheContainer(writeOptions: .atomic, excludesFromBackup: true)
     private let now: @Sendable () -> Date
     private let maximumConcurrentLoads: Int
     private var activeAttempts = 0
@@ -452,7 +453,7 @@ actor ImageRequestCoordinator {
     }
 
     private func promote(_ source: URL, to destination: URL) throws {
-        try prepareDirectory(for: .persistent)
+        try files.prepareDirectory(directory(for: .persistent))
         if FileManager.default.fileExists(atPath: destination.path) {
             _ = try FileManager.default.replaceItemAt(destination, withItemAt: source)
         } else {
@@ -462,8 +463,7 @@ actor ImageRequestCoordinator {
 
     private func save(_ data: Data, for key: String, policy: ImageCachePolicy) throws -> Date? {
         let destination = file(for: key, policy: policy)
-        try prepareDirectory(for: policy)
-        try data.write(to: destination, options: .atomic)
+        try files.write(data, for: destination)
         guard policy == .temporary else { return nil }
 
         try FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: destination.path)
@@ -471,7 +471,7 @@ actor ImageRequestCoordinator {
     }
 
     private func decodeFile(_ url: URL) -> LoadedImage? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let data = try? files.read(url) else { return nil }
         return LoadedImage.decode(data)
     }
 
@@ -489,7 +489,7 @@ actor ImageRequestCoordinator {
                 continue
             }
             do {
-                try FileManager.default.removeItem(at: file)
+                try files.remove(file)
                 removed = true
             } catch {
                 ImageLoader.logger.warning(
@@ -544,7 +544,7 @@ actor ImageRequestCoordinator {
     }
 
     private func freshExpiration(of url: URL, at time: Date) -> Date? {
-        guard let expiry = expiration(of: url), time < expiry else { return nil }
+        guard let expiry = expiration(of: url), CacheFreshness.isUnexpired(expiry, at: time) else { return nil }
         return expiry
     }
 
@@ -595,32 +595,15 @@ actor ImageRequestCoordinator {
             var deletionError: (any Error)?
             for policy: ImageCachePolicy in [.persistent, .temporary] {
                 do {
-                    try removeItemIfPresent(at: file(for: key, policy: policy))
+                    try files.remove(file(for: key, policy: policy))
                 } catch {
                     deletionError = error
                 }
             }
             if let deletionError { throw deletionError }
         } else {
-            try removeItemIfPresent(at: root)
+            try files.remove(root)
         }
-    }
-
-    private func removeItemIfPresent(at url: URL) throws {
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch let error as CocoaError
-            where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile
-        {
-            return
-        }
-    }
-
-    private func prepareDirectory(for policy: ImageCachePolicy) throws {
-        var directory = try FileClerk.getOrCreateDirectory(at: directory(for: policy))
-        var resources = URLResourceValues()
-        resources.isExcludedFromBackup = true
-        try directory.setResourceValues(resources)
     }
 
     private func directory(for policy: ImageCachePolicy) -> URL {

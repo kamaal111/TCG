@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import TCGCache
 import TCGClient
 import TCGListSupport
 

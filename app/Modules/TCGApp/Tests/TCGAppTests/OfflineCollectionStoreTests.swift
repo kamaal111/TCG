@@ -1,9 +1,31 @@
 import Foundation
+import TCGCache
 import Testing
 
 @testable import TCGApp
 
 struct OfflineCollectionStoreTests {
+    @Test func `Removing the pending SQLite slot leaves the downloaded copy intact`() throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let database = directory.appending(path: "collection.sqlite")
+        let cache = SQLiteSnapshotContainer(database: database)
+
+        #expect(try cache.read(1) == nil)
+        try cache.remove(2)
+        try cache.writeValue("downloaded", for: 1)
+        try cache.writeValue("pending", for: 2)
+        let reopened = SQLiteSnapshotContainer(database: database)
+        let downloaded: String? = try reopened.readValue(1)
+        let pending: String? = try reopened.readValue(2)
+        #expect(downloaded == "downloaded")
+        #expect(pending == "pending")
+        try reopened.remove(2)
+        let remaining: String? = try reopened.readValue(1)
+        #expect(remaining == "downloaded")
+        #expect(try reopened.read(2) == nil)
+    }
+
     @Test func `Pending metadata never replaces the downloaded copy before publication`() throws {
         let store = makeStore()
         defer { try? store.remove() }

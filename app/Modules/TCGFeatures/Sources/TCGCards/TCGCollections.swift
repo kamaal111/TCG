@@ -4,6 +4,7 @@ import KamaalExtensions
 import KamaalLogger
 import Observation
 import SwiftUI
+import TCGCache
 import TCGClient
 
 @MainActor
@@ -23,9 +24,9 @@ public final class TCGCollections {
     private var generation = UUID()
     private var reloadRevision = 0
     private var readGeneration = UUID()
-    private let summaryReads = SharedCollectionReads<Bool, Result<[CardCollectionSummary], CollectionsError>>()
-    private let layoutReads = SharedCollectionReads<UUID, Result<CardBinderCollection, CollectionsError>>()
-    private let pageReads = SharedCollectionReads<
+    private let summaryReads = InFlightRequests<Bool, Result<[CardCollectionSummary], CollectionsError>>()
+    private let layoutReads = InFlightRequests<UUID, Result<CardBinderCollection, CollectionsError>>()
+    private let pageReads = InFlightRequests<
         CollectionSnapshotCache.Scope, Result<BinderPageCards, CollectionsError>
     >()
     private var layouts: [UUID: CardBinderCollection] = [:]

@@ -28,17 +28,21 @@ let package = Package(
         .package(path: "../TCGDesignSystem"),
         .package(path: "../TCGModels"),
         .package(path: "../TCGUtils"),
+        .package(path: "../TCGCache"),
     ],
     targets: [
         .target(
             name: "TCGListSupport",
-            dependencies: ["TCGClient", .product(name: "KamaalExtensions", package: "KamaalSwift")]
+            dependencies: [
+                "TCGClient", .product(name: "KamaalExtensions", package: "KamaalSwift"),
+                .product(name: "TCGCache", package: "TCGCache"),
+            ]
         ),
         .target(
             name: "TCGCurrency",
             dependencies: [
                 "TCGClient", .product(name: "KamaalAuth", package: "kamaal-auth"),
-                .product(name: "KamaalLogger", package: "KamaalSwift"),
+                .product(name: "KamaalLogger", package: "KamaalSwift"), .product(name: "TCGCache", package: "TCGCache"),
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
@@ -59,6 +63,7 @@ let package = Package(
             name: "TCGCards",
             dependencies: [
                 "TCGListSupport",
+                .product(name: "TCGCache", package: "TCGCache"),
                 "TCGCurrency",
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 .product(name: "KamaalUtils", package: "KamaalSwift"),
@@ -98,7 +103,10 @@ let package = Package(
         ),
         .target(
             name: "TCGSets",
-            dependencies: ["TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels"],
+            dependencies: [
+                "TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels",
+                .product(name: "TCGCache", package: "TCGCache"),
+            ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
@@ -107,7 +115,7 @@ let package = Package(
         ),
         .target(
             name: "TCGWishlist",
-            dependencies: ["TCGClient", "TCGListSupport"],
+            dependencies: ["TCGClient", "TCGListSupport", .product(name: "TCGCache", package: "TCGCache")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),

@@ -1,4 +1,5 @@
 import Foundation
+import TCGCache
 import TCGClient
 import TCGListSupport
 
@@ -48,7 +49,6 @@ final class CollectionSnapshotCache {
 
     private let store: AccountSnapshotStore<Snapshot>
     private var snapshot = Snapshot()
-    private var account: String?
 
     var summaries: [CardCollectionSummary] { snapshot.summaries }
     var selected: CardBinderCollection? { snapshot.selected }
@@ -128,10 +128,8 @@ final class CollectionSnapshotCache {
     }
 
     func useAccount(_ account: String?) {
-        guard account != self.account else { return }
-
-        self.account = account
-        snapshot = store.open(account: account) ?? Snapshot()
+        guard case .changed(let saved) = store.switchAccount(to: account) else { return }
+        snapshot = saved ?? Snapshot()
     }
 
     func rows(for scope: Scope) -> [CardWithPrice]? {

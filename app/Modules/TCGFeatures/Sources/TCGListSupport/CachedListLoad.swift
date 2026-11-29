@@ -1,16 +1,10 @@
 import Foundation
 import KamaalExtensions
+import TCGCache
 
 package enum CachedListLoad {
     package static func isFresh(_ checkedAt: Date?, at now: Date) -> Bool {
-        isFresh(checkedAt, at: now, lifetime: 15 * 60)
-    }
-
-    static func isFresh(_ checkedAt: Date?, at now: Date, lifetime: TimeInterval) -> Bool {
-        guard let checkedAt else { return false }
-
-        let age = now.timeIntervalSince(checkedAt)
-        return age >= 0 && age < lifetime
+        CacheFreshness.isFresh(checkedAt, at: now, lifetime: 15 * 60)
     }
 
     package static func restoreWithoutFetching(checkedAt: Date?, now: Date, force: Bool) -> Bool {

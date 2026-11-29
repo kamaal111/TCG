@@ -1,10 +1,10 @@
 import Foundation
 
-package struct CachedCursorPage<Value: Sendable>: Sendable {
-    package let id: UUID
-    package let value: Value
+public struct CachedCursorPage<Value: Sendable>: Sendable {
+    public let id: UUID
+    public let value: Value
 
-    package func map<Mapped: Sendable>(_ transform: (Value) -> Mapped) -> CachedCursorPage<Mapped> {
+    public func map<Mapped: Sendable>(_ transform: (Value) -> Mapped) -> CachedCursorPage<Mapped> {
         .init(id: id, value: transform(value))
     }
 }
@@ -12,25 +12,25 @@ package struct CachedCursorPage<Value: Sendable>: Sendable {
 /// Caches successful pages by scope and cursor, coalescing concurrent reads of the same page.
 /// A successful fetch with a nil cursor replaces the cached page chain for that scope.
 @MainActor
-package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: Codable & Sendable, Failure: Error> {
-    package struct Storage {
+public final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: Codable & Sendable, Failure: Error> {
+    public struct Storage {
         fileprivate let accountID: (() -> String?)?
         fileprivate let root: URL
         fileprivate let namespace: String
 
-        package init(accountID: (() -> String?)?, root: URL, namespace: String) {
+        public init(accountID: (() -> String?)?, root: URL, namespace: String) {
             self.accountID = accountID
             self.root = root
             self.namespace = namespace
         }
     }
 
-    package struct Policy {
+    public struct Policy {
         fileprivate let lifetime: TimeInterval
         fileprivate let capacity: Int
         fileprivate let failures: (signedOut: Failure, invalidated: Failure)
 
-        package init(lifetime: TimeInterval, capacity: UInt, failures: (signedOut: Failure, invalidated: Failure)) {
+        public init(lifetime: TimeInterval, capacity: UInt, failures: (signedOut: Failure, invalidated: Failure)) {
             self.lifetime = lifetime
             self.capacity = Int(clamping: capacity)
             self.failures = failures
@@ -49,45 +49,40 @@ package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: 
         let fetchedAt: Date
     }
 
-    private struct Pending {
-        let id: UUID
-        let task: Task<Result<Entry, Failure>, Never>
-    }
-
     private let snapshots: AccountSnapshotCache<Entry>
     private let policy: Policy
     private let now: () -> Date
     private var generation = UUID()
     private var entries: [Entry] = []
-    private var pending: [Key: Pending] = [:]
+    private let requests = InFlightRequests<Key, Result<Entry, Failure>>()
 
-    package init(storage: Storage, policy: Policy, now: @escaping () -> Date) {
+    public init(storage: Storage, policy: Policy, now: @escaping () -> Date) {
         self.policy = policy
         self.now = now
         snapshots = AccountSnapshotCache(accountID: storage.accountID, root: storage.root, namespace: storage.namespace)
     }
 
-    package func updateAccount() {
+    public func updateAccount() {
         guard let entries = snapshots.updateAccount() else { return }
         generation = UUID()
-        cancelPending()
+        requests.clear()
         self.entries = entries
     }
 
-    package func invalidate() {
+    public func invalidate() {
         updateAccount()
         generation = UUID()
-        cancelPending()
+        requests.clear()
         entries.removeAll()
         snapshots.write(entries)
     }
 
-    package func freshFirstPageID(for scope: Scope) -> UUID? {
+    public func freshFirstPageID(for scope: Scope) -> UUID? {
         updateAccount()
         return freshEntry(for: Key(scope: scope, cursor: nil))?.id
     }
 
-    package func load(
+    public func load(
         scope: Scope,
         cursor: String?,
         force: Bool,
@@ -103,7 +98,7 @@ package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: 
             result = .success(cached)
         } else {
             let task: Task<Result<Entry, Failure>, Never>
-            if !force, let existing = pending[key] {
+            if !force, let existing = requests.request(for: key) {
                 task = existing.task
             } else {
                 task = start(key, fetch: fetch)
@@ -119,28 +114,23 @@ package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: 
         _ key: Key,
         fetch: @MainActor @escaping () async -> Result<Page, Failure>
     ) -> Task<Result<Entry, Failure>, Never> {
-        if key.cursor == nil { cancelPending(in: key.scope) }
-        pending[key]?.task.cancel()
-        let id = UUID()
-        let task = Task<Result<Entry, Failure>, Never> {
-            guard !Task.isCancelled else { return .failure(policy.failures.invalidated) }
+        if key.cursor == nil { requests.cancel { $0.scope == key.scope } }
+        return requests.start(key) { id in
+            guard !Task.isCancelled else { return .failure(self.policy.failures.invalidated) }
             let result = await fetch()
-            updateAccount()
-            guard pending[key]?.id == id else { return .failure(policy.failures.invalidated) }
-            pending[key] = nil
+            self.updateAccount()
+            guard self.requests.isCurrent(id, for: key) else { return .failure(self.policy.failures.invalidated) }
             return result.map { value in
-                let entry = Entry(id: id, key: key, page: value, fetchedAt: now())
-                storeEntry(entry)
+                let entry = Entry(id: id, key: key, page: value, fetchedAt: self.now())
+                self.storeEntry(entry)
                 return entry
             }
-        }
-        pending[key] = Pending(id: id, task: task)
-        return task
+        }.task
     }
 
     private func storeEntry(_ entry: Entry) {
         if entry.key.cursor == nil {
-            cancelPending(in: entry.key.scope)
+            requests.cancel { $0.scope == entry.key.scope && $0.cursor != nil }
             entries.removeAll { $0.key.scope == entry.key.scope }
         } else {
             entries.removeAll { $0.key == entry.key }
@@ -149,17 +139,6 @@ package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: 
         entries.insert(entry, at: 0)
         if entries.count > policy.capacity { entries.removeLast(entries.count - policy.capacity) }
         snapshots.write(entries)
-    }
-
-    private func cancelPending(in scope: Scope) {
-        for key in pending.keys.filter({ $0.scope == scope }) {
-            pending.removeValue(forKey: key)?.task.cancel()
-        }
-    }
-
-    private func cancelPending() {
-        for request in pending.values { request.task.cancel() }
-        pending.removeAll()
     }
 
     private func freshEntry(for key: Key) -> Entry? {
@@ -174,6 +153,6 @@ package final class CursorPageCache<Scope: Codable & Hashable & Sendable, Page: 
     }
 
     private func isFresh(_ entry: Entry, at time: Date) -> Bool {
-        CachedListLoad.isFresh(entry.fetchedAt, at: time, lifetime: policy.lifetime)
+        CacheFreshness.isFresh(entry.fetchedAt, at: time, lifetime: policy.lifetime)
     }
 }

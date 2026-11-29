@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 import SwiftUI
+import TCGCache
 import TCGCardDetails
 import TCGClient
-import TCGListSupport
 
 @MainActor
 @Observable
@@ -49,7 +49,11 @@ public final class TCGSets {
         self.client = client
         cache = CursorPageCache(
             storage: .init(accountID: accountID, root: cacheRoot, namespace: TCGClient.authenticationStorageNamespace),
-            policy: .init(lifetime: 86_400, capacity: 128, failures: (.unauthorized, .unavailable)),
+            policy: .init(
+                lifetime: 24 * 60 * 60,
+                capacity: 128,
+                failures: (.unauthorized, .unavailable)
+            ),
             now: now
         )
     }

@@ -2,7 +2,7 @@ import CoreGraphics
 import CryptoKit
 import Foundation
 import KamaalLogger
-import Synchronization
+import TCGCache
 
 /// Controls how an image request competes for download capacity.
 public enum ImageRequestPriority: Equatable, Sendable {
@@ -17,13 +17,13 @@ public enum ImageRequestPriority: Equatable, Sendable {
 /// Loads remote images from memory, persistent storage, or the network.
 public final class ImageLoader: Sendable {
     public static let shared = ImageLoader()
+    private static let defaultDecodedImageCapacity = 128
 
     // Keep the existing source label for App Logs filters.
     static let logger = KamaalLogger(label: "URLSessionCardImageLoader")
 
-    private let memory: Mutex<[String: DecodedImage]> = Mutex([:])
+    private let memory: BoundedMemoryCache<String, LoadedImage>
     private let storage: ImageRequestCoordinator
-    private let maximumDecodedImageCount: Int
     private let retryDelay: @Sendable (Int, HTTPURLResponse?) async -> Void
     let transport: Transport
     private let now: @Sendable () -> Date
@@ -59,7 +59,7 @@ public final class ImageLoader: Sendable {
             transport: transport,
             root: root,
             maximumConcurrentLoads: 2,
-            maximumDecodedImageCount: 128,
+            maximumDecodedImageCount: Self.defaultDecodedImageCapacity,
             now: Date.init,
             retryDelay: Self.waitBeforeRetry
         )
@@ -95,7 +95,7 @@ public final class ImageLoader: Sendable {
                 transport: .background(background),
                 root: root,
                 maximumConcurrentLoads: maximumConcurrentLoads,
-                maximumDecodedImageCount: 128,
+                maximumDecodedImageCount: Self.defaultDecodedImageCapacity,
                 now: now,
                 retryDelay: retryDelay
             )
@@ -135,7 +135,7 @@ public final class ImageLoader: Sendable {
             now: now,
             maximumConcurrentLoads: maximumConcurrentLoads
         )
-        self.maximumDecodedImageCount = maximumDecodedImageCount
+        memory = BoundedMemoryCache(capacity: maximumDecodedImageCount)
         self.retryDelay = retryDelay
     }
 
@@ -193,36 +193,19 @@ public final class ImageLoader: Sendable {
     }
 
     func cachedImage(forKey key: String, policy: ImageCachePolicy) -> LoadedImage? {
-        memory.withLock { images in
-            guard let entry = images[key] else { return nil }
-            guard let expiresAt = entry.expiresAt else { return entry.image }
-            guard now() < expiresAt else {
-                images.removeValue(forKey: key)
-                return nil
-            }
-            return policy == .temporary ? entry.image : nil
-        }
+        guard let entry = memory.read(key, at: now()) else { return nil }
+        return entry.expiresAt == nil || policy == .temporary ? entry.value : nil
     }
 
     func cache(_ image: LoadedImage, for key: String, expiresAt: Date?) {
-        guard maximumDecodedImageCount > 0 else { return }
-        memory.withLock { images in
-            if images[key] == nil, images.count >= maximumDecodedImageCount,
-                let firstKey = images.keys.first
-            {
-                images.removeValue(forKey: firstKey)
-            }
-            images[key] = DecodedImage(image: image, expiresAt: expiresAt)
-        }
+        memory.write(image, for: key, expiresAt: expiresAt)
     }
 
     func invalidate(_ key: String?) {
-        memory.withLock { images in
-            if let key {
-                images.removeValue(forKey: key)
-            } else {
-                images.removeAll()
-            }
+        if let key {
+            memory.remove(key)
+        } else {
+            memory.removeAll()
         }
     }
 
@@ -361,9 +344,4 @@ public final class ImageLoader: Sendable {
 struct DownloadedImage: Sendable {
     let image: LoadedImage
     let data: Data
-}
-
-private struct DecodedImage: Sendable {
-    let image: LoadedImage
-    let expiresAt: Date?
 }

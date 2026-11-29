@@ -9,6 +9,7 @@ import Foundation
 import KamaalExtensions
 import KamaalLogger
 import Observation
+import TCGCache
 import TCGClient
 import TCGCurrency
 import TCGDesignSystem
@@ -27,8 +28,8 @@ public final class TCGCards {
     let snapshot: CollectionSnapshotCache
     let now: () -> Date
     private let pricing: CollectionPricing
-    private let listReads = SharedCollectionReads<ListCardsQuery, Result<CardCollectionPage, ListCardsErrors>>()
-    private let detailReads = SharedCollectionReads<UUID, Result<CardWithPrice, OwnedCardReadError>>()
+    private let listReads = InFlightRequests<ListCardsQuery, Result<CardCollectionPage, ListCardsErrors>>()
+    private let detailReads = InFlightRequests<UUID, Result<CardWithPrice, OwnedCardReadError>>()
     public private(set) var collectionRevision = 0
     private(set) var deletedCardIDs: Set<UUID> = []
     private(set) var isLoadingPrices = false
