@@ -216,8 +216,18 @@ struct TCGSearchFeatureTests {
         #expect(feature.hasSearched)
         #expect(feature.results.isEmpty)
         let logs = await holder.logs.filter { $0.message.hasPrefix("pricing.") }
-        #expect(logs.map(\.message) == ["pricing.search.completed"])
-        #expect(logs.first?.fields().map(\.value.displayText) == [ClientCardGame.onePiece.rawValue, "0"])
+        #expect(logs.map(\.message) == ["pricing.search.started", "pricing.search.completed"])
+        let started = try #require(logs.first)
+        let completed = try #require(logs.last)
+        let attempt = try #require(started.fields().first { $0.name == "attempt_id" })
+        #expect(completed.fields().contains(attempt))
+        #expect(completed.fields().contains(.init("game", ClientCardGame.onePiece.rawValue, privacy: .public)))
+        #expect(completed.fields().first { $0.name == "result_count" }?.value.displayText == "0")
+        #expect(
+            logs.allSatisfy {
+                !$0.fields(includingPrivate: true).contains { $0.value.displayText.contains("Missing") }
+            }
+        )
     }
 
     @Test

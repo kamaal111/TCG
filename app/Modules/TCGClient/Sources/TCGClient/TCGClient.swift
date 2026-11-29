@@ -219,12 +219,14 @@ public struct TCGClient: Sendable {
         credentialsKeychainKey: String,
         credentialsStore: any CredentialsStore
     ) -> TCGClient {
+        let diagnostics = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self))
         let tokenClient = Client(
             serverURL: server.url,
             configuration: configuration,
             transport: transport,
             middlewares: [
-                SessionTokenMiddleware(credentialsKey: credentialsKeychainKey, credentialsStore: credentialsStore)
+                diagnostics,
+                SessionTokenMiddleware(credentialsKey: credentialsKeychainKey, credentialsStore: credentialsStore),
             ]
         )
         // The provider only needs the token client, so it can be built before the client whose middleware uses it.
@@ -238,7 +240,7 @@ public struct TCGClient: Sendable {
             configuration: configuration,
             transport: transport,
             middlewares: [
-                RequestDiagnosticsMiddleware(logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)),
+                diagnostics,
                 AuthorizationMiddleware(tokenProvider: tokenProvider),
                 OfflineManifestETagMiddleware(),
             ]

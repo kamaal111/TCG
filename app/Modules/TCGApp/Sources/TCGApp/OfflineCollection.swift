@@ -117,7 +117,8 @@ final class OfflineCollection {
         guard !requiresDeviceSecurity else { return }
         progress = 0
         let token = generation
-        logger.info("offline.sync.started")
+        let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
+        logger.info("offline.sync.started", fields: fields)
         operation = Task {
             defer {
                 if token == generation {
@@ -126,11 +127,19 @@ final class OfflineCollection {
                 }
             }
             do {
-                try await synchronizeWithRetry(client: client, owner: owner, token: token)
-                if token == generation, !Task.isCancelled {
+                let completed = try await synchronizeWithRetry(
+                    client: client,
+                    owner: owner,
+                    token: token,
+                    fields: fields
+                )
+                guard completed else { return }
+                if token != generation || Task.isCancelled {
+                    logger.info("offline.sync.cancelled", fields: fields)
+                } else {
                     logger.info(
                         "offline.sync.completed",
-                        fields: [
+                        fields: fields + [
                             .init("missing_artwork_count", object: missingImages, privacy: .public)
                         ]
                     )
@@ -139,19 +148,24 @@ final class OfflineCollection {
                 if token == generation {
                     logger.warning(
                         "offline.sync.failed",
-                        fields: [
+                        fields: fields + [
                             .init("reason", "unauthorized", privacy: .public)
                         ]
                     )
                     remove()
+                } else {
+                    logger.info("offline.sync.cancelled", fields: fields)
                 }
             } catch {
+                if token != generation || Task.isCancelled || error is CancellationError {
+                    logger.info("offline.sync.cancelled", fields: fields)
+                }
                 if token == generation {
                     if !Task.isCancelled, !(error is CancellationError) {
                         let reason = (error as? OfflineCollectionError) == .changed ? "changed" : "sync_failed"
                         logger.error(
                             "offline.sync.failed",
-                            fields: [
+                            fields: fields + [
                                 .init("reason", reason, privacy: .public)
                             ]
                         )
@@ -305,29 +319,49 @@ final class OfflineCollection {
         }
     }
 
-    private func synchronizeWithRetry(client: TCGOfflineCollectionClient, owner: String, token: UUID) async throws {
+    private func synchronizeWithRetry(
+        client: TCGOfflineCollectionClient,
+        owner: String,
+        token: UUID,
+        fields: [LogField]
+    ) async throws -> Bool {
         do {
-            try await synchronize(client: client, owner: owner, token: token)
+            return try await synchronize(client: client, owner: owner, token: token, fields: fields)
         } catch OfflineCollectionError.changed {
-            try await synchronize(client: client, owner: owner, token: token)
+            logger.warning("offline.sync.retrying", fields: fields)
+            return try await synchronize(client: client, owner: owner, token: token, fields: fields)
         }
     }
 
-    private func synchronize(client: TCGOfflineCollectionClient, owner: String, token: UUID) async throws {
+    private func synchronize(
+        client: TCGOfflineCollectionClient,
+        owner: String,
+        token: UUID,
+        fields: [LogField]
+    ) async throws -> Bool {
         let downloaded = try store.read(.downloaded)
         let pending = try store.read(.pending)
         let shouldPrepare = downloaded?.cards.contains { $0.price?.status == .unavailable } == true
         let etag = pending == nil && !shouldPrepare ? downloaded?.etag : nil
         let manifest = try await client.manifest(etag: etag)
         try check(token)
+        logger.info(
+            "offline.sync.manifest_checked",
+            fields: fields + [.init("changed", object: manifest != nil, privacy: .public)]
+        )
         if manifest == nil, let downloaded {
             try await refreshImages(for: downloaded, token: token)
-            return
+            logArtworkCheck(fields: fields)
+            return true
         }
         guard var current = manifest else { throw Failure.incomplete }
         if let existing = downloaded ?? pending, existing.accountID != current.accountID {
             removeDownload()
-            return
+            logger.warning(
+                "offline.sync.skipped",
+                fields: fields + [.init("reason", "account_mismatch", privacy: .public)]
+            )
+            return false
         }
         if !current.needsPreparation.isEmpty {
             for offset in stride(from: 0, to: current.needsPreparation.count, by: 100) {
@@ -338,6 +372,7 @@ final class OfflineCollection {
                     throw OfflineCollectionError.unauthorized
                 } catch {
                     try check(token)
+                    logger.warning("offline.sync.preparation_failed", fields: fields)
                     break
                 }
                 try check(token)
@@ -360,6 +395,10 @@ final class OfflineCollection {
         try grant.create(owner: next.grantIdentity)
         next.checkedAt = .now
         try store.save(next, in: .downloaded)
+        logger.info(
+            "offline.sync.records_committed",
+            fields: fields + [.init("result_count", object: next.cards.count, privacy: .public)]
+        )
         unlockAttempt = nil
         updateStatus(next)
         if opened != nil { opened = next }
@@ -367,6 +406,15 @@ final class OfflineCollection {
         hasPendingDownload = false
         try store.removeUnusedImages(keeping: next.imageKeys)
         try await refreshImages(for: next, token: token)
+        logArtworkCheck(fields: fields)
+        return true
+    }
+
+    private func logArtworkCheck(fields: [LogField]) {
+        logger.info(
+            "offline.sync.artwork_checked",
+            fields: fields + [.init("missing_artwork_count", object: missingImages, privacy: .public)]
+        )
     }
 
     private func refreshImages(for download: OfflineCollectionSnapshot, token: UUID) async throws {

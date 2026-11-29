@@ -1,3 +1,4 @@
+import KamaalLogger
 import LocalAuthentication
 import Testing
 
@@ -20,8 +21,9 @@ struct StartupCollectionTests {
         #expect(startup.preview == nil)
     }
 
-    @Test func `A successful manual passcode retry opens the cache after biometric denial`() async {
-        let startup = StartupCollection()
+    @Test func `A successful manual passcode retry opens the cache after biometric denial`() async throws {
+        let holder = LogHolder(max: 4)
+        let startup = StartupCollection(logger: KamaalLogger(from: StartupCollection.self, holder: holder))
         #expect(startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, _ in
@@ -35,13 +37,22 @@ struct StartupCollectionTests {
         #expect(!startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, account in
-            .init(account: account, cards: [], collections: [])
+            .init(account: account, cards: [], collections: [], source: .cache)
         } canReveal: { _ in
             true
         }
 
         #expect(startup.preview?.account == "owner@example.test")
         #expect(!startup.needsUnlockHelp)
+        let logs = await holder.logs
+        #expect(
+            logs.map(\.message) == [
+                "startup.unlock.started", "startup.unlock.failed", "startup.unlock.started", "startup.unlock.completed",
+            ]
+        )
+        let completed = try #require(logs.last)
+        #expect(completed.fields().contains(.init("source", "cache", privacy: .public)))
+        #expect(logs.allSatisfy { !$0.fields(includingPrivate: true).contains { $0.value.displayText.contains("@") } })
     }
 
     @Test func `Cancelling device unlock keeps the cache hidden and permits a manual retry`() async {
@@ -67,7 +78,7 @@ struct StartupCollectionTests {
 
         await startup.unlock { _, account in
             startup.cancelUnlock()
-            return .init(account: account, cards: [], collections: [])
+            return .init(account: account, cards: [], collections: [], source: .cache)
         } canReveal: { _ in
             true
         }
@@ -82,7 +93,7 @@ struct StartupCollectionTests {
 
         await startup.unlock { _, account in
             startup.dismiss()
-            return .init(account: account, cards: [], collections: [])
+            return .init(account: account, cards: [], collections: [], source: .cache)
         } canReveal: { _ in
             true
         }
@@ -95,7 +106,7 @@ struct StartupCollectionTests {
         let startup = StartupCollection()
         #expect(startup.offer(for: "owner@example.test"))
         await startup.unlock { _, account in
-            .init(account: account, cards: [], collections: [])
+            .init(account: account, cards: [], collections: [], source: .cache)
         } canReveal: { _ in
             true
         }

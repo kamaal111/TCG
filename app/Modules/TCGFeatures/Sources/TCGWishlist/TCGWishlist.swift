@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Observation
 import SwiftUI
 import TCGCache
@@ -57,6 +58,7 @@ public final class TCGWishlist {
     private let client: TCGWishlistClient
     private let cache: AccountSnapshotCache<Snapshot>
     package let now: () -> Date
+    package let logger: KamaalLogger
 
     @ObservationIgnored private var session = UUID()
     @ObservationIgnored private var snapshots: [Snapshot] = []
@@ -71,7 +73,29 @@ public final class TCGWishlist {
         )
     }
 
-    package init(client: TCGWishlistClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
+    package convenience init(
+        client: TCGWishlistClient,
+        accountID: (() -> String?)?,
+        cacheRoot: URL,
+        now: @escaping () -> Date
+    ) {
+        self.init(
+            client: client,
+            accountID: accountID,
+            cacheRoot: cacheRoot,
+            now: now,
+            logger: KamaalLogger(from: TCGWishlist.self)
+        )
+    }
+
+    package init(
+        client: TCGWishlistClient,
+        accountID: (() -> String?)?,
+        cacheRoot: URL,
+        now: @escaping () -> Date,
+        logger: KamaalLogger
+    ) {
+        self.logger = logger
         self.client = client
         self.now = now
         cache = AccountSnapshotCache(
@@ -114,19 +138,59 @@ public final class TCGWishlist {
     }
 
     package func save(pricedCardID: String) async -> Result<Void, WishlistError> {
-        guard let context = readContextAfterAccountSync() else { return .failure(.unauthorized) }
-        let result = await client.save(.init(pricedCardID: pricedCardID))
-        guard readContextAfterAccountSync()?.session == context.session else { return .failure(.unauthorized) }
-        if case .success = result { invalidateSnapshots(removedPrinting: nil) }
-        return result
+        await mutate(operation: "wishlist.save", removing: nil) {
+            await client.save(.init(pricedCardID: pricedCardID))
+        }
     }
 
     package func remove(printingKey: String) async -> Result<Void, WishlistError> {
-        guard let context = readContextAfterAccountSync() else { return .failure(.unauthorized) }
-        let result = await client.remove(printingKey: printingKey)
-        guard readContextAfterAccountSync()?.session == context.session else { return .failure(.unauthorized) }
-        if case .success = result { invalidateSnapshots(removedPrinting: printingKey) }
+        await mutate(operation: "wishlist.remove", removing: printingKey) {
+            await client.remove(printingKey: printingKey)
+        }
+    }
+
+    private func mutate(
+        operation: String,
+        removing printingKey: String?,
+        request: () async -> Result<Void, WishlistError>
+    ) async -> Result<Void, WishlistError> {
+        let fields: [LogField] = [
+            .init("operation", operation, privacy: .public),
+            .init("attempt_id", UUID().uuidString, privacy: .public),
+        ]
+        logger.info("wishlist.mutation.started", fields: fields)
+        guard let context = readContextAfterAccountSync() else {
+            logger.warning(
+                "wishlist.mutation.failed",
+                fields: fields + [.init("reason", "unauthorized", privacy: .public)]
+            )
+            return .failure(.unauthorized)
+        }
+        let result = await request()
+        guard readContextAfterAccountSync()?.session == context.session else {
+            logger.info("wishlist.mutation.cancelled", fields: fields)
+            return .failure(.unauthorized)
+        }
+        switch result {
+        case .success:
+            invalidateSnapshots(removedPrinting: printingKey)
+            logger.info("wishlist.mutation.completed", fields: fields)
+        case .failure(let error):
+            logger.warning(
+                "wishlist.mutation.failed",
+                fields: fields + [.init("reason", Self.logReason(error), privacy: .public)]
+            )
+        }
         return result
+    }
+
+    package static func logReason(_ error: WishlistError) -> String {
+        switch error {
+        case .unauthorized: "unauthorized"
+        case .notFound: "not_found"
+        case .validation: "invalid_request"
+        case .unavailable: "unavailable"
+        }
     }
 
     private func invalidateSnapshots(removedPrinting: String?) {

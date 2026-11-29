@@ -42,21 +42,40 @@ struct TCGSettingsScreenSnapshotTests {
 
     @Test
     func `Renders recent App Logs`() async {
-        let holder = LogHolder(max: 2)
+        let holder = LogHolder(max: 3)
         AppLogFixture.currencyPreference(into: holder)
-        AppLogFixture.requestFailure(into: holder)
-        let entries = TCGAppLog.recent(in: await holder.logs, disclosure: .redacted)
-        #expect(entries.count == 2)
+        AppLogFixture.requestFailure(into: holder, requestID: nil)
+        let logger = KamaalLogger(label: "RequestDiagnosticsMiddleware", holder: holder)
+        logger.warning(
+            "api.request.waiting",
+            fields: [
+                .init("operation", "sets.list", privacy: .public),
+                .init("section", "in_progress", privacy: .public),
+                .init("duration_ms", object: 5000, privacy: .public),
+            ]
+        )
+        let logs = TCGAppLog.recent(in: await holder.logs, disclosure: .redacted)
+        let entries = logs.map { entry in
+            TCGAppLog(
+                id: entry.id,
+                source: entry.source,
+                level: entry.level,
+                message: entry.message,
+                timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                fields: entry.fields
+            )
+        }
+        #expect(entries.count == 3)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGAppLogsContent(entries: entries)
+            TCGAppLogsContent(entries: entries).environment(\.timeZone, .gmt)
         }
     }
 
     @Test
     func `Renders structured App Log details`() async throws {
         let holder = LogHolder(max: 1)
-        AppLogFixture.requestFailure(into: holder)
+        AppLogFixture.requestFailure(into: holder, requestID: nil)
         let captured = try #require(TCGAppLog.recent(in: await holder.logs, disclosure: .redacted).first)
         let entry = TCGAppLog(
             id: captured.id,

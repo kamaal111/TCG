@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Observation
 import TCGCache
 import TCGClient
@@ -51,6 +52,15 @@ final class SetChecklistScreenModel {
         if !force, activeRequest == request, let firstPageID = page.firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
         {
+            sets.logger.info(
+                "sets.page.reused",
+                fields: [
+                    .init("operation", "sets.checklist", privacy: .public),
+                    .init("filter", request.filter.rawValue, privacy: .public),
+                    .init("source", "cache", privacy: .public),
+                    .init("result_count", object: page.entries.count, privacy: .public),
+                ]
+            )
             return
         }
         if request.filter != activeRequest?.filter { page = .init() }
@@ -68,11 +78,19 @@ final class SetChecklistScreenModel {
 
     private func load(_ request: Request, cursor: String?, force: Bool, using sets: TCGSets) async {
         let id = page.begin()
+        let fields: [LogField] = [
+            .init("operation", "sets.checklist", privacy: .public),
+            .init("attempt_id", id.uuidString, privacy: .public),
+            .init("game", destination.game.rawValue, privacy: .public),
+            .init("filter", request.filter.rawValue, privacy: .public),
+            .init("page", cursor == nil ? "first" : "next", privacy: .public),
+        ]
+        sets.logger.info("sets.page.started", fields: fields)
         let result = await sets.checklist(for: destination, filter: request.filter, cursor: cursor, force: force)
-        if page.finish(id, result: result.map { $0.map(\.cards) }, replacing: cursor == nil),
-            case .success(let data) = result
-        {
+        let outcome = page.finish(id, result: result.map { $0.map(\.cards) }, replacing: cursor == nil)
+        if case .applied = outcome, case .success(let data) = result {
             summary = data.value.set
         }
+        outcome.log(to: sets.logger, fields: fields)
     }
 }

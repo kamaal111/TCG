@@ -19,6 +19,7 @@ public final class TCGCollections {
     private var downloadedCollections: [UUID: CardBinderCollection]?
     private var downloadedCards: [UUID: CardWithPrice] = [:]
     private let preferences: CollectionPreferences
+    @TaskLocal private static var importRefreshFields: [LogField]?
     private let logger: KamaalLogger
     private var account: String?
     private var generation = UUID()
@@ -161,7 +162,12 @@ public final class TCGCollections {
     }
 
     func reload(using cards: TCGCards, force: Bool, loadsList: Bool) async {
-        guard downloadedCollections == nil, !Task.isCancelled else { return }
+        guard downloadedCollections == nil, !Task.isCancelled else {
+            if let fields = Self.importRefreshFields {
+                logger.info("collection.import.refresh_skipped", fields: fields)
+            }
+            return
+        }
 
         presentationCards = cards
         cards.onCollectionNotFound = { [weak self, weak cards] id in
@@ -200,6 +206,9 @@ public final class TCGCollections {
             guard reloadRevision == revision else { return }
             collections = result
             cards.snapshot.saveSummaries(result, checkedAt: cards.now())
+            if let fields = Self.importRefreshFields {
+                logger.info("collection.import.summaries_refreshed", fields: fields)
+            }
             let currentIDs = Set(result.map(\.id))
             views = views.filter { currentIDs.contains($0.key) }
             layouts = layouts.filter { currentIDs.contains($0.key) }
@@ -216,6 +225,9 @@ public final class TCGCollections {
             guard generation == token, !Task.isCancelled else { return }
             guard reloadRevision == revision else { return }
             error = failure
+            if let fields = Self.importRefreshFields {
+                logger.warning("collection.import.refresh_failed", fields: fields)
+            }
         }
     }
 
@@ -450,15 +462,37 @@ public final class TCGCollections {
     func page(_ pageID: UUID, using cards: TCGCards, force: Bool) async -> Result<
         BinderPageCards, CollectionsError
     > {
-        if downloadedCollections != nil {
-            guard let page = selected?.pages.first(where: { $0.id == pageID }) else { return .failure(.notFound) }
-            let ids = Set(page.slots.map(\.cardID))
-            return .success(BinderPageCards(cards: ids.compactMap { downloadedCards[$0] }))
+        let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
+        logger.info("collection.page.started", fields: fields)
+
+        func logCompletion(source: String, count: Int) {
+            logger.info(
+                "collection.page.completed",
+                fields: fields + [
+                    .init("source", source, privacy: .public),
+                    .init("result_count", object: count, privacy: .public),
+                ]
+            )
         }
-        guard let selectedID, let selected else { return .failure(.notFound) }
+
+        if downloadedCollections != nil {
+            guard let page = selected?.pages.first(where: { $0.id == pageID }) else {
+                logger.warning("collection.page.failed", fields: fields)
+                return .failure(.notFound)
+            }
+            let ids = Set(page.slots.map(\.cardID))
+            let rows = ids.compactMap { downloadedCards[$0] }
+            logCompletion(source: "offline", count: rows.count)
+            return .success(BinderPageCards(cards: rows))
+        }
+        guard let selectedID, let selected else {
+            logger.warning("collection.page.failed", fields: fields)
+            return .failure(.notFound)
+        }
 
         let scope = CollectionSnapshotCache.Scope(collectionID: selectedID, pageID: pageID, revision: selected.revision)
         if !force, let fresh = cards.snapshot.freshPage(for: scope, at: cards.now(), force: false) {
+            logCompletion(source: "cache", count: fresh.cards.count)
             return .success(BinderPageCards(cards: fresh.cards.map(cards.compatibleDisplay)))
         }
 
@@ -466,8 +500,12 @@ public final class TCGCollections {
         let result = await pageReads.read(scope) { [client] in
             await client.page(collectionID: selectedID, pageID: pageID)
         }
-        guard token == readGeneration, !Task.isCancelled else { return .failure(.unauthorized) }
+        guard token == readGeneration, !Task.isCancelled else {
+            logger.info("collection.page.cancelled", fields: fields)
+            return .failure(.unauthorized)
+        }
         guard self.selectedID == selectedID, self.selected?.revision == selected.revision else {
+            logger.info("collection.page.cancelled", fields: fields)
             return .failure(.notFound)
         }
 
@@ -478,6 +516,9 @@ public final class TCGCollections {
             let byID = Dictionary(cached.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
             let merged = page.cards.map { cards.keepingPrice(for: $0, cached: byID[$0.card.id]) }
             cards.snapshot.saveRead(merged, for: scope, checkedAt: checkedAt, list: nil)
+            logCompletion(source: "network", count: page.cards.count)
+        } else {
+            logger.warning("collection.page.failed", fields: fields)
         }
         return result
     }
@@ -500,12 +541,26 @@ public final class TCGCollections {
         ImportCollectionBackupResult, CollectionsError
     > {
         let token = generation
+        let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
+        logger.info("collection.import.started", fields: fields)
         let result = await client.importBackup(backup)
-        guard token == generation else { return .failure(.unauthorized) }
-        if case .success = result {
+        guard token == generation else {
+            logger.info("collection.import.cancelled", fields: fields)
+            return .failure(.unauthorized)
+        }
+        switch result {
+        case .success(let imported):
+            logger.info(
+                "collection.import.accepted",
+                fields: fields + [.init("imported_count", object: imported.importedCount, privacy: .public)]
+            )
             cards.invalidateCollectionReads()
             clearReads()
-            await refresh(using: cards, force: true)
+            await Self.$importRefreshFields.withValue(fields) {
+                await refresh(using: cards, force: true)
+            }
+        case .failure:
+            logger.warning("collection.import.failed", fields: fields)
         }
         return result
     }

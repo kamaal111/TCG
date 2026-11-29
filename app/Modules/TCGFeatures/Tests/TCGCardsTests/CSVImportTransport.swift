@@ -1,6 +1,7 @@
 import Foundation
 import HTTPTypes
 import KamaalAuth
+import KamaalLogger
 import OpenAPIRuntime
 
 @testable import TCGCards
@@ -30,6 +31,10 @@ enum CSVImportTestClient {
     }
 
     static func makeCollection(transport: any ClientTransport) throws -> TCGCards {
+        try makeCollection(transport: transport, logger: KamaalLogger(from: TCGCards.self))
+    }
+
+    static func makeCollection(transport: any ClientTransport, logger: KamaalLogger) throws -> TCGCards {
         let credentials = Credentials(
             authToken: "auth-token",
             authTokenExpiryDate: .distantFuture,
@@ -42,7 +47,10 @@ enum CSVImportTestClient {
                 transport: transport,
                 credentialsKeychainKey: "csv-import-regressions",
                 credentialsStore: InMemoryCredentialsStore(seed: try JSONEncoder().encode(credentials))
-            )
+            ),
+            snapshot: CollectionSnapshotCache(root: URL.temporaryDirectory.appending(path: UUID().uuidString)),
+            now: { .now },
+            logger: logger
         )
     }
 

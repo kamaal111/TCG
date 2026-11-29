@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Observation
 import TCGClient
 import TCGDesignSystem
@@ -98,6 +99,15 @@ final class TCGSetsScreenModel {
         if !force, sameRequest, let firstPageID = page(for: section).firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
         {
+            sets.logger.info(
+                "sets.page.reused",
+                fields: [
+                    .init("operation", "sets.list", privacy: .public),
+                    .init("section", section == .inProgress ? "in_progress" : "all", privacy: .public),
+                    .init("source", "cache", privacy: .public),
+                    .init("result_count", object: page(for: section).entries.count, privacy: .public),
+                ]
+            )
             return
         }
         await load(section, request: request, cursor: nil, force: force, using: sets)
@@ -111,6 +121,14 @@ final class TCGSetsScreenModel {
         using sets: TCGSets
     ) async {
         let id = pages[section, default: .init()].begin()
+        let fields: [LogField] = [
+            .init("operation", "sets.list", privacy: .public),
+            .init("attempt_id", id.uuidString, privacy: .public),
+            .init("game", request.game.rawValue, privacy: .public),
+            .init("section", section == .inProgress ? "in_progress" : "all", privacy: .public),
+            .init("page", cursor == nil ? "first" : "next", privacy: .public),
+        ]
+        sets.logger.info("sets.page.started", fields: fields)
         let result = await sets.list(
             game: request.game,
             query: request.query,
@@ -118,6 +136,7 @@ final class TCGSetsScreenModel {
             cursor: cursor,
             force: force
         )
-        pages[section]?.finish(id, result: result, replacing: cursor == nil)
+        let outcome = pages[section]?.finish(id, result: result, replacing: cursor == nil) ?? .discarded
+        outcome.log(to: sets.logger, fields: fields)
     }
 }

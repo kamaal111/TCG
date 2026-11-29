@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import TCGModels
 import TCGWishlist
 import Testing
@@ -131,7 +132,7 @@ struct TCGWishlistScreenModelTests {
     }
 
     @Test
-    func `Restores two pages from disk and revalidates both at fifteen minutes`() async {
+    func `Restores two pages from disk and revalidates both at fifteen minutes`() async throws {
         let cache = WishlistCacheFixture()
         defer { try? FileManager.default.removeItem(at: cache.root) }
         let original = WishlistTestClient(
@@ -158,13 +159,18 @@ struct TCGWishlistScreenModelTests {
             firstRequestGate: gate,
             saves: []
         )
-        let wishlist = cache.wishlist(client: client)
+        let holder = LogHolder(max: nil)
+        let wishlist = cache.wishlist(client: client, logger: KamaalLogger(from: TCGWishlist.self, holder: holder))
         let reopened = TCGWishlistScreenModel(preferences: nil)
         cache.now = cache.now.addingTimeInterval(4 * 60)
         await reopened.search(using: wishlist, currency: nil)
         #expect(reopened.entries == [WishlistTestClient.luffy, WishlistTestClient.pikachu])
         #expect(reopened.cursor == "page-three")
         #expect(await client.requests.isEmpty)
+        let logs = await holder.logs
+        #expect(logs.map(\.message) == ["wishlist.load.completed"])
+        let cached = try #require(logs.first)
+        #expect(cached.fields().contains(.init("source", "cache", privacy: .public)))
 
         cache.now = cache.now.addingTimeInterval(10 * 60)
         let refresh = Task { await reopened.search(using: wishlist, currency: nil) }
@@ -527,6 +533,10 @@ private final class WishlistCacheFixture {
 
     func wishlist(client: WishlistTestClient) -> TCGWishlist {
         TCGWishlist(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now })
+    }
+
+    func wishlist(client: WishlistTestClient, logger: KamaalLogger) -> TCGWishlist {
+        TCGWishlist(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now }, logger: logger)
     }
 }
 

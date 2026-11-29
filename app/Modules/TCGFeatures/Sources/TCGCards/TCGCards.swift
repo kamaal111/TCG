@@ -385,6 +385,8 @@ public final class TCGCards {
             pageCount: request.pageCount
         )
         let generation = collectionState.generation
+        let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
+        logger.info("collection.load.started", fields: fields)
         isLoadingNextPage = false
         nextPageError = nil
         let cached =
@@ -408,7 +410,7 @@ public final class TCGCards {
             collectionState.status = .loaded
             logger.info(
                 "collection.load.completed",
-                fields: [
+                fields: fields + [
                     .init("source", "offline", privacy: .public),
                     .init("result_count", object: cards.count, privacy: .public),
                 ]
@@ -427,7 +429,7 @@ public final class TCGCards {
             if list.requiresPricing != false { refreshVisiblePrices(ids: nil, retry: false) }
             logger.info(
                 "collection.load.completed",
-                fields: [
+                fields: fields + [
                     .init("source", "cache", privacy: .public),
                     .init("result_count", object: cards.count, privacy: .public),
                 ]
@@ -453,14 +455,17 @@ public final class TCGCards {
                 )
             }
         )
-        guard generation == collectionState.generation else { return .success(()) }
+        guard generation == collectionState.generation else {
+            logger.info("collection.load.cancelled", fields: fields)
+            return .success(())
+        }
         if collectionState.status == .loading { collectionState.status = .idle }
         if !Task.isCancelled {
             switch result {
             case .success where collectionState.status == .loaded:
                 logger.info(
                     "collection.load.completed",
-                    fields: [
+                    fields: fields + [
                         .init("source", "network", privacy: .public),
                         .init("result_count", object: cards.count, privacy: .public),
                     ]
@@ -468,13 +473,18 @@ public final class TCGCards {
             case .failure where !cards.isEmpty:
                 logger.warning(
                     "collection.load.retained",
-                    fields: [
+                    fields: fields + [
                         .init("source", retainedSource, privacy: .public),
                         .init("result_count", object: cards.count, privacy: .public),
                     ]
                 )
-            default: break
+            case .failure:
+                logger.warning("collection.load.failed", fields: fields)
+            case .success:
+                logger.info("collection.load.cancelled", fields: fields)
             }
+        } else {
+            logger.info("collection.load.cancelled", fields: fields)
         }
         return result
     }
@@ -725,13 +735,41 @@ public final class TCGCards {
     }
 
     func importCards(_ payload: ImportCardsPayload) async -> Result<CardsImportCompletion, CardBackupErrors> {
+        let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
+        logger.info(
+            "cards.import.started",
+            fields: fields + [.init("submitted_count", object: payload.cards.count, privacy: .public)]
+        )
         switch await client.cards.importCards(payload) {
-        case .failure(let error): return .failure(error)
+        case .failure(let error):
+            let reason =
+                switch error {
+                case .requestFailed: "request_failed"
+                case .invalidResponse: "response_processing_failed"
+                case .unauthorized: "unauthorized"
+                case .badRequest: "invalid_request"
+                case .unknown: "unknown"
+                }
+            logger.warning("cards.import.failed", fields: fields + [.init("reason", reason, privacy: .public)])
+            return .failure(error)
         case .success(let result):
+            logger.info(
+                "cards.import.accepted",
+                fields: fields + [.init("imported_count", object: result.importedCount, privacy: .public)]
+            )
             allocationAdjustments = result.allocationAdjustments ?? 0
             invalidateCollectionReads()
             await onCollectionMutation?()
+            let expectedGeneration = collectionState.generation + 1
             let refresh = await refreshCollection(force: true)
+            if Task.isCancelled || collectionState.generation != expectedGeneration {
+                logger.info("cards.import.refresh_cancelled", fields: fields)
+            } else {
+                switch refresh {
+                case .success: logger.info("cards.import.refreshed", fields: fields)
+                case .failure: logger.warning("cards.import.refresh_failed", fields: fields)
+                }
+            }
             return .success(.init(result: result, needsRefresh: (try? refresh.get()) == nil))
         }
     }

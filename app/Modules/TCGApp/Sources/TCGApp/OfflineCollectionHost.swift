@@ -1,5 +1,6 @@
 import Combine
 import KamaalAuth
+import KamaalLogger
 import LocalAuthentication
 import Network
 import SwiftUI
@@ -23,6 +24,8 @@ enum OfflineCollectionRoute: Equatable {
 }
 
 struct OfflineCollectionHost<Content: View>: View {
+    private static var logger: KamaalLogger { KamaalLogger(label: "OfflineCollectionHost") }
+
     private let auth: KamaalAuth
     private let offline: OfflineCollection
     private let content: (StartupCollection, @escaping () -> Void) -> Content
@@ -137,7 +140,13 @@ struct OfflineCollectionHost<Content: View>: View {
 
     private func trackStartupSession() async {
         for await state in auth.sessionStates() {
-            if case .unauthenticated = state { startup.dismiss() }
+            if case .unauthenticated = state {
+                Self.logger.info(
+                    "startup.session.resolved",
+                    fields: [.init("state", "signed_out", privacy: .public)]
+                )
+                startup.dismiss()
+            }
         }
     }
 
@@ -157,14 +166,14 @@ struct OfflineCollectionHost<Content: View>: View {
         guard !Task.isCancelled, canOfferStartupUnlock, client.startupCacheAccount == account else { return nil }
 
         if let cached = await TCGCards.startupCache(for: account) {
-            return .init(account: account, cards: cached.cards, collections: cached.collections)
+            return .init(account: account, cards: cached.cards, collections: cached.collections, source: .cache)
         }
         guard !Task.isCancelled, canOfferStartupUnlock, client.startupCacheAccount == account else { return nil }
 
         context.interactionNotAllowed = true
         guard let download = try await offline.startupDownload(for: account, using: context) else { return nil }
 
-        return .init(account: account, cards: download.cards, collections: download.collections)
+        return .init(account: account, cards: download.cards, collections: download.collections, source: .download)
     }
 
     private func refreshOfflineDownload() {
@@ -174,6 +183,10 @@ struct OfflineCollectionHost<Content: View>: View {
 
     private func trackOfflineNetwork() async {
         for await update in OfflineConnection.updates() {
+            if connection != update {
+                let path = update.isConnected ? (update.isWiFi ? "wifi_or_wired" : "other") : "unavailable"
+                Self.logger.info("network.path.changed", fields: [.init("path", path, privacy: .public)])
+            }
             if connection?.isConnected == false, update.isConnected { offline.close() }
             connection = update
             if !update.isConnected {
@@ -185,7 +198,7 @@ struct OfflineCollectionHost<Content: View>: View {
     }
 }
 
-private struct OfflineConnection: Sendable {
+private struct OfflineConnection: Equatable, Sendable {
     let isConnected: Bool
     let isWiFi: Bool
 

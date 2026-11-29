@@ -1,19 +1,73 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld ms" : {
+
+    },
+    "API request cancelled" : {
+
+    },
+    "API request failed" : {
+
+    },
+    "API request started" : {
+
+    },
+    "API response received" : {
+
+    },
     "About" : {
+
+    },
+    "All" : {
 
     },
     "App Logs" : {
 
     },
+    "Binder page" : {
+
+    },
     "CSV Transfer" : {
+
+    },
+    "Card list" : {
+
+    },
+    "Card results updated" : {
+
+    },
+    "Card search" : {
+
+    },
+    "Card search cancelled" : {
+
+    },
+    "Cards imported" : {
+
+    },
+    "Cards refreshed after import" : {
+
+    },
+    "Checked for offline changes" : {
 
     },
     "Choose File…" : {
 
     },
     "Close" : {
+
+    },
+    "Collection backup imported" : {
+
+    },
+    "Collection list refreshed after import" : {
+
+    },
+    "Collection load cancelled" : {
+
+    },
+    "Collection loaded" : {
 
     },
     "Collections and layouts" : {
@@ -28,7 +82,34 @@
     "Copy %@" : {
 
     },
+    "Couldn’t load collection" : {
+
+    },
+    "Couldn’t load wishlist" : {
+
+    },
+    "Couldn’t prepare all offline records" : {
+
+    },
+    "Couldn’t read the API response" : {
+
+    },
+    "Couldn’t refresh after import" : {
+
+    },
     "Couldn’t save your currency. Please try again." : {
+
+    },
+    "Couldn’t unlock saved cards" : {
+
+    },
+    "Couldn’t update card results" : {
+
+    },
+    "Couldn’t update set results" : {
+
+    },
+    "Couldn’t update wishlist" : {
 
     },
     "Data" : {
@@ -52,6 +133,18 @@
     "Export your entire collection to CSV, or review and import cards from a CSV file." : {
 
     },
+    "From a shared request" : {
+
+    },
+    "From cache" : {
+
+    },
+    "From network" : {
+
+    },
+    "From offline download" : {
+
+    },
     "Hide prices" : {
 
     },
@@ -61,7 +154,31 @@
     "Import Cards" : {
 
     },
+    "Import cancelled" : {
+
+    },
+    "Import failed" : {
+
+    },
+    "Import started" : {
+
+    },
+    "In Progress" : {
+
+    },
     "Info" : {
+
+    },
+    "Kept existing collection results" : {
+
+    },
+    "Loading collection" : {
+
+    },
+    "Loading set checklist" : {
+
+    },
+    "Loading wishlist" : {
 
     },
     "Log Details" : {
@@ -70,16 +187,97 @@
     "Message" : {
 
     },
+    "Missing" : {
+
+    },
+    "Network available" : {
+
+    },
+    "Network connection lost" : {
+
+    },
+    "Network unavailable" : {
+
+    },
+    "No internet connection" : {
+
+    },
     "No logs available" : {
 
     },
     "OK" : {
 
     },
+    "Offline artwork checked" : {
+
+    },
+    "Offline records saved" : {
+
+    },
+    "Offline sync cancelled" : {
+
+    },
+    "Offline sync completed" : {
+
+    },
+    "Offline sync failed" : {
+
+    },
+    "Offline sync skipped" : {
+
+    },
+    "Offline sync started" : {
+
+    },
+    "Owned" : {
+
+    },
     "Preferred currency" : {
 
     },
     "Privacy" : {
+
+    },
+    "Refresh after import skipped" : {
+
+    },
+    "Remove from wishlist" : {
+
+    },
+    "Request timed out" : {
+
+    },
+    "Retrying offline sync" : {
+
+    },
+    "Save to wishlist" : {
+
+    },
+    "Saved cards opened" : {
+
+    },
+    "Saved cards unavailable" : {
+
+    },
+    "Searching cards" : {
+
+    },
+    "Searching sets" : {
+
+    },
+    "Set card details" : {
+
+    },
+    "Set checklist" : {
+
+    },
+    "Set results updated" : {
+
+    },
+    "Set search" : {
+
+    },
+    "Set search cancelled" : {
 
     },
     "Settings" : {
@@ -91,7 +289,13 @@
     "Sign out of Mintomo?" : {
 
     },
+    "Signed-out session detected" : {
+
+    },
     "Start with the CSV template" : {
+
+    },
+    "Still waiting for an API response" : {
 
     },
     "The CSV couldn’t be saved. Check the destination’s available space and try again." : {
@@ -103,13 +307,37 @@
     "The template couldn’t be created. Please try again." : {
 
     },
+    "Unlock cancelled" : {
+
+    },
+    "Unlocking saved cards" : {
+
+    },
+    "Updating wishlist" : {
+
+    },
     "Used throughout the app. You can choose a different currency for each purchase." : {
+
+    },
+    "Using cached set results" : {
 
     },
     "Version" : {
 
     },
     "Warning" : {
+
+    },
+    "Wishlist load cancelled" : {
+
+    },
+    "Wishlist loaded" : {
+
+    },
+    "Wishlist update cancelled" : {
+
+    },
+    "Wishlist updated" : {
 
     },
     "Your CSV was saved successfully." : {

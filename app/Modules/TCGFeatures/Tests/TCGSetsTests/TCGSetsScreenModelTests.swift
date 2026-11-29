@@ -1,4 +1,5 @@
 import Foundation
+import KamaalLogger
 import Testing
 
 @testable import TCGClient
@@ -79,9 +80,16 @@ struct TCGSetsScreenModelTests {
     }
 
     @Test
-    func `Discards the old checklist page after changing ownership filter`() async {
+    func `Discards the old checklist page after changing ownership filter`() async throws {
         let client = SetsModelTestClient(checklistContinuation: .pause)
-        let sets = TCGSets(client: client)
+        let holder = LogHolder(max: nil)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: .temporaryDirectory,
+            now: { .now },
+            logger: KamaalLogger(from: TCGSets.self, holder: holder)
+        )
         let model = SetChecklistScreenModel(destination: destination)
         let all = model.request(collectionRevision: 0)
         await model.search(all, using: sets)
@@ -97,6 +105,19 @@ struct TCGSetsScreenModelTests {
         #expect(model.page.entries.map(\.number) == ["3"])
         #expect(model.summary?.progress.collected == 1)
         #expect(!model.page.isLoading)
+
+        let logs = await holder.logs
+        #expect(
+            logs.map(\.message) == [
+                "sets.page.started", "sets.page.applied", "sets.page.started", "sets.page.started",
+                "sets.page.applied", "sets.page.cancelled",
+            ]
+        )
+        let applied = try #require(logs.last { $0.message == "sets.page.applied" })
+        #expect(applied.fields().contains(.init("filter", "missing", privacy: .public)))
+        #expect(applied.fields().first { $0.name == "result_count" }?.value.displayText == "1")
+        let cancelled = try #require(logs.last)
+        #expect(cancelled.fields().contains(.init("filter", "all", privacy: .public)))
     }
 
     @Test
@@ -119,7 +140,8 @@ struct TCGSetsScreenModelTests {
         #expect(await fixture.client.checklistCalls == 2)
 
         fixture.now += 23 * 3_600
-        let reopened = fixture.makeSets()
+        let holder = LogHolder(max: nil)
+        let reopened = fixture.makeSets(logger: KamaalLogger(from: TCGSets.self, holder: holder))
         let reopenedList = fixture.makeList()
         let reopenedRequest = fixture.listRequest(reopenedList)
         await reopenedList.search(reopenedRequest, using: reopened)
@@ -137,6 +159,9 @@ struct TCGSetsScreenModelTests {
         #expect(reopenedChecklist.page.entries.map(\.number) == ["1", "2"])
         #expect(await fixture.client.listCalls == 3)
         #expect(await fixture.client.checklistCalls == 2)
+        let restored = await holder.logs.filter { $0.message == "sets.page.applied" }
+        #expect(restored.count == 5)
+        #expect(restored.allSatisfy { $0.fields().contains(.init("source", "cache", privacy: .public)) })
 
         fixture.now += 3_600
         await reopenedList.search(reopenedRequest, using: reopened)
@@ -251,6 +276,10 @@ private final class SetsCacheFixture {
 
     func makeSets() -> TCGSets {
         TCGSets(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now })
+    }
+
+    func makeSets(logger: KamaalLogger) -> TCGSets {
+        TCGSets(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now }, logger: logger)
     }
 
     func makeList() -> TCGSetsScreenModel {

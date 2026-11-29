@@ -106,6 +106,7 @@ let package = Package(
             dependencies: [
                 "TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels",
                 .product(name: "TCGCache", package: "TCGCache"),
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [
@@ -115,7 +116,11 @@ let package = Package(
         ),
         .target(
             name: "TCGWishlist",
-            dependencies: ["TCGClient", "TCGListSupport", .product(name: "TCGCache", package: "TCGCache")],
+            dependencies: [
+                "TCGClient", "TCGListSupport",
+                .product(name: "TCGCache", package: "TCGCache"),
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
+            ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),
@@ -204,7 +209,10 @@ let package = Package(
         ),
         .testTarget(
             name: "TCGSetsTests",
-            dependencies: ["TCGSets", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGSnapshotTesting"],
+            dependencies: [
+                "TCGSets", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGSnapshotTesting",
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
+            ],
             exclude: ["__Snapshots__"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),

@@ -115,7 +115,7 @@ struct OfflineCollectionTests {
         #expect(fixture.grant.removed)
     }
 
-    @Test func `A retried offline sync records one start and one completion`() async throws {
+    @Test func `A retried offline sync records committed stages under one attempt`() async throws {
         let holder = LogHolder(max: 8)
         let transport = RetryingManifestTransport()
         let fixture = try makeSyncFixture(transport: transport, holder: holder)
@@ -123,10 +123,22 @@ struct OfflineCollectionTests {
 
         fixture.download.sync()
 
-        let expected = ["offline.sync.started", "offline.sync.completed"]
         await waitForSync(fixture.download)
-        #expect(await holder.logs.map(\.message) == expected)
-        #expect(await holder.logs.last?.fields().map(\.value.displayText) == ["0"])
+        let logs = await holder.logs
+        #expect(
+            logs.map(\.message) == [
+                "offline.sync.started",
+                "offline.sync.manifest_checked",
+                "offline.sync.retrying",
+                "offline.sync.manifest_checked",
+                "offline.sync.records_committed",
+                "offline.sync.artwork_checked",
+                "offline.sync.completed",
+            ]
+        )
+        let attempt = try #require(logs.first?.fields().first { $0.name == "attempt_id" })
+        #expect(logs.allSatisfy { $0.fields().contains(attempt) })
+        #expect(logs.last?.fields().first { $0.name == "missing_artwork_count" }?.value.displayText == "0")
         #expect(await transport.requestCount == 4)
         #expect(!fixture.download.hasPendingDownload)
         #expect(!fixture.download.failed)
