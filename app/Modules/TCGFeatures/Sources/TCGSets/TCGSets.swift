@@ -1,32 +1,116 @@
+import Foundation
 import Observation
 import SwiftUI
 import TCGCardDetails
 import TCGClient
+import TCGListSupport
 
 @MainActor
 @Observable
 public final class TCGSets {
-    private let client: TCGSetsClient
+    enum Scope: Codable, Hashable, Sendable {
+        case list(game: ClientCardGame, query: String, inProgress: Bool)
+        case checklist(game: ClientCardGame, setID: String, filter: CatalogChecklistFilter)
+    }
 
-    public init(client: TCGSetsClient) {
+    private enum Page: Codable, Sendable {
+        case list(CatalogSetPage<CatalogSetSummary>)
+        case checklist(CatalogChecklistPage)
+
+        var list: CatalogSetPage<CatalogSetSummary>? {
+            guard case .list(let page) = self else { return nil }
+            return page
+        }
+
+        var checklist: CatalogChecklistPage? {
+            guard case .checklist(let page) = self else { return nil }
+            return page
+        }
+    }
+
+    private let client: TCGSetsClient
+    private let cache: CursorPageCache<Scope, Page, CatalogSetsError>
+    @ObservationIgnored private var collectionRevision = 0
+
+    public convenience init(client: TCGSetsClient) {
+        self.init(client: client, accountID: nil)
+    }
+
+    public convenience init(client: TCGSetsClient, accountID: (() -> String?)?) {
+        self.init(
+            client: client,
+            accountID: accountID,
+            cacheRoot: .cachesDirectory.appending(path: "Sets-v1", directoryHint: .isDirectory),
+            now: { .now }
+        )
+    }
+
+    init(client: TCGSetsClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
         self.client = client
+        cache = CursorPageCache(
+            storage: .init(accountID: accountID, root: cacheRoot, namespace: TCGClient.authenticationStorageNamespace),
+            policy: .init(lifetime: 86_400, capacity: 128, failures: (.unauthorized, .unavailable)),
+            now: now
+        )
+    }
+
+    public func updateAccount() { cache.updateAccount() }
+
+    public func updateCollectionRevision(_ revision: Int) {
+        guard revision > collectionRevision else {
+            cache.updateAccount()
+            return
+        }
+        collectionRevision = revision
+        cache.invalidate()
+    }
+
+    func freshFirstPageID(for scope: Scope) -> UUID? {
+        cache.freshFirstPageID(for: scope)
     }
 
     func list(
         game: ClientCardGame,
-        query: String?,
+        query: String,
         inProgress: Bool,
-        cursor: String?
-    ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        await client.list(game: game, query: query, inProgress: inProgress, cursor: cursor)
+        cursor: String?,
+        force: Bool
+    ) async -> Result<CachedCursorPage<CatalogSetPage<CatalogSetSummary>>, CatalogSetsError> {
+        let scope = Scope.list(game: game, query: query, inProgress: inProgress)
+        let result = await cache.load(scope: scope, cursor: cursor, force: force) {
+            let response = await self.client.list(game: game, query: query, inProgress: inProgress, cursor: cursor)
+            return response.map(Page.list)
+        }
+        return typedPage(result, read: \.list)
     }
 
     func checklist(
         for destination: CatalogSetDestination,
         filter: CatalogChecklistFilter,
-        cursor: String?
-    ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
-        await client.checklist(game: destination.game, setID: destination.set.id, filter: filter, cursor: cursor)
+        cursor: String?,
+        force: Bool
+    ) async -> Result<CachedCursorPage<CatalogChecklistPage>, CatalogSetsError> {
+        let scope = Scope.checklist(game: destination.game, setID: destination.set.id, filter: filter)
+        let result = await cache.load(scope: scope, cursor: cursor, force: force) {
+            let response = await self.client.checklist(
+                game: destination.game,
+                setID: destination.set.id,
+                filter: filter,
+                cursor: cursor
+            )
+            return response.map(Page.checklist)
+        }
+        return typedPage(result, read: \.checklist)
+    }
+
+    private func typedPage<Value: Sendable>(
+        _ result: Result<CachedCursorPage<Page>, CatalogSetsError>,
+        read: KeyPath<Page, Value?>
+    ) -> Result<CachedCursorPage<Value>, CatalogSetsError> {
+        result.flatMap { page in
+            guard let value = page.value[keyPath: read] else { return .failure(.unavailable) }
+            return .success(page.map { _ in value })
+        }
     }
 
     func detail(for card: CatalogSetCard, in destination: CatalogSetDestination) async -> CardVariantGroup? {

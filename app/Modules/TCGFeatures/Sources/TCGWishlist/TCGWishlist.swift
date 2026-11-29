@@ -54,11 +54,9 @@ public final class TCGWishlist {
     }
 
     private let client: TCGWishlistClient
-    private let accountID: (() -> String?)?
-    private let store: AccountSnapshotStore<[Snapshot]>?
+    private let cache: AccountSnapshotCache<Snapshot>
     package let now: () -> Date
 
-    @ObservationIgnored private var account: String?
     @ObservationIgnored private var session = UUID()
     @ObservationIgnored private var snapshots: [Snapshot] = []
     package private(set) var revision = UUID()
@@ -74,25 +72,23 @@ public final class TCGWishlist {
 
     package init(client: TCGWishlistClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
         self.client = client
-        self.accountID = accountID
         self.now = now
-        store = accountID.map { _ in
-            AccountSnapshotStore(root: cacheRoot, namespace: TCGClient.authenticationStorageNamespace)
-        }
+        cache = AccountSnapshotCache(
+            accountID: accountID,
+            root: cacheRoot,
+            namespace: TCGClient.authenticationStorageNamespace
+        )
     }
 
     public func updateAccount() {
-        let current = accountID?()
-        guard current != account else { return }
-
-        account = current
+        guard let snapshots = cache.updateAccount() else { return }
         session = UUID()
-        snapshots = store?.open(account: current) ?? []
+        self.snapshots = snapshots
     }
 
     package func readContextAfterAccountSync() -> ReadContext? {
         updateAccount()
-        guard accountID == nil || account != nil else { return nil }
+        guard cache.canLoad else { return nil }
         return ReadContext(session: session, revision: revision)
     }
 
@@ -101,15 +97,15 @@ public final class TCGWishlist {
     }
 
     package func saveSnapshot(_ snapshot: Snapshot, replacing version: UUID?) -> Bool {
-        guard store != nil, self.snapshot(for: snapshot.filters)?.version == version else { return false }
+        guard cache.isPersistent, self.snapshot(for: snapshot.filters)?.version == version else { return false }
         CachedListLoad.store(snapshot, in: &snapshots, keyedBy: \.filters, keeping: .unfiltered)
-        store?.write(snapshots)
+        cache.write(snapshots)
         return true
     }
 
     package func clearSnapshots() {
         snapshots = []
-        store?.write(snapshots)
+        cache.write(snapshots)
     }
 
     package func page(_ request: WishlistListQuery) async -> Result<WishlistPage, WishlistError> {
@@ -140,7 +136,7 @@ public final class TCGWishlist {
                 snapshots[index].entries.removeAll { $0.printingKey == removedPrinting }
             }
         }
-        store?.write(snapshots)
+        cache.write(snapshots)
         revision = UUID()
     }
 }

@@ -7,6 +7,7 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     private var pages = Self.emptyPages()
     private var requestID: UUID?
     private var pageScope: UUID?
+    private(set) var firstPageID: UUID?
     private(set) var failed = false
     private var retryFromStart = false
 
@@ -29,25 +30,32 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     @discardableResult
     mutating func finish(
         _ id: UUID,
-        result: Result<CatalogSetPage<Entry>, CatalogSetsError>,
+        result: Result<CachedCursorPage<CatalogSetPage<Entry>>, CatalogSetsError>,
         replacing: Bool
     ) -> Bool {
         guard requestID == id else { return false }
         requestID = nil
         guard !Task.isCancelled else { return false }
         switch result {
-        case .success(let page):
+        case .success(let loaded):
             var updated = replacing ? Self.emptyPages() : pages
-            guard updated.append(page.entries, nextCursor: page.nextCursor) else {
+            guard updated.append(loaded.value.entries, nextCursor: loaded.value.nextCursor) else {
                 failed = true
                 retryFromStart = true
                 return false
             }
             pages = updated
-            if replacing { pageScope = id }
+            if replacing {
+                pageScope = id
+                firstPageID = loaded.id
+            }
             failed = false
             retryFromStart = false
             return true
+        case .failure(.invalidRequest):
+            failed = true
+            retryFromStart = true
+            return false
         case .failure:
             failed = true
             retryFromStart = replacing

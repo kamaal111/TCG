@@ -44,43 +44,79 @@ final class TCGSetsScreenModel {
     }
 
     func search(_ request: Request, using sets: TCGSets) async {
-        guard loadedRequest != request else { return }
-        await reload(request, using: sets, debounce: !request.query.isEmpty && activeRequest?.query != request.query)
+        await reload(request, using: sets, force: false)
     }
 
     func refresh(_ request: Request, using sets: TCGSets) async {
-        await reload(request, using: sets, debounce: false)
+        await reload(request, using: sets, force: true)
     }
 
     func loadMore(_ section: Section, for request: Request, using sets: TCGSets) async {
         guard request == activeRequest else { return }
         let page = page(for: section)
         guard page.canLoadMore, !page.isLoading else { return }
-        await load(section, request: request, cursor: page.nextCursor, using: sets)
+        await load(section, request: request, cursor: page.nextCursor, force: page.nextCursor == nil, using: sets)
     }
 
-    private func reload(_ request: Request, using sets: TCGSets, debounce: Bool) async {
+    private func reload(_ request: Request, using sets: TCGSets, force: Bool) async {
+        sets.updateCollectionRevision(request.collectionRevision)
+        let sameRequest = activeRequest == request
+        let debounce = !force && !request.query.isEmpty && activeRequest?.query != request.query
         if request.game != activeRequest?.game || request.query != activeRequest?.query {
             pages = [:]
         }
-        if activeRequest != request { loadedRequest = nil }
+        if !sameRequest { loadedRequest = nil }
         activeRequest = request
         if debounce { try? await Task.sleep(for: self.debounce) }
         guard !Task.isCancelled, activeRequest == request else { return }
-        async let all: Void = load(.all, request: request, cursor: nil, using: sets)
-        async let inProgress: Void = load(.inProgress, request: request, cursor: nil, using: sets)
+        async let all: Void = loadFirstPage(.all, request: request, using: sets, force: force, sameRequest: sameRequest)
+        async let inProgress: Void = loadFirstPage(
+            .inProgress,
+            request: request,
+            using: sets,
+            force: force,
+            sameRequest: sameRequest
+        )
         _ = await (all, inProgress)
         guard !Task.isCancelled, activeRequest == request else { return }
         loadedRequest = request
     }
 
-    private func load(_ section: Section, request: Request, cursor: String?, using sets: TCGSets) async {
+    private func loadFirstPage(
+        _ section: Section,
+        request: Request,
+        using sets: TCGSets,
+        force: Bool,
+        sameRequest: Bool
+    ) async {
+        guard !Task.isCancelled, activeRequest == request else { return }
+        let scope = TCGSets.Scope.list(
+            game: request.game,
+            query: request.query,
+            inProgress: section == .inProgress
+        )
+        if !force, sameRequest, let firstPageID = page(for: section).firstPageID,
+            sets.freshFirstPageID(for: scope) == firstPageID
+        {
+            return
+        }
+        await load(section, request: request, cursor: nil, force: force, using: sets)
+    }
+
+    private func load(
+        _ section: Section,
+        request: Request,
+        cursor: String?,
+        force: Bool,
+        using sets: TCGSets
+    ) async {
         let id = pages[section, default: .init()].begin()
         let result = await sets.list(
             game: request.game,
             query: request.query,
             inProgress: section == .inProgress,
-            cursor: cursor
+            cursor: cursor,
+            force: force
         )
         pages[section]?.finish(id, result: result, replacing: cursor == nil)
     }
