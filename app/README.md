@@ -161,6 +161,7 @@ fails, retry the collection refresh without importing again.
 | `TCGDesignSystem` | Shared controls, toasts, and card image loading/rendering |
 | `TCGModels` | Localized game model bridging app and client enums |
 | `TCGUtils` | Keychain and expiring-value utilities |
+| `TCGCache` | Shared cache storage, freshness, and request handling |
 
 Observable feature objects own data and operations; screen models own UI state
 such as form presentation, filters, toast lifetimes, and search tasks. Feature
@@ -168,10 +169,9 @@ environment modifiers supply the objects to screens. KamaalAuth owns the auth
 UI/state and credential lifecycle. Production credentials use a Keychain-backed
 store; preview clients use in-memory state and do not touch the network or Keychain.
 
-Card images use a shared loader with URLSession HTTP caching, a bounded decoded
-image cache, in-flight request sharing, and concurrent load limits. It retries
-timeouts and HTTP 429/503 responses. Preview image dependencies keep snapshot
-rendering independent of network timing.
+See the [app cache catalog](CACHING.md) for cache ownership,
+storage, and lifecycle. Preview image dependencies keep snapshot rendering
+independent of network timing.
 
 ## API contract and server URL
 

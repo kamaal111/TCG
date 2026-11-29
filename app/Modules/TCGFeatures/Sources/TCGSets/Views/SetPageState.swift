@@ -1,4 +1,5 @@
 import Foundation
+import TCGCache
 import TCGClient
 import TCGDesignSystem
 import TCGListSupport

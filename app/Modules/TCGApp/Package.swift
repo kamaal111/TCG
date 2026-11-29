@@ -17,6 +17,7 @@ let package = Package(
         .package(path: "../TCGClient"),
         .package(path: "../TCGDesignSystem"),
         .package(path: "../TCGImageLoading"),
+        .package(path: "../TCGCache"),
     ],
     targets: [
         .target(
@@ -33,6 +34,7 @@ let package = Package(
                 .product(name: "TCGWishlist", package: "TCGFeatures"),
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
+                .product(name: "TCGCache", package: "TCGCache"),
                 "TCGClient",
                 "TCGDesignSystem",
                 "TCGImageLoading",
@@ -47,6 +49,7 @@ let package = Package(
             dependencies: [
                 "TCGApp",
                 "TCGClient",
+                .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 .product(name: "TCGCards", package: "TCGFeatures"),

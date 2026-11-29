@@ -8,6 +8,33 @@ import Testing
 
 @MainActor
 struct TCGCollectionsTests {
+    @Test func `Startup reads leave the active account snapshot and subsequent writes isolated`() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let alice = "alice@example.test"
+        let bob = "bob@example.test"
+        let aliceCard = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let bobCard = try #require(PreviewTCGCardsClient.sampleCards.last)
+        let aliceRow = CardWithPrice(card: aliceCard, price: nil, imageURL: nil)
+        let bobRow = CardWithPrice(card: bobCard, price: nil, imageURL: nil)
+        let cache = CollectionSnapshotCache(root: directory)
+
+        cache.useAccount(alice)
+        cache.save([aliceRow], for: .allCards)
+        cache.useAccount(bob)
+        #expect(cache.rows(for: .allCards) == nil)
+        let aliceStartup = try #require(await cache.startupRows(for: alice))
+        #expect(aliceStartup.cards == [aliceRow])
+        #expect(cache.rows(for: .allCards) == nil)
+        cache.save([bobRow], for: .allCards)
+        cache.useAccount(nil)
+        #expect(cache.rows(for: .allCards) == nil)
+        cache.useAccount(alice)
+        #expect(cache.rows(for: .allCards) == [aliceRow])
+        cache.useAccount(bob)
+        #expect(cache.rows(for: .allCards) == [bobRow])
+    }
+
     @Test func `Startup cache restores rows across stored scopes for one account`() async throws {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: directory) }
