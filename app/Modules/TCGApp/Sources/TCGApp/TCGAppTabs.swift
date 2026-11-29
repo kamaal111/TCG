@@ -98,7 +98,11 @@ struct TCGAppTabs: View {
         }
         .onChange(of: auth.session?.email, initial: true) { previous, account in
             if previous != account { setsPath.removeAll() }
+            sets.updateAccount()
             wishlist?.updateAccount()
+        }
+        .onChange(of: cards.collectionRevision, initial: true) { _, revision in
+            sets.updateCollectionRevision(revision)
         }
         .task { await currencyState.trackSession(auth) }
         .task { await collections.trackSession(auth, cards: cards, offlineSeed: collectionSeed) }
@@ -205,7 +209,7 @@ struct TCGAppTabs: View {
         TCGSetsScreen(
             gameSelection: gameSelection,
             path: $setsPath,
-            isVisible: selectedTab == .sets && auth.isLoggedIn,
+            isVisible: selectedTab == .sets && scenePhase == .active && auth.isLoggedIn,
             collectionRevision: cards.collectionRevision,
             onWishlistMembershipChange: { key, saved in search.setWishlistMembership(saved, for: key) }
         ) { card, onAdded in

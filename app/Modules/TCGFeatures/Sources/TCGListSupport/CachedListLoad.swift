@@ -3,10 +3,14 @@ import KamaalExtensions
 
 package enum CachedListLoad {
     package static func isFresh(_ checkedAt: Date?, at now: Date) -> Bool {
+        isFresh(checkedAt, at: now, lifetime: 15 * 60)
+    }
+
+    static func isFresh(_ checkedAt: Date?, at now: Date, lifetime: TimeInterval) -> Bool {
         guard let checkedAt else { return false }
 
         let age = now.timeIntervalSince(checkedAt)
-        return age >= 0 && age < 15 * 60
+        return age >= 0 && age < lifetime
     }
 
     package static func restoreWithoutFetching(checkedAt: Date?, now: Date, force: Bool) -> Bool {

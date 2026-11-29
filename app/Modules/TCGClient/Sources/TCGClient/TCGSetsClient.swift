@@ -10,7 +10,7 @@ public struct CatalogSetReference: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-public struct CatalogSetProgress: Hashable, Sendable {
+public struct CatalogSetProgress: Codable, Hashable, Sendable {
     public let collected: Int
     public let total: Int
 
@@ -20,7 +20,7 @@ public struct CatalogSetProgress: Hashable, Sendable {
     }
 }
 
-public struct CatalogSetSummary: Hashable, Sendable, Identifiable {
+public struct CatalogSetSummary: Codable, Hashable, Sendable, Identifiable {
     public let set: CatalogSetReference
     public let logo: URL?
     public let symbol: URL?
@@ -44,7 +44,7 @@ public struct CatalogSetSummary: Hashable, Sendable, Identifiable {
     }
 }
 
-public struct CatalogSetCard: Hashable, Sendable, Identifiable {
+public struct CatalogSetCard: Codable, Hashable, Sendable, Identifiable {
     public let number: String
     public let printedNumber: String
     public let name: String
@@ -67,7 +67,10 @@ public struct CatalogSetPage<Entry: Sendable>: Sendable {
     public let nextCursor: String?
 }
 
-public struct CatalogChecklistPage: Sendable {
+extension CatalogSetPage: Encodable where Entry: Encodable {}
+extension CatalogSetPage: Decodable where Entry: Decodable {}
+
+public struct CatalogChecklistPage: Codable, Sendable {
     public let cards: CatalogSetPage<CatalogSetCard>
     public let set: CatalogSetSummary
 }

@@ -10,11 +10,11 @@
     @MainActor
     struct SetLogoImageTests {
         @Test(.timeLimit(.minutes(1)))
-        func `The set row loads the logo and the checklist header falls back to the symbol`() async throws {
+        func `The set row logo and checklist symbol use persistent storage`() async throws {
             let logo = try #require(URL(string: "https://images.example.com/set-logo.png"))
             let symbol = try #require(URL(string: "https://images.example.com/set-symbol.png"))
             let progress = CatalogSetProgress(collected: 0, total: 2)
-            let (requests, received) = AsyncStream<URL>.makeStream()
+            let (requests, received) = AsyncStream<SetImageLoader.Request>.makeStream()
             defer { received.finish() }
             let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
             let controller = UIHostingController(
@@ -39,6 +39,7 @@
                         filter: .constant(.all)
                     )
                 }
+                .cardArtworkCachePolicy(.search)
                 .cardImageLoader(SetImageLoader(received: received))
             )
             window.rootViewController = controller
@@ -51,17 +52,28 @@
             var requested = requests.makeAsyncIterator()
             let first = try #require(await requested.next())
             let second = try #require(await requested.next())
-            #expect(Set([first, second]) == Set([logo, symbol]))
+            #expect(Set([first.url, second.url]) == Set([logo, symbol]))
+            #expect(first.isPersistent)
+            #expect(second.isPersistent)
         }
     }
 
     private struct SetImageLoader: CardImageLoader {
-        let received: AsyncStream<URL>.Continuation
+        struct Request {
+            let url: URL
+            let isPersistent: Bool
+        }
+
+        let received: AsyncStream<Request>.Continuation
 
         func cachedImage(for url: URL) -> Image? { nil }
 
         func image(for url: URL) async -> Image? {
-            received.yield(url)
+            await image(for: url, policy: .search)
+        }
+
+        func image(for url: URL, policy: CardArtworkCachePolicy) async -> Image? {
+            received.yield(.init(url: url, isPersistent: policy == .collection))
             return Image(systemName: "photo")
         }
     }

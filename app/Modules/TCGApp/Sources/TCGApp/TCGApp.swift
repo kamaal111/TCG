@@ -37,7 +37,6 @@ public struct TCGScene: Scene {
 
     public init() {
         let client = TCGClient.default()
-        _sets = State(initialValue: TCGSets(client: client.sets))
         let auth = KamaalAuth(
             client: client.auth,
             configuration: KamaalAuthConfiguration(
@@ -46,9 +45,11 @@ public struct TCGScene: Scene {
             )
         )
         _auth = State(initialValue: auth)
+        let accountID = { auth.session?.email }
+        _sets = State(initialValue: TCGSets(client: client.sets, accountID: accountID))
         _wishlist = State(
             initialValue: client.wishlist.map { client in
-                TCGWishlist(client: client, accountID: { auth.session?.email })
+                TCGWishlist(client: client, accountID: accountID)
             }
         )
         TCGNavigationAppearance.install()
