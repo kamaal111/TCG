@@ -13,7 +13,7 @@ export const WishlistQuerySchema = CardListFiltersSchema.extend({
       'Case-insensitive literal substring in card name, English search alias, set name, or card number; omitted means all saved printings.',
     example: 'Luffy',
   }),
-  cursor: paginationCursor(z.string().max(220).regex(base64UrlCursorPattern), decodeWishlistCursor).optional(),
+  cursor: paginationCursor(z.string().max(320).regex(base64UrlCursorPattern), decodeWishlistCursor).optional(),
 }).superRefine(validateCardListFilters);
 
 export type WishlistQuery = z.infer<typeof WishlistQuerySchema>;

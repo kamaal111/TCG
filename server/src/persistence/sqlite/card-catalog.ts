@@ -3,15 +3,17 @@ import type sqlite from 'node:sqlite';
 import url from 'node:url';
 
 import { InternalServerError } from '@tcg/http/exceptions';
-import { and, desc, eq, inArray, max, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, max, sql, type SQLWrapper } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-sqlite';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { z } from 'zod';
 
 import { CATALOG_IDENTIFIER_FIELD_MAP } from '../../card-pricing/catalog-query.ts';
 import { CatalogPrintingSchema, type CardCatalog, type CatalogSearch } from '../../card-pricing/catalog.ts';
+import type { CardLanguage } from '../../card-pricing/languages.ts';
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
+import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
 
 export const CARD_CATALOG_PATH = url.fileURLToPath(new URL('../../../catalog.sqlite', import.meta.url));
@@ -39,8 +41,15 @@ export const catalogPrintingTable = sqliteTable('printing', {
   printedNumber: text('printed_number').notNull(),
 });
 
+const printingRarityTable = sqliteTable('printing_rarity', {
+  game: text().notNull(),
+  pricingId: text('pricing_id').notNull(),
+  rarity: text().notNull(),
+});
+
 const catalogVersionTable = sqliteTable('catalog_version', { id: text().primaryKey() });
 const catalogFtsTable = sqliteTable('catalog_fts', { rowId: integer('rowid').notNull() });
+const illustratorFtsTable = sqliteTable('catalog_illustrator_fts', { rowId: integer('rowid').notNull() });
 
 const setExpansionTable = sqliteTable('expansion', {
   game: text().notNull(),
@@ -79,6 +88,13 @@ const SetMembershipRowSchema = SetExpansionSchema.pick({ id: true, name: true, r
 export function initializeCatalogSchema(db: sqlite.DatabaseSync): void {
   db.exec(fs.readFileSync(new URL('./card-catalog.sql', import.meta.url), 'utf8'));
   upgradeCatalogSchema(db);
+  initializeIllustratorIndex(db);
+}
+
+export function initializeIllustratorIndex(db: sqlite.DatabaseSync): void {
+  db.exec(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS catalog_illustrator_fts USING fts5(tokens, tokenize='ascii', prefix='2 3')",
+  );
 }
 
 export function upgradeCatalogSchema(db: sqlite.DatabaseSync): void {
@@ -97,6 +113,13 @@ export function upgradeCatalogSchema(db: sqlite.DatabaseSync): void {
   db.exec(`ALTER TABLE expansion ADD COLUMN provider_record TEXT
     CHECK (provider_record IS NULL OR json_type(provider_record) = 'object')`);
   db.exec(`PRAGMA user_version = ${CATALOG_SCHEMA_VERSION}`);
+}
+
+function rarityPrintingIdentity() {
+  return and(
+    eq(printingRarityTable.game, catalogPrintingTable.game),
+    eq(printingRarityTable.pricingId, catalogPrintingTable.pricingId),
+  );
 }
 
 function containsTerm(column: SQLWrapper, term: string) {
@@ -125,8 +148,11 @@ function matchCatalog(query: string) {
 
 export class SQLiteCardCatalog implements CardCatalog, Disposable {
   readonly version: string;
+  readonly supportsIllustratorSearch: boolean;
   private readonly hasSetSchema: boolean;
   private readonly hasProviderRecords: boolean;
+  private readonly hasRarity: boolean;
+  private readonly raritiesByScope = new Map<string, readonly string[]>();
   private readonly setInventories = new Map<CardGame, SetInventory>();
   private readonly db: ReturnType<typeof drizzle>;
 
@@ -150,8 +176,16 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
       this.db.select().from(catalogFtsTable).where(matchCatalog('catalog')).limit(1).get();
       this.version = version;
+      this.supportsIllustratorSearch =
+        this.db.$client
+          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_illustrator_complete'")
+          .get() != null;
       this.hasSetSchema = schema !== LEGACY_CATALOG_SCHEMA_VERSION;
       this.hasProviderRecords = schema === CATALOG_SCHEMA_VERSION;
+      this.hasRarity =
+        this.db.$client
+          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'printing_rarity'")
+          .get() != null;
 
       if (this.hasSetSchema) {
         const columns = this.hasProviderRecords ? 'id, provider_record' : 'id';
@@ -242,9 +276,13 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       return undefined;
     }
 
+    const rarityColumn = this.hasRarity
+      ? ', (SELECT rarity FROM printing_rarity WHERE game = p.game AND pricing_id = p.pricing_id) AS rarity'
+      : '';
+
     const printings = this.db.$client
       .prepare(`SELECT game, set_id AS setId, pricing_id AS pricingId, number, name,
-        printed_number AS printedNumber, image FROM set_printing WHERE game = ?`)
+        printed_number AS printedNumber, image${rarityColumn} FROM set_printing AS p WHERE game = ?`)
       .all(game)
       .map(row => SetPrintingSchema.parse(row));
 
@@ -254,7 +292,48 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     return inventory;
   }
 
-  search({ game, query, languages, offset }: CatalogSearch) {
+  availableRarities(game: CardGame, languages: readonly CardLanguage[]): readonly string[] {
+    if (!this.hasRarity) {
+      return [];
+    }
+
+    const key = JSON.stringify([game, languages]);
+    const cached = this.raritiesByScope.get(key);
+
+    if (cached != null) {
+      return cached;
+    }
+
+    const rows = this.db
+      .selectDistinct({ rarity: printingRarityTable.rarity })
+      .from(printingRarityTable)
+      .innerJoin(catalogPrintingTable, rarityPrintingIdentity())
+      .where(
+        and(
+          eq(printingRarityTable.game, game),
+          languages.length ? inArray(catalogPrintingTable.language, languages) : undefined,
+        ),
+      )
+      .all();
+
+    const labels = rarityChoices(rows.map(row => row.rarity));
+    this.raritiesByScope.set(key, labels);
+
+    return labels;
+  }
+
+  search({ game, query, languages, offset, rarities, includeIllustrators }: CatalogSearch) {
+    if (rarities?.length && !this.hasRarity) {
+      return { printings: [], nextOffset: undefined };
+    }
+
+    const matchingRarity = rarities?.length
+      ? this.db
+          .select({ rarity: printingRarityTable.rarity })
+          .from(printingRarityTable)
+          .where(and(rarityPrintingIdentity(), inArray(printingRarityTable.rarity, rarities)))
+      : undefined;
+
     const printing = catalogPrintingTable;
     const gameMatches = eq(printing.game, game);
     const identifierTermsMatch = allTerms(query.identifierTerms);
@@ -266,7 +345,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           : sql`EXISTS (SELECT 1 FROM json_each(${printing.setIds}) WHERE ${inArray(sql`value`, identifier.sets)})`;
 
       return this.db
-        .select({ id: sql<number>`${printing.id}`.as('id'), identifier: sql<number>`1`.as('identifier') })
+        .select({ id: sql<number>`${printing.id}`.as('id'), matchPriority: sql<number>`1`.as('match_priority') })
         .from(printing)
         .where(
           and(gameMatches, eq(IDENTIFIER_COLUMN[identifier.field], identifier.value), setsMatch, identifierTermsMatch),
@@ -280,13 +359,26 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
             this.db
               .select({
                 id: sql<number>`${catalogFtsTable.rowId}`.as('id'),
-                identifier: sql<number>`0`.as('identifier'),
+                matchPriority: sql<number>`0`.as('match_priority'),
               })
               .from(catalogFtsTable)
               .where(matchCatalog(toFtsQuery(query.terms))),
           ];
 
-    const [first, ...rest] = [...textCandidates, ...exactCandidates];
+    const illustratorCandidates =
+      includeIllustrators && this.supportsIllustratorSearch && query.terms.length > 0
+        ? [
+            this.db
+              .select({
+                id: sql<number>`${illustratorFtsTable.rowId}`.as('id'),
+                matchPriority: sql<number>`-1`.as('match_priority'),
+              })
+              .from(illustratorFtsTable)
+              .where(sql`${illustratorFtsTable} MATCH ${toFtsQuery(query.terms)}`),
+          ]
+        : [];
+
+    const [first, ...rest] = [...textCandidates, ...exactCandidates, ...illustratorCandidates];
 
     if (!first) {
       return { printings: [], nextOffset: undefined };
@@ -300,7 +392,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
     const found = this.db.$with('found').as(
       this.db
-        .select({ id: candidates.id, identifier: max(candidates.identifier).as('identifier') })
+        .select({ id: candidates.id, matchPriority: max(candidates.matchPriority).as('match_priority') })
         .from(candidates)
         .groupBy(candidates.id),
     );
@@ -317,14 +409,21 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           setName: printing.setName,
           primarySet: printing.primarySet,
           setKey: printing.setKey,
-          tier: sql<number>`CASE WHEN ${found.identifier} THEN 0
+          tier: sql<number>`CASE WHEN ${found.matchPriority} = 1 THEN 0
+          WHEN ${found.matchPriority} = -1 THEN 4
           WHEN EXISTS (SELECT 1 FROM json_each(${printing.names}) WHERE value = ${exactName}) THEN 1
           WHEN ${exactText} THEN 2 ELSE 3 END`.as('tier'),
           nameHits: sql<number>`${nameHits.length ? sql.join(nameHits, sql` + `) : sql`0`}`.as('name_hits'),
         })
         .from(found)
         .innerJoin(printing, eq(found.id, printing.id))
-        .where(and(gameMatches, languages.length ? inArray(printing.language, languages) : undefined)),
+        .where(
+          and(
+            gameMatches,
+            languages.length ? inArray(printing.language, languages) : undefined,
+            matchingRarity != null ? exists(matchingRarity) : undefined,
+          ),
+        ),
     );
 
     const ranked = this.db.$with('ranked').as(

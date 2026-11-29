@@ -106,7 +106,8 @@ public struct TCGCardsListScreen: View {
             TCGCollectionFilters(
                 state: filterState,
                 availableSets: cardCollection.availableSetNames,
-                availableIllustrators: cardCollection.availableIllustrators
+                availableIllustrators: cardCollection.availableIllustrators,
+                availableRarities: cardCollection.availableRarities
             )
         } rows: {
             #if os(macOS)

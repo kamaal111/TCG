@@ -1,3 +1,4 @@
+import { InvalidValidation } from '@tcg/http/exceptions';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -9,6 +10,7 @@ import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import type { Database } from '../../db/index.ts';
 import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
+import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { WishlistRepository } from '../../wishlist/repository.ts';
 import type { WishlistQuery } from '../../wishlist/schemas/params.ts';
@@ -30,9 +32,16 @@ export class PostgresWishlistRepository implements WishlistRepository {
     this.identity = identity;
   }
 
-  async list({ cursor, game, query, set_name, illustrator }: WishlistQuery, baseURL: string) {
+  async list({ cursor, game, query, set_name, illustrator, rarity }: WishlistQuery, baseURL: string) {
+    const rarityScope = rarityCursorScope(rarity ?? []);
+
+    if (cursor != null && cursor.rarityScope !== rarityScope) {
+      throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
+    }
+
     const savedGame = sql<string>`${wishlist.card}->>'game'`;
     const savedSet = sql<string | null>`${wishlist.card}->>'set_name'`;
+    const savedRarity = sql<string | null>`btrim(${wishlist.card}->>'rarity')`;
     const credit = sql<string | null>`coalesce(${cardMetadata.illustrator}, ${wishlist.card}->>'illustrator')`;
 
     const englishSearchAlias = sql<string | null>`coalesce(
@@ -44,11 +53,12 @@ export class PostgresWishlistRepository implements WishlistRepository {
         game: savedGame,
         setName: savedSet,
         illustrator: credit,
+        rarity: savedRarity,
         name: sql`${wishlist.card}->>'name'`,
         englishSearchAlias,
         cardNumber: sql`${wishlist.card}->>'card_number'`,
       },
-      { game, query, setNames: set_name ?? [], illustrators: illustrator ?? [] },
+      { game, query, setNames: set_name ?? [], illustrators: illustrator ?? [], rarities: rarity },
     );
 
     const ownership = and(eq(wishlist.userId, this.identity.requireUserId()), filters.game);
@@ -79,6 +89,11 @@ export class PostgresWishlistRepository implements WishlistRepository {
           .where(and(ownership, filters.illustratorChoice(savedGame)))
           .orderBy(credit);
 
+        const rarities = await tx
+          .selectDistinct({ name: savedRarity })
+          .from(wishlist)
+          .where(and(ownership, filters.rarityChoice));
+
         const rows = await tx
           .select({
             card: wishlist.card,
@@ -108,7 +123,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
           .limit(PAGE_SIZE + 1);
 
         const { page, nextCursor } = cursorPage(rows, PAGE_SIZE, row => {
-          return encodeWishlistCursor({ savedAt: row.savedAt, printingKey: row.printingKey });
+          return encodeWishlistCursor({ savedAt: row.savedAt, printingKey: row.printingKey, rarityScope });
         });
 
         return {
@@ -126,7 +141,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
                   : undefined,
             }),
           ),
-          ...cardListChoices(sets, illustrators),
+          ...cardListChoices(sets, illustrators, rarities),
           nextCursor,
         };
       },

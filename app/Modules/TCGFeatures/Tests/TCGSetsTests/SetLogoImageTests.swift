@@ -36,7 +36,10 @@
                             language: "en",
                             progress: progress
                         ),
-                        filter: .constant(.all)
+                        filter: .constant(.all),
+                        order: .constant(.ascending),
+                        availableRarities: [],
+                        rarity: .constant(.init(labels: []))
                     )
                 }
                 .cardArtworkCachePolicy(.search)

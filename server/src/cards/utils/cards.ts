@@ -60,6 +60,7 @@ export function serializeOwnedPriceUpdate(
 
 function serializePriceFields(card: CardWithPurchases, price: OwnedCardPriceResponse, display?: ForexDisplayContext) {
   return {
+    rarity: price.priced_card?.rarity ?? card.rarity ?? undefined,
     illustrator: price.priced_card?.illustrator ?? card.illustrator ?? undefined,
     purchase_price_change_percent: purchasePriceChangePercent(
       card.purchaseBatches,
@@ -87,6 +88,7 @@ function serializeCardFields(card: CardWithPurchases, display?: ForexDisplayCont
     set_name: card.setName,
     card_number: card.cardNumber,
     notes: card.notes,
+    rarity: card.rarity ?? undefined,
     illustrator: card.illustrator ?? undefined,
     english_search_alias: card.englishSearchAlias ?? undefined,
     purchases: card.purchaseBatches.map(batch => serializePurchase(batch, display)),

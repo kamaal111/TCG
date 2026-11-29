@@ -29,9 +29,7 @@ struct SetChecklistGrid: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(
-                    card.owned ? CatalogChecklistFilter.owned.title : CatalogChecklistFilter.missing.title
-                )
+                .accessibilityValue(TCGSortFilterControls.ownershipLabel(card.owned ? .owned : .missing))
             }
         }
     }

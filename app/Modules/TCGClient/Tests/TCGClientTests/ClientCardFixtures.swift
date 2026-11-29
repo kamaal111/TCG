@@ -20,7 +20,8 @@ enum ClientCardFixtures {
             collectionID: original.collectionID,
             allocationAdjustments: nil,
             illustrator: nil,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         )
     }
 }

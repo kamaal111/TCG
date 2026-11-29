@@ -36,6 +36,7 @@ export interface PriceMovement {
 export const PRICING_SEARCH_MODE_MAP = {
   CARD: 'card',
   ILLUSTRATOR: 'illustrator',
+  ALL: 'all',
 } as const;
 
 export type PricingSearchMode = GetRecordValues<typeof PRICING_SEARCH_MODE_MAP>;
@@ -43,6 +44,7 @@ export type PricingSearchMode = GetRecordValues<typeof PRICING_SEARCH_MODE_MAP>;
 export interface PricingSearchOptions {
   languages: readonly CardLanguage[];
   searchBy: PricingSearchMode;
+  rarities?: readonly string[];
 }
 
 export const QUOTED_CONDITIONS = [

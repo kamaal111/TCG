@@ -32,9 +32,18 @@ const CARD_INCLUDES = {
 } satisfies Record<ScrydexGame, string>;
 
 const CATALOG_FIELDS = {
-  [SCRYDEX_CATALOG_COLLECTION_MAP.CARDS]: 'id,name,number,printed_number,language_code,expansion,translation,variants',
+  [SCRYDEX_CATALOG_COLLECTION_MAP.CARDS]:
+    'id,name,number,printed_number,language_code,expansion,translation,variants,rarity',
   [SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS]: 'id,name,code,translation',
 } satisfies Record<ScrydexCatalogCollection, string>;
+
+function catalogFields(game: ScrydexGame, collection: ScrydexCatalogCollection): string {
+  const fields = CATALOG_FIELDS[collection];
+
+  return game === SCRYDEX_GAME_MAP.POKEMON && collection === SCRYDEX_CATALOG_COLLECTION_MAP.CARDS
+    ? `${fields},artist`
+    : fields;
+}
 
 export interface ScrydexClientOptions {
   apiKey?: string;
@@ -70,18 +79,21 @@ export class ScrydexClient {
     return this.list(game, collection, page, {
       q: query,
       orderBy: 'id',
-      select: CATALOG_FIELDS[collection],
+      select: catalogFields(game, collection),
     });
   }
 
-  listSetCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, page: number) {
+  listSetCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, page: number, query?: string) {
+    const scope: Record<string, string> = query != null ? { q: query } : {};
+
     if (collection === SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS) {
-      return this.list(game, collection, page, { orderBy: 'id' });
+      return this.list(game, collection, page, { ...scope, orderBy: 'id' });
     }
 
     return this.list(game, collection, page, {
+      ...scope,
       orderBy: 'id',
-      select: `${CATALOG_FIELDS[collection]},images`,
+      select: `${catalogFields(game, collection)},images`,
     });
   }
 

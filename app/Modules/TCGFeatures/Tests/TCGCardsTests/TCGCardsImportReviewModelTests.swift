@@ -26,7 +26,7 @@ struct TCGCardsImportReviewModelTests {
         #expect(feature.cards.isEmpty)
         #expect(model.completion == nil)
         #expect(model.canImport)
-        try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .unfiltered)
             .get()
         #expect(feature.cards.isEmpty)
     }

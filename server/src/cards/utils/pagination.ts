@@ -5,7 +5,14 @@ import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 type CursorValue = z.infer<typeof CursorValueSchema>;
 
-const CursorValueSchema = z.strictObject({ createdAt: z.iso.datetime({ precision: 6 }), id: UuidSchema });
+const CursorValueSchema = z.strictObject({
+  createdAt: z.iso.datetime({ precision: 6 }),
+  id: UuidSchema,
+  rarityScope: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+});
 
 export function encodeCardCursor(value: CursorValue): string {
   return encodeCursor(value);

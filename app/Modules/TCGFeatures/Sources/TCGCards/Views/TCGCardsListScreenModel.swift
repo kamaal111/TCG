@@ -74,12 +74,7 @@ final class TCGCardsListScreenModel {
 
     func load(using cards: TCGCards) async {
         let requested = filters
-        switch await cards.load(
-            game: requested.game,
-            setNames: requested.setNames,
-            query: requested.query,
-            illustrators: requested.illustrators
-        ) {
+        switch await cards.load(filters: requested) {
         case .success:
             if requested == filters && !Task.isCancelled { loadedFilters = requested }
         case .failure(let error):

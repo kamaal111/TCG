@@ -30,7 +30,13 @@ struct SetChecklistScreen<AddForm: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                SetChecklistHeader(summary: model.summary, filter: $model.filter)
+                SetChecklistHeader(
+                    summary: model.summary,
+                    filter: $model.filter,
+                    order: $model.order,
+                    availableRarities: model.availableRarities,
+                    rarity: $model.rarity
+                )
                 SetChecklistGrid(cards: model.page.entries) { model.selected = $0 }
                 pagination
             }

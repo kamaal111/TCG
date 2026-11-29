@@ -11,6 +11,8 @@ struct TCGSearchInput: View {
     @Binding var gameSelection: CardGame
     let availableSetNames: [String]
     @Binding var setNames: Set<String>
+    let availableRarities: Set<String>
+    @Binding var rarity: CardFilterSelection
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
 
@@ -20,20 +22,14 @@ struct TCGSearchInput: View {
         VStack(alignment: .leading, spacing: 8) {
             TCGSearchFilters(
                 game: game,
+                mode: $mode,
                 languages: $languages,
                 gameSelection: $gameSelection,
                 availableSetNames: availableSetNames,
-                setNames: $setNames
+                setNames: $setNames,
+                availableRarities: availableRarities,
+                rarity: $rarity
             )
-            if game == .pokemon {
-                Picker(selection: $mode) {
-                    Text("Cards", bundle: .module).tag(ClientCardSearchMode.card)
-                    Text("Illustrator", bundle: .module).tag(ClientCardSearchMode.illustrator)
-                } label: {
-                    Text("Search by", bundle: .module)
-                }
-                .pickerStyle(.segmented)
-            }
             searchField
         }
     }
@@ -50,7 +46,7 @@ struct TCGSearchInput: View {
                             mode == .illustrator
                                 ? LocalizedStringKey("Illustrator name")
                                 : game == .pokemon
-                                    ? LocalizedStringKey("Card name or set + number")
+                                    ? LocalizedStringKey("Card, number, or illustrator")
                                     : LocalizedStringKey("Card name or number"),
                             bundle: .module
                         )

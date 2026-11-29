@@ -1,9 +1,13 @@
 import SwiftUI
 import TCGClient
+import TCGDesignSystem
 
 struct SetChecklistHeader: View {
     let summary: CatalogSetSummary?
     @Binding var filter: CatalogChecklistFilter
+    @Binding var order: CatalogChecklistOrder
+    let availableRarities: Set<String>
+    @Binding var rarity: CardFilterSelection
 
     var body: some View {
         if let summary {
@@ -12,13 +16,16 @@ struct SetChecklistHeader: View {
                 .frame(height: 72)
             SetProgressView(progress: summary.progress)
         }
-        Picker(selection: $filter) {
-            ForEach(CatalogChecklistFilter.allCases) { option in
-                option.title.tag(option)
-            }
-        } label: {
-            Text("Ownership", bundle: .module)
-        }
-        .pickerStyle(.segmented)
+        TCGSortFilterControls(
+            summary: [
+                TCGSortFilterControls.collectorNumberOrderLabel(order),
+                TCGSortFilterControls.ownershipLabel(filter),
+            ],
+            controls: [
+                .collectorNumberOrder(selection: $order),
+                .ownership(selection: $filter),
+                .rarity(available: availableRarities, selection: $rarity),
+            ]
+        )
     }
 }

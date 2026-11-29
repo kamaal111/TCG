@@ -14,6 +14,7 @@ let package = Package(
         .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0")),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", .upToNextMajor(from: "1.19.7")),
         .package(path: "../TCGModels"),
+        .package(path: "../TCGClient"),
         .package(path: "../TCGImageLoading"),
     ],
     targets: [
@@ -24,6 +25,7 @@ let package = Package(
                 .product(name: "KamaalPopUp", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 "TCGModels",
+                "TCGClient",
                 "TCGImageLoading",
             ],
             resources: [.process("Localizable.xcstrings")],

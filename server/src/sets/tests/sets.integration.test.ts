@@ -67,6 +67,7 @@ integrationTest(
           setId: 'me2pt5',
           pricingId: `me2pt5-${number}`,
           name: 'Oddish',
+          rarity: index === 31 ? 'Secret Rare' : 'Common',
           number: index === 31 ? '032/030' : number,
           printedNumber: `${number}/30`,
         };
@@ -151,6 +152,7 @@ integrationTest(
       expect(missing.status).toBe(200);
       const first = await missing.json();
       expect(first.entries).toHaveLength(30);
+      expect(first.available_rarities).toEqual(['Common', 'Secret Rare']);
       expect(first.entries[0]).toMatchObject({ number: '2', owned: false });
       expect(first.entries[29]).toMatchObject({ number: '31' });
       expect(first.set).toMatchObject({ collected: 1, total: 32 });
@@ -158,6 +160,31 @@ integrationTest(
       const last = await request(`${route}?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}&cursor=${cursor}`);
       expect(await last.json()).toMatchObject({ entries: [{ number: '32' }], next_cursor: null });
       expect((await request(`${route}?filter=${SET_CHECKLIST_FILTER_MAP.OWNED}&cursor=${cursor}`)).status).toBe(400);
+
+      const descending = await request(`${route}?filter=missing&order=desc`);
+      expect(descending.status).toBe(200);
+      const descendingPage = await descending.json();
+      expect(descendingPage.entries.map((entry: { number: string }) => entry.number)).toEqual(
+        Array.from({ length: 30 }, (_, index) => String(32 - index)),
+      );
+      expect(descendingPage.next_cursor).toEqual(expect.any(String));
+      const descendingCursor = encodeURIComponent(descendingPage.next_cursor);
+      const descendingLast = await request(`${route}?filter=missing&order=desc&cursor=${descendingCursor}`);
+      expect(descendingLast.status).toBe(200);
+      expect(await descendingLast.json()).toMatchObject({ entries: [{ number: '2' }], next_cursor: null });
+      expect((await request(`${route}?filter=missing&order=asc&cursor=${descendingCursor}`)).status).toBe(400);
+      expect((await request(`${route}?order=price`)).status).toBe(400);
+      expect((await request(`${route}?rarity=%20`)).status).toBe(400);
+      const rare = await request(`${route}?filter=missing&order=desc&rarity=Secret%20Rare`);
+      expect(rare.status).toBe(200);
+      expect(await rare.json()).toMatchObject({
+        entries: [{ number: '32' }],
+        next_cursor: null,
+        available_rarities: ['Common', 'Secret Rare'],
+      });
+      expect((await request(`${route}?filter=missing&rarity=Common&cursor=${cursor}`)).status).toBe(400);
+      const explicit = await request(`${route}?filter=missing&order=asc&cursor=${cursor}`);
+      expect(await explicit.json()).toMatchObject({ entries: [{ number: '32' }], next_cursor: null });
 
       const checklist = await request(route);
       const checklistPage = await checklist.json();

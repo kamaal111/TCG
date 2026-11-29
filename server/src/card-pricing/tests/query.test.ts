@@ -16,6 +16,29 @@ describe('card pricing query utilities', () => {
       queryKey('pokemon', 'Arita', { languages: [], searchBy: 'card' }),
     );
   });
+  it('combines upstream rarity names and scopes the search key to the selected rarities', () => {
+    const filtered = {
+      languages: [],
+      searchBy: 'card',
+      rarities: ['Common', 'Super Rare'],
+    } as const;
+
+    expect(buildScrydexQuery('one_piece', 'Nami', filtered)).toBe(
+      '(name:"Nami") AND (rarity:"Common" OR rarity:"Super Rare")',
+    );
+    expect(queryKey('one_piece', 'Nami', filtered)).not.toBe(
+      queryKey('one_piece', 'Nami', { languages: [], searchBy: 'card' }),
+    );
+    expect(
+      PricingSearchQuerySchema.parse({
+        game: 'one_piece',
+        search_by: 'card',
+        query: 'Nami',
+        rarity: ['Super Rare', 'Common', 'Common'],
+      }).rarity,
+    ).toEqual(['Common', 'Super Rare']);
+  });
+
   it.each([
     ['en', ['en']],
     ['ja', ['ja']],

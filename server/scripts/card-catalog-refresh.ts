@@ -3,6 +3,7 @@ import sqlite from 'node:sqlite';
 import { InternalServerError } from '@tcg/http/exceptions';
 import {
   SCRYDEX_CATALOG_COLLECTION_MAP,
+  ScrydexExpansionRecordSchema,
   type ScrydexClient,
   type ScrydexCatalogCollection,
   type ScrydexRawCard,
@@ -12,11 +13,13 @@ import { drizzle } from 'drizzle-orm/node-sqlite';
 import { z } from 'zod';
 
 import { catalogPages } from './catalog-pages.ts';
+import { catalogSetExpansion, catalogSetPrinting } from './set-catalog-refresh.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { buildScrydexIdBatches } from '../src/card-pricing/scrydex/query.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { SQLiteCardCatalog, catalogPrintingTable } from '../src/persistence/sqlite/card-catalog.ts';
+import type { SetExpansion, SetPrinting } from '../src/sets/catalog.ts';
 
 const ScopedIdSchema = z
   .string()
@@ -53,7 +56,7 @@ export async function fetchCatalogDelta({
   local,
   client,
 }: CatalogRefreshOptions) {
-  using _catalog = new SQLiteCardCatalog(parent);
+  using catalog = new SQLiteCardCatalog(parent);
   using db = new sqlite.DatabaseSync(parent, { readOnly: true });
   const requestedExpansions = new Set(expansions.map(id => ScopedIdSchema.parse(id)));
   const pages = catalogPages(budget);
@@ -142,28 +145,58 @@ export async function fetchCatalogDelta({
     }
   }
 
+  const savedSets = new Map(catalog.setInventory(game)?.expansions.map(set => [set.id, set.providerRecord]));
+  const expansionRows: SetExpansion[] = [];
+  const checklistRows: SetPrinting[] = [];
+
   for (const id of requestedExpansions) {
     const key = id.toLowerCase();
     const filter = game === CARD_GAME_MAP.ONE_PIECE ? `printings:${id}` : `!expansion.id:${id}`;
-    const records = await fetchScope(SCRYDEX_CATALOG_COLLECTION_MAP.CARDS, filter);
 
-    const needsName =
-      !known.has(key) &&
-      records.every(record => ProviderIdSchema.safeParse(record.expansion?.id).data?.toLowerCase() !== key);
+    const records = await pages.fetchScope(page => {
+      return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.CARDS, page, filter);
+    });
 
-    const metadata = needsName ? await fetchScope(SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, `!id:${id}`) : [];
-    const setIndex = catalogExpansions(metadata);
+    const saved = savedSets.get(key);
 
-    const matches = records
-      .flatMap(record => addRows(record, setIndex))
-      .filter(row => row.setKey === key || row.setIds.includes(key));
+    const expansionRecords =
+      saved != null
+        ? [saved]
+        : await pages.fetchScope(page => {
+            return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, page, `!id:${id}`);
+          });
 
-    if (matches.length === 0) {
+    const metadata = ScrydexExpansionRecordSchema.parse(expansionRecords[0]);
+
+    if (expansionRecords.length !== 1 || ProviderIdSchema.parse(metadata.id).toLowerCase() !== key) {
+      throw new InternalServerError(undefined, {
+        diagnosticMessage: 'Scoped expansion metadata does not match the requested ID',
+      });
+    }
+
+    const setIndex = catalogExpansions([metadata]);
+
+    const before = checklistRows.length;
+
+    for (const record of records) {
+      for (const row of catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, record, setIndex)) {
+        if (row.setKey === key) {
+          rows.push(row);
+          checklistRows.push(catalogSetPrinting(record, row));
+        }
+      }
+    }
+
+    if (checklistRows.length === before) {
       throw new InternalServerError(undefined, { diagnosticMessage: 'Scoped expansion had no usable printings' });
     }
 
-    rows.push(...matches);
+    expansionRows.push(catalogSetExpansion(game, metadata));
   }
 
-  return { rows, requests: pages.requests };
+  return {
+    rows,
+    requests: pages.requests,
+    scopedInventory: expansionRows.length > 0 ? { expansions: expansionRows, printings: checklistRows } : undefined,
+  };
 }

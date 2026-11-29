@@ -25,7 +25,7 @@ struct TCGPricingClientTests {
         )
         let transport = PricingRequestTransport(status: .ok, body: body)
         let result = try await makeClient(transport: transport).pricing.search(
-            .init(game: .onePiece, query: "OP01-025", languages: [], mode: .card, cursor: nil)
+            .init(game: .onePiece, query: "OP01-025", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         let match = try #require(result.matches.first)
@@ -37,8 +37,10 @@ struct TCGPricingClientTests {
         #expect(match.imageURL?.absoluteString == "https://images.example.com/zoro-alt.png")
     }
 
-    @Test
-    func `Searches illustrators through the generated client and decodes their names`() async throws {
+    @Test(arguments: [ClientCardSearchMode.all, .illustrator])
+    func `Encodes combined and illustrator search and decodes illustrator credits`(
+        mode: ClientCardSearchMode
+    ) async throws {
         let body = Data(
             """
             {"entries":[{"id":"illustrator-card","game":"pokemon","name":"ギラティナVSTAR","card_number":"GG69",
@@ -48,13 +50,20 @@ struct TCGPricingClientTests {
         )
         let transport = PricingRequestTransport(status: .ok, body: body)
         let result = try await makeClient(transport: transport).pricing.search(
-            .init(game: .pokemon, query: "Akira Egawa", languages: [.japanese], mode: .illustrator, cursor: nil)
+            .init(
+                game: .pokemon,
+                query: "Akira Egawa",
+                languages: [.japanese],
+                mode: mode,
+                cursor: nil,
+                rarity: nil
+            )
         )
         .get()
         let request = try #require(await transport.request)
         #expect(
             request.path
-                == "/app-api/pricing/search?search_by=illustrator&languages=ja&game=pokemon&query=Akira%20Egawa"
+                == "/app-api/pricing/search?search_by=\(mode.rawValue)&languages=ja&game=pokemon&query=Akira%20Egawa"
         )
         #expect(result.matches.first?.illustrator == "Akira Egawa")
         #expect(result.matches.first?.englishSearchAlias == "Giratina VSTAR")
@@ -88,7 +97,7 @@ struct TCGPricingClientTests {
         )
         let transport = PricingRequestTransport(status: .ok, body: body)
         let result = try await makeClient(transport: transport).pricing.search(
-            .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil)
+            .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         let card = try #require(result.matches.first)
@@ -133,7 +142,16 @@ struct TCGPricingClientTests {
     func `Searches through the generated pricing operation`() async throws {
         let transport = PricingRequestTransport(status: .ok, body: searchJSON)
         let result = try await makeClient(transport: transport).pricing
-            .search(.init(game: .pokemon, query: "Giratina VSTAR GG69", languages: [], mode: .card, cursor: nil))
+            .search(
+                .init(
+                    game: .pokemon,
+                    query: "Giratina VSTAR GG69",
+                    languages: [],
+                    mode: .card,
+                    cursor: nil,
+                    rarity: nil
+                )
+            )
             .get()
         let request = try #require(await transport.request)
 
@@ -153,7 +171,9 @@ struct TCGPricingClientTests {
         )
         let transport = PricingRequestTransport(status: .ok, body: body)
         let result = try await makeClient(transport: transport).pricing
-            .search(.init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: "second-page"))
+            .search(
+                .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: "second-page", rarity: nil)
+            )
             .get()
         let request = try #require(await transport.request)
 
@@ -165,7 +185,9 @@ struct TCGPricingClientTests {
     func `Serializes a partial language selection`(language: ClientCardLanguage) async throws {
         let transport = PricingRequestTransport(status: .ok, body: searchJSON)
         let result = try await makeClient(transport: transport).pricing
-            .search(.init(game: .pokemon, query: "Giratina", languages: [language], mode: .card, cursor: nil))
+            .search(
+                .init(game: .pokemon, query: "Giratina", languages: [language], mode: .card, cursor: nil, rarity: nil)
+            )
             .get()
         let request = try #require(await transport.request)
 
@@ -180,7 +202,9 @@ struct TCGPricingClientTests {
     func `Omits unrestricted language selections`(languages: Set<ClientCardLanguage>) async throws {
         let transport = PricingRequestTransport(status: .ok, body: searchJSON)
         let result = try await makeClient(transport: transport).pricing
-            .search(.init(game: .pokemon, query: "Giratina", languages: languages, mode: .card, cursor: nil))
+            .search(
+                .init(game: .pokemon, query: "Giratina", languages: languages, mode: .card, cursor: nil, rarity: nil)
+            )
             .get()
         let request = try #require(await transport.request)
 
@@ -192,7 +216,7 @@ struct TCGPricingClientTests {
     func `Selecting the only One Piece language is unrestricted`() async throws {
         let transport = PricingRequestTransport(status: .ok, body: searchJSON)
         let result = try await makeClient(transport: transport).pricing
-            .search(.init(game: .onePiece, query: "Nami", languages: [.english], mode: .card, cursor: nil))
+            .search(.init(game: .onePiece, query: "Nami", languages: [.english], mode: .card, cursor: nil, rarity: nil))
             .get()
         let request = try #require(await transport.request)
 
@@ -211,7 +235,7 @@ struct TCGPricingClientTests {
         )
         let transport = PricingRequestTransport(status: .ok, body: body)
         let result = try await makeClient(transport: transport).pricing.search(
-            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil)
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         let card = try #require(result.matches.first)
@@ -225,7 +249,7 @@ struct TCGPricingClientTests {
 
         await #expect(throws: SearchPricingErrors.badRequest(validations: [validationIssue])) {
             try await makeClient(transport: searchTransport).pricing.search(
-                .init(game: .pokemon, query: "x", languages: [], mode: .card, cursor: nil)
+                .init(game: .pokemon, query: "x", languages: [], mode: .card, cursor: nil, rarity: nil)
             )
             .get()
         }
@@ -237,7 +261,7 @@ struct TCGPricingClientTests {
 
         await #expect(throws: SearchPricingErrors.unauthorized) {
             try await makeClient(transport: searchTransport).pricing
-                .search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
+                .search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil))
                 .get()
         }
     }
@@ -248,7 +272,7 @@ struct TCGPricingClientTests {
 
         await #expect(throws: SearchPricingErrors.unavailable) {
             try await makeClient(transport: searchTransport).pricing.search(
-                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil)
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
             )
             .get()
         }

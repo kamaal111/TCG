@@ -11,6 +11,7 @@ final class CollectionSnapshotCache {
         var game: ClientCardGame?
         var sets: [String] = []
         var illustrators: [String] = []
+        var rarities: [String]?
         var query: String?
         var revision: Int?
 
@@ -30,6 +31,7 @@ final class CollectionSnapshotCache {
         let pageCount: Int
         let sets: Set<String>
         let illustrators: Set<String>
+        let rarities: Set<String>?
         let requiresPricing: Bool?
     }
 

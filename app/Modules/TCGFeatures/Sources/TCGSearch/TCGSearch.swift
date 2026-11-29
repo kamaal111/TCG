@@ -15,6 +15,17 @@ import TCGDesignSystem
 @Observable
 public final class TCGSearch {
     private(set) var results: [PricedCard] = []
+    private var rarityChoices: [RarityScope: Set<String>] = [:]
+
+    struct RarityScope: Hashable {
+        let game: ClientCardGame
+        let languages: [ClientCardLanguage]
+    }
+
+    func availableRarities(game: ClientCardGame, languages: Set<ClientCardLanguage>) -> Set<String> {
+        rarityChoices[.init(game: game, languages: ClientCardLanguage.normalized(languages, for: game))] ?? []
+    }
+
     private(set) var isSearching = false
     private(set) var hasSearched = false
     private(set) var nextCursor: String?
@@ -32,17 +43,13 @@ public final class TCGSearch {
     let history: TCGSearchHistoryStore
 
     struct SearchIdentity: Equatable {
-        let game: ClientCardGame
-        let query: String
-        let mode: ClientCardSearchMode
-        let languages: [ClientCardLanguage]
+        let request: PricingSearchQuery
+
+        var query: String { request.query }
+        var mode: ClientCardSearchMode { request.mode }
 
         init(_ request: PricingSearchQuery) {
-            let game = request.game
-            self.mode = request.mode
-            self.game = game
-            self.query = request.query.trimmingByWhitespacesAndNewLines
-            self.languages = ClientCardLanguage.normalized(request.languages, for: game)
+            self.request = request.forPage(cursor: nil)
         }
     }
 
@@ -92,15 +99,7 @@ public final class TCGSearch {
         guard let request = lastSearch else { return }
         let identity = displayIdentity
         displayRefreshError = nil
-        let result = await searchWithOutcome(
-            .init(
-                game: request.game,
-                query: request.query,
-                languages: Set(request.languages),
-                mode: request.mode,
-                cursor: nil
-            )
-        )
+        let result = await searchWithOutcome(request.request)
         guard displayIdentity == identity, !Task.isCancelled else { return }
         if case .failure(let error) = result { displayRefreshError = error }
     }
@@ -146,6 +145,10 @@ public final class TCGSearch {
         return
             result
             .map { result in
+                if let choices = result.availableRarities {
+                    let languages = ClientCardLanguage.normalized(request.languages, for: request.game)
+                    rarityChoices[.init(game: request.game, languages: languages)] = choices
+                }
                 results = result.matches
                 nextCursor = result.nextCursor
                 didFailToLoadNextPage = false
@@ -207,7 +210,7 @@ public final class TCGSearch {
 
     func loadNextPage(_ cursor: String, retry: Bool) async {
         guard !Task.isCancelled, !isSearching, !isLoadingNextPage, cursor == nextCursor,
-            !didFailToLoadNextPage || retry, let request = completedSearch
+            !didFailToLoadNextPage || retry, let request = completedSearch?.request
         else { return }
 
         let pageID = UUID()
@@ -223,15 +226,7 @@ public final class TCGSearch {
             if activePageID == pageID { activePageID = nil }
         }
 
-        let result = await client.pricing.search(
-            .init(
-                game: request.game,
-                query: request.query,
-                languages: Set(request.languages),
-                mode: request.mode,
-                cursor: cursor
-            )
-        )
+        let result = await client.pricing.search(request.forPage(cursor: cursor))
         guard !Task.isCancelled, activePageID == pageID else {
             logger.info("Cancelled a superseded card pricing search", fields: fields)
             return

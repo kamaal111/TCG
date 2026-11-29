@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { PricedCardSchema } from '../../card-pricing/schemas/responses.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
+import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 
 const ProgressSchema = z.object({ collected: z.int().nonnegative(), total: z.int().nonnegative() });
 
@@ -26,5 +27,10 @@ const ChecklistCardSchema = z
   .meta({ $id: 'SetChecklistCard' });
 
 export const SetListResponseSchema = paginatedResponseSchema(SetSummarySchema);
-export const ChecklistResponseSchema = paginatedResponseSchema(ChecklistCardSchema).extend({ set: SetSummarySchema });
+
+export const ChecklistResponseSchema = paginatedResponseSchema(ChecklistCardSchema).extend({
+  set: SetSummarySchema,
+  available_rarities: RarityChoicesSchema,
+});
+
 export const SetCardDetailResponseSchema = z.object({ printings: z.array(PricedCardSchema) });

@@ -31,6 +31,7 @@ struct TCGPricingClientImpl: TCGPricingClient {
                 query: .init(
                     searchBy: Self.makeSearchMode(request.mode),
                     languages: languageQuery,
+                    rarity: request.rarity?.queryParameters,
                     cursor: request.cursor,
                     game: Self.makeSearchGame(game),
                     query: request.query
@@ -63,7 +64,8 @@ struct TCGPricingClientImpl: TCGPricingClient {
     private static func makeSearchResult(_ result: Components.Schemas.PricingSearchResponse) -> CardSearchResult {
         CardSearchResult(
             matches: result.entries.map { PricedCardMapper.makePricedCard($0) },
-            nextCursor: result.nextCursor
+            nextCursor: result.nextCursor,
+            availableRarities: result.availableRarities.map { Set($0) }
         )
     }
 
@@ -74,6 +76,7 @@ struct TCGPricingClientImpl: TCGPricingClient {
         switch mode {
         case .card: .card
         case .illustrator: .illustrator
+        case .all: .all
         }
     }
 

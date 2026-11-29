@@ -40,6 +40,7 @@ export interface OwnedCard {
   pricingCardId: string | null;
   pricingSource: string | null;
   illustrator?: string | null;
+  rarity?: string | null;
   englishSearchAlias?: string | null;
   notes: string | null;
   createdAt: Date;

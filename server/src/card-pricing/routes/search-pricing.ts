@@ -10,11 +10,11 @@ import { logDisplayPrices } from '../../forex/logging.ts';
 import { serializePage } from '../../schemas/pagination.ts';
 import { PRICING_OPENAPI_TAG, PRICING_ROUTE_NAME } from '../constants.ts';
 import { displayPricingResults } from '../display-results.ts';
-import { parseCardLanguages } from '../languages.ts';
+import { normalizeCardLanguages } from '../languages.ts';
 import { PRICING_EVENT_MAP, pricingLogger } from '../logging.ts';
-import { PricingSearchQuerySchema } from '../schemas/params.ts';
+import { pricingSearchOptions, PricingSearchQuerySchema } from '../schemas/params.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
-import { PRICING_SEARCH_MODE_MAP } from '../types.ts';
+import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP } from '../types.ts';
 import {
   CATALOG_SEARCH_CURSOR_VERSION,
   encodeCatalogSearchCursor,
@@ -56,16 +56,23 @@ export const SEARCH_PRICING_ROUTE_PATH = `${APP_API_ROUTE_NAME}${PRICING_ROUTE_N
 const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    const { cursor, game, query, languages, search_by } = c.req.valid('query');
-    const options = { languages: parseCardLanguages(languages), searchBy: search_by };
+    const input = c.req.valid('query');
+    const { cursor, game, query, search_by } = input;
+    const options = pricingSearchOptions(input);
     const offset = cursor?.offset ?? 0;
 
     const service = c.get('cardPricingService');
     const key = queryKey(game, query, options);
 
+    const catalog = c.get('cardCatalog');
+    const includeIllustrators = search_by === PRICING_SEARCH_MODE_MAP.ALL && game === CARD_GAME_MAP.POKEMON;
+
     const catalogSearch =
       cursor?.version === CATALOG_SEARCH_CURSOR_VERSION ||
-      (cursor == null && search_by === PRICING_SEARCH_MODE_MAP.CARD && c.get('cardCatalog') != null);
+      (cursor == null &&
+        catalog != null &&
+        search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR &&
+        (!includeIllustrators || catalog.supportsIllustratorSearch));
 
     const results = async () => {
       if (catalogSearch) {
@@ -91,7 +98,16 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
     }
 
     const entries = await displayPricingResults(c, result.matches, display.value);
-    const response = serializePage(entries, result.nextCursor);
+
+    const availableRarities =
+      cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
+        ? service.availableRarities(game, normalizeCardLanguages(game, options.languages))
+        : undefined;
+
+    const response = {
+      ...serializePage(entries, result.nextCursor),
+      available_rarities: availableRarities?.slice(),
+    };
 
     logDisplayPrices(c, display.value, response.entries);
     pricingLogger(c).info(

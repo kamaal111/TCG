@@ -135,14 +135,61 @@ just build-card-catalog --parent server/catalog.sqlite --delta printings.json --
 For data unavailable locally, explicitly select provider card IDs or
 expansions and set the maximum number of Scrydex requests. For example,
 `just build-card-catalog --parent server/catalog.sqlite --game one_piece --expansion PRB01 --request-limit 3 --output next.sqlite`.
-The request limit includes expansion metadata and each page. Failed updates
-leave the parent unchanged. Use `--export FILE` to rebuild from an archived
-catalog export.
+The expansion update writes both search entries and the checklist from the same
+card pages. It uses the parent catalog's saved expansion record when available.
+The request limit includes every card page and any request for missing expansion
+metadata. Failed updates leave the parent unchanged. Refresh selected expansions
+for routine releases and reserve the full `--sets` scan for rebuilding both games.
+Use `--export FILE` to rebuild from an archived catalog export.
+
+Fill rarity gaps for printings in the parent from already-saved prices using
+`--rarity-delta FILE`. The input is a JSON array of objects with `game`,
+`pricingId`, and `rarity` fields. An authorized read-only PostgreSQL export can
+build it from the latest cached Scrydex response for each printing:
+
+```sql
+SELECT DISTINCT ON (game, pricing_card_id)
+  game, pricing_card_id AS "pricingId", btrim(raw->>'rarity') AS rarity
+FROM card_price
+WHERE pricing_source = 'scrydex_real'
+  AND jsonb_typeof(raw->'rarity') = 'string'
+  AND btrim(raw->>'rarity') <> ''
+ORDER BY game, pricing_card_id, fetched_at DESC;
+```
+
+```sh
+just build-card-catalog --parent server/catalog.sqlite --rarity-delta rarities.json --output next.sqlite
+```
+
+This command fills only missing values and reports how many it added. It makes
+no Scrydex requests unless you also supply an explicit provider scope and budget.
 
 Run `just publish-card-catalog next.sqlite release-2026-11-26` to push
 to the private catalog repository and print the new pin. Review the pin
 and update `server/card-catalog.json` in Git. The selected release revision
 determines the artifact shipped with the server.
+
+#### Publishing from a logged-in Mac terminal
+
+When Docker reports that macOS Keychain access requires user interaction,
+run the publisher in the logged-in Terminal app. This also works when the
+automation session itself cannot access Docker’s saved GHCR credential.
+
+1. Create an executable temporary `.command` file with a Bash shebang. Have it
+   change to the intended worktree, set `umask 077`, and use a `PATH` that contains
+   the repo’s Node.js, `just`, and Docker executables.
+2. In that file, run `just publish-card-catalog /path/to/catalog.sqlite UNIQUE_TAG`.
+   Redirect stdout to `pin.json` and stderr to a publish log. Record the command’s
+   exit status in a separate file so the automation session can check it.
+3. Launch the file with `open -a Terminal /path/to/publish.command`. Wait for
+   exit status zero, then validate the generated JSON and copy it to
+   `server/card-catalog.json`.
+4. From the same logged-in Terminal environment, run
+   `node scripts/stage-card-catalog.ts pinned /path/to/empty-staging-directory`
+   to pull and verify the exact artifact the release will use.
+
+Use Docker’s existing registry login. Keep credentials out of the temporary
+script and its logs.
 
 ### Sets and checklists
 
@@ -170,8 +217,10 @@ fetch only the expansion pages:
 just build-card-catalog --parent server/catalog.sqlite --set-metadata-only --request-limit 20 --output next.sqlite
 ```
 
-This update requires an expansion record for every existing set. Use `--sets`
-when adding sets and their checklists.
+This update requires an expansion record for every existing set. For new sets
+and checklists, use the targeted `--game` and `--expansion` update above. A full
+`--sets` refresh also fills searchable printings, rarity, and Pokémon illustrator
+credits from the card pages it already retrieves.
 
 After verification, publish the resulting artifact and update the pin using the
 same procedure as a search catalog refresh.
@@ -180,7 +229,10 @@ same procedure as a search catalog refresh.
 
 The app's information button beside the search field explains these formats.
 The API accepts the same plain-text input in `query`; it translates input into
-provider filters rather than accepting raw Scrydex query syntax.
+provider filters rather than accepting raw Scrydex query syntax. Use `search_by=all`
+to include illustrator matches for Pokémon alongside card-name and card-number
+matches. `search_by=illustrator` limits Pokémon search to artist matches. Every
+request still requires one game.
 
 | Game      | Input                       | Meaning                                                |
 | --------- | --------------------------- | ------------------------------------------------------ |

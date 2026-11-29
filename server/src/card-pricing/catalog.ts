@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { buildCatalogQuery } from './catalog-query.ts';
 import type { CardLanguage } from './languages.ts';
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
+import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
 import type { SetExpansion, SetInventory } from '../sets/catalog.ts';
 
 export const CatalogPrintingSchema = z.object({
@@ -19,6 +20,8 @@ export const CatalogPrintingSchema = z.object({
   primarySet: z.boolean(),
   collectorNumber: z.string().nonempty(),
   printedNumber: z.string().nonempty(),
+  rarity: RarityLabelSchema.nullish(),
+  illustratorTokens: z.array(z.string()).optional(),
 });
 
 export type CatalogPrinting = z.infer<typeof CatalogPrintingSchema>;
@@ -28,10 +31,14 @@ export interface CatalogSearch {
   query: ReturnType<typeof buildCatalogQuery>;
   languages: readonly CardLanguage[];
   offset: number;
+  rarities?: readonly string[];
+  includeIllustrators?: boolean;
 }
 
 export interface CardCatalog {
   readonly version: string;
+  readonly supportsIllustratorSearch: boolean;
+  availableRarities(game: CardGame, languages: readonly CardLanguage[]): readonly string[];
   setMemberships(
     game: CardGame,
     pricingIds: readonly string[],

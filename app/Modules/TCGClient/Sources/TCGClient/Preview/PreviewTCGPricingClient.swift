@@ -13,27 +13,41 @@ struct PreviewTCGPricingClient: TCGPricingClient {
     > {
         let game = request.game
         let selected = ClientCardLanguage.normalized(request.languages, for: game)
+        let scope = Self.samplePricedCards.filter {
+            $0.game == game && (selected.isEmpty || selected.contains(.english))
+        }
         return switch outcome {
         case .success:
             .success(
                 CardSearchResult(
-                    matches: Self.samplePricedCards.filter {
-                        $0.game == game && (selected.isEmpty || selected.contains(.english))
-                            && (request.mode == .card
-                                || (game == .pokemon
-                                    && $0.illustrator?.localizedCaseInsensitiveContains(request.query) == true))
+                    matches: scope.filter {
+                        request.rarity?.matches($0.rarity) != false && Self.matches($0, request: request)
                     },
-                    nextCursor: nil
+                    nextCursor: nil,
+                    availableRarities: request.mode == .illustrator ? nil : Set(scope.compactMap(\.rarity))
                 )
             )
         case .empty, .noResults:
             .success(
-                CardSearchResult(matches: [], nextCursor: nil)
+                CardSearchResult(matches: [], nextCursor: nil, availableRarities: nil)
             )
         case .unauthorized:
             .failure(.unauthorized)
         case .serverUnavailable:
             .failure(.unavailable)
+        }
+    }
+
+    private static func matches(_ card: PricedCard, request: PricingSearchQuery) -> Bool {
+        switch request.mode {
+        case .card:
+            return true
+        case .illustrator:
+            return card.game == .pokemon && card.illustrator?.localizedCaseInsensitiveContains(request.query) == true
+        case .all:
+            let nameAndNumber = "\(card.name) \(card.cardNumber)"
+            return nameAndNumber.localizedCaseInsensitiveContains(request.query)
+                || (card.game == .pokemon && card.illustrator?.localizedCaseInsensitiveContains(request.query) == true)
         }
     }
 

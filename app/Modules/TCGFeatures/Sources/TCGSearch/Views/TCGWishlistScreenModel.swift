@@ -25,6 +25,7 @@ final class TCGWishlistScreenModel {
     private(set) var failedCursor: String?
     private(set) var availableSetNames: Set<String> = []
     private(set) var availableIllustrators: Set<String> = []
+    private(set) var availableRarities: Set<String> = []
     private var pagination = CursorPagination(nextCursor: nil, visitedCursors: [], pageCount: 0)
     private var paginationScope: UUID?
     @ObservationIgnored private var requestID = UUID()
@@ -127,11 +128,13 @@ final class TCGWishlistScreenModel {
             paginationScope = snapshot.version
             availableSetNames = snapshot.availableSetNames ?? []
             availableIllustrators = snapshot.availableIllustrators ?? []
+            availableRarities = snapshot.availableRarities ?? []
             let hasChoices = snapshot.availableSetNames != nil && snapshot.availableIllustrators != nil
             checkedAt = hasChoices && snapshot.currency == currency ? snapshot.checkedAt : nil
             hasLoaded = true
-        } else if self.currency != currency {
-            checkedAt = nil
+        } else {
+            if entries.isEmpty { entries = wishlist.cachedRowsBeforeApplyingRarity(for: filters) }
+            if self.currency != currency { checkedAt = nil }
         }
         self.currency = currency
         if CachedListLoad.restoreWithoutFetching(checkedAt: checkedAt, now: wishlist.now(), force: force) {
@@ -167,6 +170,7 @@ final class TCGWishlistScreenModel {
         if !keepingChoices {
             availableSetNames = []
             availableIllustrators = []
+            availableRarities = []
         }
         invalidateRequest()
         entries = []
@@ -239,6 +243,7 @@ final class TCGWishlistScreenModel {
                     guard pages.append(page.entries, nextCursor: page.nextCursor) else { return .failure(.unavailable) }
                     self.availableSetNames = page.availableSetNames
                     self.availableIllustrators = page.availableIllustrators
+                    self.availableRarities = page.availableRarities
                     return .success(true)
                 }
             },
@@ -258,6 +263,7 @@ final class TCGWishlistScreenModel {
                     filters: filters,
                     availableSetNames: self.availableSetNames,
                     availableIllustrators: self.availableIllustrators,
+                    availableRarities: self.availableRarities,
                     entries: pages.rows,
                     pagination: pages.pagination,
                     checkedAt: self.checkedAt,

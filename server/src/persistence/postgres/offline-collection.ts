@@ -46,7 +46,7 @@ export class PostgresOfflineCollectionRepository implements OfflineCollectionRep
         cachedAlias: owned => this.metadata.cachedEnglishSearchAlias(owned),
       },
       with: {
-        metadata: { columns: { illustrator: true, englishSearchAlias: true } },
+        metadata: { columns: { illustrator: true, rarity: true, englishSearchAlias: true } },
         purchaseBatches: {
           columns: { createdAt: false, updatedAt: false },
           orderBy: { createdAt: 'asc', id: 'asc' },
@@ -59,6 +59,7 @@ export class PostgresOfflineCollectionRepository implements OfflineCollectionRep
       owned: {
         ...owned,
         illustrator: metadata?.illustrator,
+        rarity: metadata?.rarity,
         englishSearchAlias: metadata?.englishSearchAlias ?? cachedAlias,
       },
       price: cachedPrices[0],

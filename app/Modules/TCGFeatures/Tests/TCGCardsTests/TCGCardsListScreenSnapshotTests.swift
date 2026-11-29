@@ -120,7 +120,8 @@ struct TCGCardsListScreenSnapshotTests {
             collectionID: nil,
             allocationAdjustments: nil,
             illustrator: nil,
-            englishSearchAlias: nil
+            englishSearchAlias: nil,
+            rarity: nil
         )
     }
 

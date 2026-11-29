@@ -661,6 +661,20 @@ paths:
           name: illustrator
           in: query
         - schema:
+            type: array
+            items:
+              type: string
+            maxItems: 30
+            description: >-
+              Exact Scrydex rarity labels. Repeat rarity to match any selected
+              label.
+          required: false
+          description: >-
+            Exact Scrydex rarity labels. Repeat rarity to match any selected
+            label.
+          name: rarity
+          in: query
+        - schema:
             type: string
             format: uuid
             description: UUID identifier, normalized to lowercase
@@ -1895,9 +1909,14 @@ paths:
             enum:
               - card
               - illustrator
-            description: Search card names/numbers, or illustrator names for Pokémon only
+              - all
+            description: >-
+              Search card names/numbers, illustrator names, or all matches
+              within the selected game
           required: true
-          description: Search card names/numbers, or illustrator names for Pokémon only
+          description: >-
+            Search card names/numbers, illustrator names, or all matches within
+            the selected game
           name: search_by
           in: query
         - schema:
@@ -1911,6 +1930,20 @@ paths:
             Comma-separated language codes: en, ja for Pokémon; en for One
             Piece. Empty or all supported languages means unrestricted.
           name: languages
+          in: query
+        - schema:
+            type: array
+            items:
+              type: string
+            maxItems: 30
+            description: >-
+              Exact Scrydex rarity labels. Repeat rarity to match any selected
+              label.
+          required: false
+          description: >-
+            Exact Scrydex rarity labels. Repeat rarity to match any selected
+            label.
+          name: rarity
           in: query
         - schema:
             type: string
@@ -1938,10 +1971,14 @@ paths:
             type: string
             minLength: 2
             maxLength: 200
-            description: Card name/number, or illustrator name when search_by=illustrator
+            description: >-
+              Card name/number, or illustrator name when search_by is
+              illustrator or all (Pokémon)
             example: Charizard ex 199
           required: true
-          description: Card name/number, or illustrator name when search_by=illustrator
+          description: >-
+            Card name/number, or illustrator name when search_by is illustrator
+            or all (Pokémon)
           name: query
           in: query
       responses:
@@ -2090,6 +2127,30 @@ paths:
           name: filter
           in: query
         - schema:
+            type: array
+            items:
+              type: string
+            maxItems: 30
+            description: >-
+              Exact Scrydex rarity labels. Repeat rarity to match any selected
+              label.
+          required: false
+          description: >-
+            Exact Scrydex rarity labels. Repeat rarity to match any selected
+            label.
+          name: rarity
+          in: query
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Collector-number order. Omit for ascending order.
+          required: false
+          description: Collector-number order. Omit for ascending order.
+          name: order
+          in: query
+        - schema:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
             maxLength: 2048
@@ -2118,6 +2179,15 @@ paths:
                     example: null
                   set:
                     $ref: '#/components/schemas/SetSummary'
+                  available_rarities:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    description: >-
+                      Rarity labels available in the full list scope,
+                      independent of the selected rarities.
                 required:
                   - entries
                   - next_cursor
@@ -2227,6 +2297,20 @@ paths:
             type: array
             items:
               type: string
+            maxItems: 30
+            description: >-
+              Exact Scrydex rarity labels. Repeat rarity to match any selected
+              label.
+          required: false
+          description: >-
+            Exact Scrydex rarity labels. Repeat rarity to match any selected
+            label.
+          name: rarity
+          in: query
+        - schema:
+            type: array
+            items:
+              type: string
             description: >-
               Exact illustrator names; repeat for multiple selections. Pokémon
               only.
@@ -2286,7 +2370,7 @@ paths:
         - schema:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
-            maxLength: 220
+            maxLength: 320
           required: false
           name: cursor
           in: query
@@ -2318,6 +2402,15 @@ paths:
                     type: array
                     items:
                       type: string
+                  available_rarities:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    description: >-
+                      Rarity labels available in the full list scope,
+                      independent of the selected rarities.
                 required:
                   - entries
                   - next_cursor
@@ -2885,6 +2978,8 @@ components:
           description: Card number
           example: OP01-003
         illustrator:
+          type: string
+        rarity:
           type: string
         english_search_alias:
           type: string
@@ -3651,6 +3746,15 @@ components:
           description: >-
             Known illustrators in the owned game/collection scope, independent
             of other filters and pagination
+        available_rarities:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: >-
+            Rarity labels available in the full list scope, independent of the
+            selected rarities.
       required:
         - entries
         - next_cursor
@@ -4577,6 +4681,15 @@ components:
             - 'null'
           description: Opaque cursor for the next page; null when this is the final page
           example: null
+        available_rarities:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: >-
+            Rarity labels available in the full list scope, independent of the
+            selected rarities.
       required:
         - entries
         - next_cursor

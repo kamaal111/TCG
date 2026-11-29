@@ -12,6 +12,36 @@ public final class TCGSets {
     enum Scope: Codable, Hashable, Sendable {
         case list(game: ClientCardGame, query: String, inProgress: Bool)
         case checklist(game: ClientCardGame, setID: String, filter: CatalogChecklistFilter)
+        case descendingChecklist(game: ClientCardGame, setID: String, filter: CatalogChecklistFilter)
+
+        case rarityChecklist(
+            game: ClientCardGame,
+            setID: String,
+            filter: CatalogChecklistFilter,
+            order: CatalogChecklistOrder,
+            rarities: [String]
+        )
+
+        static func checklist(
+            for destination: CatalogSetDestination,
+            filter: CatalogChecklistFilter,
+            order: CatalogChecklistOrder,
+            rarity: CardFilterSelection
+        ) -> Self {
+            if let labels = rarity.queryParameters {
+                return .rarityChecklist(
+                    game: destination.game,
+                    setID: destination.set.id,
+                    filter: filter,
+                    order: order,
+                    rarities: labels
+                )
+            }
+            return switch order {
+            case .ascending: .checklist(game: destination.game, setID: destination.set.id, filter: filter)
+            case .descending: .descendingChecklist(game: destination.game, setID: destination.set.id, filter: filter)
+            }
+        }
     }
 
     private enum Page: Codable, Sendable {
@@ -110,15 +140,19 @@ public final class TCGSets {
     func checklist(
         for destination: CatalogSetDestination,
         filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogChecklistPage>, CatalogSetsError> {
-        let scope = Scope.checklist(game: destination.game, setID: destination.set.id, filter: filter)
+        let scope = Scope.checklist(for: destination, filter: filter, order: order, rarity: rarity)
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
             let response = await self.client.checklist(
                 game: destination.game,
                 setID: destination.set.id,
                 filter: filter,
+                order: order,
+                rarity: rarity,
                 cursor: cursor
             )
             return response.map(Page.checklist)

@@ -12,7 +12,9 @@ struct PreviewTCGPricingClientTests {
     @Test
     func `Japanese selection excludes English preview cards`() async throws {
         let result = try await PreviewTCGPricingClient(outcome: .success)
-            .search(.init(game: .pokemon, query: "Giratina", languages: [.japanese], mode: .card, cursor: nil))
+            .search(
+                .init(game: .pokemon, query: "Giratina", languages: [.japanese], mode: .card, cursor: nil, rarity: nil)
+            )
             .get()
 
         #expect(result.matches.isEmpty)
@@ -22,7 +24,14 @@ struct PreviewTCGPricingClientTests {
     func `Complete selection includes English preview cards`() async throws {
         let result = try await PreviewTCGPricingClient(outcome: .success)
             .search(
-                .init(game: .pokemon, query: "Giratina", languages: [.english, .japanese], mode: .card, cursor: nil)
+                .init(
+                    game: .pokemon,
+                    query: "Giratina",
+                    languages: [.english, .japanese],
+                    mode: .card,
+                    cursor: nil,
+                    rarity: nil
+                )
             )
             .get()
 
@@ -34,8 +43,10 @@ struct PreviewTCGPricingClientTests {
         let pricing = TCGClient.preview(pricingOutcome: .success).pricing
 
         #expect(
-            try await pricing.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-                .get().matches
+            try await pricing.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+            .get().matches
                 == [PreviewTCGPricingClient.samplePricedCards[1]]
         )
     }
@@ -43,7 +54,7 @@ struct PreviewTCGPricingClientTests {
     @Test
     func `No results returns search guidance state`() async throws {
         let result = try await TCGClient.preview(pricingOutcome: .noResults).pricing
-            .search(.init(game: .onePiece, query: "Missing", languages: [], mode: .card, cursor: nil))
+            .search(.init(game: .onePiece, query: "Missing", languages: [], mode: .card, cursor: nil, rarity: nil))
             .get()
 
         #expect(result.matches.isEmpty)
@@ -54,8 +65,10 @@ struct PreviewTCGPricingClientTests {
         let pricing = TCGClient.preview(pricingOutcome: .unauthorized).pricing
 
         await #expect(throws: SearchPricingErrors.unauthorized) {
-            try await pricing.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-                .get()
+            try await pricing.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+            .get()
         }
     }
 
@@ -64,8 +77,10 @@ struct PreviewTCGPricingClientTests {
         let pricing = TCGClient.preview(pricingOutcome: .serverUnavailable).pricing
 
         await #expect(throws: SearchPricingErrors.unavailable) {
-            try await pricing.search(.init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil))
-                .get()
+            try await pricing.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+            .get()
         }
     }
 }

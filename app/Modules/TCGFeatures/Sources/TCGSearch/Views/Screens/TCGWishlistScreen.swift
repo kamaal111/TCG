@@ -60,7 +60,8 @@ public struct TCGWishlistScreen<AddForm: View>: View {
             TCGCollectionFilters(
                 state: filterState,
                 availableSets: model.availableSetNames,
-                availableIllustrators: model.availableIllustrators
+                availableIllustrators: model.availableIllustrators,
+                availableRarities: model.availableRarities
             )
         } rows: {
             if model.entries.isEmpty && !model.hasLoaded && (model.error == nil || model.isLoading) {

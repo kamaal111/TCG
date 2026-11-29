@@ -5,61 +5,38 @@ import TCGModels
 
 struct TCGSearchFilters: View {
     let game: ClientCardGame
+    @Binding var mode: ClientCardSearchMode
     @Binding var languages: Set<ClientCardLanguage>
     @Binding var gameSelection: CardGame
 
     let availableSetNames: [String]
     @Binding var setNames: Set<String>
+    let availableRarities: Set<String>
+    @Binding var rarity: CardFilterSelection
 
     var body: some View {
-        TCGGameFilter(selection: $gameSelection, summary: filterSummary) {
-            Section {
-                ForEach(ClientCardLanguage.supported(for: game), id: \.self) { language in
-                    Toggle(isOn: languageBinding(language)) {
-                        languageLabel(language)
-                    }
-                    #if os(iOS)
-                        .menuActionDismissBehavior(.disabled)
-                    #endif
-                }
-            } header: {
-                Text("Languages", bundle: .module)
-            }
-            if !availableSetNames.isEmpty {
-                TCGSetFilterSection(availableSetNames: availableSetNames, selection: $setNames, presentation: .section)
-            }
-        }
-    }
-
-    private var filterSummary: Text {
-        guard !setNames.isEmpty else { return languageSummary }
-        let sets = TCGSetFilterSection.summary(for: setNames)
-        return Text("\(languageSummary) · \(sets)", bundle: .module)
-    }
-
-    private func languageBinding(_ language: ClientCardLanguage) -> Binding<Bool> {
-        Binding(
-            get: { languages.contains(language) },
-            set: { selected in
-                if selected {
-                    languages.insert(language)
-                } else {
-                    languages.remove(language)
-                }
-            }
+        TCGSortFilterControls(
+            summary: filterSummary,
+            controls: [
+                .game(selection: $gameSelection),
+                .languages(for: game, selection: $languages),
+                .rarity(available: availableRarities, selection: $rarity),
+                .setNames(choices: availableSetNames, selection: $setNames),
+                .searchMode(for: game, selection: $mode),
+            ]
         )
     }
 
-    private var languageSummary: Text {
-        let selected = ClientCardLanguage.normalized(languages, for: game)
-        guard let language = selected.first else { return Text("All languages", bundle: .module) }
-        return languageLabel(language)
-    }
-
-    private func languageLabel(_ language: ClientCardLanguage) -> Text {
-        switch language {
-        case .english: Text("English", bundle: .module)
-        case .japanese: Text("Japanese", bundle: .module)
+    private var filterSummary: [Text] {
+        var summary = [
+            TCGSortFilterControls.gameLabel(gameSelection),
+            TCGSortFilterControls.languageSummary(for: languages, game: game),
+        ]
+        if game == .pokemon { summary.append(TCGSortFilterControls.searchModeLabel(mode)) }
+        if !setNames.isEmpty { summary.append(TCGSortFilterControls.setSummary(for: setNames)) }
+        if let rarities = TCGSortFilterControls.selectedNamesSummary(for: rarity.labels) {
+            summary.append(rarities)
         }
+        return summary
     }
 }

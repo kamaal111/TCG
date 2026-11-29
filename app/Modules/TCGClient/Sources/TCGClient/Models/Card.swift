@@ -65,6 +65,7 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     public let setName: String
     public let cardNumber: String
     public let illustrator: String?
+    public let rarity: String?
     public let englishSearchAlias: String?
     public let notes: String?
     public let purchases: [CardPurchase]
@@ -96,7 +97,8 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
         collectionID: UUID?,
         allocationAdjustments: Int?,
         illustrator: String?,
-        englishSearchAlias: String?
+        englishSearchAlias: String?,
+        rarity: String?
     ) {
         self.collectionID = collectionID
         self.allocationAdjustments = allocationAdjustments
@@ -105,6 +107,7 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
         self.name = name
         self.setName = setName
         self.illustrator = illustrator
+        self.rarity = rarity
         self.englishSearchAlias = englishSearchAlias
         self.cardNumber = cardNumber
         self.notes = notes
@@ -139,6 +142,7 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
         case displayCurrency = "display_currency"
         case setName = "set_name"
         case illustrator
+        case rarity
         case englishSearchAlias = "english_search_alias"
         case cardNumber = "card_number"
         case createdAt = "created_at"
@@ -203,7 +207,8 @@ extension Card {
             collectionID: collectionID,
             allocationAdjustments: allocationAdjustments,
             illustrator: illustrator ?? self.illustrator,
-            englishSearchAlias: englishSearchAlias
+            englishSearchAlias: englishSearchAlias,
+            rarity: rarity
         )
     }
 }

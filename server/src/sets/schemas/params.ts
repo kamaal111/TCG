@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
+import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from '../constants.ts';
 import { decodeSetCursor } from '../utils/pagination.ts';
@@ -31,6 +32,8 @@ export const SetListQuerySchema = z.object({
 
 export const ChecklistQuerySchema = z.object({
   filter: z.enum(SET_CHECKLIST_FILTER_MAP).optional(),
+  rarity: RarityFilterSchema,
+  order: z.enum(['asc', 'desc']).optional().meta({ description: 'Collector-number order. Omit for ascending order.' }),
   cursor: SetCursorSchema,
 });
 

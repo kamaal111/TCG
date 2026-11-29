@@ -1,0 +1,154 @@
+import SwiftUI
+import TCGClient
+import TCGModels
+
+@MainActor
+extension TCGSortFilterControls.Control {
+    public static func game(selection: Binding<CardGame>) -> Self {
+        gameControl(selection: selection, choices: CardGame.allCases, cardGame: Optional.some)
+    }
+
+    public static func allGames(selection: Binding<CardGame?>) -> Self {
+        gameControl(selection: selection, choices: [nil] + CardGame.allCases.map(Optional.some)) { $0 }
+    }
+
+    private static func gameControl<Value: Hashable>(
+        selection: Binding<Value>,
+        choices: [Value],
+        cardGame: @escaping (Value) -> CardGame?
+    ) -> Self {
+        .single(
+            id: "game",
+            title: Text("Game", bundle: .module),
+            choices: choices,
+            selection: selection
+        ) { TCGSortFilterControls.gameLabel(cardGame($0)) }
+    }
+
+    public static func languages(for game: ClientCardGame, selection: Binding<Set<ClientCardLanguage>>) -> Self {
+        .multiple(
+            id: "language",
+            title: Text("Languages", bundle: .module),
+            choices: ClientCardLanguage.supported(for: game),
+            selection: selection,
+            clearLabel: nil,
+            label: TCGSortFilterControls.languageLabel
+        )
+    }
+
+    public static func searchMode(for game: ClientCardGame, selection: Binding<ClientCardSearchMode>) -> Self {
+        .single(
+            id: "search-mode",
+            title: Text("Search by", bundle: .module),
+            choices: game == .pokemon ? [.card, .illustrator] : [],
+            selection: selection,
+            label: TCGSortFilterControls.searchModeLabel
+        )
+    }
+
+    public static func collectorNumberOrder(selection: Binding<CatalogChecklistOrder>) -> Self {
+        .single(
+            id: "collector-number",
+            title: Text("Collector number", bundle: .module),
+            choices: CatalogChecklistOrder.allCases,
+            selection: selection,
+            label: TCGSortFilterControls.collectorNumberOrderLabel
+        )
+    }
+
+    public static func ownership(selection: Binding<CatalogChecklistFilter>) -> Self {
+        .single(
+            id: "ownership",
+            title: Text("Ownership", bundle: .module),
+            choices: CatalogChecklistFilter.allCases,
+            selection: selection,
+            label: TCGSortFilterControls.ownershipLabel
+        )
+    }
+
+    static func illustrators(choices: [String], selection: Binding<Set<String>>) -> Self {
+        .multiple(
+            id: "illustrator",
+            title: Text("Illustrators", bundle: .module),
+            choices: choices,
+            selection: selection,
+            clearLabel: nil
+        ) { Text(verbatim: $0) }
+    }
+
+    public static func rarity(available: Set<String>, selection: Binding<CardFilterSelection>) -> Self {
+        .multiple(
+            id: "rarity",
+            title: Text("Rarity", bundle: .module),
+            choices: selection.wrappedValue.choices(in: available),
+            selection: selection.labels,
+            clearLabel: nil
+        ) { Text(verbatim: $0) }
+    }
+
+    public static func setNames(
+        choices: [String],
+        selection: Binding<Set<String>>
+    ) -> Self {
+        .multiple(
+            id: "set-name",
+            title: Text("Set name", bundle: .module),
+            choices: choices,
+            selection: selection,
+            clearLabel: Text("All sets", bundle: .module)
+        ) { Text(verbatim: $0) }
+    }
+}
+
+extension TCGSortFilterControls {
+    public static func gameLabel(_ game: CardGame?) -> Text {
+        guard let game else { return Text("All games", bundle: .module) }
+        return Text(verbatim: game.title)
+    }
+
+    public static func searchModeLabel(_ mode: ClientCardSearchMode) -> Text {
+        switch mode {
+        case .card, .all: Text("All matches", bundle: .module)
+        case .illustrator: Text("Illustrator", bundle: .module)
+        }
+    }
+
+    public static func languageSummary(for selection: Set<ClientCardLanguage>, game: ClientCardGame) -> Text {
+        let selected = ClientCardLanguage.normalized(selection, for: game)
+        guard let language = selected.first else { return Text("All languages", bundle: .module) }
+        return languageLabel(language)
+    }
+
+    fileprivate static func languageLabel(_ language: ClientCardLanguage) -> Text {
+        switch language {
+        case .english: Text("English", bundle: .module)
+        case .japanese: Text("Japanese", bundle: .module)
+        }
+    }
+
+    public static func collectorNumberOrderLabel(_ order: CatalogChecklistOrder) -> Text {
+        switch order {
+        case .ascending: Text("Lowest first", bundle: .module)
+        case .descending: Text("Highest first", bundle: .module)
+        }
+    }
+
+    public static func ownershipLabel(_ filter: CatalogChecklistFilter) -> Text {
+        switch filter {
+        case .all: Text("All", bundle: .module)
+        case .missing: Text("Missing", bundle: .module)
+        case .owned: Text("Owned", bundle: .module)
+        }
+    }
+
+    public static func selectedNamesSummary(for selection: Set<String>) -> Text? {
+        guard !selection.isEmpty else { return nil }
+        return Text(verbatim: selection.sorted().joined(separator: ", "))
+    }
+
+    public static func setSummary(for selection: Set<String>) -> Text {
+        guard let name = selection.sorted().first else { return Text("All sets", bundle: .module) }
+        guard selection.count > 1 else { return Text(verbatim: name) }
+        return Text("\(selection.count) sets", bundle: .module)
+    }
+}

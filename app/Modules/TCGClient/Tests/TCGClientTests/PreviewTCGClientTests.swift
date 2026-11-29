@@ -18,7 +18,15 @@ struct PreviewTCGClientTests {
         let client = TCGClient.preview(hasValidCredentials: true).sets
         let page = try await client.list(game: .pokemon, query: "Crown", inProgress: false, cursor: nil).get()
         let set = try #require(page.entries.first)
-        let checklist = try await client.checklist(game: .pokemon, setID: set.id, filter: .missing, cursor: nil).get()
+        let result = await client.checklist(
+            game: .pokemon,
+            setID: set.id,
+            filter: .missing,
+            order: .ascending,
+            rarity: .init(labels: []),
+            cursor: nil
+        )
+        let checklist = try result.get()
         let card = try #require(checklist.cards.entries.first)
         let details = try await client.detail(game: .pokemon, setID: set.id, number: card.number).get()
 

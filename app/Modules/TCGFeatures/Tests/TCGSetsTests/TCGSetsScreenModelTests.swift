@@ -121,6 +121,28 @@ struct TCGSetsScreenModelTests {
     }
 
     @Test
+    func `Changes checklist order and rarity without applying an older continuation`() async {
+        let client = SetsModelTestClient(checklistContinuation: .pause)
+        let sets = TCGSets(client: client)
+        let model = SetChecklistScreenModel(destination: destination)
+        let ascending = model.request(collectionRevision: 0)
+        await model.search(ascending, using: sets)
+        let oldPage = Task { await model.loadMore(for: ascending, using: sets) }
+        await client.waitForChecklistContinuation()
+
+        model.order = .descending
+        model.rarity = .init(labels: ["Rare"])
+        let descending = model.request(collectionRevision: 0)
+        await model.search(descending, using: sets)
+        await client.completeChecklistContinuation()
+        await oldPage.value
+
+        #expect(model.page.entries.map(\.number) == ["9"])
+        #expect(model.availableRarities == ["Common", "Rare"])
+        #expect(model.nextScrollPage(for: descending) == nil)
+    }
+
+    @Test
     func `Restores paginated sets and checklists after relaunch and refetches at 24 hours`() async {
         let fixture = SetsCacheFixture()
         defer { fixture.cleanUp() }
@@ -353,6 +375,8 @@ private actor SetsModelTestClient: TCGSetsClient {
         game: ClientCardGame,
         setID: String,
         filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         checklistCalls += 1
@@ -371,7 +395,9 @@ private actor SetsModelTestClient: TCGSetsClient {
             }
         }
         let number: String
-        if !isAll {
+        if order == .descending && rarity.labels == ["Rare"] {
+            number = "9"
+        } else if !isAll {
             number = "3"
         } else {
             number = cursor == nil ? "1" : "2"
@@ -385,7 +411,8 @@ private actor SetsModelTestClient: TCGSetsClient {
         )
         return .success(
             .init(
-                cards: .init(entries: [card], nextCursor: isAll && cursor == nil ? "more" : nil),
+                availableRarities: ["Common", "Rare"],
+                cards: .init(entries: [card], nextCursor: isAll && cursor == nil && order == .ascending ? "more" : nil),
                 set: summary(id: setID, name: "Ascended Heroes", collected: isAll ? 0 : 1)
             )
         )

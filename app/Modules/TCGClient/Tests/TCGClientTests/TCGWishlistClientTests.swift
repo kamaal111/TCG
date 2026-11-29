@@ -79,7 +79,8 @@ struct TCGWishlistClientTests {
             game: .pokemon,
             setNames: ["Crown Zenith", "Base Set"],
             illustrators: ["Mitsuhiro Arita", "Ken Sugimori"],
-            query: " Pikachu "
+            query: " Pikachu ",
+            rarity: nil
         )
         _ = try await makeClient(transport).list(.init(filters: filters, cursor: "previous")).get()
 

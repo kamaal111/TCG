@@ -32,6 +32,7 @@ export type CardsPaginationQuery = z.infer<typeof CardsPaginationQuerySchema>;
 
 export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
   illustrator: CardListFiltersSchema.shape.illustrator,
+  rarity: CardListFiltersSchema.shape.rarity,
   collection_id: UuidSchema.optional(),
   query: CardCoreFieldsSchema.shape.name.trim().optional().meta({
     description:

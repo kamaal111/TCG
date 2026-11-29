@@ -157,6 +157,8 @@ public struct TCGSearchScreen<AddForm: View>: View {
                         gameSelection: gameBinding,
                         availableSetNames: model.availableSetNames(using: search),
                         setNames: $model.setNames,
+                        availableRarities: availableRarities,
+                        rarity: rarityBinding,
                         isFocused: searchFocus
                     ) {
                         Task { await model.performSearch(using: search) }
@@ -176,6 +178,8 @@ public struct TCGSearchScreen<AddForm: View>: View {
                     gameSelection: gameBinding,
                     availableSetNames: model.availableSetNames(using: search),
                     setNames: $model.setNames,
+                    availableRarities: availableRarities,
+                    rarity: rarityBinding,
                     isFocused: searchFocus
                 ) {
                     Task { await model.performSearch(using: search) }
@@ -185,6 +189,15 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 searchResults
             }
         #endif
+    }
+
+    private var availableRarities: Set<String> {
+        guard model.mode == .card else { return [] }
+        return search.availableRarities(game: model.game, languages: model.languages)
+    }
+
+    private var rarityBinding: Binding<CardFilterSelection> {
+        Binding(get: { model.rarity }, set: { model.updateRarity($0, using: search) })
     }
 
     private var modeBinding: Binding<ClientCardSearchMode> {
@@ -372,7 +385,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
                         ? LocalizedStringKey("Try an illustrator name, like Mitsuhiro Arita.")
                         : model.game == .pokemon
                             ? LocalizedStringKey(
-                                "Enter a card name, number, or set + number to see current market pricing."
+                                "Enter a card name, number, or illustrator to see current market pricing."
                             )
                             : LocalizedStringKey(
                                 "Enter a card name or full card number to see current market pricing."
@@ -424,7 +437,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
                         ? LocalizedStringKey("Try an illustrator name, like Mitsuhiro Arita.")
                         : model.game == .pokemon
                             ? LocalizedStringKey(
-                                "Try a name and card number, like Charizard ex 199, or a set and printed number, like sv5m 072/071."
+                                "Try a card name, a set and printed number, or an illustrator like Akira Egawa."
                             )
                             : LocalizedStringKey(
                                 "Try a card number, like OP14-069, or a name and card number, like Nami OP01-016."

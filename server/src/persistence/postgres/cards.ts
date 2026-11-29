@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 
 import { omit } from '@kamaalio/kamaal/objects';
+import { InvalidValidation } from '@tcg/http/exceptions';
 import type { CardImportProgress } from '@tcg/http/progress';
 import { and, eq, getColumns, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 
-import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
+import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
 import { placeCardInBinder } from './collection-placement.ts';
 import {
@@ -17,7 +18,6 @@ import {
   reconcilePlacements,
 } from './collection-transactions.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
-import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
 import {
@@ -38,6 +38,7 @@ import { purchaseQuantities } from '../../cards/utils/quantities.ts';
 import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfig } from '../../config.ts';
 import type { Database } from '../../db/index.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
+import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 
@@ -99,12 +100,18 @@ export class PostgresCardRepository implements CardRepository {
    */
   async listCollection(options: Parameters<CardRepository['listCollection']>[0]): Promise<CardCollection> {
     const { limit, cursor } = options;
+    const rarityScope = rarityCursorScope(options.rarities ?? []);
+
+    if (cursor != null && cursor.rarityScope !== rarityScope) {
+      throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
+    }
 
     const filters = cardListPredicates(
       {
         game: card.game,
         setName: card.setName,
         illustrator: cardMetadata.illustrator,
+        rarity: cardMetadata.rarity,
         name: card.name,
         englishSearchAlias: cardMetadata.englishSearchAlias,
         cardNumber: card.cardNumber,
@@ -140,11 +147,17 @@ export class PostgresCardRepository implements CardRepository {
         const ownedIdentities = tx
           .selectDistinct({ game: card.game, pricingSource: card.pricingSource, pricingCardId: card.pricingCardId })
           .from(card)
-          .where(and(ownership, eq(card.game, CARD_GAME_MAP.POKEMON), isNotNull(card.pricingCardId)))
+          .where(and(ownership, isNotNull(card.pricingCardId)))
           .as('owned_identities');
 
-        const illustratorRows = await tx
-          .selectDistinct({ name: cardMetadata.illustrator })
+        const [metadataChoices] = await tx
+          .select({
+            illustrators: aggregateCardListChoices(
+              cardMetadata.illustrator,
+              filters.illustratorChoice(cardMetadata.game),
+            ),
+            rarities: aggregateCardListChoices(cardMetadata.rarity, filters.rarityChoice),
+          })
           .from(ownedIdentities)
           .innerJoin(
             cardMetadata,
@@ -153,14 +166,13 @@ export class PostgresCardRepository implements CardRepository {
               eq(cardMetadata.pricingSource, ownedIdentities.pricingSource),
               eq(cardMetadata.pricingCardId, ownedIdentities.pricingCardId),
             ),
-          )
-          .where(filters.illustratorChoice(cardMetadata.game))
-          .orderBy(cardMetadata.illustrator);
+          );
 
         const rows = await tx
           .select({
             ...getColumns(card),
             illustrator: cardMetadata.illustrator,
+            rarity: cardMetadata.rarity,
             englishSearchAlias: cardMetadata.englishSearchAlias,
             cursorCreatedAt: sql<string>`to_char(${card.createdAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
           })
@@ -179,7 +191,7 @@ export class PostgresCardRepository implements CardRepository {
           .limit(limit + 1);
 
         const { page, nextCursor } = cursorPage(rows, limit, row => {
-          return encodeCardCursor({ createdAt: row.cursorCreatedAt, id: row.id });
+          return encodeCardCursor({ createdAt: row.cursorCreatedAt, id: row.id, rarityScope });
         });
 
         const cards: CardWithPurchases[] = page.map(card => {
@@ -221,7 +233,11 @@ export class PostgresCardRepository implements CardRepository {
 
         return {
           cards,
-          ...cardListChoices(sets, illustratorRows),
+          ...cardListChoices(
+            sets,
+            metadataChoices?.illustrators?.map(name => ({ name })) ?? [],
+            metadataChoices?.rarities?.map(name => ({ name })) ?? [],
+          ),
           nextCursor,
         };
       },
@@ -250,13 +266,14 @@ export class PostgresCardRepository implements CardRepository {
       where: { id: { in: cardIds }, userId: this.userId },
       with: {
         purchaseBatches: { orderBy: { createdAt: 'asc', id: 'asc' } },
-        metadata: { columns: { illustrator: true, englishSearchAlias: true } },
+        metadata: { columns: { illustrator: true, rarity: true, englishSearchAlias: true } },
       },
     });
 
     return cards.map(({ metadata, ...owned }) => ({
       ...owned,
       illustrator: metadata?.illustrator,
+      rarity: metadata?.rarity,
       englishSearchAlias: metadata?.englishSearchAlias,
     }));
   }

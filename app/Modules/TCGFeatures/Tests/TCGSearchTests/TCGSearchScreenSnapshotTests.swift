@@ -70,8 +70,10 @@ struct TCGSearchScreenSnapshotTests {
         )
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.query = "Giratina"
-        try await feature.search(.init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
         #expect(!feature.results.isEmpty)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -188,7 +190,15 @@ struct TCGSearchScreenSnapshotTests {
         let wishlist = TCGWishlist(
             client: WishlistTestClient(
                 responses: [
-                    .success(.init(entries: entries, nextCursor: nil, availableSetNames: [], availableIllustrators: []))
+                    .success(
+                        .init(
+                            entries: entries,
+                            nextCursor: nil,
+                            availableSetNames: [],
+                            availableIllustrators: [],
+                            availableRarities: []
+                        )
+                    )
                 ],
                 firstRequestGate: nil,
                 saves: []
@@ -423,8 +433,10 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.query = "Giratina"
         model.game = .pokemon
-        try await feature.search(.init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
 
         #if os(iOS)
             let animationsWereEnabled = UIView.areAnimationsEnabled
@@ -545,8 +557,10 @@ struct TCGSearchScreenSnapshotTests {
         )
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.query = "Missing card"
-        try await feature.search(.init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         { makeScreen(feature: feature, model: model) }
@@ -561,8 +575,10 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.game = .onePiece
         model.query = "OP99-999"
-        try await feature.search(.init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         { makeScreen(feature: feature, model: model) }
@@ -903,8 +919,10 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
         model.query = "Gira"
         model.isSearchFocused = true
-        try await feature.search(.init(game: .pokemon, query: model.query, languages: [], mode: .card, cursor: nil))
-            .get()
+        try await feature.search(
+            .init(game: .pokemon, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
         #expect(feature.history.suggestions(for: model.query, game: model.game, mode: .card).count == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         { makeScreen(feature: feature, model: model) }

@@ -112,18 +112,21 @@ struct TCGCardsFeatureTests {
                 pageCount: 1,
                 sets: [],
                 illustrators: [],
+                rarities: nil,
                 requiresPricing: false
             )
         )
         let listPath = "/app-api/cards"
-        let load = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let load = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest(listPath)
         await transport.completeShiftryPage(listPath)
         try await load.value.get()
         try #require(snapshot.freshPage(for: searchScope, at: now, force: false) == nil)
 
         let searchPath = "/app-api/cards?query=Shiftry"
-        let search = Task { await feature.load(game: nil, setNames: [], query: "Shiftry", illustrators: []) }
+        let search = Task {
+            await feature.load(filters: .init(game: nil, setNames: [], illustrators: [], query: "Shiftry", rarity: nil))
+        }
         await transport.waitForRequest(searchPath)
         await transport.completeShiftryPage(searchPath)
         try await search.value.get()
@@ -154,7 +157,7 @@ struct TCGCardsFeatureTests {
         let transport = PendingCollectionTransport(holdPrices: true)
         let feature = makePendingFeature(transport, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
         feature.useAccount(account)
-        let load = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let load = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         #expect(feature.cards.map(\.card.id) == [cached.id])
         #expect(feature.cards.first?.price?.status == .noPrice)
@@ -225,7 +228,7 @@ struct TCGCardsFeatureTests {
         )
         let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
-        let original = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let original = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         #expect(await currency.save(.eur))
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
@@ -256,7 +259,7 @@ struct TCGCardsFeatureTests {
         let prices = "/app-api/cards/prices"
         let id = CardsTestIDs.cachedPokemon
 
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest(list)
         await transport.completePage(list, id: id, cursor: nil)
         try await initial.value.get()
@@ -313,7 +316,7 @@ struct TCGCardsFeatureTests {
         )
         let list = "/app-api/cards"
         let id = CardsTestIDs.cachedPokemon
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest(list)
         await transport.completePage(list, id: id, cursor: nil)
         try await initial.value.get()
@@ -411,7 +414,7 @@ struct TCGCardsFeatureTests {
         )
         initial.useAccount("pages@example.test")
         let list = "/app-api/cards"
-        let first = Task { await initial.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let first = Task { await initial.load(filters: .unfiltered) }
         await transport.waitForRequest(list)
         await transport.completePage(list, id: CardsTestIDs.firstPageCard, cursor: "page-two")
         try await first.value.get()
@@ -427,7 +430,7 @@ struct TCGCardsFeatureTests {
             now: { clock.now }
         )
         reopened.useAccount("pages@example.test")
-        try await reopened.load(game: nil, setNames: [], query: nil, illustrators: []).get()
+        try await reopened.load(filters: .unfiltered).get()
         #expect(reopened.cards.map(\.card.id) == [CardsTestIDs.firstPageCard, CardsTestIDs.secondPageCard])
         #expect(await transport.requestCount == 2)
         let third = Task { await reopened.loadNextPage() }
@@ -454,7 +457,7 @@ struct TCGCardsFeatureTests {
         let prices = "\(list)/prices"
         let firstID = CardsTestIDs.firstPageCard
         let secondID = CardsTestIDs.secondPageCard
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest(list)
         await transport.completePage(list, id: firstID, cursor: "next")
         try await initial.value.get()
@@ -597,7 +600,7 @@ struct TCGCardsFeatureTests {
             now: { .now },
             logger: KamaalLogger(from: TCGCards.self, holder: holder)
         )
-        let initialLoad = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initialLoad = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         await transport.completeWithCachedCards("/app-api/cards")
         try await initialLoad.value.get()
@@ -605,10 +608,13 @@ struct TCGCardsFeatureTests {
 
         let filteredLoad = Task {
             await feature.load(
-                game: changeGame ? .pokemon : nil,
-                setNames: changeGame ? [] : ["Base Set"],
-                query: nil,
-                illustrators: []
+                filters: .init(
+                    game: changeGame ? .pokemon : nil,
+                    setNames: changeGame ? [] : ["Base Set"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil
+                )
             )
         }
         let path = changeGame ? "/app-api/cards?game=pokemon" : "/app-api/cards?set_name=Base%20Set"
@@ -652,7 +658,9 @@ struct TCGCardsFeatureTests {
             logger: KamaalLogger(from: TCGCards.self, holder: holder)
         )
         let initialLoad = Task {
-            await feature.load(game: .pokemon, setNames: ["Base Set"], query: nil, illustrators: [])
+            await feature.load(
+                filters: .init(game: .pokemon, setNames: ["Base Set"], illustrators: [], query: nil, rarity: nil)
+            )
         }
         let listPath = "/app-api/cards?game=pokemon&set_name=Base%20Set"
         await transport.waitForRequest(listPath)
@@ -888,9 +896,13 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let oldLoad = Task { await feature.load(game: .pokemon, setNames: [], query: nil, illustrators: []) }
+        let oldLoad = Task {
+            await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
+        }
         await transport.waitForRequest("/app-api/cards?game=pokemon")
-        let newLoad = Task { await feature.load(game: .onePiece, setNames: [], query: nil, illustrators: []) }
+        let newLoad = Task {
+            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+        }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
 
         await transport.complete("/app-api/cards?game=one_piece", setName: "Romance Dawn")
@@ -912,9 +924,13 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let oldLoad = Task { await feature.load(game: .pokemon, setNames: [], query: nil, illustrators: []) }
+        let oldLoad = Task {
+            await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
+        }
         await transport.waitForRequest("/app-api/cards?game=pokemon")
-        let newLoad = Task { await feature.load(game: .onePiece, setNames: [], query: nil, illustrators: []) }
+        let newLoad = Task {
+            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+        }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
 
         await transport.complete("/app-api/cards?game=pokemon", setName: "Base Set")
@@ -931,7 +947,7 @@ struct TCGCardsFeatureTests {
     @Test
     func `Load populates cards with prices`() async throws {
         let feature = makeFeature(.success(cards: PreviewTCGCardsClient.sampleCards))
-        try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .unfiltered)
             .get()
         #expect(feature.cards.map(\.card) == PreviewTCGCardsClient.sampleCards)
         #expect(
@@ -942,7 +958,7 @@ struct TCGCardsFeatureTests {
     @Test
     func `Empty load clears cards`() async throws {
         let feature = makeFeature(.empty)
-        try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .unfiltered)
             .get()
         #expect(feature.cards.isEmpty)
     }
@@ -951,7 +967,7 @@ struct TCGCardsFeatureTests {
     func `Load requests cards and prices for the selected game`() async throws {
         let feature = makeFeature(.success(cards: PreviewTCGCardsClient.sampleCards))
 
-        try await feature.load(game: .pokemon, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
             .get()
 
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.secondary])
@@ -985,7 +1001,7 @@ struct TCGCardsFeatureTests {
     @Test
     func `Updating a card merges its refreshed price without clearing other prices`() async throws {
         let feature = makeFeature(.success(cards: PreviewTCGCardsClient.sampleCards))
-        try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .unfiltered)
             .get()
         let otherCardId = try #require(
             PreviewTCGCardsClient.sampleCards.first {
@@ -1013,7 +1029,7 @@ struct TCGCardsFeatureTests {
     func `Load returns a cards failure`() async {
         let feature = makeFeature(.serverUnavailable)
         await #expect(throws: TCGCardsOperationError.serverUnavailable) {
-            try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+            try await feature.load(filters: .unfiltered)
                 .get()
         }
     }
@@ -1022,7 +1038,7 @@ struct TCGCardsFeatureTests {
     func `Pricing stays attached to its card`() async throws {
         let feature = makeFeature(.success(cards: PreviewTCGCardsClient.sampleCards))
 
-        try await feature.load(game: nil, setNames: [], query: nil, illustrators: [])
+        try await feature.load(filters: .unfiltered)
             .get()
 
         #expect(feature.cards.allSatisfy { $0.card.id == $0.price?.cardId })
@@ -1111,7 +1127,9 @@ struct TCGCardsFeatureTests {
         let feature = try await loadCards(transport, response: .paginated).get()
         let oldPage = Task { await feature.loadNextPage() }
         await transport.waitForRequest("/app-api/cards?cursor=page-two")
-        let filtered = Task { await feature.load(game: .onePiece, setNames: [], query: nil, illustrators: []) }
+        let filtered = Task {
+            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+        }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
         await transport.complete("/app-api/cards?game=one_piece", setName: "Romance Dawn")
         try await filtered.value.get()
@@ -1196,7 +1214,7 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         await transport.completePage(
             "/app-api/cards",
@@ -1245,7 +1263,7 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         await transport.completePage(
             "/app-api/cards",
@@ -1277,7 +1295,7 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let initial = Task { await feature.load(game: nil, setNames: [], query: nil, illustrators: []) }
+        let initial = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
         switch response {
         case .paginated:

@@ -9,6 +9,7 @@ import { cardListPageSchema } from '../list-page.ts';
 
 export const CardSchema = CardCoreFieldsSchema.extend({
   illustrator: z.string().optional(),
+  rarity: z.string().optional(),
   english_search_alias: z.string().optional(),
   collection_id: UuidSchema.nullish(),
   allocation_adjustments: ApiCountSchema.optional(),

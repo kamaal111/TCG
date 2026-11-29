@@ -3,12 +3,14 @@ import { and, eq, ilike, inArray, isNotNull, ne, or, sql, type SQLWrapper } from
 
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
+import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 
 type CardListColumns = Readonly<{
   game: SQLWrapper;
   setName: SQLWrapper;
   illustrator: SQLWrapper;
+  rarity: SQLWrapper;
   name: SQLWrapper;
   englishSearchAlias: SQLWrapper;
   cardNumber: SQLWrapper;
@@ -18,19 +20,23 @@ type CardListFilters = Readonly<{
   game?: CardGame;
   setNames: readonly string[];
   illustrators: readonly string[];
+  rarities?: readonly string[];
   query?: string;
 }>;
 
 export function cardListPredicates(columns: CardListColumns, filters: CardListFilters) {
   const pokemon = eq(columns.game, CARD_GAME_MAP.POKEMON);
   const illustrators = [...new Set(filters.illustrators.map(name => name.toLowerCase()))];
+  const rarities = filters.rarities ?? [];
   const pattern = filters.query !== undefined ? literalSubstringPattern(filters.query) : undefined;
 
   return {
     game: filters.game !== undefined ? eq(columns.game, filters.game) : undefined,
     setChoice: ne(columns.setName, ''),
+    rarityChoice: and(isNotNull(columns.rarity), ne(columns.rarity, '')),
     illustratorChoice: (game: SQLWrapper) => and(eq(game, CARD_GAME_MAP.POKEMON), isNotNull(columns.illustrator)),
     matches: and(
+      rarities.length > 0 ? inArray(columns.rarity, rarities) : undefined,
       filters.setNames.length > 0 ? inArray(columns.setName, [...new Set(filters.setNames)]) : undefined,
       illustrators.length > 0 ? and(pokemon, inArray(sql`lower(${columns.illustrator})`, illustrators)) : undefined,
       pattern !== undefined
@@ -47,11 +53,20 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
 
 type CardListChoiceRow = Readonly<{ name: string | null }>;
 
-export function cardListChoices(sets: CardListChoiceRow[], illustrators: CardListChoiceRow[]): CardListChoices {
+export function cardListChoices(
+  sets: CardListChoiceRow[],
+  illustrators: CardListChoiceRow[],
+  rarities: CardListChoiceRow[],
+): CardListChoices {
   return {
     availableSetNames: choiceNames(sets),
     availableIllustrators: choiceNames(illustrators),
+    availableRarities: rarityChoices(choiceNames(rarities)),
   };
+}
+
+export function aggregateCardListChoices(column: SQLWrapper, include: SQLWrapper | undefined) {
+  return sql<string[] | null>`array_agg(distinct ${column} order by ${column}) filter (where ${include ?? sql`true`})`;
 }
 
 function choiceNames(rows: CardListChoiceRow[]): string[] {
