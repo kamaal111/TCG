@@ -1,0 +1,58 @@
+server/docs/api.md
+  s_59edd4297fc146::t_d249c405d5a251 165-175
+server/scripts/card-catalog-file.ts
+  s_59edd4297fc146::t_e48f329b0c97ee 6-8,15-32,38,58,60-64,67-72,89
+  s_59edd4297fc146::t_3a68ff8f707300 83
+packages/scrydex/src/schemas.ts
+  s_59edd4297fc146::t_4c1453d8520338 100,102-106
+  s_59edd4297fc146::t_b9cf9ce39ce147 101,107
+server/src/sets/catalog.ts
+  s_59edd4297fc146::t_3a68ff8f707300 16-17
+  s_59edd4297fc146::t_b9cf9ce39ce147 1,28
+server/scripts/set-catalog-refresh.ts
+  s_59edd4297fc146::t_3a68ff8f707300 17-23,33,37
+  s_59edd4297fc146::t_d249c405d5a251 51
+  s_59edd4297fc146::t_e48f329b0c97ee 2-8,15,27-32,34-36,38-50,52-59,73-74,76,81,89
+server/scripts/card-catalog-release.ts
+  s_59edd4297fc146::t_d249c405d5a251 16-18,20-24
+  s_59edd4297fc146::t_3a68ff8f707300 5,19
+  s_59edd4297fc146::t_f772d8a2f999b4 7
+  s_59edd4297fc146::t_e185ac434fc814 25
+server/src/card-pricing/tests/catalog-update.test.ts
+  s_59edd4297fc146::t_c44e626f921c3d 12,34,36-82,196-204,206-209,211-223,225-252,254-279,281-295,299-313,315-327
+  s_59edd4297fc146::t_f772d8a2f999b4 35,205,210,224,253,280
+  s_59edd4297fc146::t_68d7b476975c49 296-298,314
+  s_59edd4297fc146::t_7acfb3bb77fd08 328
+packages/scrydex/tests/client.test.ts
+  s_59edd4297fc146::t_3e42142556bdd0 86,88
+  s_59edd4297fc146::t_91c28e492f3a30 66,68,73-82,89-91,96-97
+  s_59edd4297fc146::t_4c1453d8520338 83-85,87,92-93
+  s_59edd4297fc146::t_37439946f20d57 94-95
+packages/scrydex/src/client.ts
+  s_59edd4297fc146::t_b9cf9ce39ce147 5,78-81,84,133-135,137
+server/src/persistence/sqlite/card-catalog.ts
+  s_59edd4297fc146::t_3a68ff8f707300 60,167,175-181
+  s_59edd4297fc146::t_b9cf9ce39ce147 20-21,68-70,74-81,112,125-127,136-137,140-141,166,169
+server/scripts/build-card-catalog.ts
+  s_59edd4297fc146::t_e48f329b0c97ee 11-12,14,57,72-83,89-103
+scripts/publish-card-catalog.ts
+  s_59edd4297fc146::t_d249c405d5a251 30
+server/card-catalog.json
+  s_59edd4297fc146::t_ce41adde1add16 2-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b515de5d0e3f1c26358af504f0599be96baeec80",
+  "prompts": {},
+  "sessions": {
+    "s_59edd4297fc146": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2268b-1cdc-7b22-8058-3cb127b07663",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
