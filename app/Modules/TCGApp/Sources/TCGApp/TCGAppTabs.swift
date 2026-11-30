@@ -53,7 +53,7 @@ struct TCGAppTabs: View {
                     Label {
                         Text("Sets", bundle: .module)
                     } icon: {
-                        Image(systemName: "rectangle.stack")
+                        Image(systemName: "seal.fill")
                     }
                 }
 
