@@ -18,6 +18,8 @@ public struct TCGCardsListScreen: View {
 
     @State private var model: TCGCardsListScreenModel
 
+    private let binder: CardBinderCollection?
+    private let extraControls: CollectionListControls?
     private let hidesScrollBackground: Bool
 
     public init() {
@@ -25,8 +27,19 @@ public struct TCGCardsListScreen: View {
     }
 
     init(model: TCGCardsListScreenModel, hidesScrollBackground: Bool) {
+        self.init(model: model, hidesScrollBackground: hidesScrollBackground, binder: nil, extraControls: nil)
+    }
+
+    init(
+        model: TCGCardsListScreenModel,
+        hidesScrollBackground: Bool,
+        binder: CardBinderCollection?,
+        extraControls: CollectionListControls?
+    ) {
         _model = State(initialValue: model)
         self.hidesScrollBackground = hidesScrollBackground
+        self.binder = binder
+        self.extraControls = extraControls
     }
 
     public var body: some View {
@@ -55,7 +68,8 @@ public struct TCGCardsListScreen: View {
                 Text("Delete all saved copies of \(card.name)?", bundle: .module)
             }
             .cardImage(url: $model.presentedImageURL)
-            .task(id: model.filters) {
+            .task(id: binder == nil ? model.filters : nil) {
+                guard binder == nil else { return }
                 await model.resumeLoadIfNeeded(using: cardCollection)
             }
             .toast(model.toast, type: .error, dismiss: model.dismissToast)
@@ -88,7 +102,7 @@ public struct TCGCardsListScreen: View {
     private var content: some View {
         collectionList
             .collectionPriceStatus(
-                isVisible: cardCollection.isLoadingPrices && cardCollection.nextPageError == nil
+                isVisible: binder == nil && model.showsPriceProgress(using: cardCollection)
                     && cardCollection.displayRefreshError == nil && pricePrivacy?.hidePrices != true,
                 bottomInset: 8
             )
@@ -97,11 +111,13 @@ public struct TCGCardsListScreen: View {
     private var collectionList: some View {
         @Bindable var filterState = model.filterState
         return TCGCollectionList(
-            title: Text(verbatim: collectionTitle),
-            query: $filterState.query,
+            title: binder == nil ? Text(verbatim: collectionTitle) : nil,
+            search: .init(query: $filterState.query),
             hidesScrollBackground: hidesScrollBackground,
-            showsEmptyContent: cardCollection.cards.isEmpty && cardCollection.hasLoadedCurrentCollection
-                && !cardCollection.hasMoreCards
+            onRefresh: refresh,
+            data: model.listData(using: cardCollection),
+            showsAlternate: binder != nil,
+            extraControls: extraControls
         ) {
             TCGCollectionFilters(
                 state: filterState,
@@ -109,37 +125,31 @@ public struct TCGCardsListScreen: View {
                 availableIllustrators: cardCollection.availableIllustrators,
                 availableRarities: cardCollection.availableRarities
             )
-        } rows: {
-            #if os(macOS)
-                cardRows
-            #else
-                cardRows.onDelete(perform: deleteCards)
-            #endif
-        } emptyContent: {
-            emptyCollection
-        } footer: {
-            if cardCollection.hasMoreCards {
-                TCGScrollPaginationTrigger(pageID: cardCollection.nextScrollPage) { pageID in
-                    Task {
-                        guard cardCollection.nextScrollPage == pageID else { return }
-                        _ = await cardCollection.loadNextPage()
-                    }
-                }
+        } content: { items in
+            listResults(items)
+        } alternate: {
+            if let binder {
+                TCGBinderScreen(collection: binder)
             }
-            TCGCollectionPaginationFooter(
-                isLoading: cardCollection.isLoadingNextPage,
-                errorDescription: cardCollection.nextPageError?.errorDescription,
-                failureTitle: nil,
-                retry: { Task { _ = await cardCollection.loadNextPage() } }
-            )
         }
     }
 
-    private var cardRows: some DynamicViewContent {
-        ForEach(cardCollection.cards, id: \.card.id) { cardWithPrice in
-            cardButton(for: cardWithPrice)
-                .tcgCollectionListRow()
+    private func refresh() async {
+        if let collections {
+            await collections.refresh(using: cardCollection, force: true)
+        } else {
+            await cardCollection.refresh(force: true)
         }
+    }
+
+    private func listResults(_ items: [CardWithPrice]) -> some View {
+        TCGCollectionRows(
+            items: items,
+            id: \.card.id,
+            onDelete: deleteCards,
+            emptyContent: model.showsEmptyCollection(using: cardCollection) ? emptyCollection : nil,
+            row: cardButton
+        )
     }
 
     @ViewBuilder

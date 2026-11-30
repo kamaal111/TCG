@@ -36,7 +36,6 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 guard let loadIdentity else { return }
                 await model.search(using: wishlist, currency: loadIdentity.display?.currency)
             }
-            .refreshable { await model.refresh(using: wishlist, currency: currency?.preferredCurrency) }
             .sheet(item: $model.selected) { card in
                 TCGSearchDetailView(
                     card: model.entries.first { $0.printingKey == card.printingKey } ?? card,
@@ -53,9 +52,10 @@ public struct TCGWishlistScreen<AddForm: View>: View {
         @Bindable var filterState = model.filterState
         return TCGCollectionList(
             title: Text("Wishlist", bundle: .module),
-            query: $filterState.query,
+            search: .init(query: $filterState.query),
             hidesScrollBackground: false,
-            showsEmptyContent: model.entries.isEmpty && model.hasLoaded && model.cursor == nil && model.error == nil
+            onRefresh: refresh,
+            data: model.listData(using: wishlist, isVisible: { isVisible && scenePhase == .active })
         ) {
             TCGCollectionFilters(
                 state: filterState,
@@ -63,26 +63,20 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 availableIllustrators: model.availableIllustrators,
                 availableRarities: model.availableRarities
             )
-        } rows: {
-            if model.entries.isEmpty && !model.hasLoaded && (model.error == nil || model.isLoading) {
+        } content: { items in
+            if model.showsInitialLoading {
                 ProgressView()
             }
-            ForEach(model.entries) { card in
-                wishlistRow(card)
-            }
-        } emptyContent: {
-            emptyWishlist
-        } footer: {
-            if model.cursor != nil {
-                TCGScrollPaginationTrigger(pageID: nextScrollPage) { pageID in
-                    Task {
-                        guard nextScrollPage == pageID else { return }
-                        await model.loadNextPage(using: wishlist)
-                    }
-                }
-            }
-            pagination
+            TCGCollectionRows(
+                items: items,
+                emptyContent: model.showsEmptyWishlist ? emptyWishlist : nil,
+                row: wishlistRow
+            )
         }
+    }
+
+    private func refresh() async {
+        await model.refresh(using: wishlist, currency: currency?.preferredCurrency)
     }
 
     private struct LoadIdentity: Equatable {
@@ -100,11 +94,6 @@ public struct TCGWishlistScreen<AddForm: View>: View {
         )
     }
 
-    private var nextScrollPage: TCGScrollPageID<UUID>? {
-        guard isVisible, scenePhase == .active else { return nil }
-        return model.nextScrollPage
-    }
-
     @ViewBuilder
     private var emptyWishlist: some View {
         if model.filterState.filters.isActive {
@@ -120,15 +109,6 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 Text("Tap the heart in a search result’s details to save the card.", bundle: .module)
             }
         }
-    }
-
-    private var pagination: some View {
-        TCGCollectionPaginationFooter(
-            isLoading: model.loadingCursor != nil,
-            errorDescription: model.isLoading ? nil : model.error?.localizedDescription,
-            failureTitle: model.failedCursor == nil ? Text("Couldn't load wishlist", bundle: .module) : nil,
-            retry: { Task { await model.retry(using: wishlist) } }
-        )
     }
 
     private func wishlistRow(_ card: PricedCard) -> some View {
@@ -161,6 +141,5 @@ public struct TCGWishlistScreen<AddForm: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .tcgCollectionListRow()
     }
 }

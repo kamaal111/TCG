@@ -56,7 +56,6 @@ public struct TCGSetsScreen<AddForm: View>: View {
         NavigationStack(path: $path) {
             setList
                 .tcgRootSettingsButton()
-                .refreshable { await model.refresh(request, using: sets) }
                 .navigationDestination(for: CatalogSetDestination.self) { destination in
                     SetChecklistScreen(
                         destination: destination,
@@ -80,42 +79,36 @@ public struct TCGSetsScreen<AddForm: View>: View {
     private var setList: some View {
         TCGCollectionList(
             title: Text("Sets", bundle: .module),
-            searchPrompt: Text("Set name or code", bundle: .module),
-            query: $model.query,
+            search: TCGCollectionSearch<Text>(
+                query: $model.query,
+                prompt: Text("Set name or code", bundle: .module),
+                focus: nil,
+                help: nil,
+                onSubmit: nil
+            ),
             hidesScrollBackground: false,
-            showsEmptyContent: false
+            onRefresh: refresh
         ) {
             TCGSortFilterControls(
                 summary: [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)],
                 controls: [.game(selection: gameBinding)]
             )
-        } rows: {
-            if showsInProgress {
-                Section {
-                    rows(.inProgress)
-                } header: {
-                    Text("In progress", bundle: .module)
-                }
+            #if os(iOS)
+                sectionHeading(model.firstSection)
+            #endif
+        } content: {
+            if model.showsInProgress {
+                section(.inProgress)
             }
-
-            Section {
-                rows(.all)
-                if all.entries.isEmpty && !all.failed && !all.isLoading && !all.canLoadMore {
-                    if all.hasLoaded {
-                        Text("No sets found", bundle: .module)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ProgressView()
-                    }
-                }
-            } header: {
-                Text("All sets", bundle: .module)
-            }
-        } emptyContent: {
-            EmptyView()
-        } footer: {
-            EmptyView()
+            section(.all)
         }
+        #if os(iOS)
+            .environment(\.defaultMinListRowHeight, 0)
+        #endif
+    }
+
+    private func refresh() async {
+        await model.refresh(request, using: sets)
     }
 
     private var gameBinding: Binding<CardGame> {
@@ -126,44 +119,62 @@ public struct TCGSetsScreen<AddForm: View>: View {
         model.request(game: gameSelection.game, collectionRevision: collectionRevision)
     }
 
-    private var all: SetPageState<CatalogSetSummary> { model.page(for: .all) }
-
-    private var showsInProgress: Bool {
-        let page = model.page(for: .inProgress)
-        return !page.entries.isEmpty || page.canLoadMore
-    }
-
-    @ViewBuilder
-    private func rows(_ section: TCGSetsScreenModel.Section) -> some View {
+    private func section(_ section: TCGSetsScreenModel.Section) -> some View {
         let page = model.page(for: section)
-        let rows = page.entries.map { (id: "\(section.rawValue):\($0.id)", summary: $0) }
-        ForEach(rows, id: \.id) { row in
-            NavigationLink(value: CatalogSetDestination(game: gameSelection.game, set: row.summary.set)) {
-                CatalogSetRow(summary: row.summary)
-                    .tcgCollectionListRow()
+        return TCGCollectionListSection(
+            data: model.listData(
+                for: section,
+                using: sets,
+                request: { request },
+                isVisible: { isVisible && path.isEmpty }
+            )
+        ) { items in
+            #if os(iOS)
+                if section != model.firstSection {
+                    sectionHeading(section)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
+                        .listRowSeparator(.hidden)
+                }
+            #endif
+            let entries = items.map { (id: "\(section.rawValue):\($0.id)", summary: $0) }
+            TCGCollectionRows(items: entries, id: \.id, onDelete: nil) { entry in
+                NavigationLink(value: CatalogSetDestination(game: gameSelection.game, set: entry.summary.set)) {
+                    CatalogSetRow(summary: entry.summary)
+                        .contentShape(Rectangle())
+                }
+                #if os(macOS)
+                    .buttonStyle(.plain)
+                #endif
             }
-        }
-        if page.nextCursor != nil {
-            TCGScrollPaginationTrigger(pageID: nextScrollPage(for: section)) { pageID in
-                Task {
-                    guard nextScrollPage(for: section) == pageID else { return }
-                    await model.loadMore(section, for: request, using: sets)
+            if section == .all && page.showsEmpty {
+                if page.hasLoaded {
+                    Text("No sets found", bundle: .module)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ProgressView()
                 }
             }
-        }
-        if page.isLoading {
-            ProgressView()
-        } else if page.failed {
-            Button {
-                Task { await model.loadMore(section, for: request, using: sets) }
-            } label: {
-                Text("Retry", bundle: .module)
-            }
+        } header: {
+            #if os(macOS)
+                sectionTitle(section)
+            #endif
         }
     }
 
-    private func nextScrollPage(for section: TCGSetsScreenModel.Section) -> TCGScrollPageID<UUID>? {
-        guard isVisible, path.isEmpty else { return nil }
-        return model.nextScrollPage(section, for: request)
+    private func sectionTitle(_ section: TCGSetsScreenModel.Section) -> Text {
+        switch section {
+        case .inProgress: Text("In progress", bundle: .module)
+        case .all: Text("All sets", bundle: .module)
+        }
     }
+
+    #if os(iOS)
+        private func sectionHeading(_ section: TCGSetsScreenModel.Section) -> some View {
+            sectionTitle(section)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+        }
+    #endif
+
 }

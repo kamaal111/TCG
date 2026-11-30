@@ -1,98 +1,403 @@
 import SwiftUI
 
-public struct TCGCollectionList<Controls: View, Rows: View, EmptyContent: View, Footer: View>: View {
-    @Binding private var query: String
-    private let title: Text
-    private let searchPrompt: Text
-    private let hidesScrollBackground: Bool
-    private let showsEmptyContent: Bool
-    private let controls: Controls
-    private let rows: Rows
-    private let emptyContent: EmptyContent
-    private let footer: Footer
+public struct TCGCollectionSearch<HelpContent: View> {
+    let query: Binding<String>
+    let prompt: Text
+    let focus: FocusState<Bool>.Binding?
+    let help: TCGCollectionSearchHelp<HelpContent>?
+    let onSubmit: (@MainActor () async -> Void)?
 
-    public init(
-        title: Text,
-        query: Binding<String>,
-        hidesScrollBackground: Bool,
-        showsEmptyContent: Bool,
-        @ViewBuilder controls: () -> Controls,
-        @ViewBuilder rows: () -> Rows,
-        @ViewBuilder emptyContent: () -> EmptyContent,
-        @ViewBuilder footer: () -> Footer
-    ) {
+    public init(query: Binding<String>) where HelpContent == Text {
+        self.init(query: query, helpText: nil)
+    }
+
+    public init(query: Binding<String>, helpText: Text?) where HelpContent == Text {
         self.init(
-            title: title,
-            searchPrompt: Text("Search cards", bundle: .module),
             query: query,
-            hidesScrollBackground: hidesScrollBackground,
-            showsEmptyContent: showsEmptyContent,
-            controls: controls,
-            rows: rows,
-            emptyContent: emptyContent,
-            footer: footer
+            prompt: Text("Search cards", bundle: .module),
+            focus: nil,
+            help: helpText.map { TCGCollectionSearchHelp(text: $0) },
+            onSubmit: nil
         )
     }
 
     public init(
-        title: Text,
-        searchPrompt: Text,
         query: Binding<String>,
-        hidesScrollBackground: Bool,
-        showsEmptyContent: Bool,
-        @ViewBuilder controls: () -> Controls,
-        @ViewBuilder rows: () -> Rows,
-        @ViewBuilder emptyContent: () -> EmptyContent,
-        @ViewBuilder footer: () -> Footer
+        prompt: Text,
+        focus: FocusState<Bool>.Binding?,
+        help: TCGCollectionSearchHelp<HelpContent>?,
+        onSubmit: (@MainActor () async -> Void)?
     ) {
-        self.searchPrompt = searchPrompt
+        self.query = query
+        self.prompt = prompt
+        self.focus = focus
+        self.help = help
+        self.onSubmit = onSubmit
+    }
+}
+
+public struct TCGCollectionListData<Item, PageID: Hashable> {
+    public let items: [Item]
+    let pagination: TCGCollectionPagination<PageID>?
+
+    public var hasMoreItems: Bool { pagination?.hasContinuation == true }
+
+    public init(items: [Item], pagination: TCGCollectionPagination<PageID>?) {
+        self.items = items
+        self.pagination = pagination
+    }
+
+    public init(items: [Item]) {
+        self.init(items: items, pagination: nil)
+    }
+}
+
+public struct TCGCollectionList<
+    ExtraControls: View,
+    Controls: View,
+    Content: View,
+    Alternate: View,
+    HelpContent: View,
+    PageID: Hashable
+>: View {
+    @FocusState private var defaultSearchFocus: Bool
+
+    private let filterSpacing: CGFloat = 8
+    private let title: Text?
+    private let search: TCGCollectionSearch<HelpContent>?
+    private let hidesScrollBackground: Bool
+    private let onRefresh: (@Sendable () async -> Void)?
+    private let pagination: TCGCollectionPagination<PageID>?
+    private let extraControls: ExtraControls?
+    private let controls: Controls
+    private let content: Content
+    private let alternate: Alternate?
+
+    public init<Item>(
+        title: Text?,
+        search: TCGCollectionSearch<HelpContent>?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        data: TCGCollectionListData<Item, PageID>,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder content: ([Item]) -> Content
+    ) where ExtraControls == EmptyView, Alternate == EmptyView {
+        self.init(
+            title: title,
+            search: search,
+            hidesScrollBackground: hidesScrollBackground,
+            onRefresh: onRefresh,
+            data: data,
+            showsAlternate: false,
+            extraControls: nil,
+            controls: controls,
+            content: content,
+            alternate: { EmptyView() }
+        )
+    }
+
+    public init<Item>(
+        title: Text?,
+        search: TCGCollectionSearch<HelpContent>?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        data: TCGCollectionListData<Item, PageID>,
+        showsAlternate: Bool,
+        extraControls: ExtraControls?,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder content: ([Item]) -> Content,
+        @ViewBuilder alternate: () -> Alternate
+    ) {
+        self.init(
+            title: title,
+            search: search,
+            hidesScrollBackground: hidesScrollBackground,
+            onRefresh: onRefresh,
+            pagination: data.pagination,
+            showsAlternate: showsAlternate,
+            extraControls: extraControls,
+            controls: controls,
+            content: { content(data.items) },
+            alternate: alternate
+        )
+    }
+
+    private init(
+        title: Text?,
+        search: TCGCollectionSearch<HelpContent>?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        pagination: TCGCollectionPagination<PageID>?,
+        showsAlternate: Bool,
+        extraControls: ExtraControls?,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder alternate: () -> Alternate
+    ) {
         self.title = title
-        _query = query
+        self.search = showsAlternate ? nil : search
         self.hidesScrollBackground = hidesScrollBackground
-        self.showsEmptyContent = showsEmptyContent
+        self.onRefresh = onRefresh
+        self.pagination = pagination
+        self.extraControls = extraControls
         self.controls = controls()
-        self.rows = rows()
-        self.emptyContent = emptyContent()
-        self.footer = footer()
+        self.content = content()
+        self.alternate = showsAlternate ? alternate() : nil
+    }
+
+    public init<Item>(
+        title: Text?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        data: TCGCollectionListData<Item, PageID>,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder content: ([Item]) -> Content
+    ) where ExtraControls == EmptyView, Alternate == EmptyView, HelpContent == EmptyView {
+        self.init(
+            title: title,
+            search: nil,
+            hidesScrollBackground: hidesScrollBackground,
+            onRefresh: onRefresh,
+            data: data,
+            controls: controls,
+            content: content
+        )
+    }
+
+    public init(
+        title: Text?,
+        search: TCGCollectionSearch<HelpContent>?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder content: () -> Content
+    ) where ExtraControls == EmptyView, Alternate == EmptyView, PageID == Never {
+        self.init(
+            title: title,
+            search: search,
+            hidesScrollBackground: hidesScrollBackground,
+            onRefresh: onRefresh,
+            pagination: nil,
+            showsAlternate: false,
+            extraControls: nil,
+            controls: controls,
+            content: content,
+            alternate: { EmptyView() }
+        )
     }
 
     public var body: some View {
-        TCGSearchKeyboardScope(query: $query, prompt: searchPrompt) {
-            list.navigationTitle(title)
+        if let onRefresh {
+            titledList.refreshable(action: onRefresh)
+        } else {
+            titledList
         }
+    }
+
+    private var searchFocus: FocusState<Bool>.Binding { search?.focus ?? $defaultSearchFocus }
+
+    @ViewBuilder
+    private var searchField: some View {
+        if let search {
+            TCGSearchKeyboardScope(focus: searchFocus) {
+                TCGCollectionSearchField(search: search, focus: searchFocus)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var titledList: some View {
+        if let title {
+            presentationWithControls.navigationTitle(title)
+        } else {
+            presentationWithControls
+        }
+    }
+
+    @ViewBuilder
+    private var presentationWithControls: some View {
+        if let extraControls {
+            VStack(spacing: 0) {
+                extraControls
+                presentation
+            }
+        } else {
+            presentation
+        }
+    }
+
+    @ViewBuilder
+    private var presentation: some View {
+        if let alternate {
+            alternate
+        } else {
+            list
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: filterSpacing) {
+            searchField
+            controls
+        }
+        .environment(\.tcgCompactCollectionFilters, true)
+        #if os(iOS)
+            .buttonStyle(.borderless)
+        #endif
     }
 
     private var list: some View {
         #if os(macOS)
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    controls
-                    if showsEmptyContent {
-                        emptyContent.frame(maxWidth: .infinity, minHeight: 480)
-                    } else {
-                        rows
+                VStack(alignment: .leading, spacing: filterSpacing) {
+                    header
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        results
                     }
-                    footer
                 }
                 .padding(24)
             }
         #else
             List {
-                controls.listRowSeparator(.hidden)
-                if showsEmptyContent {
-                    emptyContent
-                } else {
-                    rows
-                    footer.listRowSeparator(.hidden)
-                }
+                header
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: filterSpacing, trailing: 16))
+                    .listRowSeparator(.hidden)
+                results
             }
+            .listSectionSpacing(4)
             .scrollContentBackground(hidesScrollBackground ? .hidden : .automatic)
+        #endif
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        content
+        if let pagination {
+            TCGCollectionPaginationContent(pagination: pagination)
+        }
+    }
+}
+
+public struct TCGCollectionListSection<Content: View, Header: View, PageID: Hashable>: View {
+    private let pagination: TCGCollectionPagination<PageID>?
+    private let content: Content
+    private let header: Header
+
+    public init<Item>(
+        data: TCGCollectionListData<Item, PageID>,
+        @ViewBuilder content: ([Item]) -> Content,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.pagination = data.pagination
+        self.content = content(data.items)
+        self.header = header()
+    }
+
+    public var body: some View {
+        Section {
+            content
+            if let pagination {
+                TCGCollectionPaginationContent(pagination: pagination)
+            }
+        } header: {
+            header
+        }
+    }
+}
+
+public struct TCGCollectionRows<Item, ID: Hashable, Row: View, EmptyContent: View>: View {
+    private let items: [Item]
+    private let id: KeyPath<Item, ID>
+    private let onDelete: ((IndexSet) -> Void)?
+    private let emptyContent: EmptyContent?
+    private let row: (Item) -> Row
+
+    public init(
+        items: [Item],
+        id: KeyPath<Item, ID>,
+        onDelete: ((IndexSet) -> Void)?,
+        emptyContent: EmptyContent?,
+        @ViewBuilder row: @escaping (Item) -> Row
+    ) {
+        self.items = items
+        self.id = id
+        self.onDelete = onDelete
+        self.emptyContent = emptyContent
+        self.row = row
+    }
+
+    public init(
+        items: [Item],
+        id: KeyPath<Item, ID>,
+        onDelete: ((IndexSet) -> Void)?,
+        @ViewBuilder row: @escaping (Item) -> Row
+    ) where EmptyContent == EmptyView {
+        self.init(items: items, id: id, onDelete: onDelete, emptyContent: nil, row: row)
+    }
+
+    public init(items: [Item], @ViewBuilder row: @escaping (Item) -> Row)
+    where Item: Identifiable, ID == Item.ID, EmptyContent == EmptyView {
+        self.init(items: items, emptyContent: nil, row: row)
+    }
+
+    public init(items: [Item], emptyContent: EmptyContent?, @ViewBuilder row: @escaping (Item) -> Row)
+    where Item: Identifiable, ID == Item.ID {
+        self.init(items: items, id: \.id, onDelete: nil, emptyContent: emptyContent, row: row)
+    }
+
+    public var body: some View {
+        if items.isEmpty, let emptyContent {
+            TCGCollectionEmptyContent { emptyContent }
+        } else {
+            #if os(macOS)
+                rows
+            #else
+                rows.onDelete(perform: onDelete)
+            #endif
+        }
+    }
+
+    private var rows: some DynamicViewContent {
+        ForEach(items, id: id) { item in
+            row(item)
+                .tcgCollectionListRow()
+                #if os(iOS)
+                    .listRowInsets(
+                        item[keyPath: id] == items.first?[keyPath: id]
+                            ? EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)
+                            : nil
+                    )
+                #endif
+        }
+    }
+}
+
+public struct TCGCollectionEmptyContent<Content: View>: View {
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        #if os(macOS)
+            content.frame(maxWidth: .infinity, minHeight: 480)
+        #else
+            content.listRowSeparator(.hidden)
         #endif
     }
 }
 
 public struct TCGCollectionNoMatches: View {
-    public init() {}
+    private let details: Text
+
+    public init() {
+        self.init(details: Text("Change your filters to see more cards.", bundle: .module))
+    }
+
+    public init(details: Text) {
+        self.details = details
+    }
 
     public var body: some View {
         ContentUnavailableView {
@@ -102,7 +407,7 @@ public struct TCGCollectionNoMatches: View {
                 Image(systemName: "line.3.horizontal.decrease")
             }
         } description: {
-            Text("Change your filters to see more cards.", bundle: .module)
+            details
         }
     }
 }

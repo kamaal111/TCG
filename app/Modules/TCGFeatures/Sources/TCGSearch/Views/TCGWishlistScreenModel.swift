@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import Observation
+import SwiftUI
 import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
@@ -14,6 +15,31 @@ final class TCGWishlistScreenModel {
     private typealias Pages = CursorPages<PricedCard, String>
 
     let filterState: CardListFilterState
+
+    var showsEmptyWishlist: Bool { hasLoaded && cursor == nil && error == nil }
+    var showsInitialLoading: Bool { entries.isEmpty && !hasLoaded && (error == nil || isLoading) }
+
+    func listData(
+        using wishlist: TCGWishlist?,
+        isVisible: @escaping () -> Bool
+    ) -> TCGCollectionListData<PricedCard, TCGScrollPageID<UUID>> {
+        let failureTitle =
+            error != nil && !isLoading && failedCursor == nil ? Text("Couldn't load wishlist", bundle: .module) : nil
+        return .init(
+            items: entries,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: cursor != nil,
+                    isLoading: loadingCursor != nil,
+                    errorDescription: isLoading ? nil : error?.localizedDescription,
+                    failureTitle: failureTitle
+                ),
+                nextPage: { isVisible() ? self.nextScrollPage : nil },
+                load: { _ in await self.loadNextPage(using: wishlist) },
+                retry: { await self.retry(using: wishlist) }
+            )
+        )
+    }
 
     var selected: PricedCard?
     var feedback: WishlistFeedback?

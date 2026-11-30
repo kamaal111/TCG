@@ -316,13 +316,16 @@ public final class TCGCards {
         displayRefreshError = nil
     }
 
+    func matchesListFilters(_ filters: CardListFilters) -> Bool {
+        selectedCollection?.id == collectionState.collectionID
+            && filters.game == collectionState.game && filters.setNames == collectionState.setNames
+            && filters.query == collectionState.query && filters.illustrators == collectionState.illustrators
+            && (filters.rarity ?? .init(labels: [])) == collectionState.rarity
+    }
+
     func load(filters: CardListFilters) async -> Result<Void, TCGCardsOperationError> {
         let rarity = filters.rarity ?? .init(labels: [])
-        let pageCount =
-            filters.game == collectionState.game && filters.setNames == collectionState.setNames
-                && filters.query == collectionState.query
-                && filters.illustrators == collectionState.illustrators && rarity == collectionState.rarity
-            ? max(1, collectionState.pageCount) : 1
+        let pageCount = matchesListFilters(filters) ? max(1, collectionState.pageCount) : 1
 
         return await loadCollection(
             .init(
@@ -386,6 +389,7 @@ public final class TCGCards {
             availableRarities = []
         }
         collectionState = CollectionState(
+            collectionID: selectedCollection?.id,
             game: request.game,
             setNames: request.setNames,
             illustrators: request.illustrators,
@@ -873,6 +877,7 @@ public final class TCGCards {
     }
 
     private struct CollectionState {
+        var collectionID: UUID?
         var game: ClientCardGame?
         var setNames: Set<String> = []
         var illustrators: Set<String>

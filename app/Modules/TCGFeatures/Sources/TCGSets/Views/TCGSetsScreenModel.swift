@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import Observation
+import SwiftUI
 import TCGClient
 import TCGDesignSystem
 
@@ -18,6 +19,12 @@ final class TCGSetsScreenModel {
     }
 
     var query = ""
+    var showsInProgress: Bool {
+        let progress = page(for: .inProgress)
+        return !progress.entries.isEmpty || progress.canLoadMore
+    }
+
+    var firstSection: Section { showsInProgress ? .inProgress : .all }
     private var pages: [Section: SetPageState<CatalogSetSummary>] = [:]
     private var activeRequest: Request?
     private var loadedRequest: Request?
@@ -37,6 +44,20 @@ final class TCGSetsScreenModel {
 
     func page(for section: Section) -> SetPageState<CatalogSetSummary> {
         pages[section] ?? .init()
+    }
+
+    func listData(
+        for section: Section,
+        using sets: TCGSets,
+        request: @escaping () -> Request,
+        isVisible: @escaping () -> Bool
+    ) -> TCGCollectionListData<CatalogSetSummary, TCGScrollPageID<UUID>> {
+        let currentPage = page(for: section)
+        return currentPage.listData(
+            failureTitle: Text("Couldn't load sets", bundle: .module),
+            nextPage: { isVisible() ? self.nextScrollPage(section, for: request()) : nil },
+            loadMore: { await self.loadMore(section, for: request(), using: sets) }
+        )
     }
 
     func nextScrollPage(_ section: Section, for request: Request) -> TCGScrollPageID<UUID>? {

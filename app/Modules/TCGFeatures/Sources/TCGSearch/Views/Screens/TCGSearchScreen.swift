@@ -4,7 +4,6 @@
 //
 
 import KamaalExtensions
-import KamaalUI
 import SwiftUI
 import TCGCardDetails
 import TCGClient
@@ -54,8 +53,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
     }
 
     public var body: some View {
-        keyboardScopedContent
-            .navigationTitle(Text("Card search", bundle: .module))
+        collectionList
             .tcgRootSettingsButton()
             .onAppear {
                 model.updateGame(model.gameSelection.game, using: search)
@@ -138,57 +136,45 @@ public struct TCGSearchScreen<AddForm: View>: View {
         model.pendingAddedPrintingKey = selected.printingKey
     }
 
-    private var keyboardScopedContent: some View {
-        TCGSearchKeyboardScope(focus: $isSearchFocused) { focus in
-            content(searchFocus: focus)
+    private var collectionList: some View {
+        TCGCollectionList(
+            title: Text("Card search", bundle: .module),
+            search: .init(
+                query: queryBinding,
+                prompt: searchPrompt,
+                focus: $isSearchFocused,
+                help: TCGCollectionSearchHelp { TCGSearchHelpView(game: model.game) },
+                onSubmit: { await model.performSearch(using: search) }
+            ),
+            hidesScrollBackground: false,
+            onRefresh: nil,
+            data: model.listData(using: search, isVisible: { scenePhase == .active })
+        ) {
+            TCGSearchFilters(
+                game: model.game,
+                mode: modeBinding,
+                languages: languagesBinding,
+                gameSelection: gameBinding,
+                availableSetNames: model.availableSetNames(using: search),
+                setNames: $model.setNames,
+                availableRarities: availableRarities,
+                rarity: rarityBinding
+            )
+        } content: { items in
+            historySuggestions
+            searchResults(items)
         }
     }
 
-    @ViewBuilder
-    private func content(searchFocus: FocusState<Bool>.Binding) -> some View {
-        #if os(macOS)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    TCGSearchInput(
-                        query: queryBinding,
-                        mode: modeBinding,
-                        game: model.game,
-                        languages: languagesBinding,
-                        gameSelection: gameBinding,
-                        availableSetNames: model.availableSetNames(using: search),
-                        setNames: $model.setNames,
-                        availableRarities: availableRarities,
-                        rarity: rarityBinding,
-                        isFocused: searchFocus
-                    ) {
-                        Task { await model.performSearch(using: search) }
-                    }
-                    historySuggestions
-                    searchResults
-                }
-                .padding(24)
-            }
-        #else
-            List {
-                TCGSearchInput(
-                    query: queryBinding,
-                    mode: modeBinding,
-                    game: model.game,
-                    languages: languagesBinding,
-                    gameSelection: gameBinding,
-                    availableSetNames: model.availableSetNames(using: search),
-                    setNames: $model.setNames,
-                    availableRarities: availableRarities,
-                    rarity: rarityBinding,
-                    isFocused: searchFocus
-                ) {
-                    Task { await model.performSearch(using: search) }
-                }
-                .listRowSeparator(.hidden)
-                historySuggestions
-                searchResults
-            }
-        #endif
+    private var searchPrompt: Text {
+        Text(
+            model.mode == .illustrator
+                ? LocalizedStringKey("Illustrator name")
+                : model.game == .pokemon
+                    ? LocalizedStringKey("Card, number, or illustrator")
+                    : LocalizedStringKey("Card name or number"),
+            bundle: .module
+        )
     }
 
     private var availableRarities: Set<String> {
@@ -288,8 +274,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
     }
 
     @ViewBuilder
-    private var searchResults: some View {
-        let visibleResults = model.resultGroups(using: search)
+    private func searchResults(_ items: [CardVariantGroup]) -> some View {
         if search.isSearching {
             HStack {
                 Spacer()
@@ -300,74 +285,43 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 .listRowSeparator(.hidden)
             #endif
         }
-        if model.query.trimmingByWhitespacesAndNewLines.isEmpty {
+        if !model.hasQuery {
             if search.history.entries(for: model.game).isEmpty {
-                emptySearch
+                TCGCollectionEmptyContent { emptySearch }
             } else {
                 recentSearches
             }
-        } else if !search.isSearching && search.hasSearched && search.results.isEmpty && search.nextCursor == nil {
-            noResults
-        } else if search.hasSearched && !search.results.isEmpty && visibleResults.isEmpty {
-            noMatchingSets
         } else {
-            ForEach(visibleResults) { group in
-                PricedCardRow(
-                    group: group,
-                    actions: .init(
-                        add: {
-                            finishEditing()
-                            groupToAdd = group
-                        },
-                        showDetails: {
-                            finishEditing()
-                            model.showDetails(of: group)
-                        },
-                        exploreImage: {
-                            finishEditing()
-                            model.exploreImage(of: group)
-                        }
-                    )
-                )
-                #if os(macOS)
-                    .padding(12)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
-                #endif
-            }
-            if !visibleResults.isEmpty, search.nextCursor != nil {
-                TCGScrollPaginationTrigger(pageID: search.nextScrollPage) { pageID in
-                    Task {
-                        guard search.nextScrollPage == pageID,
-                            !model.filteredResults(using: search).isEmpty
-                        else { return }
-                        await search.loadNextPage(pageID.cursor, retry: false)
-                    }
+            if model.showsNoResults(using: search) {
+                TCGCollectionEmptyContent { noResults }
+            } else if search.hasSearched && !search.results.isEmpty && items.isEmpty {
+                TCGCollectionEmptyContent {
+                    TCGCollectionNoMatches(details: Text("Change your set filter to see more cards.", bundle: .module))
                 }
-            }
-            if !search.isSearching, let cursor = search.nextCursor {
-                paginationFooter(cursor: cursor, canLoadAutomatically: !visibleResults.isEmpty)
-                    .ktakeWidthEagerly()
+            } else {
+                TCGCollectionRows(items: items, row: searchRow)
             }
         }
     }
 
-    @ViewBuilder
-    private func paginationFooter(cursor: String, canLoadAutomatically: Bool) -> some View {
-        if search.isLoadingNextPage {
-            ProgressView()
-        } else if search.didFailToLoadNextPage {
-            Button {
-                Task { await search.loadNextPage(cursor, retry: true) }
-            } label: {
-                Text("Retry", bundle: .module)
-            }
-        } else if !canLoadAutomatically {
-            Button {
-                Task { await search.loadNextPage(cursor, retry: false) }
-            } label: {
-                Text("Load more", bundle: .module)
-            }
-        }
+    private func searchRow(_ group: CardVariantGroup) -> some View {
+        PricedCardRow(
+            group: group,
+            actions: .init(
+                add: {
+                    finishEditing()
+                    groupToAdd = group
+                },
+                showDetails: {
+                    finishEditing()
+                    model.showDetails(of: group)
+                },
+                exploreImage: {
+                    finishEditing()
+                    model.exploreImage(of: group)
+                }
+            )
+        )
     }
 
     private var emptySearch: some View {
@@ -394,32 +348,6 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 )
             }
         )
-        #if os(macOS)
-            .frame(maxWidth: .infinity, minHeight: 480)
-        #else
-            .listRowSeparator(.hidden)
-        #endif
-    }
-
-    private var noMatchingSets: some View {
-        ContentUnavailableView {
-            Label {
-                Text("No matching cards", bundle: .module)
-            } icon: {
-                Image(systemName: "line.3.horizontal.decrease")
-            }
-        } description: {
-            Text("Change your set filter to see more cards.", bundle: .module)
-        } actions: {
-            if !search.isSearching, let cursor = search.nextCursor {
-                paginationFooter(cursor: cursor, canLoadAutomatically: false)
-            }
-        }
-        #if os(macOS)
-            .frame(maxWidth: .infinity, minHeight: 480)
-        #else
-            .listRowSeparator(.hidden)
-        #endif
     }
 
     private var noResults: some View {
@@ -446,10 +374,5 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 )
             }
         )
-        #if os(macOS)
-            .frame(maxWidth: .infinity, minHeight: 480)
-        #else
-            .listRowSeparator(.hidden)
-        #endif
     }
 }
