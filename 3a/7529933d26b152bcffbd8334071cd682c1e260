@@ -1,0 +1,19 @@
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_0830bda6ab76fd::t_9ceb952858a77c 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a7529933d26b152bcffbd8334071cd682c1e260",
+  "prompts": {},
+  "sessions": {
+    "s_0830bda6ab76fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c37-50e9-7840-80f3-38d99e5f34bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
