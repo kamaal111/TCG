@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var tcgCompactCollectionFilters = false
+}
+
 /// Presents sort and filter controls in a shared menu while the screen owns their selections.
 public struct TCGSortFilterControls: View {
     public struct Control: Identifiable {
@@ -103,6 +107,7 @@ public struct TCGSortFilterControls: View {
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.tcgCompactCollectionFilters) private var compact
     private let summary: Text?
     private let controls: [Control]
 
@@ -181,7 +186,7 @@ public struct TCGSortFilterControls: View {
             }
         }
         .font(.subheadline)
-        .frame(minHeight: 44)
+        .frame(minHeight: compact ? nil : 44)
     }
 
     private var titleLabel: some View {

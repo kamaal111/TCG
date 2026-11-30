@@ -37,6 +37,24 @@ struct BinderCardPaginationTests {
         #expect(context.model.nextPageError == nil)
     }
 
+    @Test func `Picker exposes a cursor only when the next page is available`() async throws {
+        let context = try await makeContext()
+        let initial = Task { await context.model.load(using: context.cards, collections: context.collections) }
+        await context.transport.waitForRequests(1)
+        try await context.transport.complete(0, cards: [Self.entries[0]], cursor: "next")
+        await initial.value
+        #expect(context.model.availableCards == [Self.entries[0]])
+        try #require(context.model.nextScrollPage?.cursor == "next")
+
+        let next = Task { await context.model.loadNextPage(retry: false, using: context.cards) }
+        await context.transport.waitForRequests(2)
+        #expect(context.model.nextScrollPage == nil)
+        try await context.transport.complete(1, cards: [Self.entries[1]], cursor: nil)
+        await next.value
+        #expect(context.model.availableCards == Self.entries)
+        #expect(context.model.nextScrollPage == nil)
+    }
+
     @Test func `A later page failure retains choices and retries only when requested`() async throws {
         let context = try await makeContext()
         let initial = Task { await context.model.load(using: context.cards, collections: context.collections) }
@@ -50,6 +68,7 @@ struct BinderCardPaginationTests {
         await next.value
         #expect(context.model.availableCards == [Self.entries[0]])
         #expect(context.model.nextPageError == .serverUnavailable)
+        #expect(context.model.nextScrollPage == nil)
         await context.model.loadNextPage(retry: false, using: context.cards)
         #expect(await context.transport.paths.count == 2)
         let retry = Task { await context.model.loadNextPage(retry: true, using: context.cards) }
@@ -74,6 +93,7 @@ struct BinderCardPaginationTests {
         await next.value
         #expect(context.model.availableCards == [Self.entries[0]])
         #expect(context.model.nextPageError == .serverUnavailable)
+        #expect(context.model.nextScrollPage == nil)
         await context.model.loadNextPage(retry: false, using: context.cards)
         #expect(await context.transport.paths.count == 2)
     }

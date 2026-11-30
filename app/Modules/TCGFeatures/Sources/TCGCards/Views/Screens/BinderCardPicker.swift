@@ -8,24 +8,18 @@ struct BinderCardPicker: View {
     private enum Metrics {
         static let minimumWidth: CGFloat = 300
         static let minimumHeight: CGFloat = 400
-        static let rowCornerRadius: CGFloat = 12
     }
 
     struct Content {
-        let cards: [CardWithPrice]
+        let data: TCGCollectionListData<CardWithPrice, TCGScrollPageID<Int>>
         let selection: UUID?
         var isLoading = false
         var error: String?
-        var isLoadingNextPage = false
-        var hasMore = false
-        var nextPageError: TCGCardsOperationError?
     }
 
     struct Actions {
         let choose: (CardWithPrice) -> Void
         var addMore: (() -> Void)?
-        var loadNext: (() -> Void)?
-        var retryNext: (() -> Void)?
         var search: (() async -> Void)?
     }
 
@@ -53,8 +47,6 @@ struct BinderCardPicker: View {
     let content: Content
     @Binding var query: String
     let actions: Actions
-
-    private var cards: [CardWithPrice] { content.cards }
     private var selection: UUID? { content.selection }
 
     var body: some View {
@@ -74,30 +66,19 @@ struct BinderCardPicker: View {
     }
 
     private var pickerContent: some View {
-        TCGSearchKeyboardScope(query: $query, prompt: Text("Search cards", bundle: .module)) {
-            pickerResults
-        }
-    }
-
-    private var pickerResults: some View {
-        Group {
-            #if os(macOS)
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        cardRows
-                        pagination
-                    }
-                    .padding()
-                }
-            #else
-                List {
-                    cardRows
-                    pagination
-                }
-            #endif
+        TCGCollectionList(
+            title: nil,
+            search: .init(query: $query),
+            hidesScrollBackground: false,
+            onRefresh: nil,
+            data: content.data
+        ) {
+            EmptyView()
+        } content: { items in
+            TCGCollectionRows(items: items, id: \.card.id, onDelete: nil, row: cardRow)
         }
         .overlay {
-            if cards.isEmpty {
+            if content.data.items.isEmpty && !content.data.hasMoreItems {
                 if content.isLoading {
                     ProgressView()
                 } else {
@@ -111,53 +92,24 @@ struct BinderCardPicker: View {
         .frame(minWidth: Metrics.minimumWidth, minHeight: Metrics.minimumHeight)
     }
 
-    @ViewBuilder
-    private var pagination: some View {
-        if content.isLoadingNextPage || content.nextPageError != nil {
-            TCGCollectionPaginationFooter(
-                isLoading: content.isLoadingNextPage,
-                errorDescription: content.nextPageError?.errorDescription,
-                failureTitle: nil,
-                retry: { actions.retryNext?() }
-            )
-        } else if content.hasMore {
-            Button {
-                actions.loadNext?()
-            } label: {
-                Text("Load more cards", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-            .padding()
-        }
-    }
-
-    private var cardRows: some View {
-        ForEach(cards, id: \.card.id) { card in
-            Button {
-                actions.choose(card)
-            } label: {
-                HStack {
-                    BinderCardLabel(card: card)
-                    Spacer()
-                    if selection == card.card.id {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                            .accessibilityHidden(true)
-                    }
+    private func cardRow(_ card: CardWithPrice) -> some View {
+        Button {
+            actions.choose(card)
+        } label: {
+            HStack {
+                BinderCardLabel(card: card)
+                Spacer()
+                if selection == card.card.id {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
                 }
-                .ktakeWidthEagerly(alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            #if os(macOS)
-                .padding()
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: Metrics.rowCornerRadius))
-            #endif
-            .accessibilityAddTraits(selection == card.card.id ? .isSelected : [])
-            .help(Text("Choose \(card.card.name)", bundle: .module))
-            .onAppear {
-                if content.hasMore && card.card.id == cards.last?.card.id { actions.loadNext?() }
-            }
+            .ktakeWidthEagerly(alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == card.card.id ? .isSelected : [])
+        .help(Text("Choose \(card.card.name)", bundle: .module))
     }
 }

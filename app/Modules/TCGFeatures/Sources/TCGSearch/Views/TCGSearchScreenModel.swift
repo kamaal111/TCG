@@ -6,6 +6,7 @@
 import Foundation
 import KamaalExtensions
 import Observation
+import SwiftUI
 import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
@@ -16,6 +17,7 @@ import TCGListSupport
 final class TCGSearchScreenModel {
 
     var query = ""
+    var hasQuery: Bool { !query.trimmingByWhitespacesAndNewLines.isEmpty }
     var mode: ClientCardSearchMode = .card {
         didSet {
             if mode != oldValue { rarity = .init(labels: []) }
@@ -176,6 +178,35 @@ final class TCGSearchScreenModel {
             guard let name = card.setName else { return false }
             return setNames.contains(name)
         }
+    }
+
+    func listData(
+        using search: TCGSearch,
+        isVisible: @escaping () -> Bool
+    ) -> TCGCollectionListData<CardVariantGroup, TCGScrollPageID<UUID>> {
+        let items = resultGroups(using: search)
+        guard hasQuery else { return .init(items: items) }
+        return .init(
+            items: items,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: search.nextCursor != nil,
+                    isLoading: search.isLoadingNextPage,
+                    errorDescription: nil,
+                    failureTitle: search.didFailToLoadNextPage ? Text("Couldn't load more cards", bundle: .module) : nil
+                ),
+                nextPage: { isVisible() ? search.nextScrollPage : nil },
+                load: { page in await search.loadNextPage(page.cursor, retry: false) },
+                retry: {
+                    guard let cursor = search.nextCursor else { return }
+                    await search.loadNextPage(cursor, retry: true)
+                }
+            )
+        )
+    }
+
+    func showsNoResults(using search: TCGSearch) -> Bool {
+        !search.isSearching && search.hasSearched && search.results.isEmpty && search.nextCursor == nil
     }
 
     func resultGroups(using search: TCGSearch) -> [CardVariantGroup] {

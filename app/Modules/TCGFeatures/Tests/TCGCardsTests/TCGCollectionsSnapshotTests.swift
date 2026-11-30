@@ -34,7 +34,7 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack {
                 BinderCardPicker(
-                    content: .init(cards: context.cards.cards, selection: first.card.id),
+                    content: .init(data: .init(items: context.cards.cards), selection: first.card.id),
                     query: .constant(""),
                     actions: .init(choose: { _ in }, addMore: {})
                 )
@@ -46,7 +46,7 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack {
                 BinderCardPicker(
-                    content: .init(cards: [], selection: nil),
+                    content: .init(data: .init(items: []), selection: nil),
                     query: .constant(""),
                     actions: .init(choose: { _ in }, addMore: {})
                 )
@@ -67,9 +67,24 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack {
                 BinderCardPicker(
-                    content: .init(cards: [first], selection: nil, hasMore: true, nextPageError: .serverUnavailable),
+                    content: .init(
+                        data: .init(
+                            items: [first],
+                            pagination: .init(
+                                status: .init(
+                                    hasContinuation: true,
+                                    isLoading: false,
+                                    errorDescription: TCGCardsOperationError.serverUnavailable.errorDescription,
+                                    failureTitle: nil
+                                ),
+                                nextPage: { nil },
+                                loadMore: {}
+                            )
+                        ),
+                        selection: nil
+                    ),
                     query: .constant(""),
-                    actions: .init(choose: { _ in }, retryNext: {})
+                    actions: .init(choose: { _ in })
                 )
             }
         }
@@ -265,6 +280,59 @@ struct TCGCollectionsSnapshotTests {
         #expect(cards.isReadOnly)
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }.environment(cards)
+        }
+    }
+
+    @Test func `Renders view and editing controls above the binder spread without search`() async throws {
+        let context = try await CollectionTestFixtures.emptyBinderContext()
+        let collection = try #require(context.collections.selected)
+        context.collections.setView(.binder, for: collection.id)
+        let model = TCGCardsListScreenModel(preferences: nil)
+        model.filterState.query = "Luffy"
+        #expect(context.cards.isShowingBinder)
+
+        await assertCollectionSnapshot(testName: #function) {
+            NavigationStack {
+                TCGCardsListScreen(
+                    model: model,
+                    hidesScrollBackground: true,
+                    binder: collection,
+                    extraControls: CollectionListControls(
+                        collection: collection,
+                        collections: context.collections,
+                        isEditing: true,
+                        editLayout: {}
+                    )
+                )
+            }
+            .environment(context.cards)
+        }
+    }
+
+    @Test func `Renders search and view controls above filtered collection list results`() async throws {
+        let context = try await CollectionTestFixtures.selectedContext()
+        let collection = try #require(context.collections.selected)
+        context.collections.setView(.list, for: collection.id)
+        let model = TCGCardsListScreenModel(preferences: nil)
+        model.filterState.game = .onePiece
+        await model.load(using: context.cards)
+        #expect(context.cards.cards.map(\.card.name) == ["Monkey D. Luffy"])
+
+        await assertCollectionSnapshot(testName: #function) {
+            NavigationStack {
+                TCGCardsListScreen(
+                    model: model,
+                    hidesScrollBackground: true,
+                    binder: nil,
+                    extraControls: CollectionListControls(
+                        collection: collection,
+                        collections: context.collections,
+                        isEditing: false,
+                        editLayout: {}
+                    )
+                )
+            }
+            .environment(context.cards)
         }
     }
 

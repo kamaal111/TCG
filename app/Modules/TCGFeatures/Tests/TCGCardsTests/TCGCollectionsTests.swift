@@ -372,6 +372,26 @@ struct TCGCollectionsTests {
         #expect(model.toast == nil)
     }
 
+    @Test func `Searching in collection List mode keeps results in the selected collection`() async throws {
+        let context = try await CollectionTestFixtures.selectedContext()
+        let collection = try #require(context.collections.selected)
+        context.collections.setView(.list, for: collection.id)
+        let model = TCGCardsListScreenModel(preferences: nil)
+
+        model.filterState.query = " Luffy "
+        await model.load(using: context.cards)
+
+        let match = try #require(context.cards.cards.first)
+        #expect(context.cards.cards.count == 1)
+        #expect(match.card.collectionID == collection.id)
+        #expect(match.card.matchesSearch("Luffy"))
+        #expect(context.cards.matchesListFilters(model.filters))
+
+        model.filterState.query = "Pikachu"
+        #expect(!context.cards.matchesListFilters(model.filters))
+        #expect(context.collections.view(for: collection.id) == .list)
+    }
+
     @Test func `Adding from All cards defaults to Unfiled without dirtying the form`() {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         model.configureCollection(currentID: nil, unfiledID: CardsTestIDs.unfiledCollection)

@@ -210,6 +210,25 @@ struct TCGSearchScreenModelTests {
     }
 
     @Test
+    func `A page with no visible set matches can continue to a matching result`() async throws {
+        let transport = HistoryPricingTransport(suspended: false)
+        await transport.setOutcome(.firstPage, for: 1)
+        await transport.setOutcome(.sets, for: 2)
+        let feature = makeFeature(transport: transport)
+        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        model.query = "Giratina"
+        await model.performSearch(using: feature)
+        model.setNames = ["Crown Zenith"]
+        #expect(model.resultGroups(using: feature).isEmpty)
+        let pageID = try #require(feature.nextScrollPage)
+
+        await feature.loadNextPage(pageID.cursor, retry: false)
+
+        #expect(model.resultGroups(using: feature).map(\.card.id) == ["zenith-2"])
+        #expect(feature.nextScrollPage == nil)
+    }
+
+    @Test
     func `Effective query game and language changes immediately reset selected sets`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),

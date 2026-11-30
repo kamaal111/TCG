@@ -32,8 +32,36 @@ final class TCGCardsListScreenModel {
         filterState = CardListFilterState(preferences: preferences, preferenceScope: .allCards)
     }
 
+    func listData(using cards: TCGCards) -> TCGCollectionListData<CardWithPrice, TCGScrollPageID<Int>> {
+        .init(
+            items: cards.cards,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: cards.hasMoreCards,
+                    isLoading: cards.isLoadingNextPage,
+                    errorDescription: cards.nextPageError?.errorDescription,
+                    failureTitle: nil
+                ),
+                nextPage: { cards.isShowingBinder ? nil : cards.nextScrollPage },
+                loadMore: {
+                    guard !cards.isShowingBinder, cards.matchesListFilters(self.filters) else { return }
+                    _ = await cards.loadNextPage()
+                }
+            )
+        )
+    }
+
+    func showsEmptyCollection(using cards: TCGCards) -> Bool {
+        cards.hasLoadedCurrentCollection && !cards.hasMoreCards
+    }
+
+    func showsPriceProgress(using cards: TCGCards) -> Bool {
+        cards.isLoadingPrices && cards.nextPageError == nil
+    }
+
     func resumeLoadIfNeeded(using cards: TCGCards) async {
-        if loadedFilters == filters, cards.hasLoadedCurrentCollection {
+        guard !Task.isCancelled else { return }
+        if loadedFilters == filters, cards.matchesListFilters(filters), cards.hasLoadedCurrentCollection {
             await cards.refresh(force: false)
             return
         }

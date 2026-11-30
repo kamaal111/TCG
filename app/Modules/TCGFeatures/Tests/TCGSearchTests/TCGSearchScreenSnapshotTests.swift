@@ -469,13 +469,16 @@ struct TCGSearchScreenSnapshotTests {
     }
 
     @Test
-    func `Offers more results when the selected set is absent from the current page`() async {
+    func `Shows the empty filtered state while a continuation is available`() async {
         let state = await makeSetFilteredState(setNames: ["Crown Zenith"], nextOutcome: .firstPage)
         await state.model.performSearch(using: state.feature)
         #expect(state.model.filteredResults(using: state.feature).isEmpty)
         #expect(state.feature.nextCursor == "continue-search")
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(feature: state.feature, model: state.model) }
+        {
+            makeScreen(feature: state.feature, model: state.model)
+                .environment(\.scenePhase, .inactive)
+        }
     }
 
     #if os(iOS)
@@ -890,14 +893,8 @@ struct TCGSearchScreenSnapshotTests {
         )
     }
 
-    @ViewBuilder
     private func makeHelp(game: ClientCardGame) -> some View {
-        #if os(macOS)
-            TCGSearchHelpView(game: game)
-                .frame(width: 380)
-        #else
-            TCGSearchHelpView(game: game)
-        #endif
+        TCGCollectionSearchHelp { TCGSearchHelpView(game: game) }
     }
 
     @Test

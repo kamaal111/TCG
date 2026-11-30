@@ -2,6 +2,7 @@ import Foundation
 import KamaalExtensions
 import Observation
 import TCGClient
+import TCGDesignSystem
 
 @MainActor
 @Observable
@@ -28,6 +29,30 @@ final class BinderSlotEditorModel {
 
     var availableCards: [CardWithPrice] { pages.cards }
     var hasMoreCards: Bool { pages.nextCursor != nil }
+
+    func listData(using cards: TCGCards) -> TCGCollectionListData<CardWithPrice, TCGScrollPageID<Int>> {
+        .init(
+            items: availableCards,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: hasMoreCards,
+                    isLoading: isLoadingNextPage,
+                    errorDescription: nextPageError?.errorDescription,
+                    failureTitle: nil
+                ),
+                nextPage: { self.nextScrollPage },
+                load: { _ in await self.loadNextPage(retry: false, using: cards) },
+                retry: { await self.loadNextPage(retry: true, using: cards) }
+            )
+        )
+    }
+
+    var nextScrollPage: TCGScrollPageID<Int>? {
+        guard screen != .contents, !isLoading, !isLoadingNextPage, !isSaving,
+            nextPageError == nil, let cursor = pages.nextCursor
+        else { return nil }
+        return .init(scope: requestRevision, cursor: cursor)
+    }
     private var searchQuery: String { query.trimmingByWhitespacesAndNewLines }
 
     private(set) var selectedCard: CardWithPrice?

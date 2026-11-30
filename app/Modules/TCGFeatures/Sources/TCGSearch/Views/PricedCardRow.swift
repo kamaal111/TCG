@@ -56,7 +56,7 @@ struct PricedCardRow: View {
                 .help(Text("Add \(card.name) to collection", bundle: .module))
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
     }
 
     private var details: some View {

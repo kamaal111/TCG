@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import Observation
+import SwiftUI
 import TCGCache
 import TCGClient
 import TCGDesignSystem
@@ -26,12 +27,26 @@ final class SetChecklistScreenModel {
     private var loadedRequest: Request?
     private let destination: CatalogSetDestination
 
+    var showsEmpty: Bool { page.showsEmpty }
+
     init(destination: CatalogSetDestination) {
         self.destination = destination
     }
 
     func request(collectionRevision: Int) -> Request {
         .init(filter: filter, order: order, rarity: rarity, collectionRevision: collectionRevision)
+    }
+
+    func listData(
+        using sets: TCGSets,
+        request: @escaping () -> Request,
+        isVisible: @escaping () -> Bool
+    ) -> TCGCollectionListData<CatalogSetCard, TCGScrollPageID<UUID>> {
+        page.listData(
+            failureTitle: Text("Couldn't load checklist", bundle: .module),
+            nextPage: { isVisible() ? self.nextScrollPage(for: request()) : nil },
+            loadMore: { await self.loadMore(for: request(), using: sets) }
+        )
     }
 
     func search(_ request: Request, using sets: TCGSets) async {

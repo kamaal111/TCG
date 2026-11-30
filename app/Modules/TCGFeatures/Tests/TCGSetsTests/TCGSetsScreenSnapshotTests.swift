@@ -21,7 +21,7 @@ struct TCGSetsScreenSnapshotTests {
     @Test
     func `Shows progress in the set browser`() async {
         let model = TCGSetsScreenModel(debounce: .zero)
-        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes))
+        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
         await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
         #expect(model.page(for: .all).entries.map(\.id) == ["me3", "me2pt5"])
         await assertScreenSnapshot(
@@ -52,6 +52,11 @@ struct TCGSetsScreenSnapshotTests {
             .init(number: "2", printedNumber: "002/217", name: "Erika’s Gloom", imageURL: imageURL, owned: false),
             .init(number: "3", printedNumber: "003/217", name: "Erika’s Vileplume ex", imageURL: nil, owned: true),
         ]
+        let destination = CatalogSetDestination(game: .pokemon, set: ascendedHeroes.set)
+        let model = SetChecklistScreenModel(destination: destination)
+        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: cards))
+        await model.search(model.request(collectionRevision: 0), using: sets)
+        #expect(model.page.entries.map(\.printedNumber) == ["001/217", "002/217", "003/217"])
         await assertScreenSnapshot(
             testName: #function,
             fileID: #fileID,
@@ -60,21 +65,15 @@ struct TCGSetsScreenSnapshotTests {
             column: #column
         ) {
             NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        SetChecklistHeader(
-                            summary: ascendedHeroes,
-                            filter: .constant(.all),
-                            order: .constant(.ascending),
-                            availableRarities: ["Common", "Rare"],
-                            rarity: .constant(.init(labels: []))
-                        )
-                        SetChecklistGrid(cards: cards) { _ in }
-                    }
-                    .padding()
-                }
-                .navigationTitle(ascendedHeroes.set.name)
+                SetChecklistScreen(
+                    destination: destination,
+                    isVisible: false,
+                    collectionRevision: 0,
+                    model: model,
+                    onWishlistMembershipChange: { _, _ in }
+                ) { _, _ in EmptyView() }
             }
+            .tcgSets(sets)
             .cardImageLoader(PreviewCardImageLoader(outcome: .success))
         }
     }
@@ -82,6 +81,7 @@ struct TCGSetsScreenSnapshotTests {
 
 private struct SetsSnapshotClient: TCGSetsClient {
     let ascendedHeroes: CatalogSetSummary
+    let cards: [CatalogSetCard]
 
     func list(
         game: ClientCardGame,
@@ -110,7 +110,13 @@ private struct SetsSnapshotClient: TCGSetsClient {
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
-        .failure(.unavailable)
+        .success(
+            .init(
+                availableRarities: ["Common", "Rare"],
+                cards: .init(entries: cards, nextCursor: nil),
+                set: ascendedHeroes
+            )
+        )
     }
 
     func detail(

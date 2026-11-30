@@ -60,19 +60,16 @@
     "Clear history" : {
 
     },
-    "Clear search" : {
+    "Clear search history?" : {
 
     },
-    "Clear search history?" : {
+    "Couldn't load more cards" : {
 
     },
     "Couldn't load wishlist" : {
 
     },
     "Details for %@" : {
-
-    },
-    "Done" : {
 
     },
     "Enter a card name or full card number to see current market pricing." : {
@@ -90,16 +87,10 @@
     "Game" : {
 
     },
-    "How to search" : {
-
-    },
     "Illustrator" : {
 
     },
     "Illustrator name" : {
-
-    },
-    "Load more" : {
 
     },
     "Market" : {
@@ -127,9 +118,6 @@
 
     },
     "Remove from history" : {
-
-    },
-    "Retry" : {
 
     },
     "Search again for current prices" : {

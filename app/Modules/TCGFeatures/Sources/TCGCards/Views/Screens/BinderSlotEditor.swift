@@ -118,13 +118,10 @@ struct BinderSlotEditor: View {
     private var picker: some View {
         BinderCardPicker(
             content: .init(
-                cards: model.availableCards,
+                data: model.listData(using: cards),
                 selection: model.selectedCard?.card.id,
                 isLoading: model.isLoading,
-                error: model.error,
-                isLoadingNextPage: model.isLoadingNextPage,
-                hasMore: model.hasMoreCards,
-                nextPageError: model.nextPageError
+                error: model.error
             ),
             query: Binding(get: { model.query }, set: model.setQuery),
             actions: .init(
@@ -133,8 +130,6 @@ struct BinderSlotEditor: View {
                     ? {
                         Task { await model.showCards(unfiled: true, using: cards, collections: collections) }
                     } : nil,
-                loadNext: { Task { await model.loadNextPage(retry: false, using: cards) } },
-                retryNext: { Task { await model.loadNextPage(retry: true, using: cards) } },
                 search: { await model.search(using: cards, collections: collections) }
             )
         )

@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import SwiftUI
 import TCGCache
 import TCGClient
 import TCGDesignSystem
@@ -17,10 +18,32 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     var isLoading: Bool { requestID != nil }
     var hasLoaded: Bool { pages.pagination.pageCount > 0 }
     var canLoadMore: Bool { failed || pages.pagination.nextCursor != nil }
+    var showsEmpty: Bool { entries.isEmpty && !canLoadMore && !isLoading }
     var nextCursor: String? { retryFromStart ? nil : pages.pagination.nextCursor }
     var nextScrollPage: TCGScrollPageID<UUID>? {
         guard !isLoading, !failed, let pageScope, let nextCursor else { return nil }
         return .init(scope: pageScope, cursor: nextCursor)
+    }
+
+    func listData(
+        failureTitle: Text,
+        nextPage: @escaping () -> TCGScrollPageID<UUID>?,
+        loadMore: @escaping () async -> Void
+    ) -> TCGCollectionListData<Entry, TCGScrollPageID<UUID>> {
+        .init(
+            items: entries,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: nextCursor != nil,
+                    isLoading: isLoading,
+                    errorDescription: nil,
+                    loadingTitle: nil,
+                    failureTitle: failed ? failureTitle : nil
+                ),
+                nextPage: nextPage,
+                loadMore: loadMore
+            )
+        )
     }
 
     mutating func begin() -> UUID {
