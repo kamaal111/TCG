@@ -173,15 +173,15 @@ fetch-daily-currencies database-url=DATABASE_URL:
 fetch-card-catalog: prepare-server
     node scripts/stage-card-catalog.ts pinned server
 
-# Publish a verified catalog and print its immutable release pin
+# Fetch only new or expanded sets, then publish and pin the changed catalog
 [positional-arguments]
-publish-card-catalog file tag:
-    node scripts/publish-card-catalog.ts "$@"
+update-card-catalog request-limit="25": prepare-server
+    node --env-file-if-exists="$HOME/.config/tcg/infrastructure.env" scripts/update-card-catalog.ts "$@"
 
-# Build a new catalog from a read-only export or merge an explicit delta
+# Rebuild a local catalog from an archive, with zero network requests by default
 [positional-arguments]
-build-card-catalog *args: prepare-server
-    node server/scripts/build-card-catalog.ts "$@"
+rebuild-card-catalog archive request-limit="0": prepare-server
+    node --env-file-if-exists="$HOME/.config/tcg/infrastructure.env" scripts/rebuild-card-catalog.ts "$@"
 
 # Install the macOS daily currency job using an explicit environment file
 [positional-arguments]

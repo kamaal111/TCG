@@ -45,6 +45,10 @@ function catalogFields(game: ScrydexGame, collection: ScrydexCatalogCollection):
     : fields;
 }
 
+function orderedCatalogParameters(query: string | undefined): Record<string, string> {
+  return query != null ? { q: query, orderBy: 'id' } : { orderBy: 'id' };
+}
+
 export interface ScrydexClientOptions {
   apiKey?: string;
   baseURL?: string;
@@ -77,24 +81,24 @@ export class ScrydexClient {
 
   listCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, query: string, page: number) {
     return this.list(game, collection, page, {
-      q: query,
-      orderBy: 'id',
+      ...orderedCatalogParameters(query),
       select: catalogFields(game, collection),
     });
   }
 
   listSetCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, page: number, query?: string) {
-    const scope: Record<string, string> = query != null ? { q: query } : {};
-
     if (collection === SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS) {
-      return this.list(game, collection, page, { ...scope, orderBy: 'id' });
+      return this.listFullCatalog(game, collection, page, query);
     }
 
     return this.list(game, collection, page, {
-      ...scope,
-      orderBy: 'id',
+      ...orderedCatalogParameters(query),
       select: `${catalogFields(game, collection)},images`,
     });
+  }
+
+  listFullCatalog(game: ScrydexGame, collection: ScrydexCatalogCollection, page: number, query?: string) {
+    return this.list(game, collection, page, orderedCatalogParameters(query));
   }
 
   private async list(

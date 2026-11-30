@@ -7,9 +7,14 @@ import sqlite from 'node:sqlite';
 import { ScrydexClient, type ScrydexFetch } from '@tcg/scrydex';
 
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
-import { fetchCatalogDelta } from '../../../scripts/card-catalog-refresh.ts';
+import { fetchCatalogDelta, fetchChangedCatalogSets } from '../../../scripts/card-catalog-refresh.ts';
 import { verifyReleaseSetInventory } from '../../../scripts/card-catalog-release.ts';
-import { fetchSetInventory, fetchSetProviderRecords } from '../../../scripts/set-catalog-refresh.ts';
+import { catalogArchive } from '../../../scripts/catalog-archive.ts';
+import {
+  fetchSetInventory,
+  fetchSetProviderRecords,
+  seedCatalogExpansions,
+} from '../../../scripts/set-catalog-refresh.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { buildCatalogQuery } from '../catalog-query.ts';
 import type { CatalogPrinting } from '../catalog.ts';
@@ -500,4 +505,174 @@ it('fills missing rarity from saved values without replacing catalog data', asyn
   expect(catalog.availableRarities(CARD_GAME_MAP.ONE_PIECE, [])).toEqual(['Rare']);
   expect(catalog.availableRarities(CARD_GAME_MAP.POKEMON, [])).toEqual(['Uncommon']);
   expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.rarity).toBe('Rare');
+});
+
+it('refreshes only sets with changed card counts and reuses discovered expansion metadata', async () => {
+  const { parent, output } = await makeFiles();
+
+  const expansions = setInventory.expansions.map(set => ({
+    ...set,
+    providerRecord: set.game === CARD_GAME_MAP.POKEMON ? pokemonRecord : onePieceRecord,
+  }));
+
+  await writeCatalog(output, [], parent, { ...setInventory, expansions });
+
+  const updated = { ...pokemonRecord, total: 103 };
+
+  const pokemonCard = {
+    id: 'base-1',
+    name: 'Alakazam',
+    number: '1',
+    language_code: 'EN',
+    expansion: updated,
+  };
+
+  const fetch = vi
+    .fn<ScrydexFetch>()
+    .mockResolvedValueOnce(catalogPage(onePieceRecord))
+    .mockResolvedValueOnce(catalogPage(updated, { id: 'future', name: 'Future Set', total: 0 }))
+    .mockResolvedValueOnce(catalogPage(pokemonCard));
+
+  const client = new ScrydexClient({ fetch, apiKey: 'test', teamId: 'test' });
+  const archive = catalogArchive(path.join(path.dirname(parent), 'archive'));
+  const result = await fetchChangedCatalogSets(output, client, 3, archive);
+
+  expect(result.requests).toBe(3);
+  expect(fetch).toHaveBeenCalledTimes(3);
+
+  const queries = fetch.mock.calls.map(([url]) => {
+    assert(url instanceof URL);
+
+    return url.searchParams.get('q');
+  });
+
+  expect(queries).toEqual([null, null, '!expansion.id:base']);
+  expect(result.inventory.expansions.map(set => set.providerRecord)).toEqual([updated]);
+  expect(result.inventory.printings.map(row => row.pricingId)).toEqual(['base-1']);
+
+  const resumed = await fetchChangedCatalogSets(output, client, 0, archive);
+
+  expect(resumed.requests).toBe(0);
+  expect(resumed.inventory).toEqual(result.inventory);
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it('reuses full expansion records from the previous catalog without Scrydex requests', async () => {
+  const { parent, output } = await makeFiles();
+
+  const expansions = setInventory.expansions.map(set => ({
+    ...set,
+    providerRecord: set.game === CARD_GAME_MAP.POKEMON ? pokemonRecord : onePieceRecord,
+  }));
+
+  await writeCatalog(output, [], parent, { ...setInventory, expansions });
+
+  using previous = new SQLiteCardCatalog(output);
+  const directory = path.join(path.dirname(parent), 'archive');
+  const archive = catalogArchive(directory);
+
+  await seedCatalogExpansions(archive, game => previous.setExpansions(game));
+  await seedCatalogExpansions(archive, () => []);
+
+  const fetch = vi.fn<ScrydexFetch>();
+  const result = await fetchSetProviderRecords(new ScrydexClient({ fetch }), 0, archive);
+
+  expect(result.requests).toBe(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result.providerRecords.get(CARD_GAME_MAP.POKEMON)?.get('base')).toEqual(pokemonRecord);
+  expect(result.providerRecords.get(CARD_GAME_MAP.ONE_PIECE)?.get('op01')).toEqual(onePieceRecord);
+});
+
+it('fills cached illustrator gaps without declaring a partial index complete', async () => {
+  const { previous, output } = await makeChecklistFiles();
+
+  await writeCatalog(output, [], previous, undefined, [
+    { game: CARD_GAME_MAP.POKEMON, pricingId: 'OP01-016', illustratorTokens: ['akira', 'egawa'] },
+    { game: CARD_GAME_MAP.POKEMON, pricingId: 'unknown', illustratorTokens: ['ignored'] },
+  ]);
+
+  using catalog = new SQLiteCardCatalog(output);
+  using db = new sqlite.DatabaseSync(output, { readOnly: true });
+
+  expect(catalog.supportsIllustratorSearch).toBe(false);
+  expect(db.prepare('SELECT tokens FROM catalog_illustrator_fts').all()).toEqual([{ tokens: 'akira egawa' }]);
+});
+
+it('resumes a partially saved full inventory under a cumulative cap and rebuilds offline', async () => {
+  const { parent, output } = await makeFiles();
+  const directory = path.join(path.dirname(parent), 'archive');
+
+  const onePieceCard = {
+    id: 'OP01-016',
+    name: 'Nami',
+    number: '16',
+    language_code: 'EN',
+    expansion: onePieceRecord,
+    rarity: 'Common',
+  };
+
+  const pokemonCard = {
+    id: 'base-1',
+    name: 'Alakazam',
+    number: '1',
+    printed_number: '1/102',
+    language_code: 'EN',
+    expansion: pokemonRecord,
+    artist: 'Ken Sugimori',
+    rarity: 'Rare Holo',
+    future_field: { values: [true, null] },
+  };
+
+  const original = vi
+    .fn<ScrydexFetch>()
+    .mockResolvedValueOnce(catalogPage(onePieceRecord))
+    .mockResolvedValueOnce(catalogPage(onePieceCard))
+    .mockResolvedValueOnce(catalogPage(pokemonRecord));
+
+  const firstClient = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch: original });
+  await expect(fetchSetInventory(firstClient, 3, catalogArchive(directory))).rejects.toThrow(
+    'Catalog request budget exhausted',
+  );
+  expect(original).toHaveBeenCalledTimes(3);
+
+  const resumed = vi.fn<ScrydexFetch>().mockResolvedValueOnce(catalogPage(pokemonCard));
+  const resumedClient = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch: resumed });
+  await expect(fetchSetInventory(resumedClient, 3, catalogArchive(directory))).rejects.toThrow(
+    'Catalog archive request budget exhausted',
+  );
+  expect(resumed).not.toHaveBeenCalled();
+  const completed = await fetchSetInventory(resumedClient, 4, catalogArchive(directory));
+  expect(completed.requests).toBe(1);
+  expect(resumed).toHaveBeenCalledOnce();
+
+  const saved = await catalogArchive(directory).scope('pokemon', 'cards').read(1);
+  expect(saved?.cards[0]?.future_field).toEqual(pokemonCard.future_field);
+
+  const offline = vi.fn<ScrydexFetch>();
+  const offlineClient = new ScrydexClient({ fetch: offline });
+  const rebuilt = await fetchSetInventory(offlineClient, 0, catalogArchive(directory));
+  expect(rebuilt.requests).toBe(0);
+  expect(offline).not.toHaveBeenCalled();
+
+  await writeCatalog(output, rebuilt.searchPrintings, undefined, rebuilt.inventory);
+
+  using catalog = new SQLiteCardCatalog(output);
+  expect(catalog.availableRarities(CARD_GAME_MAP.POKEMON, [])).toEqual(['Rare Holo']);
+  expect(catalog.availableRarities(CARD_GAME_MAP.ONE_PIECE, [])).toEqual(['Common']);
+  expect(catalog.supportsIllustratorSearch).toBe(true);
+});
+
+it('records a failed provider attempt against the archive cap without saving the failed page', async () => {
+  const { parent } = await makeFiles();
+  const directory = path.join(path.dirname(parent), 'archive');
+  const failed = vi.fn<ScrydexFetch>().mockResolvedValue(new Response(null, { status: 503 }));
+  const client = new ScrydexClient({ apiKey: 'test', teamId: 'test', fetch: failed });
+
+  await expect(fetchSetInventory(client, 1, catalogArchive(directory))).rejects.toThrow(/503/);
+  expect(failed).toHaveBeenCalledOnce();
+  expect(await catalogArchive(directory).scope('one_piece', 'expansions').read(1)).toBeUndefined();
+  await expect(fetchSetInventory(client, 1, catalogArchive(directory))).rejects.toThrow(
+    'Catalog archive request budget exhausted',
+  );
+  expect(failed).toHaveBeenCalledOnce();
 });

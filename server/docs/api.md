@@ -125,71 +125,38 @@ The server opens it read-only before starting. For local real-mode development,
 `just dev-server` fetches the same artifact from private GHCR. Catalog searches only call Scrydex for
 uncached prices. Catalog updates are explicit operator actions.
 
-To build a new snapshot locally, start from the file staged by
-`just fetch-card-catalog` and merge validated printing rows:
+### Update the catalog
 
-```sh
-just build-card-catalog --parent server/catalog.sqlite --delta printings.json --output next.sqlite
-```
+Run `just update-card-catalog` from a terminal logged into the private registry.
+It starts with the release pin, checks the expansion lists, and downloads cards
+only for new sets or sets whose provider card or variant counts changed. If
+nothing needs updating, it keeps the current pin. When there are changes, it
+publishes and updates `server/card-catalog.json`. Commit the updated pin on
+its own or with the server change that needs it.
 
-For data unavailable locally, explicitly select provider card IDs or
-expansions and set the maximum number of Scrydex requests. For example,
-`just build-card-catalog --parent server/catalog.sqlite --game one_piece --expansion PRB01 --request-limit 3 --output next.sqlite`.
-The expansion update writes both search entries and the checklist from the same
-card pages. It uses the parent catalog's saved expansion record when available.
-The request limit includes every card page and any request for missing expansion
-metadata. Failed updates leave the parent unchanged. Refresh selected expansions
-for routine releases and reserve the full `--sets` scan for rebuilding both games.
-Use `--export FILE` to rebuild from an archived catalog export.
+The default cap is 25 requests. Run the same command to resume after an
+interruption. The budget and downloaded pages are kept under
+`~/.config/tcg/catalog-updates`. If a run reaches its cap, review the budget
+before passing a higher one, for example `just update-card-catalog 40`.
+The update uses Scrydex credentials already available in the environment
+or in `~/.config/tcg/infrastructure.env`.
 
-Fill rarity gaps for printings in the parent from already-saved prices using
-`--rarity-delta FILE`. The input is a JSON array of objects with `game`,
-`pricingId`, and `rarity` fields. An authorized read-only PostgreSQL export can
-build it from the latest cached Scrydex response for each printing:
+If Docker reports that Keychain access requires user interaction on macOS,
+run the same `just update-card-catalog` command in the logged-in Terminal app.
+Automation can launch a temporary executable `.command` file with
+`open -a Terminal`. Have it change to the worktree, use the installed Node.js,
+`just`, and Docker executables, and record the command's output and exit status
+in private temporary files. The updater writes the verified pin itself.
 
-```sql
-SELECT DISTINCT ON (game, pricing_card_id)
-  game, pricing_card_id AS "pricingId", btrim(raw->>'rarity') AS rarity
-FROM card_price
-WHERE pricing_source = 'scrydex_real'
-  AND jsonb_typeof(raw->'rarity') = 'string'
-  AND btrim(raw->>'rarity') <> ''
-ORDER BY game, pricing_card_id, fetched_at DESC;
-```
+### Recover an archived catalog
 
-```sh
-just build-card-catalog --parent server/catalog.sqlite --rarity-delta rarities.json --output next.sqlite
-```
-
-This command fills only missing values and reports how many it added. It makes
-no Scrydex requests unless you also supply an explicit provider scope and budget.
-
-Run `just publish-card-catalog next.sqlite release-2026-11-26` to push
-to the private catalog repository and print the new pin. Review the pin
-and update `server/card-catalog.json` in Git. The selected release revision
-determines the artifact shipped with the server.
-
-#### Publishing from a logged-in Mac terminal
-
-When Docker reports that macOS Keychain access requires user interaction,
-run the publisher in the logged-in Terminal app. This also works when the
-automation session itself cannot access Docker’s saved GHCR credential.
-
-1. Create an executable temporary `.command` file with a Bash shebang. Have it
-   change to the intended worktree, set `umask 077`, and use a `PATH` that contains
-   the repo’s Node.js, `just`, and Docker executables.
-2. In that file, run `just publish-card-catalog /path/to/catalog.sqlite UNIQUE_TAG`.
-   Redirect stdout to `pin.json` and stderr to a publish log. Record the command’s
-   exit status in a separate file so the automation session can check it.
-3. Launch the file with `open -a Terminal /path/to/publish.command`. Wait for
-   exit status zero, then validate the generated JSON and copy it to
-   `server/card-catalog.json`.
-4. From the same logged-in Terminal environment, run
-   `node scripts/stage-card-catalog.ts pinned /path/to/empty-staging-directory`
-   to pull and verify the exact artifact the release will use.
-
-Use Docker’s existing registry login. Keep credentials out of the temporary
-script and its logs.
+`just rebuild-card-catalog /path/to/archive` reconstructs a local
+`catalog.sqlite` from a full metadata archive and prints coverage counts.
+It uses zero Scrydex requests by default. To capture missing pages for a
+deliberate full rebuild, pass the total request budget as the second argument.
+The archive records every attempt across retries. Keep the archive in private
+backup storage. Move the existing output before rebuilding into the same
+archive again.
 
 ### Sets and checklists
 
@@ -201,29 +168,11 @@ is calculated across the authenticated account's collections. List and checklist
 use local catalog metadata. Opening `/app-api/sets/pokemon/me2pt5/cards/1` loads the
 available priced printings for that slot.
 
-Refresh the set inventory explicitly, with a request limit, alongside the pinned
-search catalog. The operation copies the parent SQLite file before adding the set
-inventory. Provider rows without a collector number cannot fill a checklist slot.
-
-```sh
-just build-card-catalog --parent server/catalog.sqlite --sets --request-limit 800 --output next.sqlite
-```
-
-Set refreshes store the complete Scrydex expansion records in SQLite. To update
-these records for existing sets while preserving the card and checklist rows,
-fetch only the expansion pages:
-
-```sh
-just build-card-catalog --parent server/catalog.sqlite --set-metadata-only --request-limit 20 --output next.sqlite
-```
-
-This update requires an expansion record for every existing set. For new sets
-and checklists, use the targeted `--game` and `--expansion` update above. A full
-`--sets` refresh also fills searchable printings, rarity, and Pokémon illustrator
-credits from the card pages it already retrieves.
-
-After verification, publish the resulting artifact and update the pin using the
-same procedure as a search catalog refresh.
+The catalog stores complete provider expansion records, searchable printings,
+rarity, and available Pokémon illustrator credits. Provider rows without a
+collector number have no checklist slot. Routine
+refreshes discover card and variant count changes. Metadata-only corrections
+in older sets require a rebuild from updated source data.
 
 ### Search formats
 
