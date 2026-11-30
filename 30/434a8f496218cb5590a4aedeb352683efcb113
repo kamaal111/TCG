@@ -1,0 +1,40 @@
+server/src/card-pricing/display-results.ts
+  s_f57d4a4884db8c::t_8b9557ac284bbe 2
+server/src/persistence/sqlite/card-catalog.ts
+  s_f57d4a4884db8c::t_4884cf2eaff691 157-160
+  s_f57d4a4884db8c::t_7d799425e694c7 15,60-63,143-156,161-168
+  s_f57d4a4884db8c::t_e82feb63120939 169-170
+server/src/card-pricing/catalog.ts
+  s_f57d4a4884db8c::t_7d799425e694c7 6,35-38
+server/src/card-pricing/service.ts
+  s_f57d4a4884db8c::t_a35dcd4de58faa 31,156,265-267,276,619,625,630-643
+  s_f57d4a4884db8c::t_8b9557ac284bbe 626-629
+  s_f57d4a4884db8c::t_23d70e9792b61b 644-645
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_f57d4a4884db8c::t_35e5bbc3368e2e 119,121-130,132,137-145,148,153,195,206
+  s_f57d4a4884db8c::t_8b9557ac284bbe 13,120,131
+server/src/sets/service.ts
+  s_f57d4a4884db8c::t_8b9557ac284bbe 113-121
+server/src/sets/catalog.ts
+  s_f57d4a4884db8c::t_7d799425e694c7 41-49
+server/src/sets/checklist.ts
+  s_f57d4a4884db8c::t_7d799425e694c7 1
+server/src/card-pricing/routes/search-pricing.ts
+  s_f57d4a4884db8c::t_a35dcd4de58faa 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "30434a8f496218cb5590a4aedeb352683efcb113",
+  "prompts": {},
+  "sessions": {
+    "s_f57d4a4884db8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22ad8-89a7-7bf0-ad3e-d3e2322a7404",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
