@@ -1,4 +1,5 @@
 import sqlite from 'node:sqlite';
+import util from 'node:util';
 
 import { InternalServerError } from '@tcg/http/exceptions';
 import {
@@ -6,14 +7,16 @@ import {
   ScrydexExpansionRecordSchema,
   type ScrydexClient,
   type ScrydexCatalogCollection,
+  type ScrydexExpansionRecord,
   type ScrydexRawCard,
 } from '@tcg/scrydex';
 import { desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-sqlite';
 import { z } from 'zod';
 
+import { setCatalogRequest, type CatalogArchive } from './catalog-archive.ts';
 import { catalogPages } from './catalog-pages.ts';
-import { catalogSetExpansion, catalogSetPrinting } from './set-catalog-refresh.ts';
+import { catalogSetExpansion, catalogSetPrinting, fetchSetProviderRecords } from './set-catalog-refresh.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { buildScrydexIdBatches } from '../src/card-pricing/scrydex/query.ts';
@@ -45,6 +48,8 @@ interface CatalogRefreshOptions {
   budget: number;
   local: readonly CatalogPrinting[];
   client: ScrydexClient;
+  archive?: CatalogArchive;
+  knownExpansions?: ReadonlyMap<string, ScrydexExpansionRecord>;
 }
 
 export async function fetchCatalogDelta({
@@ -55,6 +60,8 @@ export async function fetchCatalogDelta({
   budget,
   local,
   client,
+  archive,
+  knownExpansions,
 }: CatalogRefreshOptions) {
   using catalog = new SQLiteCardCatalog(parent);
   using db = new sqlite.DatabaseSync(parent, { readOnly: true });
@@ -62,8 +69,18 @@ export async function fetchCatalogDelta({
   const pages = catalogPages(budget);
 
   const fetchScope = (collection: ScrydexCatalogCollection, query: string) => {
-    return pages.fetchScope(page => client.listCatalog(game, collection, query, page));
+    if (archive == null) {
+      return pages.fetchScope(page => client.listCatalog(game, collection, query, page));
+    }
+
+    return fetchSetScope(collection, query);
   };
+
+  function fetchSetScope(collection: ScrydexCatalogCollection, query: string) {
+    const { request, checkpoint } = setCatalogRequest(client, game, collection, query, archive);
+
+    return pages.fetchScope(request, checkpoint);
+  }
 
   const rows: CatalogPrinting[] = [];
   const known = new Map<string, Pick<CatalogPrinting, 'setKey' | 'setName' | 'setIds' | 'setTokens'>>();
@@ -145,7 +162,7 @@ export async function fetchCatalogDelta({
     }
   }
 
-  const savedSets = new Map(catalog.setInventory(game)?.expansions.map(set => [set.id, set.providerRecord]));
+  const savedSets = knownExpansions ?? new Map(catalog.setExpansions(game).map(set => [set.id, set.providerRecord]));
   const expansionRows: SetExpansion[] = [];
   const checklistRows: SetPrinting[] = [];
 
@@ -153,18 +170,11 @@ export async function fetchCatalogDelta({
     const key = id.toLowerCase();
     const filter = game === CARD_GAME_MAP.ONE_PIECE ? `printings:${id}` : `!expansion.id:${id}`;
 
-    const records = await pages.fetchScope(page => {
-      return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.CARDS, page, filter);
-    });
-
+    const records = await fetchSetScope(SCRYDEX_CATALOG_COLLECTION_MAP.CARDS, filter);
     const saved = savedSets.get(key);
 
     const expansionRecords =
-      saved != null
-        ? [saved]
-        : await pages.fetchScope(page => {
-            return client.listSetCatalog(game, SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, page, `!id:${id}`);
-          });
+      saved != null ? [saved] : await fetchSetScope(SCRYDEX_CATALOG_COLLECTION_MAP.EXPANSIONS, `!id:${id}`);
 
     const metadata = ScrydexExpansionRecordSchema.parse(expansionRecords[0]);
 
@@ -199,4 +209,71 @@ export async function fetchCatalogDelta({
     requests: pages.requests,
     scopedInventory: expansionRows.length > 0 ? { expansions: expansionRows, printings: checklistRows } : undefined,
   };
+}
+
+const ExpansionCountSchema = z.int().nonnegative().nullish().catch(undefined);
+
+const ExpansionCountsSchema = z
+  .object({
+    total: ExpansionCountSchema,
+    printed_total: ExpansionCountSchema,
+    total_unique_variants: ExpansionCountSchema,
+  })
+  .transform(record => ({
+    total: record.total ?? null,
+    printed: record.printed_total ?? null,
+    variants: record.total_unique_variants ?? null,
+  }));
+
+export async function fetchChangedCatalogSets(
+  parent: string,
+  client: ScrydexClient,
+  budget: number,
+  archive: CatalogArchive,
+) {
+  const discovered = await fetchSetProviderRecords(client, budget, archive);
+  using catalog = new SQLiteCardCatalog(parent);
+  const rows: CatalogPrinting[] = [];
+  const expansions: SetExpansion[] = [];
+  const printings: SetPrinting[] = [];
+  let requests = discovered.requests;
+
+  for (const [game, providerRecords] of discovered.providerRecords) {
+    const saved = new Map(catalog.setExpansions(game).map(set => [set.id, set.providerRecord]));
+    const changedIds: string[] = [];
+
+    for (const [id, current] of providerRecords) {
+      const previous = saved.get(id);
+      const currentCounts = ExpansionCountsSchema.parse(current);
+
+      if (previous == null && currentCounts.total === 0) {
+        continue;
+      }
+
+      if (previous == null || !util.isDeepStrictEqual(ExpansionCountsSchema.parse(previous), currentCounts)) {
+        changedIds.push(ProviderIdSchema.parse(current.id));
+      }
+    }
+
+    if (changedIds.length > 0) {
+      const result = await fetchCatalogDelta({
+        parent,
+        game,
+        cards: [],
+        expansions: changedIds,
+        budget,
+        local: [],
+        client,
+        archive,
+        knownExpansions: providerRecords,
+      });
+
+      requests += result.requests;
+      rows.push(...result.rows);
+      expansions.push(...(result.scopedInventory?.expansions ?? []));
+      printings.push(...(result.scopedInventory?.printings ?? []));
+    }
+  }
+
+  return { rows, inventory: { expansions, printings }, requests };
 }

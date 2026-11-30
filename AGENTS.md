@@ -7,6 +7,7 @@
 - Keep tracked files free of personal absolute paths and private machine details. Use repository-relative paths or portable home-directory references such as `$HOME`; quote shell path arguments so directories containing spaces work. Before committing, check the diff for personal paths copied from local commands or logs.
 - Use `pnpm` for Node.js work and `uv run` for Python code that needs project packages.
 - Prefer root `just` recipes for project workflows; do not start the server directly or in the background. Use `just dev-server` only when explicitly asked to start it.
+- Use `just update-card-catalog` to refresh and pin the card catalog. It reuses saved pages and has a default request cap. Use `just rebuild-card-catalog ARCHIVE` for offline recovery from a full archive.
 - Never invoke iOS `xcodebuild` tests directly. Use `just test-app-ios` or `just test-snapshots-ios`; these recipes serialize access to the shared CoreSimulator device across agents.
 - Agents must run recipes that include iOS simulator tests outside any filesystem sandbox. The simulator wrapper intentionally fails before launching CoreSimulator when the required access is unavailable.
 - For TCG Swift-client endpoint work, use the repository-local `tcg-client-endpoint` skill alongside the relevant Kamaal Super Mind skills.

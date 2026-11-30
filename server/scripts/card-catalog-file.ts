@@ -44,7 +44,7 @@ export async function writeCatalog(
   printings: readonly CatalogPrinting[],
   parent?: string,
   sets?: SetInventory | { providerRecords: SetProviderRecords } | { scopedInventory: SetInventory },
-  cachedRarities?: readonly Pick<CatalogPrinting, 'game' | 'pricingId' | 'rarity'>[],
+  cachedMetadata?: readonly Pick<CatalogPrinting, 'game' | 'pricingId' | 'rarity' | 'illustratorTokens'>[],
 ): Promise<number> {
   const temporary = await fs.mkdtemp(path.join(path.dirname(file), '.catalog-'));
   const target = path.join(temporary, 'catalog.sqlite');
@@ -148,6 +148,10 @@ export async function writeCatalog(
         primary_set=excluded.primary_set, collector_number=excluded.collector_number, printed_number=excluded.printed_number
     `);
 
+    if (cachedMetadata?.some(row => row.illustratorTokens?.length)) {
+      initializeIllustratorIndex(db);
+    }
+
     const upsertIllustrator = hasIllustratorIndex(db)
       ? db.prepare(`INSERT OR REPLACE INTO catalog_illustrator_fts(rowid, tokens)
         SELECT id, ? FROM printing WHERE game = ? AND pricing_id = ? AND set_key = ?`)
@@ -195,11 +199,21 @@ export async function writeCatalog(
       SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM printing WHERE game = ? AND pricing_id = ?)
       ON CONFLICT (game, pricing_id) DO NOTHING`);
 
+    const addCachedIllustrator = hasIllustratorIndex(db)
+      ? db.prepare(`INSERT INTO catalog_illustrator_fts(rowid, tokens)
+        SELECT id, ? FROM printing AS p WHERE game = ? AND pricing_id = ?
+        AND NOT EXISTS (SELECT 1 FROM catalog_illustrator_fts WHERE rowid = p.id)`)
+      : undefined;
+
     let enrichedRarities = 0;
 
-    for (const { game, pricingId, rarity } of cachedRarities ?? []) {
+    for (const { game, pricingId, rarity, illustratorTokens } of cachedMetadata ?? []) {
       if (rarity != null) {
         enrichedRarities += Number(addCachedRarity.run(game, pricingId, rarity, game, pricingId).changes);
+      }
+
+      if (game === CARD_GAME_MAP.POKEMON && illustratorTokens?.length) {
+        addCachedIllustrator?.run(illustratorTokens.join(' '), game, pricingId);
       }
     }
 

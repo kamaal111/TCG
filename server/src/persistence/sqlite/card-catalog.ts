@@ -243,20 +243,14 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     );
   }
 
-  setInventory(game: CardGame): SetInventory | undefined {
+  setExpansions(game: CardGame) {
     if (!this.hasSetSchema) {
-      return undefined;
-    }
-
-    const cached = this.setInventories.get(game);
-
-    if (cached != null) {
-      return cached;
+      return [];
     }
 
     const providerColumn = this.hasProviderRecords ? ', provider_record AS providerRecord' : '';
 
-    const expansions = this.db.$client
+    return this.db.$client
       .prepare(`SELECT game, id, name, aliases, code, language, release_date AS releaseDate, logo, symbol${providerColumn}
         FROM expansion WHERE game = ?`)
       .all(game)
@@ -271,6 +265,20 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           providerRecord: providerRecord != null ? JSON.parse(providerRecord) : undefined,
         });
       });
+  }
+
+  setInventory(game: CardGame): SetInventory | undefined {
+    if (!this.hasSetSchema) {
+      return undefined;
+    }
+
+    const cached = this.setInventories.get(game);
+
+    if (cached != null) {
+      return cached;
+    }
+
+    const expansions = this.setExpansions(game);
 
     if (expansions.length === 0) {
       return undefined;

@@ -83,6 +83,24 @@ describe('Scrydex request construction', () => {
     });
   });
 
+  it('archives all card metadata with its scope and excludes price and population requests', async () => {
+    const raw = { ...card, artist: 'Ken Sugimori', future_field: { flags: [true, null] } };
+    const transport = vi.fn<ScrydexFetch>().mockResolvedValue(Response.json({ data: [raw], totalCount: 1 }));
+    const client = makeClient(transport, {});
+    const result = await client.listFullCatalog('pokemon', 'cards', 1, '!expansion.id:base1');
+
+    assert(result.isOk());
+    expect(result.value.cards).toEqual([raw]);
+    const [input] = transport.mock.calls[0] ?? [];
+    assert(input instanceof URL);
+    expect(Object.fromEntries(input.searchParams)).toEqual({
+      q: '!expansion.id:base1',
+      orderBy: 'id',
+      page: '1',
+      page_size: '100',
+    });
+  });
+
   it('requests complete expansion records and preserves fields without card-specific parsing', async () => {
     const expansion = {
       id: 'OP01',
