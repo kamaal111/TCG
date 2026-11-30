@@ -12,7 +12,7 @@ import { CATALOG_IDENTIFIER_FIELD_MAP } from '../../card-pricing/catalog-query.t
 import { CatalogPrintingSchema, type CardCatalog, type CatalogSearch } from '../../card-pricing/catalog.ts';
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
-import { SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
+import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
 
 export const CARD_CATALOG_PATH = url.fileURLToPath(new URL('../../../catalog.sqlite', import.meta.url));
 
@@ -42,6 +42,19 @@ export const catalogPrintingTable = sqliteTable('printing', {
 const catalogVersionTable = sqliteTable('catalog_version', { id: text().primaryKey() });
 const catalogFtsTable = sqliteTable('catalog_fts', { rowId: integer('rowid').notNull() });
 
+const setExpansionTable = sqliteTable('expansion', {
+  game: text().notNull(),
+  id: text().notNull(),
+  name: text().notNull(),
+  releaseDate: text('release_date'),
+});
+
+const setPrintingTable = sqliteTable('set_printing', {
+  game: text().notNull(),
+  setId: text('set_id').notNull(),
+  pricingId: text('pricing_id').notNull(),
+});
+
 const IDENTIFIER_COLUMN = {
   [CATALOG_IDENTIFIER_FIELD_MAP.PROVIDER]: catalogPrintingTable.providerId,
   [CATALOG_IDENTIFIER_FIELD_MAP.COLLECTOR]: catalogPrintingTable.collectorNumber,
@@ -58,6 +71,10 @@ const CatalogVersionSchema = z.uuid();
 
 const ExpansionAliasesJSONSchema = z.string();
 const ProviderRecordJSONSchema = z.string().nullish();
+
+const SetMembershipRowSchema = SetExpansionSchema.pick({ id: true, name: true, releaseDate: true }).extend({
+  pricingId: SetPrintingSchema.shape.pricingId,
+});
 
 export function initializeCatalogSchema(db: sqlite.DatabaseSync): void {
   db.exec(fs.readFileSync(new URL('./card-catalog.sql', import.meta.url), 'utf8'));
@@ -150,6 +167,46 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
   [Symbol.dispose](): void {
     this.db.$client.close();
+  }
+
+  setMemberships(game: CardGame, pricingIds: readonly string[]) {
+    if (!this.hasSetSchema) {
+      return undefined;
+    }
+
+    const rows = this.db
+      .select({
+        pricingId: setPrintingTable.pricingId,
+        id: setExpansionTable.id,
+        name: setExpansionTable.name,
+        releaseDate: setExpansionTable.releaseDate,
+      })
+      .from(setPrintingTable)
+      .innerJoin(
+        setExpansionTable,
+        and(eq(setExpansionTable.game, setPrintingTable.game), eq(setExpansionTable.id, setPrintingTable.setId)),
+      )
+      .where(and(eq(setPrintingTable.game, game), inArray(setPrintingTable.pricingId, pricingIds)))
+      .all()
+      .map(row => SetMembershipRowSchema.parse(row));
+
+    if (
+      rows.length === 0 &&
+      this.db
+        .select({ id: setExpansionTable.id })
+        .from(setExpansionTable)
+        .where(eq(setExpansionTable.game, game))
+        .limit(1)
+        .get() == null
+    ) {
+      return undefined;
+    }
+
+    return new Map(
+      Map.groupBy(rows, row => row.pricingId)
+        .entries()
+        .map(([pricingId, sets]) => [pricingId, sets.sort(compareSets).map(({ id, name }) => ({ id, name }))]),
+    );
   }
 
   setInventory(game: CardGame): SetInventory | undefined {

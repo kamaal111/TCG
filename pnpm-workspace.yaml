@@ -20,7 +20,7 @@ catalog:
   '@hono/swagger-ui': '~0.6.2'
   '@kamaal111/kamaal-quality-config': '^0.10.0'
   '@kamaalio/hono-standard-openapi': '^0.2.0'
-  '@kamaalio/kamaal': '~0.13.0'
+  '@kamaalio/kamaal': '~0.13.1'
   '@kamaalio/kamaal-auth-core': '~0.1.2'
   '@kamaalio/kamaal-auth-hono': '~0.1.2'
   '@standard-schema/spec': '^1.1.0'
@@ -61,3 +61,4 @@ catalog:
 
 minimumReleaseAgeExclude:
   - '@kamaal111/kamaal-quality-config@0.10.0'
+  - '@kamaalio/kamaal@0.13.1'

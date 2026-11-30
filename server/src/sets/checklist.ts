@@ -1,4 +1,4 @@
-import { setCollectorNumber, type SetExpansion, type SetInventory, type SetPrinting } from './catalog.ts';
+import { compareSets, setCollectorNumber, type SetExpansion, type SetInventory, type SetPrinting } from './catalog.ts';
 import { PRICING_SOURCES, type CardGame } from '../card-pricing/types.ts';
 import { printingKey } from '../card-pricing/utils/printing-key.ts';
 import type { SetOwnershipCard } from '../cards/repository.ts';
@@ -19,12 +19,6 @@ interface Checklist {
 
 function setAliases(set: SetExpansion) {
   return [set.id, set.name, set.code ?? '', ...set.aliases].values().filter(Boolean).map(normalize).toArray();
-}
-
-function compareSets(a: SetExpansion, b: SetExpansion) {
-  return (
-    (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
-  );
 }
 
 const inventories = new WeakMap<SetInventory, SetChecklists>();

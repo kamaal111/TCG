@@ -42,6 +42,14 @@ export type SetExpansion = z.infer<typeof SetExpansionSchema>;
 
 export type SetPrinting = z.infer<typeof SetPrintingSchema>;
 
+type SetOrderFields = Pick<SetExpansion, 'id' | 'name' | 'releaseDate'>;
+
+export function compareSets(a: SetOrderFields, b: SetOrderFields) {
+  return (
+    (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+  );
+}
+
 export interface SetInventory {
   expansions: readonly SetExpansion[];
   printings: readonly SetPrinting[];

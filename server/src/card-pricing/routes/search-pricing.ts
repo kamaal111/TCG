@@ -90,7 +90,7 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
       throw display.error;
     }
 
-    const entries = await displayPricingResults(c, game, result.matches, display.value);
+    const entries = await displayPricingResults(c, result.matches, display.value);
     const response = serializePage(entries, result.nextCursor);
 
     logDisplayPrices(c, display.value, response.entries);
