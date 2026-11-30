@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
 
 import type { SetExpansion } from './catalog.ts';
@@ -110,8 +111,15 @@ export class SetsService {
 
     const printings = await displayPricingResults(
       this.c,
-      game,
-      prices.filter(price => price != null),
+      compactMap(prices, price => {
+        if (price == null) {
+          return undefined;
+        }
+
+        const sets = price.printing_key != null ? checklists.memberships(price.printing_key) : undefined;
+
+        return { ...price, catalog_sets: sets };
+      }),
       display.value,
     );
 

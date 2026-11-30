@@ -10,6 +10,7 @@ import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { ApplicationConfigSchema } from '../../config.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
+import type { SetInventory } from '../../sets/catalog.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { catalogExpansions, catalogPrintings } from '../catalog-metadata.ts';
@@ -115,19 +116,41 @@ describe('Catalog search through the authenticated pricing API', () => {
 
   integrationTest('keeps set-specific One Piece artwork and exact lookups', async ({ createApp, user }) => {
     const feed = new CatalogTransport();
-    const cardCatalog = await openCatalog(feed.cards);
+    const game = CARD_GAME_MAP.ONE_PIECE;
+
+    const cardCatalog = await openCatalog(feed.cards, {
+      expansions: [
+        { game, id: 'op01', name: 'Romance Dawn', aliases: [], releaseDate: '2022-12-02' },
+        { game, id: 'eb05', name: 'Heroines Edition Vol.2', aliases: [], releaseDate: '2026-01-01' },
+      ],
+      printings: [
+        { game, setId: 'op01', pricingId: NAMI.id, name: NAMI.name, number: '16', printedNumber: NAMI.id },
+        { game, setId: 'eb05', pricingId: NAMI.id, name: NAMI.name, number: '16', printedNumber: NAMI.id },
+      ],
+    });
+
+    const loadInventory = vi.spyOn(cardCatalog, 'setInventory');
     const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
     const search = searchAs(user.sessionToken);
 
     expect((await page(search(app, 'nami rom', CARD_GAME_MAP.ONE_PIECE))).entries).toMatchObject([
-      { card_number: 'OP01-016', variant_name: 'foil', set_name: 'Romance Dawn' },
+      {
+        card_number: 'OP01-016',
+        variant_name: 'foil',
+        set_name: 'Romance Dawn',
+        catalog_sets: [
+          { id: 'eb05', name: 'Heroines Edition Vol.2' },
+          { id: 'op01', name: 'Romance Dawn' },
+        ],
+      },
     ]);
     expect((await page(search(app, 'nami heroines', CARD_GAME_MAP.ONE_PIECE))).entries).toMatchObject([
-      { card_number: 'OP01-016', variant_name: 'altArt', set_name: 'Heroines Edition Vol.2' },
+      { card_number: 'OP01-016', variant_name: 'altArt', set_name: 'Heroines Edition Vol.2', catalog_sets: [] },
     ]);
     expect(
       (await page(search(app, 'Nami OP01-016', CARD_GAME_MAP.ONE_PIECE))).entries.map(card => card.variant_name),
     ).toEqual(['foil', 'altArt']);
+    expect(loadInventory).not.toHaveBeenCalled();
   });
 
   integrationTest(
@@ -169,7 +192,7 @@ describe('Catalog search through the authenticated pricing API', () => {
   );
 });
 
-async function openCatalog(cards: readonly ScrydexRawCard[]) {
+async function openCatalog(cards: readonly ScrydexRawCard[], inventory?: SetInventory) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-test-catalog-'));
   const file = path.join(directory, 'catalog.sqlite');
   const sets = catalogExpansions([VSTAR, VS, MAGMA, WILD_FORCE, SET_151, ROMANCE, HEROINES]);
@@ -180,7 +203,7 @@ async function openCatalog(cards: readonly ScrydexRawCard[]) {
 
   const onePiece = catalogPrintings(CARD_GAME_MAP.ONE_PIECE, PRICING_SOURCES.SCRYDEX_REAL, NAMI, sets);
 
-  await writeCatalog(file, [...pokemon, ...onePiece]);
+  await writeCatalog(file, [...pokemon, ...onePiece], undefined, inventory);
   const catalog = new SQLiteCardCatalog(file);
 
   onTestFinished(async () => {

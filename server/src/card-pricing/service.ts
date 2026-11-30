@@ -28,6 +28,7 @@ import {
 import {
   CARD_GAME_MAP,
   PRICING_SEARCH_MODE_MAP,
+  PRICING_SOURCES,
   type CardGame,
   type PricingCardRecord,
   type PricingSearchOptions,
@@ -152,7 +153,7 @@ export class CardPricingService {
         return {
           normalizedQuery,
           hasMore: searchResult.value.hasMore,
-          matches: rows.map(row => serializePricedCard(game, row, this.c.get('config').PUBLIC_BASE_URL)),
+          matches: rows.map(this.searchCardSerializer(game, rows)),
         };
       },
     );
@@ -261,18 +262,20 @@ export class CardPricingService {
       rows = result.value;
     }
 
-    await this.registerImages([...rows.values()]);
+    const pricedRows = [...rows.values()];
+    await this.registerImages(pricedRows);
+    const serialize = this.searchCardSerializer(game, pricedRows);
 
-    const matches = page.printings.flatMap(printing => {
+    const matches = compactMap(page.printings, printing => {
       const row = rows.get(printing.pricingId);
 
       if (row == null) {
-        return [];
+        return undefined;
       }
 
-      const card = serializePricedCard(game, row, this.c.get('config').PUBLIC_BASE_URL);
+      const card = serialize(row);
 
-      return [printing.setName == null ? card : { ...card, set_name: printing.setName }];
+      return printing.setName == null ? card : { ...card, set_name: printing.setName };
     });
 
     return { matches, generation, nextOffset: page.nextOffset };
@@ -606,17 +609,34 @@ export class CardPricingService {
 
     const rowsById = new Map(rows.map(row => [row.pricingCardId, row]));
 
-    const orderedRows = cachedSearch.pricingCardIds.flatMap(id => {
-      const row = rowsById.get(id);
-
-      return row == null ? [] : [row];
-    });
+    const orderedRows = compactMap(cachedSearch.pricingCardIds, id => rowsById.get(id));
 
     await this.registerImages(orderedRows);
-    const matches = orderedRows.map(row => serializePricedCard(game, row, this.c.get('config').PUBLIC_BASE_URL));
+    const matches = orderedRows.map(this.searchCardSerializer(game, orderedRows));
     this.logCache(PRICING_EVENT_MAP.SEARCH_CACHE, PRICING_CACHE_STATUS_MAP.HIT, matches.length);
 
     return { normalizedQuery, matches, hasMore: cachedSearch.hasMore };
+  }
+
+  private searchCardSerializer(game: CardGame, rows: readonly CardPriceRow[]) {
+    const pricingIds = compactMap(rows, row => {
+      return row.pricingSource === PRICING_SOURCES.SCRYDEX_REAL ? row.pricingCardId : undefined;
+    });
+
+    const memberships = this.c.get('cardCatalog')?.setMemberships(game, pricingIds);
+    const baseURL = this.c.get('config').PUBLIC_BASE_URL;
+
+    return (row: CardPriceRow): PricedCardResponse => {
+      const card = serializePricedCard(game, row, baseURL);
+
+      if (memberships == null) {
+        return card;
+      }
+
+      const sets = row.pricingSource === PRICING_SOURCES.SCRYDEX_REAL ? memberships.get(row.pricingCardId) : undefined;
+
+      return { ...card, catalog_sets: sets ?? [] };
+    };
   }
 
   private async cacheSearchPrices(

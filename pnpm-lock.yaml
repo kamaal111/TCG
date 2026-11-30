@@ -201,8 +201,8 @@ catalogs:
       specifier: ^0.2.0
       version: 0.2.0
     '@kamaalio/kamaal':
-      specifier: ~0.13.0
-      version: 0.13.0
+      specifier: ~0.13.1
+      version: 0.13.1
     '@kamaalio/kamaal-auth-core':
       specifier: ~0.1.2
       version: 0.1.2
@@ -339,7 +339,7 @@ importers:
         version: 0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18)
       '@kamaalio/kamaal':
         specifier: 'catalog:'
-        version: 0.13.0
+        version: 0.13.1
       '@kamaalio/kamaal-auth-core':
         specifier: 'catalog:'
         version: 0.1.2(jose@6.2.17)
@@ -565,7 +565,7 @@ importers:
         version: 0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18)
       '@kamaalio/kamaal':
         specifier: 'catalog:'
-        version: 0.13.0
+        version: 0.13.1
       '@kamaalio/kamaal-auth-core':
         specifier: 'catalog:'
         version: 0.1.2(jose@6.2.17)
@@ -1316,8 +1316,8 @@ packages:
       '@kamaalio/hono-standard-openapi': '>=0.0.22'
       hono: ^4.13.13
 
-  '@kamaalio/kamaal@0.13.0':
-    resolution: {integrity: sha512-RHhWL07aJ6jm/gsGE/22UqsK/dd3Hf1YNLe9HGuqVsWxkwKPtNGzS89Hf/IJwCGIcPk1RGnfp5xATF7H0ylxCQ==}
+  '@kamaalio/kamaal@0.13.1':
+    resolution: {integrity: sha512-BVpVcqlDJB5s6EAx7s63EdZeGbdSNYm/YEyemsDcjkFrkaMMcYGU9KLEyXdks8eefzFQVFt9UYZxZgZRg5OSug==}
     engines: {node: '>=21'}
 
   '@kwsites/file-exists@1.1.1':
@@ -5118,7 +5118,7 @@ snapshots:
     transitivePeerDependencies:
       - jose
 
-  '@kamaalio/kamaal@0.13.0': {}
+  '@kamaalio/kamaal@0.13.1': {}
 
   '@kwsites/file-exists@1.1.1(supports-color@7.2.0)':
     dependencies:
