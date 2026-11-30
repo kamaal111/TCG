@@ -1,0 +1,76 @@
+server/docs/api.md
+  s_6f6b475dc4cffd::t_ff67dfe504b1fc 128-149
+  s_6f6b475dc4cffd::t_e134f05fe40404 189-204,248-257
+  s_6f6b475dc4cffd::t_27109a9b9aef37 232-247,258-276
+server/scripts/catalog-pages.ts
+  s_6f6b475dc4cffd::t_baad83402af77a 21-24,49,89-95
+  s_6f6b475dc4cffd::t_35e962c3c81af0 2,7-14,18-20,25-43,48,50,74-79,81,86-88,96-99,102
+server/scripts/catalog-archive.ts
+  s_6f6b475dc4cffd::t_35e962c3c81af0 1-4,6-11,13-42,44-52,54,56-66,68-95
+  s_6f6b475dc4cffd::t_e61b9444c78164 5,53
+  s_6f6b475dc4cffd::t_27109a9b9aef37 43,55,67
+  s_6f6b475dc4cffd::t_baad83402af77a 12,96-111
+server/card-catalog.json
+  s_6f6b475dc4cffd::t_f998d0ceb22ddb 2-4
+justfile
+  s_6f6b475dc4cffd::t_f286ec9bf9d728 182,188
+  s_6f6b475dc4cffd::t_639a75471c4975 176-180
+packages/scrydex/tests/client.test.ts
+  s_6f6b475dc4cffd::t_61347c8fbe699d 86-103
+packages/scrydex/src/client.ts
+  s_6f6b475dc4cffd::t_35e962c3c81af0 100,102-103
+  s_6f6b475dc4cffd::t_e61b9444c78164 48-51,84,91,95,101
+server/scripts/card-catalog-file.ts
+  s_6f6b475dc4cffd::t_034e9405852539 47,151-154,202-207,210,214-216
+  s_6f6b475dc4cffd::t_ddf4858126d842 217
+server/src/card-pricing/tests/catalog-update.test.ts
+  s_6f6b475dc4cffd::t_166952285d812c 542
+  s_6f6b475dc4cffd::t_f0fa40f179d1c5 562
+  s_6f6b475dc4cffd::t_e134f05fe40404 13-17,558-561,563-598
+  s_6f6b475dc4cffd::t_27109a9b9aef37 12,604,613,671
+  s_6f6b475dc4cffd::t_ff67dfe504b1fc 10,509-520,522-534,536-541,550-557
+  s_6f6b475dc4cffd::t_ad9c3366cb6914 521,535,543-549
+  s_6f6b475dc4cffd::t_61347c8fbe699d 599-603,605-612,614-670,672-678
+server/scripts/build-card-catalog.ts
+  s_6f6b475dc4cffd::t_27109a9b9aef37 187-191,197-202
+  s_6f6b475dc4cffd::t_f6cc86f26a8aa9 10,78,97-102,131,134-156
+  s_6f6b475dc4cffd::t_c0c3494861bbf8 13,82,108-110,117-118,123,182-185
+  s_6f6b475dc4cffd::t_034e9405852539 14,16,28-38,73,111-112,114-116,119-122,193,204-208,241
+  s_6f6b475dc4cffd::t_baad83402af77a 12,81,95-96,103,105-107,124-130,171,178,217-221,223-231,233
+  s_6f6b475dc4cffd::t_b675e878e7fe31 104,158,167,174-175,179,215-216,222
+  s_6f6b475dc4cffd::t_d8d6eea2b44be5 157,192
+server/scripts/set-catalog-refresh.ts
+  s_6f6b475dc4cffd::t_c0c3494861bbf8 4,63-93,198
+  s_6f6b475dc4cffd::t_4b6d1c022ec27b 153,157,176-177,195-197,210,213
+  s_6f6b475dc4cffd::t_27109a9b9aef37 45
+  s_6f6b475dc4cffd::t_baad83402af77a 12,32-44,46,94,99,148,158,165-175,178-194,199-205,207-209
+scripts/update-card-catalog.ts
+  s_6f6b475dc4cffd::t_f286ec9bf9d728 20-25,33-36,54
+  s_6f6b475dc4cffd::t_639a75471c4975 1-19,26-32,37-53,55-75
+server/src/persistence/sqlite/card-catalog.ts
+  s_6f6b475dc4cffd::t_c0c3494861bbf8 246,248,253,268-281
+server/scripts/card-catalog-refresh.ts
+  s_6f6b475dc4cffd::t_f286ec9bf9d728 165
+  s_6f6b475dc4cffd::t_f6cc86f26a8aa9 10,19,52,64,213,227-246,248,254-278
+  s_6f6b475dc4cffd::t_ad9c3366cb6914 2,253
+  s_6f6b475dc4cffd::t_ff67dfe504b1fc 247,249-252
+  s_6f6b475dc4cffd::t_baad83402af77a 17,51,63,72-76,79-84,173,177
+  s_6f6b475dc4cffd::t_166952285d812c 214-226
+  s_6f6b475dc4cffd::t_5e001e225873b8 279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "609e589c8bf72eb23c813d97faa705ee6f605986",
+  "prompts": {},
+  "sessions": {
+    "s_6f6b475dc4cffd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22693-c253-7362-8037-6a0eb17a2e94",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
