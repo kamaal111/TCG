@@ -192,6 +192,39 @@ integrationTest(
       const checklistCursor = encodeURIComponent(checklistPage.next_cursor);
       expect((await request(`/app-api/sets?game=pokemon&query=me2pt5&cursor=${checklistCursor}`)).status).toBe(400);
 
+      const byName = await request(`${route}?query=%20%20ODDISH%20%20&order=desc`);
+      expect(byName.status).toBe(200);
+      const matches = await byName.json();
+      expect(matches.entries.map((entry: { number: string }) => entry.number)).toEqual(
+        Array.from({ length: 30 }, (_, index) => String(32 - index)),
+      );
+      expect(matches.next_cursor).toEqual(expect.any(String));
+      const matchCursor = encodeURIComponent(matches.next_cursor);
+      const remaining = await request(`${route}?query=oddish&order=desc&cursor=${matchCursor}`);
+      expect(remaining.status).toBe(200);
+      expect(await remaining.json()).toMatchObject({ entries: [{ number: '2' }, { number: '1' }], next_cursor: null });
+      expect((await request(`${route}?query=pikachu&order=desc&cursor=${matchCursor}`)).status).toBe(400);
+
+      const byNumber = await request(`${route}?query=32%2F30&filter=missing&rarity=Secret%20Rare`);
+      expect(byNumber.status).toBe(200);
+      expect(await byNumber.json()).toMatchObject({
+        entries: [{ number: '32', printed_number: '32/30', owned: false }],
+        next_cursor: null,
+        available_rarities: ['Common', 'Secret Rare'],
+        set: { collected: 1, total: 32 },
+      });
+      const blank = await request(`${route}?query=%20&cursor=${checklistCursor}`);
+      expect(blank.status).toBe(200);
+      expect(await blank.json()).toMatchObject({ entries: [{ number: '31' }, { number: '32' }], next_cursor: null });
+      expect((await request(`${route}?query=${'a'.repeat(201)}`)).status).toBe(400);
+
+      const theBest = await request('/app-api/sets/one_piece/prb01/cards?query=op01-017');
+      expect(theBest.status).toBe(200);
+      expect(await theBest.json()).toMatchObject({ entries: [{ number: 'OP01-017' }], next_cursor: null });
+      const romanceDawn = await request('/app-api/sets/one_piece/op01/cards?query=op01-017');
+      expect(romanceDawn.status).toBe(200);
+      expect(await romanceDawn.json()).toMatchObject({ entries: [], next_cursor: null });
+
       const otherOwned = await app.request(`${route}?filter=${SET_CHECKLIST_FILTER_MAP.OWNED}`, {
         headers: sessionHeaders(other.sessionToken),
       });

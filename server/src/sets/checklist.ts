@@ -4,7 +4,7 @@ import { printingKey } from '../card-pricing/utils/printing-key.ts';
 import type { SetOwnershipCard } from '../cards/repository.ts';
 
 const byNumber = new Intl.Collator('en', { numeric: true });
-const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+export const normalizeSetSearch = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export interface Slot {
   setId: string;
@@ -18,7 +18,7 @@ interface Checklist {
 }
 
 function setAliases(set: SetExpansion) {
-  return [set.id, set.name, set.code ?? '', ...set.aliases].values().filter(Boolean).map(normalize).toArray();
+  return [set.id, set.name, set.code ?? '', ...set.aliases].values().filter(Boolean).map(normalizeSetSearch).toArray();
 }
 
 const inventories = new WeakMap<SetInventory, SetChecklists>();
@@ -98,7 +98,7 @@ class SetChecklists {
         }
       } else {
         const matches = this.byAliasAndNumber.get(
-          JSON.stringify([normalize(card.setName), setCollectorNumber(game, card.cardNumber)]),
+          JSON.stringify([normalizeSetSearch(card.setName), setCollectorNumber(game, card.cardNumber)]),
         );
 
         if (matches?.size === 1) {
@@ -122,5 +122,16 @@ class SetChecklists {
 }
 
 export function matchesSet(expansion: SetExpansion, query: string) {
-  return setAliases(expansion).some(alias => alias.includes(normalize(query)));
+  const search = normalizeSetSearch(query);
+
+  return setAliases(expansion).some(alias => alias.includes(search));
+}
+
+export function matchesChecklistCard(slot: Slot, printing: SetPrinting, search: string) {
+  return (
+    search === '' ||
+    normalizeSetSearch(printing.name).includes(search) ||
+    normalizeSetSearch(printing.printedNumber).includes(search) ||
+    normalizeSetSearch(slot.number).includes(search)
+  );
 }

@@ -46,7 +46,7 @@ public struct TCGScene: Scene {
         )
         _auth = State(initialValue: auth)
         let accountID = { auth.session?.email }
-        _sets = State(initialValue: TCGSets(client: client.sets, accountID: accountID))
+        _sets = State(initialValue: TCGSets(client: client.sets, accountID: accountID, preferences: .standard))
         _wishlist = State(
             initialValue: client.wishlist.map { client in
                 TCGWishlist(client: client, accountID: accountID)

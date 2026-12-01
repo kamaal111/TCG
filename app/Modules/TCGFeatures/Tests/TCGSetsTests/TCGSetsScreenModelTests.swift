@@ -45,18 +45,18 @@ struct TCGSetsScreenModelTests {
     func `Checklist appends the next page and stops at the end`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         let sets = TCGSets(client: client)
-        let model = SetChecklistScreenModel(destination: destination)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let request = model.request(collectionRevision: 0)
 
-        await model.search(request, using: sets)
+        await model.search(request)
         #expect(model.page.entries.map(\.printedNumber) == ["001"])
         #expect(model.nextScrollPage(for: request)?.cursor == "more")
 
-        await model.loadMore(for: request, using: sets)
+        await model.loadMore(for: request)
         #expect(model.page.entries.map(\.printedNumber) == ["001", "002"])
         #expect(model.nextScrollPage(for: request) == nil)
 
-        await model.loadMore(for: request, using: sets)
+        await model.loadMore(for: request)
         #expect(await client.checklistContinuations == ["more"])
     }
 
@@ -64,16 +64,16 @@ struct TCGSetsScreenModelTests {
     func `Checklist pauses automatic pagination until a failed page is retried`() async {
         let client = SetsModelTestClient(checklistContinuation: .failOnce)
         let sets = TCGSets(client: client)
-        let model = SetChecklistScreenModel(destination: destination)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let request = model.request(collectionRevision: 0)
 
-        await model.search(request, using: sets)
-        await model.loadMore(for: request, using: sets)
+        await model.search(request)
+        await model.loadMore(for: request)
         #expect(model.page.entries.map(\.printedNumber) == ["001"])
         #expect(model.page.failed)
         #expect(model.nextScrollPage(for: request) == nil)
 
-        await model.loadMore(for: request, using: sets)
+        await model.loadMore(for: request)
         #expect(model.page.entries.map(\.printedNumber) == ["001", "002"])
         #expect(!model.page.failed)
         #expect(await client.checklistContinuations == ["more", "more"])
@@ -90,15 +90,15 @@ struct TCGSetsScreenModelTests {
             now: { .now },
             logger: KamaalLogger(from: TCGSets.self, holder: holder)
         )
-        let model = SetChecklistScreenModel(destination: destination)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let all = model.request(collectionRevision: 0)
-        await model.search(all, using: sets)
-        let loading = Task { await model.loadMore(for: all, using: sets) }
+        await model.search(all)
+        let loading = Task { await model.loadMore(for: all) }
         await client.waitForChecklistContinuation()
 
         model.filter = .missing
         #expect(model.nextScrollPage(for: all) == nil)
-        await model.search(model.request(collectionRevision: 0), using: sets)
+        await model.search(model.request(collectionRevision: 0))
         await client.completeChecklistContinuation()
         await loading.value
 
@@ -124,22 +124,74 @@ struct TCGSetsScreenModelTests {
     func `Changes checklist order and rarity without applying an older continuation`() async {
         let client = SetsModelTestClient(checklistContinuation: .pause)
         let sets = TCGSets(client: client)
-        let model = SetChecklistScreenModel(destination: destination)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let ascending = model.request(collectionRevision: 0)
-        await model.search(ascending, using: sets)
-        let oldPage = Task { await model.loadMore(for: ascending, using: sets) }
+        await model.search(ascending)
+        let oldPage = Task { await model.loadMore(for: ascending) }
         await client.waitForChecklistContinuation()
 
         model.order = .descending
         model.rarity = .init(labels: ["Rare"])
         let descending = model.request(collectionRevision: 0)
-        await model.search(descending, using: sets)
+        await model.search(descending)
         await client.completeChecklistContinuation()
         await oldPage.value
 
         #expect(model.page.entries.map(\.number) == ["9"])
         #expect(model.availableRarities == ["Common", "Rare"])
         #expect(model.nextScrollPage(for: descending) == nil)
+    }
+
+    @Test
+    func `Remembers the last collector number order across sets and relaunch`() throws {
+        let suite = UUID().uuidString
+        let preferences = try #require(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        let anotherSet = CatalogSetDestination(game: .onePiece, set: .init(id: "op01", name: "Romance Dawn"))
+        let sets = TCGSets(client: client, accountID: nil, preferences: preferences)
+        let first = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
+        #expect(first.request(collectionRevision: 0).order == .ascending)
+
+        first.order = .descending
+        let second = SetChecklistScreenModel(destination: anotherSet, sets: sets, debounce: .zero)
+        #expect(second.request(collectionRevision: 0).order == .descending)
+        let reopened = TCGSets(client: client, accountID: nil, preferences: preferences)
+        let reopenedModel = SetChecklistScreenModel(destination: destination, sets: reopened, debounce: .zero)
+        #expect(reopenedModel.request(collectionRevision: 0).order == .descending)
+
+        second.order = .ascending
+        #expect(first.request(collectionRevision: 0).order == .ascending)
+        preferences.set("unknown", forKey: "TCGSets.checklistOrder")
+        #expect(TCGSets(client: client, accountID: nil, preferences: preferences).checklistOrder == .ascending)
+    }
+
+    @Test
+    func `Search discards an old continuation and clearing restores the unsearched cache`() async {
+        let fixture = SetsCacheFixture(checklistContinuation: .pause)
+        defer { fixture.cleanUp() }
+        let model = fixture.makeChecklist(sets: fixture.makeSets())
+        model.filter = .all
+        let unsearched = model.request(collectionRevision: 0)
+        await model.search(unsearched)
+        let oldPage = Task { await model.loadMore(for: unsearched) }
+        await fixture.client.waitForChecklistContinuation()
+
+        model.query = " 9 "
+        #expect(model.nextScrollPage(for: unsearched) == nil)
+        await model.search(model.request(collectionRevision: 0))
+        await fixture.client.completeChecklistContinuation()
+        await oldPage.value
+        #expect(model.page.entries.map(\.number) == ["9"])
+
+        model.query = "8"
+        await model.search(model.request(collectionRevision: 0))
+        #expect(model.page.entries.map(\.number) == ["8"])
+
+        model.query = " "
+        await model.search(model.request(collectionRevision: 0))
+        #expect(model.page.entries.map(\.number).first == "1")
+        #expect(await fixture.client.checklistQueries == [nil, nil, "9", "8"])
     }
 
     @Test
@@ -153,11 +205,11 @@ struct TCGSetsScreenModelTests {
         let request = fixture.listRequest(list)
         await list.search(request, using: sets)
         await list.loadMore(.all, for: request, using: sets)
-        let checklist = fixture.makeChecklist()
+        let checklist = fixture.makeChecklist(sets: sets)
         checklist.filter = .all
         let initialChecklistRequest = checklist.request(collectionRevision: 0)
-        await checklist.search(initialChecklistRequest, using: sets)
-        await checklist.loadMore(for: initialChecklistRequest, using: sets)
+        await checklist.search(initialChecklistRequest)
+        await checklist.loadMore(for: initialChecklistRequest)
         #expect(await fixture.client.listCalls == 3)
         #expect(await fixture.client.checklistCalls == 2)
 
@@ -171,12 +223,12 @@ struct TCGSetsScreenModelTests {
         #expect(reopenedList.page(for: .inProgress).entries.isEmpty)
         #expect(reopenedList.nextScrollPage(.all, for: reopenedRequest)?.cursor == "more")
         await reopenedList.loadMore(.all, for: reopenedRequest, using: reopened)
-        let reopenedChecklist = fixture.makeChecklist()
+        let reopenedChecklist = fixture.makeChecklist(sets: reopened)
         reopenedChecklist.filter = .all
         let checklistRequest = reopenedChecklist.request(collectionRevision: 0)
-        await reopenedChecklist.search(checklistRequest, using: reopened)
+        await reopenedChecklist.search(checklistRequest)
         #expect(reopenedChecklist.nextScrollPage(for: checklistRequest)?.cursor == "more")
-        await reopenedChecklist.loadMore(for: checklistRequest, using: reopened)
+        await reopenedChecklist.loadMore(for: checklistRequest)
         #expect(reopenedList.page(for: .all).entries.map(\.id) == ["me2pt5", "me3"])
         #expect(reopenedChecklist.page.entries.map(\.number) == ["1", "2"])
         #expect(await fixture.client.listCalls == 3)
@@ -187,7 +239,7 @@ struct TCGSetsScreenModelTests {
 
         fixture.now += 3_600
         await reopenedList.search(reopenedRequest, using: reopened)
-        await reopenedChecklist.search(checklistRequest, using: reopened)
+        await reopenedChecklist.search(checklistRequest)
         #expect(await fixture.client.listCalls == 5)
         #expect(await fixture.client.checklistCalls == 3)
     }
@@ -263,11 +315,11 @@ struct TCGSetsScreenModelTests {
         let fixture = SetsCacheFixture(checklistContinuation: .pause)
         defer { fixture.cleanUp() }
         let sets = fixture.makeSets()
-        let checklist = fixture.makeChecklist()
+        let checklist = fixture.makeChecklist(sets: sets)
         checklist.filter = .all
         let request = checklist.request(collectionRevision: 0)
-        await checklist.search(request, using: sets)
-        let loading = Task { await checklist.loadMore(for: request, using: sets) }
+        await checklist.search(request)
+        let loading = Task { await checklist.loadMore(for: request) }
         await fixture.client.waitForChecklistContinuation()
 
         fixture.account = "bob@example.com"
@@ -276,8 +328,8 @@ struct TCGSetsScreenModelTests {
         await loading.value
         #expect(checklist.page.entries.map(\.number) == ["1"])
 
-        let other = fixture.makeChecklist()
-        await other.search(other.request(collectionRevision: 0), using: sets)
+        let other = fixture.makeChecklist(sets: sets)
+        await other.search(other.request(collectionRevision: 0))
         #expect(other.page.entries.map(\.number) == ["3"])
         #expect(await fixture.client.checklistCalls == 3)
     }
@@ -314,9 +366,9 @@ private final class SetsCacheFixture {
         model.request(game: .pokemon, collectionRevision: 0)
     }
 
-    func makeChecklist() -> SetChecklistScreenModel {
+    func makeChecklist(sets: TCGSets) -> SetChecklistScreenModel {
         let destination = CatalogSetDestination(game: .pokemon, set: .init(id: "me2pt5", name: "Ascended Heroes"))
-        let model = SetChecklistScreenModel(destination: destination)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         model.filter = .missing
         return model
     }
@@ -335,6 +387,7 @@ private actor SetsModelTestClient: TCGSetsClient {
     private var checklistResponse: CheckedContinuation<Void, Never>?
     private var checklistRequested: CheckedContinuation<Void, Never>?
     private(set) var checklistContinuations: [String] = []
+    private(set) var checklistQueries: [String?] = []
     private(set) var lastQuery: String?
     private(set) var listCalls = 0
     private(set) var checklistCalls = 0
@@ -374,12 +427,14 @@ private actor SetsModelTestClient: TCGSetsClient {
     func checklist(
         game: ClientCardGame,
         setID: String,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         checklistCalls += 1
+        checklistQueries.append(query)
         let isAll = filter == .all
         if let cursor {
             checklistContinuations.append(cursor)
@@ -395,7 +450,9 @@ private actor SetsModelTestClient: TCGSetsClient {
             }
         }
         let number: String
-        if order == .descending && rarity.labels == ["Rare"] {
+        if let query {
+            number = query
+        } else if order == .descending && rarity.labels == ["Rare"] {
             number = "9"
         } else if !isAll {
             number = "3"
@@ -412,7 +469,10 @@ private actor SetsModelTestClient: TCGSetsClient {
         return .success(
             .init(
                 availableRarities: ["Common", "Rare"],
-                cards: .init(entries: [card], nextCursor: isAll && cursor == nil && order == .ascending ? "more" : nil),
+                cards: .init(
+                    entries: [card],
+                    nextCursor: query == nil && isAll && cursor == nil && order == .ascending ? "more" : nil
+                ),
                 set: summary(id: setID, name: "Ascended Heroes", collected: isAll ? 0 : 1)
             )
         )

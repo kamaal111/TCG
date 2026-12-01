@@ -21,6 +21,7 @@ struct PreviewTCGClientTests {
         let result = await client.checklist(
             game: .pokemon,
             setID: set.id,
+            query: "giratina",
             filter: .missing,
             order: .ascending,
             rarity: .init(labels: []),

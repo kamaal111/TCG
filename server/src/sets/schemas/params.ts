@@ -23,9 +23,11 @@ const SetCursorSchema = paginationCursor(
   decodeSetCursor,
 ).optional();
 
+const SetSearchQuerySchema = z.string().trim().max(200).optional();
+
 export const SetListQuerySchema = z.object({
   game: GameSchema,
-  query: z.string().trim().max(200).optional(),
+  query: SetSearchQuerySchema,
   section: z.enum(SET_LIST_SECTION_MAP).optional(),
   cursor: SetCursorSchema,
 });
@@ -34,6 +36,7 @@ export const ChecklistQuerySchema = z.object({
   filter: z.enum(SET_CHECKLIST_FILTER_MAP).optional(),
   rarity: RarityFilterSchema,
   order: z.enum(['asc', 'desc']).optional().meta({ description: 'Collector-number order. Omit for ascending order.' }),
+  query: SetSearchQuerySchema.meta({ description: 'Search this set by card name or collector number.' }),
   cursor: SetCursorSchema,
 });
 
