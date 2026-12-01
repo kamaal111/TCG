@@ -48,7 +48,22 @@ struct TCGSetsScreenSnapshotTests {
     func `Shows owned and missing cards in collector order`() async {
         let imageURL = URL(string: "https://example.com/preview.png")
         let cards: [CatalogSetCard] = [
-            .init(number: "1", printedNumber: "001/217", name: "Erika’s Oddish", imageURL: imageURL, owned: true),
+            .init(
+                number: "1",
+                printedNumber: "001/217",
+                name: "Erika’s Oddish",
+                imageURL: imageURL,
+                owned: true,
+                printing: .init(key: "oddish-first", variantName: nil, variantIndex: 1)
+            ),
+            .init(
+                number: "1",
+                printedNumber: "001/217",
+                name: "Erika’s Oddish",
+                imageURL: imageURL,
+                owned: false,
+                printing: .init(key: "oddish-second", variantName: nil, variantIndex: 2)
+            ),
             .init(number: "2", printedNumber: "002/217", name: "Erika’s Gloom", imageURL: imageURL, owned: false),
             .init(number: "3", printedNumber: "003/217", name: "Erika’s Vileplume ex", imageURL: nil, owned: true),
         ]
@@ -56,7 +71,7 @@ struct TCGSetsScreenSnapshotTests {
         let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: cards))
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         await model.search(model.request(collectionRevision: 0))
-        #expect(model.page.entries.map(\.printedNumber) == ["001/217", "002/217", "003/217"])
+        #expect(model.page.entries.map(\.printedNumber) == ["001/217", "001/217", "002/217", "003/217"])
         await assertScreenSnapshot(
             testName: #function,
             fileID: #fileID,
@@ -124,7 +139,8 @@ private struct SetsSnapshotClient: TCGSetsClient {
     func detail(
         game: ClientCardGame,
         setID: String,
-        number: String
+        number: String,
+        printingKey: String?
     ) async -> Result<[PricedCard], CatalogSetsError> {
         .failure(.unavailable)
     }

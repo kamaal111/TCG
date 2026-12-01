@@ -61,6 +61,31 @@ struct TCGSetsScreenModelTests {
     }
 
     @Test
+    func `Checklist keeps sibling printings across pages and opens the selected printing`() async throws {
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        let price = try #require(PreviewTCGPricingClient.samplePricedCards.first)
+        await client.showSiblingPrintings(detail: price)
+        let sets = TCGSets(client: client)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
+        let request = model.request(collectionRevision: 0)
+
+        await model.search(request)
+        await model.loadMore(for: request)
+        #expect(model.page.entries.map(\.number) == ["1", "1"])
+        #expect(model.page.entries.map(\.id) == ["standard", "alternate"])
+        #expect(model.page.entries.map(\.owned) == [true, false])
+        let selected = try #require(model.page.entries.last)
+        let detail = await sets.detail(for: selected, in: destination)
+        #expect(await client.detailKeys == ["alternate"])
+        #expect(detail?.card.id == price.id)
+        #expect(detail?.variants.map(\.id) == [price.id])
+
+        let standard = try #require(model.page.entries.first)
+        let unavailable = await sets.detail(for: standard, in: destination)
+        #expect(unavailable == nil)
+    }
+
+    @Test
     func `Checklist pauses automatic pagination until a failed page is retried`() async {
         let client = SetsModelTestClient(checklistContinuation: .failOnce)
         let sets = TCGSets(client: client)
@@ -391,6 +416,12 @@ private actor SetsModelTestClient: TCGSetsClient {
     private(set) var lastQuery: String?
     private(set) var listCalls = 0
     private(set) var checklistCalls = 0
+    private(set) var detailKeys: [String?] = []
+    private var alternateDetail: PricedCard?
+
+    func showSiblingPrintings(detail: PricedCard) {
+        alternateDetail = detail
+    }
 
     func setContinuationFailures(_ errors: [CatalogSetsError]) {
         continuationFailures = errors
@@ -435,6 +466,24 @@ private actor SetsModelTestClient: TCGSetsClient {
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         checklistCalls += 1
         checklistQueries.append(query)
+        if alternateDetail != nil {
+            let firstPage = cursor == nil
+            let card = CatalogSetCard(
+                number: "1",
+                printedNumber: "001",
+                name: "Card",
+                imageURL: nil,
+                owned: firstPage,
+                printing: .init(key: firstPage ? "standard" : "alternate", variantName: nil, variantIndex: nil)
+            )
+            return .success(
+                .init(
+                    availableRarities: nil,
+                    cards: .init(entries: [card], nextCursor: firstPage ? "more" : nil),
+                    set: summary(id: setID, name: "Ascended Heroes", collected: 1)
+                )
+            )
+        }
         let isAll = filter == .all
         if let cursor {
             checklistContinuations.append(cursor)
@@ -481,9 +530,12 @@ private actor SetsModelTestClient: TCGSetsClient {
     func detail(
         game: ClientCardGame,
         setID: String,
-        number: String
+        number: String,
+        printingKey: String?
     ) async -> Result<[PricedCard], CatalogSetsError> {
-        .failure(.unavailable)
+        detailKeys.append(printingKey)
+        guard printingKey == "alternate", let alternateDetail else { return .success([]) }
+        return .success([alternateDetail])
     }
 
     func waitForChecklistContinuation() async {

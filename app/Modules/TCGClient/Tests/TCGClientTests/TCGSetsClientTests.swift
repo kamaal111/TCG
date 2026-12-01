@@ -18,7 +18,24 @@ struct TCGSetsClientTests {
             status: .ok,
             json: """
                 {
-                    "entries": [{"number":"2","printed_number":"002/295","name":"Ivysaur","owned":false}],
+                    "entries": [
+                        {
+                            "number": "2",
+                            "printed_number": "002/295",
+                            "name": "Ivysaur",
+                            "owned": false,
+                            "printing_key": "1111111111111111111111111111111111111111111111111111111111111111",
+                            "variant_index": 1
+                        },
+                        {
+                            "number": "2",
+                            "printed_number": "002/295",
+                            "name": "Ivysaur",
+                            "owned": false,
+                            "printing_key": "2222222222222222222222222222222222222222222222222222222222222222",
+                            "variant_index": 2
+                        }
+                    ],
                     "next_cursor": "next",
                     "available_rarities": ["Common", "Secret Rare"],
                     "set": {"id":"me2pt5","name":"Ascended Heroes","collected":184,"total":295}
@@ -46,13 +63,38 @@ struct TCGSetsClientTests {
         let filters = "filter=missing&rarity=Secret%20Rare&order=desc"
         #expect(
             request.path
-                == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(queryParameter)&cursor=first"
+                == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(queryParameter)&cursor=first&view=printings"
         )
         #expect(await transport.operationID == "getAppApiSetChecklist")
         #expect(page.set.progress == .init(collected: 184, total: 295))
         #expect(page.cards.nextCursor == "next")
         #expect(page.availableRarities == ["Common", "Secret Rare"])
-        #expect(page.cards.entries.first?.owned == false)
+        #expect(page.cards.entries.map(\.owned) == [false, false])
+        #expect(page.cards.entries.map(\.number) == ["2", "2"])
+        #expect(Set(page.cards.entries.map(\.id)).count == 2)
+        #expect(page.cards.entries.compactMap { $0.printing?.variantIndex } == [1, 2])
+    }
+
+    @Test
+    func `Detail requests pricing for the selected printing`() async throws {
+        let transport = SetsRequestTransport(
+            status: .ok,
+            json: """
+                {
+                    "printings": []
+                }
+                """
+        )
+        let client = try TCGSetsClientImpl(
+            client: Client(serverURL: #require(URL(string: "https://example.com")), transport: transport)
+        )
+        let key = String(repeating: "a", count: 64)
+        let result = await client.detail(game: .onePiece, setID: "op01", number: "OP01-016", printingKey: key)
+        #expect(try result.get().isEmpty)
+        let request = try #require(await transport.request)
+        #expect(request.method == .get)
+        #expect(request.path == "/app-api/sets/one_piece/op01/cards/OP01-016?printing_key=\(key)")
+        #expect(await transport.operationID == "getAppApiSetCardDetail")
     }
 
     @Test
@@ -69,6 +111,8 @@ struct TCGSetsClientTests {
         )
         let result = await client.list(game: .onePiece, query: nil, inProgress: false, cursor: nil)
         #expect(throws: CatalogSetsError.unauthorized) { try result.get() }
+        let request = try #require(await transport.request)
+        #expect(request.path == "/app-api/sets?game=one_piece&section=all&view=printings")
     }
 }
 

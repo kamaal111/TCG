@@ -168,6 +168,12 @@ is calculated across the authenticated account's collections. List and checklist
 use local catalog metadata. Opening `/app-api/sets/pokemon/me2pt5/cards/1` loads the
 available priced printings for that slot.
 
+Use `view=printings` on both list and checklist requests to count progress and
+filter ownership by catalog printing. Each checklist entry in this view carries
+a `printing_key` and may include `variant_name` or `variant_index` for display.
+Use the same view when continuing a page. Supply that `printing_key` as a query
+parameter on the card-detail request to load pricing for just that printing.
+
 The catalog stores complete provider expansion records, searchable printings,
 rarity, and available Pokémon illustrator credits. Provider rows without a
 collector number have no checklist slot. Routine

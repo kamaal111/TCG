@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { PricedCardSchema } from '../../card-pricing/schemas/responses.ts';
+import { PricedCardSchema, PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 
@@ -23,6 +23,16 @@ const ChecklistCardSchema = z
     name: z.string(),
     image_url: z.url().optional(),
     owned: z.boolean(),
+    printing_key: PrintingKeySchema.optional(),
+    variant_name: z.string().optional(),
+    variant_index: z
+      .int()
+      .positive()
+      .meta({
+        description: 'One-based position among printings sharing the collector number.',
+        maximum: undefined,
+      })
+      .optional(),
   })
   .meta({ $id: 'SetChecklistCard' });
 
