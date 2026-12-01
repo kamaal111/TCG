@@ -1,0 +1,57 @@
+app/Modules/TCGClient/Package.resolved
+  s_f931821da26338::t_9cd58f1769e79c 2,18-19,27-28
+app/TCG.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_f931821da26338::t_9cd58f1769e79c 2,18-19,27-28
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/TCGAppLog.swift
+  s_f931821da26338::t_9040e0b246dd97 6,10,12,16-26,29,34,123-127,130-132,134-139
+  s_f931821da26338::t_9e7297296310c3 128-129
+app/Modules/TCGApp/Package.resolved
+  s_f931821da26338::t_1d1077fcfc91c0 2,18-19,27-28
+app/Modules/TCGImageLoading/Package.swift
+  s_f931821da26338::t_c78b5ea5c3e2f4 13
+app/Modules/TCGApp/Package.swift
+  s_f931821da26338::t_4c4803245e37e2 15
+  s_f931821da26338::t_c78b5ea5c3e2f4 14
+app/Modules/TCGModels/Package.resolved
+  s_f931821da26338::t_1d1077fcfc91c0 18-19,27-28
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_f931821da26338::t_6aadb003bd2821 16,40
+app/Modules/TCGFeatures/Package.swift
+  s_f931821da26338::t_6aadb003bd2821 140
+  s_f931821da26338::t_c78b5ea5c3e2f4 22
+  s_f931821da26338::t_4c4803245e37e2 26
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGAppLogHistoryTests.swift
+  s_f931821da26338::t_b246154e3e2424 1-86
+app/Modules/TCGDesignSystem/Package.swift
+  s_f931821da26338::t_c78b5ea5c3e2f4 14
+app/Modules/TCGClient/Package.swift
+  s_f931821da26338::t_c78b5ea5c3e2f4 18
+  s_f931821da26338::t_4c4803245e37e2 19
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/TCGAppLogHistory.swift
+  s_f931821da26338::t_9e7297296310c3 64-66,68-69
+  s_f931821da26338::t_6d7d990e199929 31-34
+  s_f931821da26338::t_6aadb003bd2821 1-10,12-30,35-44,46-63,67,70-97
+  s_f931821da26338::t_b246154e3e2424 11,45
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGAppLogsScreen.swift
+  s_f931821da26338::t_6aadb003bd2821 22
+app/Modules/TCGDesignSystem/Package.resolved
+  s_f931821da26338::t_10328b0dc1c38b 2,18-19,27-28
+app/Modules/TCGFeatures/Package.resolved
+  s_f931821da26338::t_7815a592c3ab83 2,18-19,27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "383cab611ead2141b890e71d038fa2599bde58ff",
+  "prompts": {},
+  "sessions": {
+    "s_f931821da26338": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f82-2e9d-7882-b949-69265782a391",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
