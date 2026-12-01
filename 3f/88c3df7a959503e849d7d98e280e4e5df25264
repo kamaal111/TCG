@@ -1,0 +1,42 @@
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/TCGAppLog.swift
+  s_f931821da26338::t_f58db21e8de61a 61
+  s_f931821da26338::t_7c03c5815076d5 58-60,62
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGAppLogsTests.swift
+  s_f931821da26338::t_7c03c5815076d5 109-112,139-142
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGAppLogsScreen.swift
+  s_f931821da26338::t_7c03c5815076d5 146-149
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_f931821da26338::t_f58db21e8de61a 45,59-61,73
+  s_f931821da26338::t_05a2d891969400 57-58
+app/Modules/TCGImageLoading/Sources/TCGImageLoading/ImageLoader.swift
+  s_f931821da26338::t_f2854d902670cb 225-241,251,271,280-281,294,296,305,307,312-317,323,326,335,344-365,367-376
+  s_f931821da26338::t_6b194bbaed3242 268,366
+  s_2a1c846126eba0::t_d6731b26901801 377-378
+app/Modules/TCGFeatures/Sources/TCGSettings/Localizable.xcstrings
+  s_f931821da26338::t_fec1d3c22eaa96 33-35,87-89,255-257,309-310
+  s_f931821da26338::t_fa66a76bcc793c 311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f88c3df7a959503e849d7d98e280e4e5df25264",
+  "prompts": {},
+  "sessions": {
+    "s_2a1c846126eba0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f68-5461-72e1-8cf0-5c496f3a18fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_f931821da26338": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f82-2e9d-7882-b949-69265782a391",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
