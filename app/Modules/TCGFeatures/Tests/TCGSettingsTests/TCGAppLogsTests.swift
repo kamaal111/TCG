@@ -106,7 +106,10 @@ struct TCGAppLogsTests {
 
     @Test(arguments: [
         ("OfflineCollection", "offline.sync.failed", "account"),
-        ("URLSessionCardImageLoader", "test event", "url"),
+        ("URLSessionCardImageLoader", "artwork.download.waiting", "url"),
+        ("URLSessionCardImageLoader", "artwork.download.retrying", "url"),
+        ("URLSessionCardImageLoader", "artwork.download.completed", "url"),
+        ("URLSessionCardImageLoader", "Card image load failed", "url"),
         ("TCGSearch", "Card pricing search failed", "description"),
         ("TCGCardsClientImpl", "test event", "path"),
         ("TCGCurrency", "test event", "rate_date"),
@@ -133,7 +136,10 @@ struct TCGAppLogsTests {
         #expect(debug.first?.fields.map(\.value) == [message, "failed", "example-secret"])
     }
 
-    @Test(arguments: ["OfflineCollection", "RequestDiagnosticsMiddleware", "TCGCards", "TCGCollections", "TCGSearch"])
+    @Test(arguments: [
+        "OfflineCollection", "RequestDiagnosticsMiddleware", "TCGCards", "TCGCollections", "TCGSearch",
+        "URLSessionCardImageLoader",
+    ])
     func `Release excludes unreviewed messages from instrumented sources`(source: String) {
         let log = HoldedLog(label: source, level: .info, message: "raw payload", timestamp: .distantPast)
         #expect(TCGAppLog.recent(in: [log], disclosure: .redacted).isEmpty)

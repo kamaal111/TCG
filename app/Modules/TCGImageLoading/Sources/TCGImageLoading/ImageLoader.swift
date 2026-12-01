@@ -222,13 +222,23 @@ public final class ImageLoader: Sendable {
         fetch: @Sendable (Int) async throws -> (Data, URLResponse?),
         prepareRetry: @Sendable () async -> Bool
     ) async -> DownloadedImage? {
-        await Self.loadImage(
-            from: url,
-            retryDelay: retryDelay,
-            attempt: attempt,
-            fetch: fetch,
-            prepareRetry: prepareRetry
-        )
+        let diagnostics = DownloadDiagnostics(url: url)
+        return await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                guard (try? await Task.sleep(for: DownloadDiagnostics.slowThreshold)) != nil,
+                    !Task.isCancelled
+                else { return }
+                Self.logger.warning("artwork.download.waiting", fields: diagnostics.fields)
+            }
+            defer { group.cancelAll() }
+            return await Self.loadImage(
+                diagnostics: diagnostics,
+                retryDelay: retryDelay,
+                attempt: attempt,
+                fetch: fetch,
+                prepareRetry: prepareRetry
+            )
+        }
     }
 
     static func key(for url: URL) -> String {
@@ -238,7 +248,7 @@ public final class ImageLoader: Sendable {
     }
 
     private static func loadImage(
-        from url: URL,
+        diagnostics: DownloadDiagnostics,
         retryDelay: @Sendable (Int, HTTPURLResponse?) async -> Void,
         attempt: Int,
         fetch: @Sendable (Int) async throws -> (Data, URLResponse?),
@@ -255,9 +265,10 @@ public final class ImageLoader: Sendable {
             return nil
         } catch let error as URLError where error.code == .timedOut && attempt < maximumAttempts {
             guard await prepareRetry() else { return nil }
+            diagnostics.retrying(attempt: attempt, reason: "timeout", status: nil)
             await retryDelay(attempt, nil)
             return await loadImage(
-                from: url,
+                diagnostics: diagnostics,
                 retryDelay: retryDelay,
                 attempt: attempt + 1,
                 fetch: fetch,
@@ -266,10 +277,9 @@ public final class ImageLoader: Sendable {
         } catch {
             logger.error(
                 "Card image load failed",
-                fields: [
-                    .init("reason", "network", privacy: .public),
+                fields: diagnostics.fields + [
+                    .init("reason", (error as? URLError)?.code == .timedOut ? "timeout" : "network", privacy: .public),
                     .init("attempts", object: attempt, privacy: .public),
-                    .init("url", url.absoluteString),
                     .init("description", error.localizedDescription),
                     .init("error", String(describing: error)),
                 ]
@@ -281,9 +291,9 @@ public final class ImageLoader: Sendable {
         guard let response = response as? HTTPURLResponse else {
             logger.warning(
                 "Card image load failed",
-                fields: [
+                fields: diagnostics.fields + [
                     .init("reason", "invalid_response", privacy: .public),
-                    .init("url", url.absoluteString),
+                    .init("attempts", object: attempt, privacy: .public),
                 ]
             )
             return nil
@@ -292,21 +302,28 @@ public final class ImageLoader: Sendable {
             guard let image = LoadedImage.decode(data) else {
                 logger.warning(
                     "Card image load failed",
-                    fields: [
+                    fields: diagnostics.fields + [
                         .init("reason", "decode", privacy: .public),
-                        .init("url", url.absoluteString),
+                        .init("attempts", object: attempt, privacy: .public),
                     ]
                 )
                 return nil
+            }
+            if attempt > 1 || diagnostics.elapsed >= DownloadDiagnostics.slowThreshold {
+                logger.info(
+                    "artwork.download.completed",
+                    fields: diagnostics.fields + [.init("attempts", object: attempt, privacy: .public)]
+                )
             }
             return DownloadedImage(image: image, data: data)
         }
         let isRetryable = response.statusCode == 429 || response.statusCode == 503
         if isRetryable, attempt < maximumAttempts {
             guard await prepareRetry() else { return nil }
+            diagnostics.retrying(attempt: attempt, reason: "http_status", status: response.statusCode)
             await retryDelay(attempt, response)
             return await loadImage(
-                from: url,
+                diagnostics: diagnostics,
                 retryDelay: retryDelay,
                 attempt: attempt + 1,
                 fetch: fetch,
@@ -315,14 +332,48 @@ public final class ImageLoader: Sendable {
         }
         logger.warning(
             "Card image load failed",
-            fields: [
+            fields: diagnostics.fields + [
                 .init("reason", "http_status", privacy: .public),
                 .init("status", "\(response.statusCode)", privacy: .public),
                 .init("attempts", object: attempt, privacy: .public),
-                .init("url", url.absoluteString),
             ]
         )
         return nil
+    }
+
+    private struct DownloadDiagnostics: Sendable {
+        static let slowThreshold: Duration = .seconds(5)
+
+        let url: URL
+        private let id = UUID()
+        private let started = ContinuousClock.now
+
+        var elapsed: Duration { started.duration(to: .now) }
+
+        var fields: [LogField] {
+            let duration = elapsed.components
+            return [
+                .init("download_id", id.uuidString, privacy: .public),
+                .init(
+                    "duration_ms",
+                    object: duration.seconds * 1_000 + duration.attoseconds / 1_000_000_000_000_000,
+                    privacy: .public
+                ),
+                .init("url", url.absoluteString),
+            ]
+        }
+
+        func retrying(attempt: Int, reason: String, status: Int?) {
+            guard attempt == 1 else { return }
+            let statusFields: [LogField] = status.map { [.init("status", object: $0, privacy: .public)] } ?? []
+            ImageLoader.logger.warning(
+                "artwork.download.retrying",
+                fields: fields + [
+                    .init("reason", reason, privacy: .public),
+                    .init("attempts", object: attempt, privacy: .public),
+                ] + statusFields
+            )
+        }
     }
 
     private static func waitBeforeRetry(attempt: Int, response: HTTPURLResponse?) async {

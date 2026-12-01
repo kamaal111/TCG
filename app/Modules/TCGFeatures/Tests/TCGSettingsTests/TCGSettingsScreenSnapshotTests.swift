@@ -42,7 +42,7 @@ struct TCGSettingsScreenSnapshotTests {
 
     @Test
     func `Renders recent App Logs`() async {
-        let holder = LogHolder(max: 3)
+        let holder = LogHolder(max: 4)
         AppLogFixture.currencyPreference(into: holder)
         AppLogFixture.requestFailure(into: holder, requestID: nil)
         let logger = KamaalLogger(label: "RequestDiagnosticsMiddleware", holder: holder)
@@ -53,6 +53,11 @@ struct TCGSettingsScreenSnapshotTests {
                 .init("section", "in_progress", privacy: .public),
                 .init("duration_ms", object: 5000, privacy: .public),
             ]
+        )
+        let artworkLogger = KamaalLogger(label: "URLSessionCardImageLoader", holder: holder)
+        artworkLogger.warning(
+            "artwork.download.waiting",
+            fields: [.init("duration_ms", object: 5_000, privacy: .public)]
         )
         let logs = TCGAppLog.recent(in: await holder.logs, disclosure: .redacted)
         let entries = logs.map { entry in
@@ -65,7 +70,7 @@ struct TCGSettingsScreenSnapshotTests {
                 fields: entry.fields
             )
         }
-        #expect(entries.count == 3)
+        #expect(entries.count == 4)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             TCGAppLogsContent(entries: entries).environment(\.timeZone, .gmt)
