@@ -11,8 +11,9 @@ import KamaalExtensions
 import KamaalLogger
 import OpenAPIRuntime
 import OpenAPIURLSession
+import TCGUtils
 
-private let logger = KamaalLogger(from: TCGClient.self)
+private let logger = TCGLogging.logger(from: TCGClient.self)
 
 public struct TCGClient: Sendable {
     public let currency: TCGCurrencyClient
@@ -219,7 +220,9 @@ public struct TCGClient: Sendable {
         credentialsKeychainKey: String,
         credentialsStore: any CredentialsStore
     ) -> TCGClient {
-        let diagnostics = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self))
+        let diagnostics = RequestDiagnosticsMiddleware(
+            logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
+        )
         let tokenClient = Client(
             serverURL: server.url,
             configuration: configuration,
@@ -253,7 +256,10 @@ public struct TCGClient: Sendable {
         let pricing = TCGPricingClientImpl(client: client)
 
         return TCGClient(
-            currency: TCGCurrencyClientImpl(client: client, logger: KamaalLogger(from: TCGCurrencyClientImpl.self)),
+            currency: TCGCurrencyClientImpl(
+                client: client,
+                logger: TCGLogging.logger(from: TCGCurrencyClientImpl.self)
+            ),
             auth: auth,
             cards: cards,
             collections: TCGCollectionsClientImpl(client: client),

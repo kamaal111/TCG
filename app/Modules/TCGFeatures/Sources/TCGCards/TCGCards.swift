@@ -14,6 +14,7 @@ import TCGClient
 import TCGCurrency
 import TCGDesignSystem
 import TCGListSupport
+import TCGUtils
 
 @MainActor
 @Observable
@@ -72,7 +73,7 @@ public final class TCGCards {
     }
 
     convenience init(client: TCGClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date) {
-        self.init(client: client, snapshot: snapshot, now: now, logger: KamaalLogger(from: TCGCards.self))
+        self.init(client: client, snapshot: snapshot, now: now, logger: TCGLogging.logger(from: TCGCards.self))
     }
 
     init(client: TCGClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date, logger: KamaalLogger) {

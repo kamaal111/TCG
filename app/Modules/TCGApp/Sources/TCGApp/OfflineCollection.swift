@@ -4,6 +4,7 @@ import KamaalLogger
 import LocalAuthentication
 import Observation
 import TCGClient
+import TCGUtils
 
 @MainActor
 @Observable
@@ -59,7 +60,7 @@ final class OfflineCollection {
             store: store,
             grant: grant,
             hasFreshAuthToken: hasFreshAuthToken,
-            logger: KamaalLogger(from: OfflineCollection.self)
+            logger: TCGLogging.logger(from: OfflineCollection.self)
         )
     }
 

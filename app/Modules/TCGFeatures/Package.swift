@@ -19,11 +19,11 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/gonzalezreal/textual", .upToNextMinor(from: "0.5.0")),
-        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0")),
+        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
         .package(url: "https://github.com/apple/swift-http-types", .upToNextMajor(from: "1.8.0")),
         .package(url: "https://github.com/apple/swift-openapi-runtime", .upToNextMajor(from: "1.13.4")),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", .upToNextMajor(from: "1.19.7")),
-        .package(url: "https://github.com/Kamaalio/kamaal-auth", .upToNextMinor(from: "0.1.2")),
+        .package(url: "https://github.com/Kamaalio/kamaal-auth", .upToNextMinor(from: "0.2.0")),
         .package(path: "../TCGClient"),
         .package(path: "../TCGDesignSystem"),
         .package(path: "../TCGModels"),
@@ -41,6 +41,7 @@ let package = Package(
         .target(
             name: "TCGCurrency",
             dependencies: [
+                "TCGUtils",
                 "TCGClient", .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"), .product(name: "TCGCache", package: "TCGCache"),
             ],
@@ -83,6 +84,7 @@ let package = Package(
         .target(
             name: "TCGSearch",
             dependencies: [
+                "TCGUtils",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 "TCGListSupport",
@@ -104,6 +106,7 @@ let package = Package(
         .target(
             name: "TCGSets",
             dependencies: [
+                "TCGUtils",
                 "TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels",
                 .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
@@ -117,6 +120,7 @@ let package = Package(
         .target(
             name: "TCGWishlist",
             dependencies: [
+                "TCGUtils",
                 "TCGClient", "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
@@ -137,6 +141,7 @@ let package = Package(
                 "TCGCards",
                 "TCGDesignSystem",
                 "TCGUtils",
+                .product(name: "TCGCache", package: "TCGCache"),
             ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),

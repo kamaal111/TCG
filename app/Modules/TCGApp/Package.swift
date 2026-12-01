@@ -11,13 +11,14 @@ let package = Package(
         .library(name: "TCGApp", targets: ["TCGApp"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0")),
-        .package(url: "https://github.com/Kamaalio/kamaal-auth", .upToNextMinor(from: "0.1.2")),
+        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
+        .package(url: "https://github.com/Kamaalio/kamaal-auth", .upToNextMinor(from: "0.2.0")),
         .package(path: "../TCGFeatures"),
         .package(path: "../TCGClient"),
         .package(path: "../TCGDesignSystem"),
         .package(path: "../TCGImageLoading"),
         .package(path: "../TCGCache"),
+        .package(path: "../TCGUtils"),
     ],
     targets: [
         .target(
@@ -35,6 +36,7 @@ let package = Package(
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 .product(name: "TCGCache", package: "TCGCache"),
+                "TCGUtils",
                 "TCGClient",
                 "TCGDesignSystem",
                 "TCGImageLoading",

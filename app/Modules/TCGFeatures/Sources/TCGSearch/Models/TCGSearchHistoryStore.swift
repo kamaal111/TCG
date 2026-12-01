@@ -3,6 +3,7 @@ import KamaalExtensions
 import KamaalLogger
 import Observation
 import TCGClient
+import TCGUtils
 
 struct TCGSearchHistoryEntry: Codable, Equatable, Identifiable {
     let id: UUID
@@ -28,7 +29,7 @@ final class TCGSearchHistoryStore {
     @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private let now: () -> Date
     private static let storageKey = "TCGSearch.history.v1"
-    private static let logger = KamaalLogger(from: TCGSearchHistoryStore.self)
+    private static let logger = TCGLogging.logger(from: TCGSearchHistoryStore.self)
 
     init(defaults: UserDefaults?, now: @escaping () -> Date) {
         self.defaults = defaults

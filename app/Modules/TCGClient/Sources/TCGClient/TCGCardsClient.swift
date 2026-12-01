@@ -9,6 +9,7 @@ import Foundation
 import HTTPTypes
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 
 public protocol TCGCardsClient: Sendable {
     func details(id: UUID) async -> Result<CardWithPrice, OwnedCardReadError>
@@ -31,7 +32,7 @@ public protocol TCGCardsClient: Sendable {
     func delete(ids: [UUID]) async -> Result<DeleteCardsResult, DeleteCardsErrors>
 }
 
-private let logger = KamaalLogger(from: TCGCardsClientImpl.self)
+private let logger = TCGLogging.logger(from: TCGCardsClientImpl.self)
 
 struct TCGCardsClientImpl: TCGCardsClient {
     private let client: Client
@@ -261,7 +262,7 @@ struct TCGCardsClientImpl: TCGCardsClient {
             RequestDiagnosticsMiddleware.processingFailure(
                 error,
                 operation: "cards.list",
-                logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
             )
             return .failure(.unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: error))
         }
@@ -287,7 +288,7 @@ struct TCGCardsClientImpl: TCGCardsClient {
                     .mapError { error in
                         RequestDiagnosticsMiddleware.mappingFailure(
                             operation: "cards.list",
-                            logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                            logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
                         )
                         return .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: error)
                     }
@@ -295,7 +296,7 @@ struct TCGCardsClientImpl: TCGCardsClient {
                 RequestDiagnosticsMiddleware.processingFailure(
                     error,
                     operation: "cards.list",
-                    logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                    logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
                 )
                 return .failure(
                     .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: error)

@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import TCGUtils
 
 public struct CatalogSetReference: Codable, Hashable, Sendable, Identifiable {
     public let id: String
@@ -157,7 +158,7 @@ extension TCGSetsClient {
 }
 
 struct TCGSetsClientImpl: TCGSetsClient {
-    private static let diagnostics = KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+    private static let diagnostics = TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
     private let client: Client
 
     init(client: Client) {

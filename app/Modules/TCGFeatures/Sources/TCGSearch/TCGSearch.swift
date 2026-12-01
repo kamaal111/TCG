@@ -10,6 +10,7 @@ import Observation
 import TCGClient
 import TCGCurrency
 import TCGDesignSystem
+import TCGUtils
 
 @MainActor
 @Observable
@@ -62,7 +63,7 @@ public final class TCGSearch {
     private var lastSearch: SearchIdentity?
 
     convenience init(client: TCGClient, history: TCGSearchHistoryStore) {
-        self.init(client: client, history: history, logger: KamaalLogger(from: TCGSearch.self))
+        self.init(client: client, history: history, logger: TCGLogging.logger(from: TCGSearch.self))
     }
 
     init(client: TCGClient, history: TCGSearchHistoryStore, logger: KamaalLogger) {

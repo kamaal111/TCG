@@ -3,6 +3,7 @@ import KamaalLogger
 import LocalAuthentication
 import Observation
 import TCGClient
+import TCGUtils
 
 @MainActor
 @Observable
@@ -21,7 +22,7 @@ final class StartupCollection {
     private let logger: KamaalLogger
 
     convenience init() {
-        self.init(logger: KamaalLogger(from: StartupCollection.self))
+        self.init(logger: TCGLogging.logger(from: StartupCollection.self))
     }
 
     init(logger: KamaalLogger) {

@@ -5,6 +5,7 @@ import SwiftUI
 import TCGCache
 import TCGClient
 import TCGListSupport
+import TCGUtils
 
 @MainActor
 @Observable
@@ -95,7 +96,7 @@ public final class TCGWishlist {
             accountID: accountID,
             cacheRoot: cacheRoot,
             now: now,
-            logger: KamaalLogger(from: TCGWishlist.self)
+            logger: TCGLogging.logger(from: TCGWishlist.self)
         )
     }
 

@@ -6,6 +6,7 @@ import Observation
 import SwiftUI
 import TCGCache
 import TCGClient
+import TCGUtils
 
 @MainActor
 @Observable
@@ -38,7 +39,7 @@ public final class TCGCollections {
     private(set) var cardFormCollectionID: UUID?
 
     public convenience init(client: TCGClient, defaults: UserDefaults?) {
-        self.init(client: client, defaults: defaults, logger: KamaalLogger(from: TCGCollections.self))
+        self.init(client: client, defaults: defaults, logger: TCGLogging.logger(from: TCGCollections.self))
     }
 
     init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {

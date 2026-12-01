@@ -7,8 +7,9 @@ import Foundation
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 
-private let logger = KamaalLogger(from: TCGAuthRequestHooks.self)
+private let logger = TCGLogging.logger(from: TCGAuthRequestHooks.self)
 
 /// Performs the auth requests on `KamaalAuthClient`'s behalf, using this module's generated OpenAPI client.
 ///

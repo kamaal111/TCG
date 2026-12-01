@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import KamaalLogger
 import TCGCache
+import TCGUtils
 
 /// Controls how an image request competes for download capacity.
 public enum ImageRequestPriority: Equatable, Sendable {
@@ -20,7 +21,7 @@ public final class ImageLoader: Sendable {
     private static let defaultDecodedImageCapacity = 128
 
     // Keep the existing source label for App Logs filters.
-    static let logger = KamaalLogger(label: "URLSessionCardImageLoader")
+    static let logger = TCGLogging.logger(label: "URLSessionCardImageLoader")
 
     private let memory: BoundedMemoryCache<String, LoadedImage>
     private let storage: ImageRequestCoordinator
