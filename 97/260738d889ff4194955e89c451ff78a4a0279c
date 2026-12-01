@@ -1,0 +1,79 @@
+server/src/sets/routes/get-set-card-detail.ts
+  s_2a1c846126eba0::t_77f269bca0ae16 7,16,20,29
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGSetsClient.swift
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 48-49
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenSnapshotTests.swift
+  s_2a1c846126eba0::t_29e4a030d516e6 51-66,74
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 142-143
+server/src/sets/service.ts
+  s_2a1c846126eba0::t_24eae287a3fdbb 7-14,164-165
+  s_2a1c846126eba0::t_2e235a8b3e9d70 49,101-102,108-111,131,166,222,224,228,231,234
+  s_2a1c846126eba0::t_74849f00e2d15d 50-52,61-62,132,139
+  s_2a1c846126eba0::t_e4ebc471c0fc1a 235
+  s_2a1c846126eba0::t_f16879017080dd 57,140-142
+  s_2a1c846126eba0::t_229e1f04c12ccf 6,17,22,32,36-37,40-45,48,70,80-81,93,105-107,113-114,118-120,122,127-130,133-138,152-155,160,167,174,213-221,223,225-226,229-230,232-233
+server/docs/api.md
+  s_2a1c846126eba0::t_65596f52222cf8 171-176
+app/Modules/TCGClient/Sources/TCGClient/TCGSetsClient.swift
+  s_2a1c846126eba0::t_24eae287a3fdbb 71-78
+  s_2a1c846126eba0::t_8a6f43eaf7306f 151,155-158
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 49-60,66,68,79-81,87,146-147,184-185,227-228,240-243,269-270,277-278
+  s_2a1c846126eba0::t_9183befbe3a00f 152-154
+app/Modules/TCGFeatures/Sources/TCGSets/Localizable.xcstrings
+  s_2a1c846126eba0::t_1e8eda8d6e848a 55-57
+app/Modules/TCGClient/Tests/TCGClientTests/TCGSetsClientTests.swift
+  s_2a1c846126eba0::t_29e4a030d516e6 21-38,66,72-97,114-115
+server/src/sets/schemas/params.ts
+  s_2a1c846126eba0::t_77f269bca0ae16 3,21,36,45,52
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 29
+  s_2a1c846126eba0::t_481a4581c864ee 53
+app/Modules/TCGFeatures/Sources/TCGSets/TCGSets.swift
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 105,230-235,237
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenModelTests.swift
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 533-534
+  s_2a1c846126eba0::t_8a6f43eaf7306f 64-87,419-424,469-486,536-538
+  s_2a1c846126eba0::t_63ebf5b810da2b 63
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetChecklistGrid.swift
+  s_2a1c846126eba0::t_b770f4c34ce976 13-15
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 2,30-34,45-50
+  s_2a1c846126eba0::t_976d0b516c0d36 51-53
+server/src/sets/checklist.ts
+  s_2a1c846126eba0::t_2e235a8b3e9d70 110
+  s_2a1c846126eba0::t_74849f00e2d15d 23,56,58,84
+  s_2a1c846126eba0::t_77f269bca0ae16 15-19,48,50,71,73,89-91,96-98,108-109,111-113,119,123,131-137
+  s_2a1c846126eba0::t_a6756753cfc085 138
+server/src/sets/schemas/responses.ts
+  s_2a1c846126eba0::t_53669927950eb4 28-35
+  s_2a1c846126eba0::t_77f269bca0ae16 3,26-27
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_2a1c846126eba0::t_7152f47307f1cc 4783
+  s_2a1c846126eba0::t_c00348a186d6d2 2049-2055,2175-2181,2272-2277,2280,4775-4782
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardVariantLabel.swift
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 3-4,6-11,26
+  s_2a1c846126eba0::t_29e4a030d516e6 12,17-24
+  s_2a1c846126eba0::t_3597433a8852e7 25
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardVariantPicker.swift
+  s_2a1c846126eba0::t_bd3dd7ca692d5e 54
+server/src/sets/tests/sets.integration.test.ts
+  s_2a1c846126eba0::t_2e235a8b3e9d70 270-271,299,329,340,344,346,350,353
+  s_2a1c846126eba0::t_ca8eb0f2536f8f 273-298,300
+  s_2a1c846126eba0::t_65596f52222cf8 9,255-267,272,301-320,322-328,330-339,341-343,345,347-349,351-352,354-375,377-392,394-409,411-413,415,417-421,423-430
+  s_2a1c846126eba0::t_74849f00e2d15d 268-269,414,416
+  s_2a1c846126eba0::t_269286d687caa4 321,376,393,410,422,431-435
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97260738d889ff4194955e89c451ff78a4a0279c",
+  "prompts": {},
+  "sessions": {
+    "s_2a1c846126eba0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f68-5461-72e1-8cf0-5c496f3a18fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
