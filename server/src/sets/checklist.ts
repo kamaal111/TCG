@@ -12,9 +12,15 @@ export interface Slot {
   printings: readonly SetPrinting[];
 }
 
+interface ChecklistPrinting {
+  slot: Slot;
+  printing: SetPrinting;
+}
+
 interface Checklist {
   expansion: SetExpansion;
   slots: readonly Slot[];
+  printingCount: number;
 }
 
 function setAliases(set: SetExpansion) {
@@ -39,16 +45,17 @@ export function setChecklists(inventory: SetInventory) {
 class SetChecklists {
   readonly ordered: readonly Checklist[];
   readonly byId: ReadonlyMap<string, Checklist>;
-  private readonly byPricingId = new Map<string, Slot[]>();
+  private readonly byPricingId = new Map<string, ChecklistPrinting[]>();
   private readonly byAliasAndNumber = new Map<string, Set<Slot>>();
-  private readonly byPrintingKey = new Map<string, readonly Slot[]>();
+  private readonly byPrintingKey = new Map<string, readonly ChecklistPrinting[]>();
 
   constructor({ expansions, printings }: SetInventory) {
     const byExpansion = Map.groupBy(printings, printing => printing.setId);
     this.ordered = expansions.toSorted(compareSets).map(expansion => {
       const aliases = setAliases(expansion);
+      const setPrintings = byExpansion.get(expansion.id) ?? [];
 
-      const byCollectorNumber = Map.groupBy(byExpansion.get(expansion.id) ?? [], printing => {
+      const byCollectorNumber = Map.groupBy(setPrintings, printing => {
         return setCollectorNumber(expansion.game, printing.number);
       });
 
@@ -61,16 +68,9 @@ class SetChecklists {
       for (const slot of slots) {
         for (const printing of slot.printings) {
           const matches = this.byPricingId.get(printing.pricingId) ?? [];
-          matches.push(slot);
+          matches.push({ slot, printing });
           this.byPricingId.set(printing.pricingId, matches);
-          this.byPrintingKey.set(
-            printingKey({
-              game: expansion.game,
-              pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
-              pricingCardId: printing.pricingId,
-            }),
-            matches,
-          );
+          this.byPrintingKey.set(setPrintingKey(printing), matches);
         }
 
         for (const alias of aliases) {
@@ -81,19 +81,21 @@ class SetChecklists {
         }
       }
 
-      return { expansion, slots };
+      return { expansion, slots, printingCount: setPrintings.length };
     });
     this.byId = new Map(this.ordered.map(checklist => [checklist.expansion.id, checklist]));
   }
 
-  ownedSlots(game: CardGame, cards: readonly SetOwnershipCard[]) {
-    const owned = new Set<Slot>();
+  ownership(game: CardGame, cards: readonly SetOwnershipCard[]) {
+    const slots = new Set<Slot>();
+    const printings = new Set<SetPrinting>();
 
     for (const card of cards) {
       if (card.pricingCardId != null) {
         if (card.pricingSource === PRICING_SOURCES.SCRYDEX_REAL) {
-          for (const slot of this.byPricingId.get(card.pricingCardId) ?? []) {
-            owned.add(slot);
+          for (const { slot, printing } of this.byPricingId.get(card.pricingCardId) ?? []) {
+            slots.add(slot);
+            printings.add(printing);
           }
         }
       } else {
@@ -103,22 +105,35 @@ class SetChecklists {
 
         if (matches?.size === 1) {
           for (const slot of matches) {
-            owned.add(slot);
+            slots.add(slot);
+            const [printing] = slot.printings;
+
+            if (slot.printings.length === 1 && printing != null) {
+              printings.add(printing);
+            }
           }
         }
       }
     }
 
-    return owned;
+    return { slots, printings };
   }
 
   memberships(key: string) {
-    return Array.from(new Set((this.byPrintingKey.get(key) ?? []).map(slot => slot.setId))).flatMap(id => {
+    return Array.from(new Set((this.byPrintingKey.get(key) ?? []).map(({ slot }) => slot.setId))).flatMap(id => {
       const expansion = this.byId.get(id)?.expansion;
 
       return expansion == null ? [] : [{ id, name: expansion.name }];
     });
   }
+}
+
+export function setPrintingKey({ game, pricingId }: SetPrinting) {
+  return printingKey({
+    game,
+    pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+    pricingCardId: pricingId,
+  });
 }
 
 export function matchesSet(expansion: SetExpansion, query: string) {

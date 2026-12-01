@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
 
@@ -9,7 +10,9 @@ struct SetChecklistGrid: View {
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 145 : 105), spacing: 12)],
+            columns: [
+                GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 145 : 105), spacing: 12, alignment: .top)
+            ],
             spacing: 16
         ) {
             ForEach(cards) { card in
@@ -24,6 +27,11 @@ struct SetChecklistGrid: View {
                         Text(card.printedNumber)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                        if let printing = card.printing {
+                            variantLabel(for: printing)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -31,6 +39,15 @@ struct SetChecklistGrid: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(TCGSortFilterControls.ownershipLabel(card.owned ? .owned : .missing))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func variantLabel(for printing: CatalogSetCard.Printing) -> some View {
+        if let name = printing.variantName {
+            CardVariantLabel(name: name)
+        } else if let index = printing.variantIndex {
+            Text("Variant \(index)", bundle: .module)
         }
     }
 

@@ -46,20 +46,45 @@ public struct CatalogSetSummary: Codable, Hashable, Sendable, Identifiable {
 }
 
 public struct CatalogSetCard: Codable, Hashable, Sendable, Identifiable {
+    public struct Printing: Codable, Hashable, Sendable {
+        public let key: String
+        public let variantName: String?
+        public let variantIndex: Int?
+
+        public init(key: String, variantName: String?, variantIndex: Int?) {
+            self.key = key
+            self.variantName = variantName
+            self.variantIndex = variantIndex
+        }
+    }
+
     public let number: String
     public let printedNumber: String
     public let name: String
     public let imageURL: URL?
     public let owned: Bool
+    public let printing: Printing?
 
-    public var id: String { number }
+    public var id: String { printing?.key ?? number }
 
     public init(number: String, printedNumber: String, name: String, imageURL: URL?, owned: Bool) {
+        self.init(
+            number: number,
+            printedNumber: printedNumber,
+            name: name,
+            imageURL: imageURL,
+            owned: owned,
+            printing: nil
+        )
+    }
+
+    public init(number: String, printedNumber: String, name: String, imageURL: URL?, owned: Bool, printing: Printing?) {
         self.number = number
         self.printedNumber = printedNumber
         self.name = name
         self.imageURL = imageURL
         self.owned = owned
+        self.printing = printing
     }
 }
 
@@ -118,8 +143,17 @@ public protocol TCGSetsClient: Sendable {
     func detail(
         game: ClientCardGame,
         setID: String,
-        number: String
+        number: String,
+        printingKey: String?
     ) async -> Result<[PricedCard], CatalogSetsError>
+}
+
+extension TCGSetsClient {
+    public func detail(game: ClientCardGame, setID: String, number: String) async -> Result<
+        [PricedCard], CatalogSetsError
+    > {
+        await detail(game: game, setID: setID, number: number, printingKey: nil)
+    }
 }
 
 struct TCGSetsClientImpl: TCGSetsClient {
@@ -147,7 +181,8 @@ struct TCGSetsClientImpl: TCGSetsClient {
                     game: game == .pokemon ? .pokemon : .onePiece,
                     query: query,
                     section: inProgress ? .inProgress : .all,
-                    cursor: cursor
+                    cursor: cursor,
+                    view: .printings
                 )
             )
             switch response {
@@ -189,7 +224,8 @@ struct TCGSetsClientImpl: TCGSetsClient {
                     rarity: rarity.queryParameters,
                     order: .init(rawValue: order.rawValue),
                     query: query,
-                    cursor: cursor
+                    cursor: cursor,
+                    view: .printings
                 )
             )
             switch response {
@@ -201,7 +237,10 @@ struct TCGSetsClientImpl: TCGSetsClient {
                         printedNumber: card.printedNumber,
                         name: card.name,
                         imageURL: card.imageUrl.flatMap(URL.init(string:)),
-                        owned: card.owned
+                        owned: card.owned,
+                        printing: card.printingKey.map {
+                            .init(key: $0, variantName: card.variantName, variantIndex: card.variantIndex)
+                        }
                     )
                 }
                 return .success(
@@ -227,14 +266,16 @@ struct TCGSetsClientImpl: TCGSetsClient {
     func detail(
         game: ClientCardGame,
         setID: String,
-        number: String
+        number: String,
+        printingKey: String?
     ) async -> Result<[PricedCard], CatalogSetsError> {
         let context: [LogField] = [
             .init("game", game.rawValue, privacy: .public)
         ]
         return await perform(operation: "sets.card_detail", context: context) {
             let response = try await client.getAppApiSetCardDetail(
-                path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID, number: number)
+                path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID, number: number),
+                query: .init(printingKey: printingKey)
             )
             switch response {
             case .ok(let response):

@@ -102,7 +102,7 @@ public final class TCGSets {
         self.init(
             client: client,
             accountID: accountID,
-            cacheRoot: .cachesDirectory.appending(path: "Sets-v1", directoryHint: .isDirectory),
+            cacheRoot: .cachesDirectory.appending(path: "Sets-v2", directoryHint: .isDirectory),
             now: { .now },
             logger: KamaalLogger(from: TCGSets.self),
             preferences: preferences
@@ -227,8 +227,14 @@ public final class TCGSets {
     }
 
     func detail(for card: CatalogSetCard, in destination: CatalogSetDestination) async -> CardVariantGroup? {
-        let result = await client.detail(game: destination.game, setID: destination.set.id, number: card.number)
+        let result = await client.detail(
+            game: destination.game,
+            setID: destination.set.id,
+            number: card.number,
+            printingKey: card.printing?.key
+        )
         guard case .success(let printings) = result, let first = printings.first else { return nil }
+        if card.printing != nil, printings.count != 1 { return nil }
         return CardVariantGroup(card: first, variants: printings)
     }
 }

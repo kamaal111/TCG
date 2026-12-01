@@ -2046,6 +2046,13 @@ paths:
           required: false
           name: cursor
           in: query
+        - schema:
+            type: string
+            enum:
+              - printings
+          required: false
+          name: view
+          in: query
       responses:
         '200':
           description: Matching sets
@@ -2165,6 +2172,13 @@ paths:
           required: false
           name: cursor
           in: query
+        - schema:
+            type: string
+            enum:
+              - printings
+          required: false
+          name: view
+          in: query
       responses:
         '200':
           description: Checklist page
@@ -2255,9 +2269,15 @@ paths:
           required: true
           name: number
           in: path
+        - schema:
+            type: string
+            pattern: ^[0-9a-f]{64}$
+          required: false
+          name: printing_key
+          in: query
       responses:
         '200':
-          description: Priced printings for a checklist slot
+          description: Priced printings for a checklist slot or the selected printing
           content:
             application/json:
               schema:
@@ -4752,6 +4772,15 @@ components:
           format: uri
         owned:
           type: boolean
+        printing_key:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        variant_name:
+          type: string
+        variant_index:
+          type: integer
+          exclusiveMinimum: 0
+          description: One-based position among printings sharing the collector number.
       required:
         - number
         - printed_number

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { catalogPrintings } from '../../card-pricing/catalog-metadata.ts';
 import { PRICING_SOURCES } from '../../card-pricing/types.ts';
+import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import { card, cardConditionQuantity } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
@@ -246,6 +247,187 @@ integrationTest(
       expect(await (await request(promo)).json()).toMatchObject({ entries: [], set: { collected: 1, total: 1 } });
       expect((await app.request(route)).status).toBe(401);
       expect((await request('/app-api/sets/pokemon/unknown/cards')).status).toBe(404);
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  },
+);
+
+integrationTest(
+  'tracks each set printing through progress, filters, pagination, and detail',
+  async ({ createApp, createUser, user, db, authenticatedHeaders }) => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-set-printings-'));
+    const file = path.join(directory, 'catalog.sqlite');
+    const game = 'one_piece';
+    const number = 'OP09-093';
+    const alternate = 'OP09-093|variant|mangaaltart';
+    const base = { game, number, name: 'Marshall.D.Teach', printedNumber: number, pricingId: number } as const;
+    const variant = { ...base, pricingId: alternate, rarity: 'Super Rare' };
+    const source = PRICING_SOURCES.SCRYDEX_REAL;
+
+    const key = (pricingCardId: string) => {
+      return printingKey({ game, pricingSource: source, pricingCardId });
+    };
+
+    try {
+      const searchPrintings = [
+        ...catalogPrintings(
+          game,
+          source,
+          {
+            id: number,
+            name: base.name,
+            number,
+            language_code: 'EN',
+            expansion: { id: 'OP09', name: 'Emperors in the New World' },
+          },
+          new Map(),
+        ),
+        ...catalogPrintings(
+          'pokemon',
+          source,
+          {
+            id: 'base1-1',
+            name: 'Alakazam',
+            number: '1',
+            language_code: 'EN',
+            expansion: { id: 'base1', name: 'Base Set' },
+          },
+          new Map(),
+        ),
+      ];
+
+      await writeCatalog(file, searchPrintings, undefined, {
+        expansions: [
+          { game, id: 'op09', name: 'Emperors in the New World', aliases: [] },
+          { game, id: 'prb01', name: 'The Best', aliases: [] },
+          { game, id: 'promo', name: 'Single Promo', aliases: [] },
+        ],
+        printings: [
+          { ...base, setId: 'op09' },
+          { ...variant, setId: 'op09' },
+          { ...base, setId: 'prb01' },
+          { ...variant, setId: 'prb01' },
+          { ...base, setId: 'promo', pricingId: 'promo-1' },
+          ...Array.from({ length: 29 }, (_, index) => {
+            const filler = `OP09-${String(index + 1).padStart(3, '0')}`;
+
+            return {
+              ...base,
+              setId: 'prb01',
+              name: 'Filler',
+              number: filler,
+              printedNumber: filler,
+              pricingId: filler,
+            };
+          }),
+        ],
+      });
+      using catalog = new SQLiteCardCatalog(file);
+      const app = createApp({ cardCatalog: catalog });
+      const other = await createUser({});
+
+      const add = async (userId: string, setName: string, pricingCardId: string | null) => {
+        const id = crypto.randomUUID();
+        await db.insert(card).values({
+          id,
+          userId,
+          game,
+          name: base.name,
+          setName,
+          cardNumber: number,
+          pricingCardId,
+          pricingSource: pricingCardId != null ? source : null,
+        });
+        await db.insert(cardConditionQuantity).values({ cardId: id, condition: 'near_mint', quantity: 2 });
+      };
+
+      const request = (route: string) => app.request(route, { headers: authenticatedHeaders });
+
+      const page = async (route: string) => {
+        const response = await request(route);
+        expect(response.status).toBe(200);
+
+        return response.json();
+      };
+
+      const route = '/app-api/sets/one_piece/op09/cards';
+      const all = `${route}?view=printings`;
+      const setList = '/app-api/sets?game=one_piece&view=printings&section=in_progress';
+      const baseEntry = { number, printing_key: key(number), owned: true, variant_name: 'standard' };
+      const variantEntry = { number, printing_key: key(alternate), owned: false, variant_name: 'mangaaltart' };
+
+      await add(user.userId, 'Emperors in the New World', null);
+      await add(user.userId, 'Single Promo', null);
+      await add(other.userId, 'Emperors in the New World', alternate);
+      expect(await page(all)).toMatchObject({
+        entries: [{ ...baseEntry, owned: false }, variantEntry],
+        set: { collected: 0, total: 2 },
+      });
+      expect(await page('/app-api/sets/one_piece/promo/cards?view=printings')).toMatchObject({
+        entries: [{ printing_key: key('promo-1'), owned: true }],
+        set: { collected: 1, total: 1 },
+      });
+
+      await add(user.userId, 'Emperors in the New World', number);
+      expect(await page(setList)).toMatchObject({
+        entries: [
+          { id: 'op09', collected: 1, total: 2 },
+          { id: 'prb01', collected: 1, total: 31 },
+        ],
+      });
+      expect(await page(all)).toMatchObject({
+        entries: [baseEntry, variantEntry],
+        next_cursor: null,
+        set: { collected: 1, total: 2 },
+      });
+      expect(await page(`${all}&filter=owned`)).toMatchObject({ entries: [baseEntry] });
+      expect(await page(`${all}&filter=missing&rarity=Super%20Rare&query=OP09-093`)).toMatchObject({
+        entries: [variantEntry],
+        set: { collected: 1, total: 2 },
+      });
+      expect(await page(route)).toEqual(
+        expect.objectContaining({
+          entries: [{ number, printed_number: number, name: base.name, owned: true }],
+          set: expect.objectContaining({ collected: 1, total: 1 }),
+        }),
+      );
+
+      const reprints = '/app-api/sets/one_piece/prb01/cards';
+      const first = await page(`${reprints}?view=printings`);
+      expect(first.entries).toHaveLength(30);
+      expect(first.entries[29]).toMatchObject(baseEntry);
+      expect(first.next_cursor).toEqual(expect.any(String));
+      const cursor = encodeURIComponent(first.next_cursor);
+      expect(await page(`${reprints}?view=printings&cursor=${cursor}`)).toMatchObject({
+        entries: [variantEntry],
+        next_cursor: null,
+      });
+      expect((await request(`${reprints}?cursor=${cursor}`)).status).toBe(400);
+      const descending = await page(`${reprints}?view=printings&order=desc`);
+      expect(descending.entries.slice(0, 2)).toMatchObject([baseEntry, variantEntry]);
+      expect(
+        await page(`${reprints}?view=printings&order=desc&cursor=${encodeURIComponent(descending.next_cursor)}`),
+      ).toMatchObject({ entries: [{ number: 'OP09-001' }], next_cursor: null });
+
+      const detail = `${route}/${number}`;
+      const pricedKey = printingKey({ game, pricingSource: PRICING_SOURCES.SCRYDEX_STATIC, pricingCardId: alternate });
+      expect(await page(`${detail}?printing_key=${key(alternate)}`)).toMatchObject({
+        printings: [{ printing_key: pricedKey, variant_name: 'mangaAltArt' }],
+      });
+      expect((await page(detail)).printings).toHaveLength(2);
+      expect((await request(`${detail}?printing_key=${key('promo-1')}`)).status).toBe(404);
+      expect((await request(`${detail}?printing_key=invalid`)).status).toBe(400);
+      expect(await page(`/app-api/sets/one_piece/promo/cards/${number}?printing_key=${key('promo-1')}`)).toEqual({
+        printings: [],
+      });
+
+      await add(user.userId, 'Emperors in the New World', alternate);
+      expect(await page(all)).toMatchObject({
+        entries: [baseEntry, { ...variantEntry, owned: true }],
+        set: { collected: 2, total: 2 },
+      });
+      expect(await page(setList)).toMatchObject({ entries: [{ id: 'prb01', collected: 2, total: 31 }] });
     } finally {
       await fs.rm(directory, { recursive: true, force: true });
     }

@@ -4,7 +4,7 @@ import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import type { HonoEnvironment } from '../../context.ts';
 import { authenticated, setErrorResponses } from '../route-dependencies.ts';
-import { SetCardPathSchema } from '../schemas/params.ts';
+import { SetCardDetailQuerySchema, SetCardPathSchema } from '../schemas/params.ts';
 import { SetCardDetailResponseSchema } from '../schemas/responses.ts';
 
 const routeConfig = createRoute({
@@ -13,11 +13,11 @@ const routeConfig = createRoute({
   path: '/{game}/{set_id}/cards/{number}',
   operationId: 'getAppApiSetCardDetail',
   summary: 'Price a set checklist card',
-  request: { params: SetCardPathSchema },
+  request: { params: SetCardPathSchema, query: SetCardDetailQuerySchema },
   responses: {
     ...setErrorResponses,
     [CONTENTFUL_STATUS_CODES.OK]: {
-      description: 'Priced printings for a checklist slot',
+      description: 'Priced printings for a checklist slot or the selected printing',
       content: { [MIME_TYPES.JSON]: { schema: SetCardDetailResponseSchema } },
     },
   },
@@ -26,7 +26,7 @@ const routeConfig = createRoute({
 const getSetCardDetailRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    const result = await c.get('setsService').cardDetail(c.req.valid('param'));
+    const result = await c.get('setsService').cardDetail(c.req.valid('param'), c.req.valid('query'));
 
     return c.json(result, CONTENTFUL_STATUS_CODES.OK);
   },

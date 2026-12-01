@@ -45,7 +45,8 @@ struct PreviewTCGSetsClient: TCGSetsClient {
     func detail(
         game: ClientCardGame,
         setID: String,
-        number: String
+        number: String,
+        printingKey: String?
     ) async -> Result<[PricedCard], CatalogSetsError> {
         guard let set = Self.sample(for: game), set.summary.id == setID, set.card.number == number else {
             return .failure(.notFound)

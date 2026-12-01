@@ -51,7 +51,7 @@ package struct CardVariantPicker: View {
         HStack(spacing: 12) {
             CardImageView(url: variant.imageURL)
             VStack(alignment: .leading) {
-                CardVariantLabel(card: variant)
+                CardVariantLabel(name: variant.variantName)
                 if let illustrator = variant.illustrator {
                     Text(illustrator).foregroundStyle(.secondary)
                 }
