@@ -10,14 +10,19 @@ import TCGDesignSystem
 @Observable
 final class SetChecklistScreenModel {
     struct Request: Hashable {
+        let query: String?
         let filter: CatalogChecklistFilter
         let order: CatalogChecklistOrder
         let rarity: CardFilterSelection
         let collectionRevision: Int
     }
 
+    var query = ""
     var filter: CatalogChecklistFilter = .all
-    var order: CatalogChecklistOrder = .ascending
+    var order: CatalogChecklistOrder {
+        get { sets.checklistOrder }
+        set { sets.checklistOrder = newValue }
+    }
     var rarity = CardFilterSelection(labels: [])
     private(set) var availableRarities: Set<String> = []
     var selected: CatalogSetCard?
@@ -25,48 +30,63 @@ final class SetChecklistScreenModel {
     private(set) var summary: CatalogSetSummary?
     private var activeRequest: Request?
     private var loadedRequest: Request?
-    private let destination: CatalogSetDestination
+    let destination: CatalogSetDestination
+    private let sets: TCGSets
+    private let debounce: Duration
 
     var showsEmpty: Bool { page.showsEmpty }
 
-    init(destination: CatalogSetDestination) {
+    init(destination: CatalogSetDestination, sets: TCGSets, debounce: Duration) {
         self.destination = destination
+        self.sets = sets
+        self.debounce = debounce
     }
 
     func request(collectionRevision: Int) -> Request {
-        .init(filter: filter, order: order, rarity: rarity, collectionRevision: collectionRevision)
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .init(
+            query: trimmedQuery.isEmpty ? nil : trimmedQuery,
+            filter: filter,
+            order: order,
+            rarity: rarity,
+            collectionRevision: collectionRevision
+        )
     }
 
     func listData(
-        using sets: TCGSets,
         request: @escaping () -> Request,
         isVisible: @escaping () -> Bool
     ) -> TCGCollectionListData<CatalogSetCard, TCGScrollPageID<UUID>> {
         page.listData(
             failureTitle: Text("Couldn't load checklist", bundle: .module),
             nextPage: { isVisible() ? self.nextScrollPage(for: request()) : nil },
-            loadMore: { await self.loadMore(for: request(), using: sets) }
+            loadMore: { await self.loadMore(for: request()) }
         )
     }
 
-    func search(_ request: Request, using sets: TCGSets) async {
-        await reload(request, using: sets, force: false)
+    func search(_ request: Request) async {
+        await reload(request, force: false)
     }
 
     func nextScrollPage(for request: Request) -> TCGScrollPageID<UUID>? {
-        guard loadedRequest == request, filter == request.filter, order == request.order, rarity == request.rarity
-        else { return nil }
+        guard loadedRequest == request, hasCurrentInputs(request) else { return nil }
         return page.nextScrollPage
     }
 
-    func refresh(_ request: Request, using sets: TCGSets) async {
-        await reload(request, using: sets, force: true)
+    func refresh(_ request: Request) async {
+        await reload(request, force: true)
     }
 
-    private func reload(_ request: Request, using sets: TCGSets, force: Bool) async {
+    private func hasCurrentInputs(_ request: Request) -> Bool {
+        self.request(collectionRevision: request.collectionRevision) == request
+    }
+
+    private func reload(_ request: Request, force: Bool) async {
+        guard !Task.isCancelled, hasCurrentInputs(request) else { return }
         sets.updateCollectionRevision(request.collectionRevision)
         let scope = TCGSets.Scope.checklist(
             for: destination,
+            query: request.query,
             filter: request.filter,
             order: request.order,
             rarity: request.rarity
@@ -85,26 +105,31 @@ final class SetChecklistScreenModel {
             )
             return
         }
-        if request.filter != activeRequest?.filter || request.order != activeRequest?.order
+        let queryChanged = request.query != activeRequest?.query
+        if queryChanged || request.filter != activeRequest?.filter || request.order != activeRequest?.order
             || request.rarity != activeRequest?.rarity
         {
             page = .init()
         }
         if activeRequest != request { loadedRequest = nil }
         activeRequest = request
-        await load(request, cursor: nil, force: force, using: sets)
+        if !force, queryChanged, request.query != nil {
+            try? await Task.sleep(for: debounce)
+        }
+        guard !Task.isCancelled, activeRequest == request, hasCurrentInputs(request) else { return }
+        await load(request, cursor: nil, force: force)
         guard !Task.isCancelled, activeRequest == request else { return }
         loadedRequest = request
     }
 
-    func loadMore(for request: Request, using sets: TCGSets) async {
-        guard activeRequest == request, filter == request.filter, order == request.order, rarity == request.rarity,
+    func loadMore(for request: Request) async {
+        guard activeRequest == request, hasCurrentInputs(request),
             page.canLoadMore, !page.isLoading
         else { return }
-        await load(request, cursor: page.nextCursor, force: page.nextCursor == nil, using: sets)
+        await load(request, cursor: page.nextCursor, force: page.nextCursor == nil)
     }
 
-    private func load(_ request: Request, cursor: String?, force: Bool, using sets: TCGSets) async {
+    private func load(_ request: Request, cursor: String?, force: Bool) async {
         let id = page.begin()
         let fields: [LogField] = [
             .init("operation", "sets.checklist", privacy: .public),
@@ -116,13 +141,14 @@ final class SetChecklistScreenModel {
         sets.logger.info("sets.page.started", fields: fields)
         let result = await sets.checklist(
             for: destination,
+            query: request.query,
             filter: request.filter,
             order: request.order,
             rarity: request.rarity,
             cursor: cursor,
             force: force
         )
-        guard filter == request.filter, order == request.order, rarity == request.rarity else {
+        guard activeRequest == request, hasCurrentInputs(request) else {
             SetPageOutcome.discarded.log(to: sets.logger, fields: fields)
             return
         }

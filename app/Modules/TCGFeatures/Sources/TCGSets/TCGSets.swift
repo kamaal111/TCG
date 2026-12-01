@@ -22,12 +22,32 @@ public final class TCGSets {
             rarities: [String]
         )
 
+        case searchedChecklist(
+            game: ClientCardGame,
+            setID: String,
+            query: String,
+            filter: CatalogChecklistFilter,
+            order: CatalogChecklistOrder,
+            rarities: [String]?
+        )
+
         static func checklist(
             for destination: CatalogSetDestination,
+            query: String?,
             filter: CatalogChecklistFilter,
             order: CatalogChecklistOrder,
             rarity: CardFilterSelection
         ) -> Self {
+            if let query {
+                return .searchedChecklist(
+                    game: destination.game,
+                    setID: destination.set.id,
+                    query: query,
+                    filter: filter,
+                    order: order,
+                    rarities: rarity.queryParameters
+                )
+            }
             if let labels = rarity.queryParameters {
                 return .rarityChecklist(
                     game: destination.game,
@@ -59,21 +79,33 @@ public final class TCGSets {
         }
     }
 
+    private static let checklistOrderKey = "TCGSets.checklistOrder"
     private let client: TCGSetsClient
     private let cache: CursorPageCache<Scope, Page, CatalogSetsError>
     let logger: KamaalLogger
     @ObservationIgnored private var collectionRevision = 0
+    @ObservationIgnored private let preferences: UserDefaults?
+
+    var checklistOrder: CatalogChecklistOrder {
+        didSet { preferences?.set(checklistOrder.rawValue, forKey: Self.checklistOrderKey) }
+    }
 
     public convenience init(client: TCGSetsClient) {
         self.init(client: client, accountID: nil)
     }
 
     public convenience init(client: TCGSetsClient, accountID: (() -> String?)?) {
+        self.init(client: client, accountID: accountID, preferences: nil)
+    }
+
+    public convenience init(client: TCGSetsClient, accountID: (() -> String?)?, preferences: UserDefaults?) {
         self.init(
             client: client,
             accountID: accountID,
             cacheRoot: .cachesDirectory.appending(path: "Sets-v1", directoryHint: .isDirectory),
-            now: { .now }
+            now: { .now },
+            logger: KamaalLogger(from: TCGSets.self),
+            preferences: preferences
         )
     }
 
@@ -87,15 +119,37 @@ public final class TCGSets {
         )
     }
 
-    init(
+    convenience init(
         client: TCGSetsClient,
         accountID: (() -> String?)?,
         cacheRoot: URL,
         now: @escaping () -> Date,
         logger: KamaalLogger
     ) {
+        self.init(
+            client: client,
+            accountID: accountID,
+            cacheRoot: cacheRoot,
+            now: now,
+            logger: logger,
+            preferences: nil
+        )
+    }
+
+    private init(
+        client: TCGSetsClient,
+        accountID: (() -> String?)?,
+        cacheRoot: URL,
+        now: @escaping () -> Date,
+        logger: KamaalLogger,
+        preferences: UserDefaults?
+    ) {
         self.client = client
         self.logger = logger
+        self.preferences = preferences
+        checklistOrder =
+            preferences?.string(forKey: Self.checklistOrderKey).flatMap(CatalogChecklistOrder.init(rawValue:))
+            ?? .ascending
         cache = CursorPageCache(
             storage: .init(accountID: accountID, root: cacheRoot, namespace: TCGClient.authenticationStorageNamespace),
             policy: .init(
@@ -139,17 +193,19 @@ public final class TCGSets {
 
     func checklist(
         for destination: CatalogSetDestination,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogChecklistPage>, CatalogSetsError> {
-        let scope = Scope.checklist(for: destination, filter: filter, order: order, rarity: rarity)
+        let scope = Scope.checklist(for: destination, query: query, filter: filter, order: order, rarity: rarity)
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
             let response = await self.client.checklist(
                 game: destination.game,
                 setID: destination.set.id,
+                query: query,
                 filter: filter,
                 order: order,
                 rarity: rarity,

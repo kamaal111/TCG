@@ -6,8 +6,14 @@ import Testing
 @testable import TCGClient
 
 struct TCGSetsClientTests {
-    @Test
-    func `Checklist request sends filters and cursor and decodes ownership`() async throws {
+    @Test(arguments: [
+        ("Erika’s Oddish", "&query=Erika%E2%80%99s%20Oddish"),
+        (nil, ""),
+    ])
+    func `Checklist request sends search, filters and cursor and decodes ownership`(
+        query: String?,
+        queryParameter: String
+    ) async throws {
         let transport = SetsRequestTransport(
             status: .ok,
             json: """
@@ -28,6 +34,7 @@ struct TCGSetsClientTests {
         let result = await client.checklist(
             game: .pokemon,
             setID: "me2pt5",
+            query: query,
             filter: .missing,
             order: .descending,
             rarity: .init(labels: ["Secret Rare"]),
@@ -36,9 +43,10 @@ struct TCGSetsClientTests {
         let page = try result.get()
         let request = try #require(await transport.request)
         #expect(request.method == .get)
+        let filters = "filter=missing&rarity=Secret%20Rare&order=desc"
         #expect(
             request.path
-                == "/app-api/sets/pokemon/me2pt5/cards?filter=missing&rarity=Secret%20Rare&order=desc&cursor=first"
+                == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(queryParameter)&cursor=first"
         )
         #expect(await transport.operationID == "getAppApiSetChecklist")
         #expect(page.set.progress == .init(collected: 184, total: 295))

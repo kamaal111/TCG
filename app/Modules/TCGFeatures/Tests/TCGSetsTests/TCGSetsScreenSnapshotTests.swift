@@ -53,9 +53,9 @@ struct TCGSetsScreenSnapshotTests {
             .init(number: "3", printedNumber: "003/217", name: "Erika’s Vileplume ex", imageURL: nil, owned: true),
         ]
         let destination = CatalogSetDestination(game: .pokemon, set: ascendedHeroes.set)
-        let model = SetChecklistScreenModel(destination: destination)
         let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: cards))
-        await model.search(model.request(collectionRevision: 0), using: sets)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
+        await model.search(model.request(collectionRevision: 0))
         #expect(model.page.entries.map(\.printedNumber) == ["001/217", "002/217", "003/217"])
         await assertScreenSnapshot(
             testName: #function,
@@ -64,16 +64,17 @@ struct TCGSetsScreenSnapshotTests {
             line: #line,
             column: #column
         ) {
-            NavigationStack {
-                SetChecklistScreen(
-                    destination: destination,
-                    isVisible: false,
-                    collectionRevision: 0,
-                    model: model,
-                    onWishlistMembershipChange: { _, _ in }
-                ) { _, _ in EmptyView() }
+            NavigationStack(path: .constant([destination])) {
+                Color.clear
+                    .navigationDestination(for: CatalogSetDestination.self) { _ in
+                        SetChecklistScreen(
+                            model: model,
+                            isVisible: false,
+                            collectionRevision: 0,
+                            onWishlistMembershipChange: { _, _ in }
+                        ) { _, _ in EmptyView() }
+                    }
             }
-            .tcgSets(sets)
             .cardImageLoader(PreviewCardImageLoader(outcome: .success))
         }
     }
@@ -105,6 +106,7 @@ private struct SetsSnapshotClient: TCGSetsClient {
     func checklist(
         game: ClientCardGame,
         setID: String,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,

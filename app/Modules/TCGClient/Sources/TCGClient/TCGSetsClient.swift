@@ -108,6 +108,7 @@ public protocol TCGSetsClient: Sendable {
     func checklist(
         game: ClientCardGame,
         setID: String,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,
@@ -169,6 +170,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
     func checklist(
         game: ClientCardGame,
         setID: String,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,
@@ -186,6 +188,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
                     filter: .init(rawValue: filter.rawValue),
                     rarity: rarity.queryParameters,
                     order: .init(rawValue: order.rawValue),
+                    query: query,
                     cursor: cursor
                 )
             )

@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
+
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
 
 import type { SetExpansion } from './catalog.ts';
-import { matchesSet, setChecklists, type Slot } from './checklist.ts';
+import { matchesChecklistCard, matchesSet, normalizeSetSearch, setChecklists, type Slot } from './checklist.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import type { CardGame } from '../card-pricing/types.ts';
@@ -48,7 +50,10 @@ export class SetsService {
     return serializePage(summaries, nextCursor);
   }
 
-  async checklist({ game, set_id }: SetPath, { filter: requestedFilter, order, cursor, rarity }: ChecklistQuery) {
+  async checklist(
+    { game, set_id }: SetPath,
+    { filter: requestedFilter, order, cursor, rarity, query }: ChecklistQuery,
+  ) {
     const filter = requestedFilter ?? SET_CHECKLIST_FILTER_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
     const checklist = checklists.byId.get(set_id.toLowerCase());
@@ -61,6 +66,7 @@ export class SetsService {
     const descending = order === 'desc';
     const rarityScope = rarityCursorScope(rarity);
     const selected = new Set(rarity);
+    const search = normalizeSetSearch(query ?? '');
 
     const scope = JSON.stringify([
       'checklist',
@@ -70,6 +76,7 @@ export class SetsService {
       filter,
       ...(descending ? ['desc'] : []),
       ...(rarityScope != null ? [rarityScope] : []),
+      ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
     ]);
 
     const slots = descending ? checklist.slots.toReversed() : checklist.slots;
@@ -84,7 +91,13 @@ export class SetsService {
       const matchesOwnership =
         filter === SET_CHECKLIST_FILTER_MAP.ALL || (filter === SET_CHECKLIST_FILTER_MAP.OWNED) === owned.has(slot);
 
-      return matchesOwnership && printingFor(slot) != null;
+      if (!matchesOwnership) {
+        return false;
+      }
+
+      const printing = printingFor(slot);
+
+      return printing != null && matchesChecklistCard(slot, printing, search);
     });
 
     return {

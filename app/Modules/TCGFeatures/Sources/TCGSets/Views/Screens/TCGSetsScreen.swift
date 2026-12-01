@@ -58,7 +58,11 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 .tcgRootSettingsButton()
                 .navigationDestination(for: CatalogSetDestination.self) { destination in
                     SetChecklistScreen(
-                        destination: destination,
+                        model: .init(
+                            destination: destination,
+                            sets: sets,
+                            debounce: CardQueryConfiguration.queryDebounce
+                        ),
                         isVisible: isVisible,
                         collectionRevision: collectionRevision,
                         onWishlistMembershipChange: onWishlistMembershipChange,

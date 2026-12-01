@@ -21,13 +21,18 @@ struct PreviewTCGSetsClient: TCGSetsClient {
     func checklist(
         game: ClientCardGame,
         setID: String,
+        query: String?,
         filter: CatalogChecklistFilter,
         order: CatalogChecklistOrder,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         guard let set = Self.sample(for: game), set.summary.id == setID else { return .failure(.notFound) }
-        let cards = filter != .owned && cursor == nil && rarity.matches(set.printing.rarity) ? [set.card] : []
+        let query = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let searchableFields = [set.card.name, set.card.printedNumber, set.card.number]
+        let matchesSearch = query.isEmpty || searchableFields.contains { $0.localizedCaseInsensitiveContains(query) }
+        let matchesFilters = filter != .owned && rarity.matches(set.printing.rarity)
+        let cards = cursor == nil && matchesSearch && matchesFilters ? [set.card] : []
         return .success(
             .init(
                 availableRarities: Set([set.printing.rarity].compactMap { $0 }),
