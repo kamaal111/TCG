@@ -1,0 +1,55 @@
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_bd7bc9caeaf670::t_57b374a86e696f 2155-2160
+  s_bd7bc9caeaf670::t_4076bfcfe3e313 2153-2154
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGSetsClient.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 24,31-35
+app/Modules/TCGClient/Tests/TCGClientTests/TCGSetsClientTests.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 9-16,37,46,49
+app/Modules/TCGFeatures/Sources/TCGSets/TCGSets.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 25-33,36,41-50,82,87-91,98-101,106-108,122,128-145,149-152,196,203,208
+app/Modules/TCGFeatures/Sources/TCGSets/Localizable.xcstrings
+  s_bd7bc9caeaf670::t_b3443553636554 16-18,37-38
+  s_bd7bc9caeaf670::t_a25b10f6c84c7e 39
+server/src/sets/schemas/params.ts
+  s_bd7bc9caeaf670::t_57b374a86e696f 26-27,30,39
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetChecklistScreenModel.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 13,20,22-25,33-35,39,41-42,46-53,67-68,72,76-77,80-85,89,108-109,116-120,125-126,129,132,144,151
+  s_bd7bc9caeaf670::t_e5f4c4dfc1f373 63
+server/src/sets/checklist.ts
+  s_bd7bc9caeaf670::t_57b374a86e696f 7,21,101,125-136
+server/src/sets/service.ts
+  s_bd7bc9caeaf670::t_57b374a86e696f 1-2,7,53-56,69,79,94-100
+app/Modules/TCGClient/Sources/TCGClient/TCGSetsClient.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 111,173,191
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenSnapshotTests.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 57-58,67-76,109
+app/Modules/TCGClient/Tests/TCGClientTests/PreviewTCGClientTests.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 24
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/TCGSetsScreen.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 61-65
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistScreen.swift
+  s_bd7bc9caeaf670::t_e060a00e497a21 29-36,39,54,60-62,86
+  s_bd7bc9caeaf670::t_57b374a86e696f 14,63,65,69,77-84
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenModelTests.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 48,51,55,59,67,70-71,76,93,95-96,101,127,129-130,136,145-196,208,211-212,226,229,231,242,318,321-322,331-332,369,371,390,430,437,453-455,472-475
+server/src/sets/tests/sets.integration.test.ts
+  s_bd7bc9caeaf670::t_57b374a86e696f 195-227
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_bd7bc9caeaf670::t_57b374a86e696f 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "34197a34e806407429a2c34ce469cf74f164f957",
+  "prompts": {},
+  "sessions": {
+    "s_bd7bc9caeaf670": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f25-d59d-7011-a278-640fa3fcad09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
