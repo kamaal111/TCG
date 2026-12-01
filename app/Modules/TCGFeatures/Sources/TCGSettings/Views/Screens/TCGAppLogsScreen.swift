@@ -143,6 +143,10 @@ struct TCGAppLogsContent: View {
         case "pricing.search.completed": Text("Card results updated", bundle: .module)
         case "Card pricing search failed": Text("Couldn’t update card results", bundle: .module)
         case "Cancelled a superseded card pricing search": Text("Card search cancelled", bundle: .module)
+        case "artwork.download.waiting": Text("Still waiting for card artwork", bundle: .module)
+        case "artwork.download.retrying": Text("Retrying card artwork download", bundle: .module)
+        case "artwork.download.completed": Text("Card artwork downloaded", bundle: .module)
+        case "Card image load failed": Text("Couldn’t load card artwork", bundle: .module)
         case "network.path.changed":
             if entry.value(for: "path") == "unavailable" {
                 Text("Network unavailable", bundle: .module)

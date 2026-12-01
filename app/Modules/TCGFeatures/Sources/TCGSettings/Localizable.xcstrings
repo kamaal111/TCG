@@ -31,6 +31,9 @@
     "CSV Transfer" : {
 
     },
+    "Card artwork downloaded" : {
+
+    },
     "Card list" : {
 
     },
@@ -80,6 +83,9 @@
 
     },
     "Copy %@" : {
+
+    },
+    "Couldn’t load card artwork" : {
 
     },
     "Couldn’t load collection" : {
@@ -247,6 +253,9 @@
     "Request timed out" : {
 
     },
+    "Retrying card artwork download" : {
+
+    },
     "Retrying offline sync" : {
 
     },
@@ -296,6 +305,9 @@
 
     },
     "Still waiting for an API response" : {
+
+    },
+    "Still waiting for card artwork" : {
 
     },
     "The CSV couldn’t be saved. Check the destination’s available space and try again." : {

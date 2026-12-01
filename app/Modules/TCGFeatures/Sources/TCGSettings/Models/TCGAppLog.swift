@@ -52,10 +52,14 @@ struct TCGAppLog: Identifiable, Equatable {
     // Dependency and unreviewed messages can contain raw credentials or account data.
     private static let releaseSources: Set<String> = [
         "TCGCurrencyClientImpl", "TCGCurrency", "TCGCardsClientImpl", "TCGSearchHistoryStore",
-        "URLSessionCardImageLoader",
     ]
 
     private static let releaseEvents: [String: Set<String>] = [
+        "URLSessionCardImageLoader": [
+            "artwork.download.waiting", "artwork.download.retrying", "artwork.download.completed",
+            "Card image load failed", "Could not retain background artwork", "Could not save downloaded card artwork",
+            "Could not retain collection card artwork", "Could not remove expired card artwork",
+        ],
         "RequestDiagnosticsMiddleware": [
             "api.request.started", "api.request.waiting", "api.request.response",
             "api.request.failed", "api.request.cancelled",
