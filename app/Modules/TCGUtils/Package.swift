@@ -9,9 +9,13 @@ let package = Package(
     products: [
         .library(name: "TCGUtils", targets: ["TCGUtils"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0"))
+    ],
     targets: [
         .target(
             name: "TCGUtils",
+            dependencies: [.product(name: "KamaalLogger", package: "KamaalSwift")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),
@@ -19,7 +23,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TCGUtilsTests",
-            dependencies: ["TCGUtils"],
+            dependencies: ["TCGUtils", .product(name: "KamaalLogger", package: "KamaalSwift")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),

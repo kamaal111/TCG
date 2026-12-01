@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 
 public enum CollectionsError: LocalizedError, Equatable, Sendable {
     case unauthorized
@@ -313,7 +314,7 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
             RequestDiagnosticsMiddleware.processingFailure(
                 error,
                 operation: "collections.page",
-                logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
             )
             return .failure(.unavailable)
         }
@@ -326,7 +327,7 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
                     .mapError { _ in
                         RequestDiagnosticsMiddleware.mappingFailure(
                             operation: "collections.page",
-                            logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                            logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
                         )
                         return .unavailable
                     }
@@ -334,7 +335,7 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
                 RequestDiagnosticsMiddleware.processingFailure(
                     error,
                     operation: "collections.page",
-                    logger: KamaalLogger(from: RequestDiagnosticsMiddleware.self)
+                    logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
                 )
                 return .failure(.unavailable)
             }

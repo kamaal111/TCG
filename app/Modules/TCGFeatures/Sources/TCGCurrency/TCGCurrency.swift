@@ -5,6 +5,7 @@ import Observation
 import SwiftUI
 import TCGCache
 import TCGClient
+import TCGUtils
 
 @MainActor
 @Observable
@@ -33,7 +34,7 @@ public final class TCGCurrency {
     }
 
     public convenience init(client: TCGClient, defaults: UserDefaults?) {
-        self.init(client: client, defaults: defaults, logger: KamaalLogger(from: TCGCurrency.self))
+        self.init(client: client, defaults: defaults, logger: TCGLogging.logger(from: TCGCurrency.self))
     }
 
     init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {

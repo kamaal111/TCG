@@ -1,6 +1,7 @@
 #if os(iOS)
     import Foundation
     import KamaalLogger
+    import TCGUtils
     import Synchronization
 
     protocol BackgroundImageTransferring: Sendable {
@@ -21,7 +22,7 @@
     /// Adapts the system background session to ordered, durable download results.
     final class BackgroundImageTransfer: BackgroundImageTransferring {
         static let identifier = "\(Bundle.main.bundleIdentifier ?? "TCG").remote-images"
-        private static let logger = KamaalLogger(from: BackgroundImageTransfer.self)
+        private static let logger = TCGLogging.logger(from: BackgroundImageTransfer.self)
 
         let events: AsyncStream<Event>
         let completionTimeout: Duration

@@ -6,6 +6,7 @@ import Network
 import SwiftUI
 import TCGCards
 import TCGClient
+import TCGUtils
 
 enum OfflineCollectionRoute: Equatable {
     case checkingConnection, live, unlock, noDownload, downloaded
@@ -24,7 +25,7 @@ enum OfflineCollectionRoute: Equatable {
 }
 
 struct OfflineCollectionHost<Content: View>: View {
-    private static var logger: KamaalLogger { KamaalLogger(label: "OfflineCollectionHost") }
+    private static var logger: KamaalLogger { TCGLogging.logger(label: "OfflineCollectionHost") }
 
     private let auth: KamaalAuth
     private let offline: OfflineCollection

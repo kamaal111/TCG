@@ -10,14 +10,16 @@ let package = Package(
         .library(name: "TCGImageLoading", targets: ["TCGImageLoading"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "3.6.0")),
+        .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
         .package(path: "../TCGCache"),
+        .package(path: "../TCGUtils"),
     ],
     targets: [
         .target(
             name: "TCGImageLoading",
             dependencies: [
                 .product(name: "TCGCache", package: "TCGCache"),
+                "TCGUtils",
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],
             swiftSettings: [

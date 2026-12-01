@@ -5,6 +5,7 @@ import SwiftUI
 import TCGCache
 import TCGCardDetails
 import TCGClient
+import TCGUtils
 
 @MainActor
 @Observable
@@ -104,7 +105,7 @@ public final class TCGSets {
             accountID: accountID,
             cacheRoot: .cachesDirectory.appending(path: "Sets-v2", directoryHint: .isDirectory),
             now: { .now },
-            logger: KamaalLogger(from: TCGSets.self),
+            logger: TCGLogging.logger(from: TCGSets.self),
             preferences: preferences
         )
     }
@@ -115,7 +116,7 @@ public final class TCGSets {
             accountID: accountID,
             cacheRoot: cacheRoot,
             now: now,
-            logger: KamaalLogger(from: TCGSets.self)
+            logger: TCGLogging.logger(from: TCGSets.self)
         )
     }
 

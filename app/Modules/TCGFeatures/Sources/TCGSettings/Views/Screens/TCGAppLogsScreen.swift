@@ -2,6 +2,7 @@ import KamaalLogger
 import KamaalUI
 import SwiftUI
 import TCGDesignSystem
+import TCGUtils
 
 #if os(macOS)
     import AppKit
@@ -19,10 +20,21 @@ struct TCGAppLogsScreen: View {
 
     private func refreshEntries() async {
         while !Task.isCancelled {
-            let updated = TCGAppLog.recent(in: await LogHolder.shared.logs, disclosure: .appBuild)
+            let updated = TCGAppLog.recent(in: await logSnapshot(), disclosure: .appBuild)
             if entries != updated { entries = updated }
             guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
         }
+    }
+
+    private func logSnapshot() async -> [HoldedLog] {
+        let appLogs = await TCGLogging.holder.logs
+        #if DEBUG
+            let dependencyLogs = await LogHolder.shared.logs
+            let combined = (appLogs + dependencyLogs).sorted { $0.timestamp < $1.timestamp }
+            return Array(combined.suffix(TCGLogging.capacity))
+        #else
+            return appLogs
+        #endif
     }
 }
 

@@ -7,8 +7,9 @@ import Foundation
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 
-private let logger = KamaalLogger(from: AuthTokenIssuer.self)
+private let logger = TCGLogging.logger(from: AuthTokenIssuer.self)
 
 /// Namespaces the standalone JWT minting helper shared by ``TCGAuthRequestHooks`` and ``TCGClient``.
 ///
