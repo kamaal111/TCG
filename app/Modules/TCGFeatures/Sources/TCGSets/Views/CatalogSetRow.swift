@@ -1,13 +1,15 @@
 import SwiftUI
 import TCGClient
+import TCGDesignSystem
 
 struct CatalogSetRow: View {
     let summary: CatalogSetSummary
 
     var body: some View {
-        HStack(spacing: 12) {
+        TCGCollectionRowContent(layout: (alignment: .center, spacing: 12)) {
             SetLogo(url: summary.logo ?? summary.symbol)
                 .frame(width: 62, height: 44)
+        } details: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(summary.set.name)
                     .font(.headline)

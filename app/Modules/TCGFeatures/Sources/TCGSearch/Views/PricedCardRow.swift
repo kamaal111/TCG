@@ -25,7 +25,7 @@ struct PricedCardRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        TCGCollectionRowContent(layout: (alignment: .top, spacing: 16)) {
             Button(action: actions.exploreImage) {
                 SearchArtworkCollage(urls: group.collageURLs)
             }
@@ -33,6 +33,7 @@ struct PricedCardRow: View {
             .disabled(!group.hasArtwork)
             .accessibilityLabel(Text("Explore image of \(card.name)", bundle: .module))
             .help(Text("Explore image of \(card.name)", bundle: .module))
+        } details: {
             VStack(alignment: .trailing, spacing: 8) {
                 Button(action: actions.showDetails) {
                     details
@@ -56,7 +57,6 @@ struct PricedCardRow: View {
                 .help(Text("Add \(card.name) to collection", bundle: .module))
             }
         }
-        .padding(.vertical, 4)
     }
 
     private var details: some View {

@@ -93,18 +93,12 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 summary: [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)],
                 controls: [.game(selection: gameBinding)]
             )
-            #if os(iOS)
-                sectionHeading(model.firstSection)
-            #endif
         } content: {
             if model.showsInProgress {
                 section(.inProgress)
             }
             section(.all)
         }
-        #if os(iOS)
-            .environment(\.defaultMinListRowHeight, 0)
-        #endif
     }
 
     private func refresh() async {
@@ -129,13 +123,6 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 isVisible: { isVisible && path.isEmpty }
             )
         ) { items in
-            #if os(iOS)
-                if section != model.firstSection {
-                    sectionHeading(section)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
-                        .listRowSeparator(.hidden)
-                }
-            #endif
             let entries = items.map { (id: "\(section.rawValue):\($0.id)", summary: $0) }
             TCGCollectionRows(items: entries, id: \.id, onDelete: nil) { entry in
                 NavigationLink(value: CatalogSetDestination(game: gameSelection.game, set: entry.summary.set)) {
@@ -155,9 +142,7 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 }
             }
         } header: {
-            #if os(macOS)
-                sectionTitle(section)
-            #endif
+            sectionTitle(section)
         }
     }
 
@@ -167,14 +152,5 @@ public struct TCGSetsScreen<AddForm: View>: View {
         case .all: Text("All sets", bundle: .module)
         }
     }
-
-    #if os(iOS)
-        private func sectionHeading(_ section: TCGSetsScreenModel.Section) -> some View {
-            sectionTitle(section)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-        }
-    #endif
 
 }

@@ -24,7 +24,6 @@ final class TCGSetsScreenModel {
         return !progress.entries.isEmpty || progress.canLoadMore
     }
 
-    var firstSection: Section { showsInProgress ? .inProgress : .all }
     private var pages: [Section: SetPageState<CatalogSetSummary>] = [:]
     private var activeRequest: Request?
     private var loadedRequest: Request?
