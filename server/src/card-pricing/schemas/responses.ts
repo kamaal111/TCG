@@ -129,7 +129,8 @@ export const PricedCardDisplaySchema = z
     conversion_unavailable: z.boolean(),
     headline: PriceHeadlineSchema.optional(),
     headline_text: z.string().optional().meta({
-      description: 'Formatted headline amount, or an inline range for the complete variant group in search',
+      description:
+        'Headline amount, or an inline range for the complete variant group in search, formatted using Accept-Language (en-US fallback)',
       example: '€2.50–€7.25',
     }),
     market: MarketPriceSchema.optional(),

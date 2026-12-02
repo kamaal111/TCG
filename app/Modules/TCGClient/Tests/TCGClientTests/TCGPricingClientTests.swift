@@ -61,6 +61,7 @@ struct TCGPricingClientTests {
         )
         .get()
         let request = try #require(await transport.request)
+        #expect(request.acceptLanguage == Locale(identifier: Locale.autoupdatingCurrent.identifier).identifier(.bcp47))
         #expect(
             request.path
                 == "/app-api/pricing/search?search_by=\(mode.rawValue)&languages=ja&game=pokemon&query=Akira%20Egawa"
@@ -315,7 +316,8 @@ private actor PricingRequestTransport: ClientTransport {
         self.request = PricingRecordedRequest(
             method: request.method,
             path: request.path,
-            operationID: operationID
+            operationID: operationID,
+            acceptLanguage: request.headerFields[.acceptLanguage]
         )
         return (
             HTTPResponse(status: status, headerFields: [.contentType: "application/json"]),
@@ -328,6 +330,7 @@ private struct PricingRecordedRequest: Sendable {
     let method: HTTPRequest.Method
     let path: String?
     let operationID: String
+    let acceptLanguage: String?
 }
 
 private let expectedPricedCard = PricedCard(

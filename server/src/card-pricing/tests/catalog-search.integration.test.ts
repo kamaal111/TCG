@@ -262,17 +262,21 @@ describe('Catalog search through the authenticated pricing API', () => {
       const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
       const search = searchAs(user.sessionToken);
 
-      const first = await page(search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE));
+      const options = { acceptLanguage: 'nl-NL' };
+      const first = await page(search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE, options));
       assert(first.next_cursor != null);
       expect(first.entries).toHaveLength(20);
-      expect(first.entries.map(card => card.display?.headline_text)).toEqual(Array(20).fill('$2.50–$22.50'));
+      expect(first.entries.map(card => card.display?.headline_text)).toEqual(Array(20).fill('US$ 2,50–US$ 22,50'));
       expect(first.entries[1]?.display?.headline).toBeUndefined();
 
-      const second = await page(search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE, { cursor: first.next_cursor }));
+      const second = await page(
+        search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE, { ...options, cursor: first.next_cursor }),
+      );
+
       expect(second.entries).toHaveLength(1);
       expect(second.entries[0]?.display).toMatchObject({
         headline: { amount: 22.5, currency: 'USD' },
-        headline_text: '$2.50–$22.50',
+        headline_text: 'US$ 2,50–US$ 22,50',
       });
       expect(second.next_cursor).toBeNull();
       expect(feed.priceRequests).toBe(1);
@@ -371,7 +375,13 @@ function searchAs(sessionToken: string) {
     app: { request(path: string, options: RequestInit): Response | Promise<Response> },
     query: string,
     game: CardGame,
-    options?: { languages?: string; cursor?: string; signal?: AbortSignal; searchBy?: PricingSearchMode },
+    options?: {
+      languages?: string;
+      acceptLanguage?: string;
+      cursor?: string;
+      signal?: AbortSignal;
+      searchBy?: PricingSearchMode;
+    },
   ) => {
     const params = new URLSearchParams({ game, query, search_by: options?.searchBy ?? PRICING_SEARCH_MODE_MAP.CARD });
 
@@ -383,8 +393,14 @@ function searchAs(sessionToken: string) {
       params.set('cursor', options.cursor);
     }
 
+    const headers = new Headers(sessionHeaders(sessionToken));
+
+    if (options?.acceptLanguage != null) {
+      headers.set('Accept-Language', options.acceptLanguage);
+    }
+
     return app.request(`${SEARCH_PRICING_ROUTE_PATH}?${params}`, {
-      headers: sessionHeaders(sessionToken),
+      headers,
       signal: options?.signal,
     });
   };

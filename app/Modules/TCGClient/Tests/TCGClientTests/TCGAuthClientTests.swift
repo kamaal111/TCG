@@ -1059,6 +1059,7 @@ struct TCGAuthClientTests {
         #expect(request.path == "/app-api/auth/token")
         #expect(request.operationID == "get/app-api/auth/token")
         #expect(request.authorization == "Bearer session-token")
+        #expect(request.acceptLanguage == Locale(identifier: Locale.autoupdatingCurrent.identifier).identifier(.bcp47))
         #expect(request.body == nil)
     }
 
@@ -1283,7 +1284,8 @@ private actor RequestTransport: ClientTransport {
                 path: request.path,
                 operationID: operationID,
                 body: requestBody,
-                authorization: request.headerFields[.authorization]
+                authorization: request.headerFields[.authorization],
+                acceptLanguage: request.headerFields[.acceptLanguage]
             )
         )
 
@@ -1397,6 +1399,7 @@ private struct RecordedRequest: Sendable {
     let operationID: String
     let body: Data?
     let authorization: String?
+    let acceptLanguage: String?
 }
 
 private final class CredentialsStoreSpy: CredentialsStore, @unchecked Sendable {

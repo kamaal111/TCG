@@ -4,6 +4,7 @@ import { ForexCollector, type ForexCollectionResult } from './collector.ts';
 import type { ForexDisplayContext } from './display.ts';
 import type { ForexError } from './errors.ts';
 import { ExchangeRatesReadFailed, ExchangeRatesUnavailable, type ForexException } from './exceptions.ts';
+import { resolveNumberLocale } from './number-locale.ts';
 import type { HonoContext } from '../context.ts';
 import type { ForexSnapshot } from './schemas/responses.ts';
 
@@ -27,7 +28,12 @@ export class ForexService {
   async displayContext(): Promise<Result<ForexDisplayContext, ForexException>> {
     const currency = this.c.get('preferredCurrency');
 
-    return (await this.findLatestSnapshot()).map(snapshot => ({ currency, snapshot }));
+    return (await this.findLatestSnapshot()).map(snapshot => {
+      const locale = resolveNumberLocale(this.c.req.header('Accept-Language'));
+      this.c.header('Vary', 'Accept-Language', { append: true });
+
+      return { currency, locale, snapshot };
+    });
   }
 
   async latestSnapshot(): Promise<Result<ForexSnapshot, ForexException>> {

@@ -3465,8 +3465,8 @@ components:
         headline_text:
           type: string
           description: >-
-            Formatted headline amount, or an inline range for the complete
-            variant group in search
+            Headline amount, or an inline range for the complete variant group
+            in search, formatted using Accept-Language (en-US fallback)
           example: €2.50–€7.25
         market:
           $ref: '#/components/schemas/MarketPrice'

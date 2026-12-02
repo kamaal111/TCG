@@ -5,11 +5,12 @@ import { displayPricedCard, displayPurchase, formatDisplayPrice } from '../displ
 const snapshot = { base: 'EUR', date: '2026-10-16', rates: { EUR: 1, USD: 1.25, JPY: 150 } } as const;
 
 test('formats a single headline, equal endpoints, and an inline range with its source currency', () => {
-  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, {})).toBe('€2.50');
-  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, { maximum: 2.5 })).toBe('€2.50');
-  expect(formatDisplayPrice({ amount: 2.5, currency: 'USD' }, { maximum: 7.25, conversionUnavailable: true })).toBe(
-    '$2.50–$7.25 (USD)',
-  );
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, 'en-US', {})).toBe('€2.50');
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, 'nl-NL', { maximum: 2.5 })).toBe('€ 2,50');
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, 'nl-NL', { maximum: 7.25 })).toBe('€ 2,50–€ 7,25');
+  expect(
+    formatDisplayPrice({ amount: 2.5, currency: 'USD' }, 'en-US', { maximum: 7.25, conversionUnavailable: true }),
+  ).toBe('$2.50–$7.25 (USD)');
 });
 
 test.each([
@@ -22,7 +23,7 @@ test.each([
 });
 
 test('same-currency amounts do not require an exchange-rate snapshot', () => {
-  expect(displayPurchase('12.500000', 'USD', { currency: 'USD' })).toEqual({
+  expect(displayPurchase('12.500000', 'USD', { currency: 'USD', locale: 'nl-NL' })).toEqual({
     amount: '12.500000',
     currency: 'USD',
     conversion_unavailable: false,
@@ -30,7 +31,7 @@ test('same-currency amounts do not require an exchange-rate snapshot', () => {
 });
 
 test('missing rates retain the source amount and identify an unavailable conversion', () => {
-  expect(displayPurchase('1500.000000', 'JPY', { currency: 'EUR' })).toEqual({
+  expect(displayPurchase('1500.000000', 'JPY', { currency: 'EUR', locale: 'nl-NL' })).toEqual({
     amount: '1500.000000',
     currency: 'JPY',
     conversion_unavailable: true,
@@ -56,7 +57,7 @@ test('display pricing converts monetary movements while preserving source prices
     },
   };
 
-  const result = displayPricedCard(card, { currency: 'EUR', snapshot });
+  const result = displayPricedCard(card, { currency: 'EUR', locale: 'en-US', snapshot });
 
   expect(result.market).toEqual(card.market);
   expect(result.headline).toEqual(card.headline);
@@ -91,7 +92,7 @@ test('keeps the converted Near Mint headline available when another condition us
       condition_prices: [{ condition: 'good', currency: 'CAD', market: 8 }],
       condition_values: [{ condition: 'good', currency: 'CAD', amount: 8, basis: 'market' }],
     },
-    { currency: 'EUR', snapshot },
+    { currency: 'EUR', locale: 'en-US', snapshot },
   );
 
   expect(result.display).toMatchObject({
