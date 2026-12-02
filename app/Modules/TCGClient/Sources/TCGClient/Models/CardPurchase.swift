@@ -1,18 +1,19 @@
 import Foundation
 
 public struct PurchaseDisplayPrice: Codable, Hashable, Sendable {
-    public let amount: Decimal
+    public let amountText: String
     public let currency: Currency
     public let conversionUnavailable: Bool
 
-    public init(amount: Decimal, currency: Currency, conversionUnavailable: Bool) {
-        self.amount = amount
+    public init(amountText: String, currency: Currency, conversionUnavailable: Bool) {
+        self.amountText = amountText
         self.currency = currency
         self.conversionUnavailable = conversionUnavailable
     }
 
     private enum CodingKeys: String, CodingKey {
-        case amount, currency
+        case currency
+        case amountText = "amount_text"
         case conversionUnavailable = "conversion_unavailable"
     }
 }

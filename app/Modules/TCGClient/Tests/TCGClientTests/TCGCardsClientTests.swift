@@ -112,7 +112,8 @@ struct TCGCardsClientTests {
              "purchase_price_change_percent":null,
              "purchases":[{"id":"00000000-0000-4000-8000-000000000081","condition":"near_mint","quantity":2,
                "purchase_price":"1500.000000","currency":"JPY","automatic_price_date":null,
-               "display_price":{"amount":"10.000000","currency":"EUR","conversion_unavailable":false}}],
+               "display_price":{"amount":"10.000000","amount_text":"€ 10,00","currency":"EUR",
+                 "conversion_unavailable":false}}],
              "price":{"card_id":"00000000-0000-4000-8000-000000000080","status":"no_price"}}
             """.utf8
         )
@@ -142,7 +143,7 @@ struct TCGCardsClientTests {
         #expect(result.card.displayCurrency == .eur)
         #expect(purchase.purchasePrice == 1500)
         #expect(purchase.currency == .jpy)
-        #expect(purchase.displayPrice?.amount == 10)
+        #expect(purchase.displayPrice?.amountText == "€ 10,00")
         #expect(purchase.displayPrice?.currency == .eur)
         #expect(purchase.displayPrice?.conversionUnavailable == false)
         let request = try #require(await transport.request)

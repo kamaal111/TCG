@@ -67,7 +67,14 @@ export const CardPurchaseSchema = CardPurchaseFieldsSchema.extend({
   }),
   display_price: z
     .object({
-      amount: z.string(),
+      amount: z.string().meta({
+        description: 'Exact decimal purchase amount per card in the display currency',
+        example: '10.250000',
+      }),
+      amount_text: z.string().meta({
+        description: 'Purchase amount per card formatted using Accept-Language',
+        example: '€10.25',
+      }),
       currency: CurrencySchema,
       conversion_unavailable: z.boolean(),
     })

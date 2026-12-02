@@ -23,6 +23,7 @@ struct TCGCardFormScreenModelTests {
             id: "condition-pricing",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Pikachu",
             cardNumber: "58",
@@ -32,28 +33,15 @@ struct TCGCardFormScreenModelTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: [
-                ConditionValue(
-                    condition: .excellent,
-                    currency: .usd,
-                    amount: 20,
-                    basis: .market,
-                    conversionUnavailable: nil
-                ),
-                ConditionValue(
-                    condition: .good,
-                    currency: .usd,
-                    amount: 16,
-                    basis: .interpolated,
-                    conversionUnavailable: nil
-                ),
+            marketEstimate: nil,
+            conditionEstimates: [
+                ConditionEstimate(condition: .excellent, amount: 20, currency: .usd),
+                ConditionEstimate(condition: .good, amount: 16, currency: .usd),
             ],
             display: nil,
             pricedOn: Date(timeIntervalSince1970: 0),
-            fetchedAt: Date(timeIntervalSince1970: 0)
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         var values = CardFormValues(pricedCard: card)
         values.batches = [values.newBatch(condition: .excellent), values.newBatch(condition: .good)]
@@ -586,9 +574,9 @@ struct TCGCardFormScreenModelTests {
         let model = TCGCardFormScreenModel(mode: .add(card), initialValues: nil)
         model.addBatch(condition: .played)
         let batch = try #require(model.values.batches.first)
-        let average = try #require(card.market?.market)
+        let average = try #require(card.marketEstimate?.amount)
         #expect(batch.price == Decimal(string: String(format: "%.6f", average)))
-        #expect(batch.currency == card.market?.currency)
+        #expect(batch.currency == card.marketEstimate?.currency)
         #expect(model.values.payload.purchases.first?.quantity == 1)
     }
 
@@ -629,6 +617,7 @@ struct TCGCardFormScreenModelTests {
             id: "low-only",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Pikachu",
             cardNumber: "58",
@@ -638,20 +627,28 @@ struct TCGCardFormScreenModelTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: MarketPrice(
-                condition: .nearMint,
-                currency: .usd,
-                low: 10,
-                market: nil,
-                trend7d: nil,
-                trend30d: nil
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: .init(
+                    condition: .nearMint,
+                    currency: .usd,
+                    lowText: "$10.00",
+                    marketText: nil,
+                    trend7d: nil,
+                    trend30d: nil
+                ),
+                conditionPrices: nil,
+                conditionValues: nil,
+                gradedPrices: nil,
+                conversionUnavailable: false
             ),
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: nil,
             pricedOn: .now,
-            fetchedAt: .now
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         let model = TCGCardFormScreenModel(mode: .add(card), initialValues: nil)
         model.addBatch(condition: .mint)

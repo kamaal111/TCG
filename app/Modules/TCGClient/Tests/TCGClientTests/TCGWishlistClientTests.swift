@@ -123,9 +123,10 @@ struct TCGWishlistClientTests {
                     "headline": {"amount": 25, "currency": "USD", "metric": "lowest_near_mint"},
                     "display": {
                       "preferred_currency": "EUR",
+                      "priced_on_text": "Oct 16, 2026", "fetched_at_text": "Oct 16, 2026, 12:00 PM",
                       "conversion_unavailable": false,
-                      "headline": {"amount": 20, "currency": "EUR", "metric": "lowest_near_mint"},
-                      "market": {"condition": "near_mint", "currency": "EUR", "market": 24}
+                      "headline": {"amount": 20, "amount_text": "€20.00", "currency": "EUR", "metric": "lowest_near_mint"},
+                      "market": {"condition": "near_mint", "currency": "EUR", "market": 24, "market_text": "€24.00"}
                     }
                   }],
                   "next_cursor": null
@@ -134,10 +135,9 @@ struct TCGWishlistClientTests {
         )
         let page = try await makeClient(transport).list(cursor: nil).get()
         let card = try #require(page.entries.first)
-        #expect(card.headline?.amount == 25)
-        #expect(card.displayHeadline?.amount == 20)
+        #expect(card.displayHeadline?.amountText == "€20.00")
         #expect(card.displayHeadline?.currency == .eur)
-        #expect(card.displayMarket?.market == 24)
+        #expect(card.displayMarket?.marketText == "€24.00")
         #expect(!card.conversionUnavailable)
     }
 

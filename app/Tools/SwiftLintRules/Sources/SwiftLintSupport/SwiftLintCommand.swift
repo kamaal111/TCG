@@ -2,12 +2,21 @@ import Foundation
 import SwiftParser
 import SwiftSyntax
 
-@main
-enum DefaultArgumentLint {
-    static func main() {
+public struct LintDiagnostic {
+    let position: AbsolutePosition
+    let message: String
+
+    public init(position: AbsolutePosition, message: String) {
+        self.position = position
+        self.message = message
+    }
+}
+
+public enum SwiftLintCommand {
+    public static func run(name: String, inspect: (SourceFileSyntax) -> [LintDiagnostic]) {
         let paths = CommandLine.arguments.dropFirst()
         guard !paths.isEmpty else {
-            writeError("Usage: DefaultArgumentLint <file-or-directory> ...")
+            writeError("Usage: \(name) <file-or-directory> ...")
             exit(2)
         }
 
@@ -15,7 +24,7 @@ enum DefaultArgumentLint {
         for path in paths {
             do {
                 let files = try swiftFiles(at: URL(filePath: path))
-                for diagnostic in files.flatMap(diagnostics(in:)) {
+                for diagnostic in files.flatMap({ diagnostics(in: $0, inspect: inspect) }) {
                     writeError(diagnostic)
                     failed = true
                 }
@@ -27,25 +36,26 @@ enum DefaultArgumentLint {
         exit(failed ? 1 : 0)
     }
 
-    private static func diagnostics(in file: URL) -> [String] {
+    private static func diagnostics(in file: URL, inspect: (SourceFileSyntax) -> [LintDiagnostic]) -> [String] {
         do {
             let source = try String(contentsOf: file, encoding: .utf8)
-            return diagnostics(in: source, file: file.path)
+            return diagnostics(in: source, file: file.path, inspect: inspect)
         } catch {
             return ["\(file.path):1:1: error: Cannot read Swift source: \(error.localizedDescription)"]
         }
     }
 
-    static func diagnostics(in source: String, file: String) -> [String] {
+    public static func diagnostics(
+        in source: String,
+        file: String,
+        inspect: (SourceFileSyntax) -> [LintDiagnostic]
+    ) -> [String] {
         let tree = Parser.parse(source: source)
-        let visitor = DefaultArgumentVisitor(viewMode: .sourceAccurate)
-        visitor.walk(tree)
-
         let locations = SourceLocationConverter(fileName: file, tree: tree)
-        return visitor.positions.map { position in
-            let location = locations.location(for: position)
-            return
-                "\(file):\(location.line):\(location.column): error: Pass this argument explicitly. [no_default_arguments]"
+        let diagnostics = inspect(tree)
+        return diagnostics.map { diagnostic in
+            let location = locations.location(for: diagnostic.position)
+            return "\(file):\(location.line):\(location.column): error: \(diagnostic.message)"
         }
     }
 
@@ -66,23 +76,5 @@ enum DefaultArgumentLint {
 
     private static func writeError(_ message: String) {
         FileHandle.standardError.write(Data((message + "\n").utf8))
-    }
-}
-
-private final class DefaultArgumentVisitor: SyntaxVisitor {
-    private(set) var positions: [AbsolutePosition] = []
-
-    override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
-        if let value = node.defaultValue {
-            positions.append(value.equal.positionAfterSkippingLeadingTrivia)
-        }
-        return .visitChildren
-    }
-
-    override func visit(_ node: EnumCaseParameterSyntax) -> SyntaxVisitorContinueKind {
-        if let value = node.defaultValue {
-            positions.append(value.equal.positionAfterSkippingLeadingTrivia)
-        }
-        return .visitChildren
     }
 }

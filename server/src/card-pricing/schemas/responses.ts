@@ -20,6 +20,17 @@ export { CurrencySchema } from '../../forex/currencies.ts';
 
 const AmountSchema = z.number().nonnegative();
 
+const quoteDisplayTextFields = {
+  low_text: z.string().optional().meta({
+    description: 'Lowest quoted price formatted using Accept-Language when a low quote exists',
+    example: '$146.69',
+  }),
+  market_text: z.string().optional().meta({
+    description: 'Average market price formatted using Accept-Language when a market quote exists',
+    example: '$172.42',
+  }),
+};
+
 const CatalogSetReferenceSchema = z.object({ id: z.string(), name: z.string() });
 
 export const PriceHeadlineSchema = z
@@ -110,6 +121,10 @@ const ConditionValueSchema = z
 const OwnedValuationSchema = z
   .object({
     amount: AmountSchema,
+    amount_text: z.string().meta({
+      description: 'Total value of the owned copies formatted using Accept-Language',
+      example: '$257.00',
+    }),
     currency: CurrencySchema,
     estimated: z.boolean(),
     conversion_unavailable: z.boolean(),
@@ -123,18 +138,82 @@ const quotePricingFields = {
   graded_prices: z.array(GradedPriceSchema).optional(),
 };
 
+const DisplayPriceHeadlineSchema = z
+  .intersection(
+    PriceHeadlineSchema,
+    z.object({
+      amount_text: z.string().meta({
+        description: 'Headline price for this printing formatted using Accept-Language',
+        example: '$146.69',
+      }),
+    }),
+  )
+  .meta({ $id: 'DisplayPriceHeadline', title: 'Display Price Headline' });
+
+const PriceMovementTextSchema = z
+  .object({
+    price_change_text: z.string().meta({
+      description: 'Signed monetary price change for the period formatted using Accept-Language',
+      example: '-$7.36',
+    }),
+  })
+  .meta({ $id: 'PriceMovementText', title: 'Price Movement Text' });
+
+const PriceQuoteTextSchema = z
+  .object({
+    ...quoteDisplayTextFields,
+    trend_7d: PriceMovementTextSchema.optional(),
+    trend_30d: PriceMovementTextSchema.optional(),
+  })
+  .meta({ $id: 'PriceQuoteText', title: 'Price Quote Text' });
+
+const DisplayMarketPriceSchema = z
+  .intersection(MarketPriceSchema, PriceQuoteTextSchema)
+  .meta({ $id: 'DisplayMarketPrice', title: 'Display Market Price' });
+
+const DisplayConditionPriceSchema = z
+  .intersection(ConditionPriceSchema, PriceQuoteTextSchema)
+  .meta({ $id: 'DisplayConditionPrice', title: 'Display Condition Price' });
+
+const DisplayConditionValueSchema = z
+  .intersection(
+    ConditionValueSchema,
+    z.object({
+      amount_text: z.string().meta({
+        description: 'Estimated value for this condition formatted using Accept-Language',
+        example: '$128.50',
+      }),
+    }),
+  )
+  .meta({ $id: 'DisplayConditionValue', title: 'Display Condition Value' });
+
+const DisplayGradedPriceSchema = z
+  .intersection(GradedPriceSchema, z.object(quoteDisplayTextFields))
+  .meta({ $id: 'DisplayGradedPrice', title: 'Display Graded Price' });
+
 export const PricedCardDisplaySchema = z
   .object({
     preferred_currency: CurrencySchema,
     conversion_unavailable: z.boolean(),
-    headline: PriceHeadlineSchema.optional(),
+    headline: DisplayPriceHeadlineSchema.optional(),
+    priced_on_text: z.string().meta({
+      description: 'UTC pricing day formatted using Accept-Language',
+      example: 'Jul 23, 2026',
+    }),
+    fetched_at_text: z.string().meta({
+      description:
+        'Fetch timestamp formatted using Accept-Language and TCG-Time-Zone, with UTC as the time-zone fallback',
+      example: 'Jul 23, 2026, 10:30 AM',
+    }),
     headline_text: z.string().optional().meta({
       description:
         'Headline amount, or an inline range for the complete variant group in search, formatted using Accept-Language (en-US fallback)',
       example: '€2.50–€7.25',
     }),
-    market: MarketPriceSchema.optional(),
-    ...quotePricingFields,
+    market: DisplayMarketPriceSchema.optional(),
+    condition_prices: z.array(DisplayConditionPriceSchema).optional(),
+    condition_values: z.array(DisplayConditionValueSchema).optional(),
+    graded_prices: z.array(DisplayGradedPriceSchema).optional(),
   })
   .meta({ $id: 'PricedCardDisplay', title: 'Priced Card Display' });
 

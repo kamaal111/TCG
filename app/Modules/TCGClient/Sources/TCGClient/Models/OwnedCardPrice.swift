@@ -15,20 +15,20 @@ public enum OwnedCardPriceStatus: String, Codable, Hashable, Sendable {
 }
 
 public struct OwnedValuation: Codable, Hashable, Sendable {
-    public let amount: Double
+    public let amountText: String
     public let currency: Currency
     public let estimated: Bool
     public let conversionUnavailable: Bool
     public let purchasePriceChangePercent: Double?
 
     public init(
-        amount: Double,
+        amountText: String,
         currency: Currency,
         estimated: Bool,
         conversionUnavailable: Bool,
         purchasePriceChangePercent: Double?
     ) {
-        self.amount = amount
+        self.amountText = amountText
         self.currency = currency
         self.estimated = estimated
         self.conversionUnavailable = conversionUnavailable
@@ -36,7 +36,8 @@ public struct OwnedValuation: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case amount, currency, estimated
+        case currency, estimated
+        case amountText = "amount_text"
         case conversionUnavailable = "conversion_unavailable"
         case purchasePriceChangePercent = "purchase_price_change_percent"
     }

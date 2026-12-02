@@ -145,17 +145,18 @@ public struct CardDetailContent<Supplemental: View>: View {
             Text("Pricing", bundle: .module).font(.title2.bold()).accessibilityAddTraits(.isHeader)
             if let ownedQuantities, let values = card.displayConditionValues {
                 ownedPricing(ownedQuantities, values: values)
-            } else if ownedQuantities == nil, card.conditionPrices != nil || card.displayConditionValues != nil {
+            } else if ownedQuantities == nil, card.display?.conditionPrices != nil || card.displayConditionValues != nil
+            {
                 conditionPricing(card.displayConditionPrices, values: card.displayConditionValues ?? [])
-            } else if card.conditionPrices != nil {
-                if !card.displayConditionPrices.contains(where: { $0.low != nil || $0.market != nil }) {
+            } else if card.display?.conditionPrices != nil {
+                if !card.displayConditionPrices.contains(where: { $0.lowText != nil || $0.marketText != nil }) {
                     Text("No price", bundle: .module).foregroundStyle(.secondary)
                 }
                 ForEach(card.displayConditionPrices, id: \.condition) { quote in
                     conditionQuote(quote)
                 }
             } else {
-                legacyPricing(card)
+                summaryPricing(card)
             }
         }
     }
@@ -169,8 +170,8 @@ public struct CardDetailContent<Supplemental: View>: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     quoteAmounts(
-                        low: quote.low,
-                        market: quote.market,
+                        low: quote.lowText,
+                        market: quote.marketText,
                         currency: quote.currency,
                         conversionUnavailable: conversionUnavailable(for: quote.currency)
                     )
@@ -186,12 +187,12 @@ public struct CardDetailContent<Supplemental: View>: View {
         }
     }
 
-    private func legacyPricing(_ card: PricedCard) -> some View {
+    private func summaryPricing(_ card: PricedCard) -> some View {
         Group {
             if let headline = card.displayHeadline {
                 price(
                     "Lowest Near Mint",
-                    amount: headline.amount,
+                    amount: headline.amountText,
                     currency: headline.currency,
                     conversionUnavailable: card.conversionUnavailable
                 )
@@ -204,8 +205,8 @@ public struct CardDetailContent<Supplemental: View>: View {
                 }
                 quoteAmounts(market, conversionUnavailable: card.conversionUnavailable)
             }
-            if card.displayHeadline == nil && card.displayMarket?.low == nil
-                && card.displayMarket?.market == nil
+            if card.displayHeadline == nil && card.displayMarket?.lowText == nil
+                && card.displayMarket?.marketText == nil
             {
                 Text("No price", bundle: .module).foregroundStyle(.secondary)
             }
@@ -215,12 +216,12 @@ public struct CardDetailContent<Supplemental: View>: View {
     private func pricingDates(_ card: PricedCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             LabeledContent {
-                Text(card.pricedOn, format: .dateTime.year().month().day())
+                Text(verbatim: card.pricedOnText)
             } label: {
                 Text("Pricing date", bundle: .module)
             }
             LabeledContent {
-                Text(card.fetchedAt, format: .dateTime.year().month().day().hour().minute())
+                Text(verbatim: card.fetchedAtText)
             } label: {
                 Text("Last fetched", bundle: .module)
             }
@@ -235,7 +236,7 @@ public struct CardDetailContent<Supplemental: View>: View {
                 if let value = values.first(where: { $0.condition == quantity.condition }) {
                     VStack(alignment: .trailing, spacing: 4) {
                         CurrencyAmount(
-                            value.amount,
+                            value.amountText,
                             currency: value.currency,
                             label: nil,
                             conversionUnavailable: value.conversionUnavailable == true
@@ -265,14 +266,14 @@ public struct CardDetailContent<Supplemental: View>: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 conditionHeading(condition)
-                if let quote, let amount = quote.low ?? quote.market {
+                if let quote, let amount = quote.lowText ?? quote.marketText {
                     catalogQuoteAmount(quote, amount: amount)
                 } else if let value = values.first(where: { $0.condition == condition }) {
                     HStack(alignment: .top, spacing: 0) {
                         Text(verbatim: "~")
                             .accessibilityLabel(Text("Estimated price", bundle: .module))
                         CurrencyAmount(
-                            value.amount,
+                            value.amountText,
                             currency: value.currency,
                             label: nil,
                             conversionUnavailable: value.conversionUnavailable == true
@@ -290,10 +291,10 @@ public struct CardDetailContent<Supplemental: View>: View {
         }
     }
 
-    private func catalogQuoteAmount(_ quote: MarketPrice, amount: Double) -> some View {
+    private func catalogQuoteAmount(_ quote: MarketPrice, amount: String) -> some View {
         let conversionUnavailable = conversionUnavailable(for: quote.currency)
         let currencyAmount: CurrencyAmount
-        if let low = quote.low, let market = quote.market {
+        if let low = quote.lowText, let market = quote.marketText {
             currencyAmount = CurrencyAmount(
                 low: low,
                 market: market,
@@ -325,8 +326,8 @@ public struct CardDetailContent<Supplemental: View>: View {
     @ViewBuilder
     private func quoteAmounts(_ quote: MarketPrice, conversionUnavailable: Bool) -> some View {
         quoteAmounts(
-            low: quote.low,
-            market: quote.market,
+            low: quote.lowText,
+            market: quote.marketText,
             currency: quote.currency,
             conversionUnavailable: conversionUnavailable
         )
@@ -334,9 +335,12 @@ public struct CardDetailContent<Supplemental: View>: View {
     }
 
     @ViewBuilder
-    private func quoteAmounts(low: Double?, market: Double?, currency: Currency, conversionUnavailable: Bool)
-        -> some View
-    {
+    private func quoteAmounts(
+        low: String?,
+        market: String?,
+        currency: Currency,
+        conversionUnavailable: Bool
+    ) -> some View {
         if let low {
             price("Low", amount: low, currency: currency, conversionUnavailable: conversionUnavailable)
         }
@@ -372,7 +376,7 @@ public struct CardDetailContent<Supplemental: View>: View {
 
     private func price(
         _ title: LocalizedStringKey,
-        amount: Double,
+        amount: String,
         currency: Currency,
         conversionUnavailable: Bool
     ) -> some View {
@@ -398,7 +402,7 @@ public struct CardDetailContent<Supplemental: View>: View {
         LabeledContent {
             VStack(alignment: .trailing, spacing: 4) {
                 CurrencyAmount(
-                    movement.priceChange,
+                    movement.priceChangeText,
                     currency: currency,
                     label: nil,
                     conversionUnavailable: conversionUnavailable

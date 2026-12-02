@@ -62,7 +62,7 @@ export function displayVariantPriceRanges(
 
     headlines.set(
       number,
-      formatDisplayPrice({ amount: range.minimum, currency }, display.locale, {
+      formatDisplayPrice({ amount: range.minimum, currency }, display.format, {
         maximum: range.maximum,
         conversionUnavailable: currency !== display.currency,
       }),

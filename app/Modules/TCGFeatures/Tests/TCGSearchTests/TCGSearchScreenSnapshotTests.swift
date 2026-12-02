@@ -58,24 +58,20 @@ struct TCGSearchScreenSnapshotTests {
     }
 
     private var priceRangeGroup: CardVariantGroup? {
-        let amounts = [4, 7.25, 2.50, 5, 6]
+        let amounts = ["€4.00", "€7.25", "€2.50", "€5.00", "€6.00"]
         let variants = amounts.enumerated()
         let cards = variants.map { index, amount in
-            let headline = PriceHeadline(amount: amount, currency: .eur, metric: .lowestNearMint)
-            var display = PricedCardDisplay(
+            let display = PricedCardDisplay(
                 preferredCurrency: .eur,
-                headline: headline,
+                headline: .init(amountText: amount, currency: .eur),
+                headlineText: "€2.50–€7.25",
                 market: nil,
                 conditionPrices: nil,
                 conditionValues: nil,
+                gradedPrices: nil,
                 conversionUnavailable: false
             )
-            display.headlineText = "€2.50–€7.25"
-            return SearchVariantFixtures.pricedVariant(
-                index,
-                headline: headline,
-                display: display
-            )
+            return SearchVariantFixtures.pricedVariant(index, display: display)
         }
         return CardVariantGroup.group(cards).first
     }
@@ -158,6 +154,7 @@ struct TCGSearchScreenSnapshotTests {
             id: "wishlist-shiftry",
             printingKey: nil,
             isWishlisted: true,
+            catalogSets: nil,
             game: .pokemon,
             name: "ダーテング",
             cardNumber: "072/071",
@@ -167,13 +164,12 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: "Shiftry",
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: date,
-            fetchedAt: date
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         #expect(search.results.isEmpty)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -268,6 +264,7 @@ struct TCGSearchScreenSnapshotTests {
                 id: "550e8400-e29b-41d4-a716-446655440000",
                 printingKey: String(repeating: "a", count: 64),
                 isWishlisted: saved,
+                catalogSets: nil,
                 game: .onePiece,
                 name: "Monkey.D.Luffy",
                 cardNumber: "OP05-119",
@@ -277,13 +274,12 @@ struct TCGSearchScreenSnapshotTests {
                 englishSearchAlias: nil,
                 variantName: "Alternate Art",
                 imageURL: nil,
-                headline: nil,
-                market: nil,
-                conditionPrices: nil,
-                conditionValues: nil,
+                marketEstimate: nil,
+                conditionEstimates: nil,
                 display: nil,
                 pricedOn: Date(timeIntervalSince1970: 0),
-                fetchedAt: Date(timeIntervalSince1970: 0)
+                pricedOnText: "—",
+                fetchedAtText: "—"
             )
             await assertScreenSnapshot(
                 testName: testName,
@@ -357,6 +353,7 @@ struct TCGSearchScreenSnapshotTests {
             id: source.id,
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: source.game,
             name: source.name,
             cardNumber: source.cardNumber,
@@ -366,20 +363,21 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: source.englishSearchAlias,
             variantName: nil,
             imageURL: source.imageURL,
-            headline: source.headline,
-            market: source.market,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: .init(
                 preferredCurrency: .eur,
                 headline: nil,
+                headlineText: nil,
                 market: nil,
                 conditionPrices: nil,
                 conditionValues: nil,
+                gradedPrices: nil,
                 conversionUnavailable: true
             ),
             pricedOn: source.pricedOn,
-            fetchedAt: source.fetchedAt
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         #expect(card.conversionUnavailable)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -682,6 +680,7 @@ struct TCGSearchScreenSnapshotTests {
             id: "missing-price",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Nami",
             cardNumber: "OP01-016",
@@ -691,13 +690,21 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: nil,
+                conditionPrices: nil,
+                conditionValues: nil,
+                gradedPrices: nil,
+                conversionUnavailable: false
+            ),
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
-            fetchedAt: Date(timeIntervalSince1970: 1_750_000_000)
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -752,6 +759,7 @@ struct TCGSearchScreenSnapshotTests {
             id: "details",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",
             cardNumber: "186/196",
@@ -761,20 +769,28 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: URL(string: "https://images.example.com/giratina.png")!,
-            headline: PriceHeadline(amount: 420, currency: .usd, metric: .lowestNearMint),
-            market: MarketPrice(
-                condition: .nearMint,
-                currency: .usd,
-                low: 420,
-                market: 450,
-                trend7d: PriceMovement(priceChange: 12, percentChange: 2.7),
-                trend30d: PriceMovement(priceChange: -20, percentChange: -4.3)
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: .init(amountText: "$420.00", currency: .usd),
+                headlineText: nil,
+                market: .init(
+                    condition: .nearMint,
+                    currency: .usd,
+                    lowText: "$420.00",
+                    marketText: "$450.00",
+                    trend7d: .init(priceChangeText: "$12.00", percentChange: 2.7, trend: .up),
+                    trend30d: .init(priceChangeText: "-$20.00", percentChange: -4.3, trend: .down)
+                ),
+                conditionPrices: nil,
+                conditionValues: nil,
+                gradedPrices: nil,
+                conversionUnavailable: false
             ),
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: nil,
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
-            fetchedAt: Date(timeIntervalSince1970: 1_750_000_000)
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
     }
 
@@ -820,8 +836,8 @@ struct TCGSearchScreenSnapshotTests {
 
     private var gradedPrices: [GradedPrice] {
         [
-            .init(company: "BGS", grade: 9.5, currency: .usd, low: nil, market: 90, population: nil),
-            .init(company: "PSA", grade: 10, currency: .usd, low: 80, market: 100, population: 125),
+            .init(company: "BGS", grade: 9.5, currency: .usd, lowText: nil, marketText: "$90.00", population: nil),
+            .init(company: "PSA", grade: 10, currency: .usd, lowText: "$80.00", marketText: "$100.00", population: 125),
         ]
     }
 
@@ -831,6 +847,7 @@ struct TCGSearchScreenSnapshotTests {
             id: "graded-only",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",
             cardNumber: "186/196",
@@ -840,14 +857,21 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: [],
-            conditionValues: [],
-            gradedPrices: gradedPrices,
-            display: nil,
+            marketEstimate: nil,
+            conditionEstimates: [],
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: nil,
+                conditionPrices: [],
+                conditionValues: [],
+                gradedPrices: gradedPrices,
+                conversionUnavailable: false
+            ),
             pricedOn: pricedOn,
-            fetchedAt: pricedOn
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         return TCGSearchDetailView(
             card: card,
@@ -872,6 +896,7 @@ struct TCGSearchScreenSnapshotTests {
             id: "catalog-condition-prices",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",
             cardNumber: "186/196",
@@ -881,54 +906,61 @@ struct TCGSearchScreenSnapshotTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: detailCard.imageURL,
-            headline: nil,
-            market: nil,
-            conditionPrices: [
-                MarketPrice(
-                    condition: .nearMint,
-                    currency: .usd,
-                    low: 18,
-                    market: 20,
-                    trend7d: nil,
-                    trend30d: nil
-                ),
-                MarketPrice(
-                    condition: .excellent,
-                    currency: .usd,
-                    low: 0.02,
-                    market: 0.02,
-                    trend7d: nil,
-                    trend30d: nil
-                ),
-                MarketPrice(
-                    condition: .played,
-                    currency: .usd,
-                    low: nil,
-                    market: 0.01,
-                    trend7d: PriceMovement(priceChange: 0.002, percentChange: 25),
-                    trend30d: nil
-                ),
-            ],
-            conditionValues: [
-                ConditionValue(
-                    condition: .mint,
-                    currency: .usd,
-                    amount: 20 / 0.9,
-                    basis: .adjusted,
-                    conversionUnavailable: nil
-                ),
-                ConditionValue(
-                    condition: .good,
-                    currency: .usd,
-                    amount: 0.015,
-                    basis: .interpolated,
-                    conversionUnavailable: nil
-                ),
-            ],
-            gradedPrices: gradedPrices,
-            display: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: nil,
+                conditionPrices: [
+                    MarketPrice(
+                        condition: .nearMint,
+                        currency: .usd,
+                        lowText: "$18.00",
+                        marketText: "$20.00",
+                        trend7d: nil,
+                        trend30d: nil
+                    ),
+                    MarketPrice(
+                        condition: .excellent,
+                        currency: .usd,
+                        lowText: "$0.02",
+                        marketText: "$0.02",
+                        trend7d: nil,
+                        trend30d: nil
+                    ),
+                    MarketPrice(
+                        condition: .played,
+                        currency: .usd,
+                        lowText: nil,
+                        marketText: "$0.01",
+                        trend7d: PriceMovement(priceChangeText: "$0.00", percentChange: 25, trend: .up),
+                        trend30d: nil
+                    ),
+                ],
+                conditionValues: [
+                    ConditionValue(
+                        condition: .mint,
+                        currency: .usd,
+                        amountText: "$22.22",
+                        basis: .adjusted,
+                        conversionUnavailable: nil
+                    ),
+                    ConditionValue(
+                        condition: .good,
+                        currency: .usd,
+                        amountText: "$0.02",
+                        basis: .interpolated,
+                        conversionUnavailable: nil
+                    ),
+                ],
+                gradedPrices: gradedPrices,
+                conversionUnavailable: false
+            ),
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
-            fetchedAt: Date(timeIntervalSince1970: 1_750_000_000)
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
     }
 

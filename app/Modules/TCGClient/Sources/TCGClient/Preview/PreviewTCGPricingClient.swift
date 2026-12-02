@@ -56,6 +56,7 @@ struct PreviewTCGPricingClient: TCGPricingClient {
             id: "00000000-0000-0000-0000-000000000001",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Marshall.D.Teach",
             cardNumber: "OP09-093",
@@ -65,25 +66,34 @@ struct PreviewTCGPricingClient: TCGPricingClient {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: URL(string: "https://example.com/cards/marshall-d-teach.png"),
-            headline: .init(amount: 8.75, currency: .usd, metric: .lowestNearMint),
-            market: .init(
-                condition: .nearMint,
-                currency: .usd,
-                low: 8.75,
-                market: 9.60,
-                trend7d: .init(priceChange: 0.10, percentChange: 1.05),
-                trend30d: .init(priceChange: 0.85, percentChange: 9.71)
+            marketEstimate: .init(amount: 9.60, currency: .usd),
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: .init(amountText: "$8.75", currency: .usd),
+                headlineText: "$8.75",
+                market: .init(
+                    condition: .nearMint,
+                    currency: .usd,
+                    lowText: "$8.75",
+                    marketText: "$9.60",
+                    trend7d: .init(priceChangeText: "$0.10", percentChange: 1.05, trend: .up),
+                    trend30d: .init(priceChangeText: "$0.85", percentChange: 9.71, trend: .up)
+                ),
+                conditionPrices: nil,
+                conditionValues: nil,
+                gradedPrices: nil,
+                conversionUnavailable: false
             ),
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: nil,
             pricedOn: fixedDate,
-            fetchedAt: fixedDate
+            pricedOnText: "Jul 23, 2025",
+            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
         ),
         PricedCard(
             id: "00000000-0000-0000-0000-000000000002",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Giratina VSTAR",
             cardNumber: "GG69",
@@ -93,20 +103,28 @@ struct PreviewTCGPricingClient: TCGPricingClient {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: URL(string: "https://example.com/cards/giratina-vstar.png"),
-            headline: .init(amount: 146.69, currency: .usd, metric: .lowestNearMint),
-            market: .init(
-                condition: .nearMint,
-                currency: .usd,
-                low: 146.69,
-                market: 172.42,
-                trend7d: .init(priceChange: 7.36, percentChange: 4.46),
-                trend30d: .init(priceChange: 13.88, percentChange: 8.75)
+            marketEstimate: .init(amount: 172.42, currency: .usd),
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: .init(amountText: "$146.69", currency: .usd),
+                headlineText: "$146.69",
+                market: .init(
+                    condition: .nearMint,
+                    currency: .usd,
+                    lowText: "$146.69",
+                    marketText: "$172.42",
+                    trend7d: .init(priceChangeText: "$7.36", percentChange: 4.46, trend: .up),
+                    trend30d: .init(priceChangeText: "$13.88", percentChange: 8.75, trend: .up)
+                ),
+                conditionPrices: nil,
+                conditionValues: nil,
+                gradedPrices: nil,
+                conversionUnavailable: false
             ),
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: nil,
             pricedOn: fixedDate,
-            fetchedAt: fixedDate
+            pricedOnText: "Jul 23, 2025",
+            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
         ),
     ]
 

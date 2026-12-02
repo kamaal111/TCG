@@ -223,14 +223,16 @@ public struct TCGClient: Sendable {
         let diagnostics = RequestDiagnosticsMiddleware(
             logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
         )
-        let acceptLanguage = AcceptLanguageMiddleware { Locale.autoupdatingCurrent.identifier }
+        let displayPreferences = DisplayPreferencesMiddleware {
+            (Locale.autoupdatingCurrent.identifier, TimeZone.autoupdatingCurrent.identifier)
+        }
         let tokenClient = Client(
             serverURL: server.url,
             configuration: configuration,
             transport: transport,
             middlewares: [
                 diagnostics,
-                acceptLanguage,
+                displayPreferences,
                 SessionTokenMiddleware(credentialsKey: credentialsKeychainKey, credentialsStore: credentialsStore),
             ]
         )
@@ -246,7 +248,7 @@ public struct TCGClient: Sendable {
             transport: transport,
             middlewares: [
                 diagnostics,
-                acceptLanguage,
+                displayPreferences,
                 AuthorizationMiddleware(tokenProvider: tokenProvider),
                 OfflineManifestETagMiddleware(),
             ]

@@ -52,23 +52,37 @@ integrationTest(
     const english = await app.request(path, { headers: authenticatedHeaders });
     expect(english.status).toBe(200);
     expect(english.headers.get('Vary')).toContain('Accept-Language');
+    expect(english.headers.get('Vary')).toContain('TCG-Time-Zone');
     const original = PricingSearchResponseSchema.parse(await english.json());
     expect(original.entries[0]?.display?.headline_text).toBe('€117.35');
 
     const headers = new Headers(authenticatedHeaders);
     headers.set('Accept-Language', 'de-DE;q=0.4,nl-NL;q=0.9');
+    headers.set('TCG-Time-Zone', 'Europe/Amsterdam');
     const dutch = await app.request(path, { headers });
     expect(dutch.status).toBe(200);
     expect(dutch.headers.get('Vary')).toContain('Accept-Language');
-    expect(PricingSearchResponseSchema.parse(await dutch.json())).toEqual({
-      ...original,
-      entries: original.entries.map(card => ({
-        ...card,
-        display: { ...card.display, headline_text: '€ 117,35' },
-      })),
+    const localized = PricingSearchResponseSchema.parse(await dutch.json()).entries[0];
+    expect(localized?.headline).toEqual(original.entries[0]?.headline);
+    expect(localized?.priced_on).toBe(original.entries[0]?.priced_on);
+    expect(localized?.fetched_at).toBe(original.entries[0]?.fetched_at);
+    expect(localized?.display).toMatchObject({
+      headline: { amount: 117.352, amount_text: '€ 117,35', currency: 'EUR' },
+      headline_text: '€ 117,35',
+      market: { low_text: '€ 117,35' },
     });
+    expect(localized?.display?.fetched_at_text).not.toBe(original.entries[0]?.display?.fetched_at_text);
+
+    headers.set('Accept-Language', 'en-US');
+    const timeZoneResponse = await app.request(path, { headers });
+    expect(timeZoneResponse.status).toBe(200);
+    const inAmsterdam = PricingSearchResponseSchema.parse(await timeZoneResponse.json()).entries[0];
+    expect(inAmsterdam?.display?.headline_text).toBe(original.entries[0]?.display?.headline_text);
+    expect(inAmsterdam?.display?.priced_on_text).toBe(original.entries[0]?.display?.priced_on_text);
+    expect(inAmsterdam?.display?.fetched_at_text).not.toBe(original.entries[0]?.display?.fetched_at_text);
 
     headers.set('Accept-Language', 'nl_NL,en-GB;q=invalid,zz-ZZ,*;q=0.4,de-DE;q=0');
+    headers.set('TCG-Time-Zone', 'Invalid/TimeZone');
     const fallback = await app.request(path, { headers });
     expect(fallback.status).toBe(200);
     expect(PricingSearchResponseSchema.parse(await fallback.json())).toEqual(original);
@@ -92,7 +106,7 @@ integrationTest(
     expect(created.purchases[0]).toMatchObject({
       purchase_price: '1500.000000',
       currency: 'JPY',
-      display_price: { amount: '10.000000', currency: 'EUR', conversion_unavailable: false },
+      display_price: { amount: '10.000000', amount_text: '€10.00', currency: 'EUR', conversion_unavailable: false },
     });
     const saved = await db.query.cardPurchaseBatch.findFirst({ where: { cardId: created.id } });
     expect(saved).toMatchObject({ purchasePrice: '1500.000000', currency: 'JPY' });

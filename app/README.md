@@ -31,6 +31,10 @@ The syntax check runs automatically through `just lint`, `just format-check-app`
 `@kamaal111/kamaal-quality-config` through `pnpm exec kqc swift-lint app`.
 Its regression tests are maintained in the shared package.
 
+The app also runs `DefaultArgumentLint` and `SetterAccessLint` as separate
+commands. Use `private(set)` whenever a declaration specifies setter access.
+Use `just test-swift-lint` to run both rules' tests.
+
 `just format-app` and `just format-check-app` use the installed package's
 `swift-format.json` explicitly, keeping formatting consistent across apps.
 

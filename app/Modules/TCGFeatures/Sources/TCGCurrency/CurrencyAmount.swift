@@ -2,29 +2,47 @@ import SwiftUI
 import TCGClient
 
 public struct CurrencyAmount: View {
-    private let amount: Decimal
-    private let marketAmount: Decimal?
+    private let amount: Text
+    private let marketAmount: Text?
     private let source: Currency
     private let label: String?
     private let conversionUnavailable: Bool
 
     public init(_ amount: Decimal, currency: Currency, label: String?, conversionUnavailable: Bool) {
+        self.init(
+            Text(amount, format: .currency(code: currency.rawValue)),
+            marketAmount: nil,
+            currency: currency,
+            label: label,
+            conversionUnavailable: conversionUnavailable
+        )
+    }
+
+    package init(_ amount: String, currency: Currency, label: String?, conversionUnavailable: Bool) {
+        self.init(
+            Text(verbatim: amount),
+            marketAmount: nil,
+            currency: currency,
+            label: label,
+            conversionUnavailable: conversionUnavailable
+        )
+    }
+
+    package init(low: String, market: String, currency: Currency, conversionUnavailable: Bool) {
+        self.init(
+            Text(verbatim: low),
+            marketAmount: Text(verbatim: market),
+            currency: currency,
+            label: nil,
+            conversionUnavailable: conversionUnavailable
+        )
+    }
+
+    private init(_ amount: Text, marketAmount: Text?, currency: Currency, label: String?, conversionUnavailable: Bool) {
         self.amount = amount
-        marketAmount = nil
+        self.marketAmount = marketAmount
         source = currency
         self.label = label
-        self.conversionUnavailable = conversionUnavailable
-    }
-
-    public init(_ amount: Double, currency: Currency, label: String?, conversionUnavailable: Bool) {
-        self.init(Decimal(amount), currency: currency, label: label, conversionUnavailable: conversionUnavailable)
-    }
-
-    public init(low: Double, market: Double, currency: Currency, conversionUnavailable: Bool) {
-        amount = Decimal(low)
-        marketAmount = Decimal(market)
-        source = currency
-        label = nil
         self.conversionUnavailable = conversionUnavailable
     }
 
@@ -41,36 +59,31 @@ public struct CurrencyAmount: View {
 
     @ViewBuilder
     private var amountLine: some View {
-        if let marketAmount {
-            let format = Decimal.FormatStyle.Currency(code: source.rawValue)
-            let range = Text("\(amount, format: format) - \(marketAmount, format: format)", bundle: .module)
+        let low = amount
+        if let market = marketAmount {
+            let range = Text("\(low) - \(market)", bundle: .module)
             let visibleAmount =
                 conversionUnavailable ? Text("\(range) (\(source.rawValue))", bundle: .module) : range
             visibleAmount
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .accessibilityLabel(
-                    Text("Low \(amount, format: format), market \(marketAmount, format: format)", bundle: .module)
+                    Text("Low \(low), market \(market)", bundle: .module)
                 )
         } else if conversionUnavailable {
             if let label {
                 Text(
-                    "\(label) \(amount, format: .currency(code: source.rawValue)) (\(source.rawValue))",
+                    "\(label) \(low) (\(source.rawValue))",
                     bundle: .module
                 )
             } else {
-                Text("\(amount, format: .currency(code: source.rawValue)) (\(source.rawValue))", bundle: .module)
+                Text("\(low) (\(source.rawValue))", bundle: .module)
             }
+        } else if let label {
+            Text("\(label) \(low)", bundle: .module)
         } else {
-            formatted(amount, currency: source)
+            low
         }
-    }
-
-    private func formatted(_ amount: Decimal, currency: Currency) -> Text {
-        if let label {
-            return Text("\(label) \(amount, format: .currency(code: currency.rawValue))", bundle: .module)
-        }
-        return Text(amount, format: .currency(code: currency.rawValue))
     }
 
 }

@@ -190,7 +190,7 @@ struct TCGCardDetailScreen: View {
                     if pricePrivacy?.hidePrices != true {
                         if let price = batch.displayPrice {
                             CurrencyAmount(
-                                price.amount,
+                                price.amountText,
                                 currency: price.currency,
                                 label: nil,
                                 conversionUnavailable: price.conversionUnavailable

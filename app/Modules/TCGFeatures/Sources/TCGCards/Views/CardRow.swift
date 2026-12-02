@@ -35,7 +35,7 @@ struct CardRow: View {
         }
     }
 
-    private var hasConditionPricing: Bool { cardWithPrice.price?.price?.conditionValues != nil }
+    private var hasConditionPricing: Bool { cardWithPrice.price?.price?.conditionEstimates != nil }
 
     private var purchasePriceChangePercent: Double? {
         hasConditionPricing

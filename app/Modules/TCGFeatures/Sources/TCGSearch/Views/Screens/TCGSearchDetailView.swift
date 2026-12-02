@@ -91,11 +91,7 @@ struct TCGSearchDetailView<AddForm: View>: View {
             {
                 return nil
             }
-            let hasPrice =
-                card.headline != nil || card.market != nil || !card.displayConditionPrices.isEmpty
-                || card.displayConditionValues?.isEmpty == false
-                || !card.displayGradedPrices.isEmpty
-            return card.display != nil || hasPrice ? card : nil
+            return card.display != nil ? card : nil
         }
         let card = selectedCard
         guard let currencyState else { return card }

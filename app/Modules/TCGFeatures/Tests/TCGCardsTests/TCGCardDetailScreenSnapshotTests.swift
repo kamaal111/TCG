@@ -256,7 +256,7 @@ struct TCGCardDetailScreenSnapshotTests {
             ConditionValue(
                 condition: quantity.condition,
                 currency: .usd,
-                amount: 22.22,
+                amountText: "$22.22",
                 basis: .adjusted,
                 conversionUnavailable: nil
             )
@@ -265,6 +265,7 @@ struct TCGCardDetailScreenSnapshotTests {
             id: "owned-conditions",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: card.game,
             name: card.name,
             cardNumber: card.cardNumber,
@@ -274,13 +275,21 @@ struct TCGCardDetailScreenSnapshotTests {
             englishSearchAlias: card.englishSearchAlias,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: quotes,
-            display: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: nil,
+                conditionPrices: nil,
+                conditionValues: quotes,
+                gradedPrices: nil,
+                conversionUnavailable: false
+            ),
             pricedOn: pricedOn,
-            fetchedAt: pricedOn
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         let price = OwnedCardPrice(cardId: card.id, status: .priced, price: priced, valuation: nil)
         let model = TCGCardDetailScreenModel(card: .init(card: card, price: price, imageURL: nil))
@@ -299,6 +308,7 @@ struct TCGCardDetailScreenSnapshotTests {
             id: "graded-only",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: card.game,
             name: card.name,
             cardNumber: card.cardNumber,
@@ -308,14 +318,30 @@ struct TCGCardDetailScreenSnapshotTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: [],
-            conditionValues: [],
-            gradedPrices: [.init(company: "PSA", grade: 10, currency: .usd, low: 80, market: 100, population: nil)],
-            display: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: .init(
+                preferredCurrency: .usd,
+                headline: nil,
+                headlineText: nil,
+                market: nil,
+                conditionPrices: nil,
+                conditionValues: [],
+                gradedPrices: [
+                    .init(
+                        company: "PSA",
+                        grade: 10,
+                        currency: .usd,
+                        lowText: "$80.00",
+                        marketText: "$100.00",
+                        population: nil
+                    )
+                ],
+                conversionUnavailable: false
+            ),
             pricedOn: pricedOn,
-            fetchedAt: pricedOn
+            pricedOnText: "Jun 15, 2025",
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         let price = OwnedCardPrice(cardId: card.id, status: .noPrice, price: priced, valuation: nil)
         let model = TCGCardDetailScreenModel(card: .init(card: card, price: price, imageURL: nil))

@@ -1,10 +1,10 @@
 import { err, ok, type Result } from 'neverthrow';
 
 import { ForexCollector, type ForexCollectionResult } from './collector.ts';
-import type { ForexDisplayContext } from './display.ts';
+import { DISPLAY_TIME_ZONE_HEADER, resolveDisplayLocale, resolveDisplayTimeZone } from './display-locale.ts';
+import { createDisplayFormatter, type ForexDisplayContext } from './display.ts';
 import type { ForexError } from './errors.ts';
 import { ExchangeRatesReadFailed, ExchangeRatesUnavailable, type ForexException } from './exceptions.ts';
-import { resolveNumberLocale } from './number-locale.ts';
 import type { HonoContext } from '../context.ts';
 import type { ForexSnapshot } from './schemas/responses.ts';
 
@@ -26,14 +26,21 @@ export class ForexService {
   }
 
   async displayContext(): Promise<Result<ForexDisplayContext, ForexException>> {
+    return (await this.findLatestSnapshot()).map(snapshot => this.requestDisplayContext(snapshot));
+  }
+
+  displayContextWithoutRates(): ForexDisplayContext {
+    return this.requestDisplayContext(undefined);
+  }
+
+  private requestDisplayContext(snapshot: ForexSnapshot | undefined): ForexDisplayContext {
     const currency = this.c.get('preferredCurrency');
+    const locale = resolveDisplayLocale(this.c.req.header('Accept-Language'));
+    const timeZone = resolveDisplayTimeZone(this.c.req.header(DISPLAY_TIME_ZONE_HEADER));
+    this.c.header('Vary', 'Accept-Language', { append: true });
+    this.c.header('Vary', DISPLAY_TIME_ZONE_HEADER, { append: true });
 
-    return (await this.findLatestSnapshot()).map(snapshot => {
-      const locale = resolveNumberLocale(this.c.req.header('Accept-Language'));
-      this.c.header('Vary', 'Accept-Language', { append: true });
-
-      return { currency, locale, snapshot };
-    });
+    return { currency, format: createDisplayFormatter(locale, timeZone), snapshot };
   }
 
   async latestSnapshot(): Promise<Result<ForexSnapshot, ForexException>> {

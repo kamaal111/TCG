@@ -55,6 +55,7 @@ struct TCGSearchScreenModelTests {
             id: "zoro-foil",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",
             cardNumber: "OP01-025",
@@ -64,18 +65,18 @@ struct TCGSearchScreenModelTests {
             englishSearchAlias: nil,
             variantName: "foil",
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: .now,
-            fetchedAt: .now
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         let alternate = PricedCard(
             id: "zoro-alt",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",
             cardNumber: " op01-025 ",
@@ -85,19 +86,19 @@ struct TCGSearchScreenModelTests {
             englishSearchAlias: nil,
             variantName: "altArt",
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: .now,
-            fetchedAt: .now
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         let pokemon = ["pikachu-one", "pikachu-two"].map { id in
             PricedCard(
                 id: id,
                 printingKey: nil,
                 isWishlisted: nil,
+                catalogSets: nil,
                 game: .pokemon,
                 name: "Pikachu",
                 cardNumber: "25",
@@ -107,13 +108,12 @@ struct TCGSearchScreenModelTests {
                 englishSearchAlias: nil,
                 variantName: nil,
                 imageURL: nil,
-                headline: nil,
-                market: nil,
-                conditionPrices: nil,
-                conditionValues: nil,
+                marketEstimate: nil,
+                conditionEstimates: nil,
                 display: nil,
                 pricedOn: .now,
-                fetchedAt: .now
+                pricedOnText: "—",
+                fetchedAtText: "—"
             )
         }
         let groups = CardVariantGroup.group([base] + pokemon + [alternate])
@@ -867,10 +867,10 @@ actor HistoryPricingTransport: ClientTransport {
         if outcome == .unavailable { return (HTTPResponse(status: .serviceUnavailable), HTTPBody("{}")) }
         if outcome == .empty { return (HTTPResponse(status: .ok), HTTPBody(#"{"entries": [], "next_cursor": null}"#)) }
         if outcome == .groupedUSD {
-            return try groupedVariants(amounts: [5, 10], currency: "USD", text: "$5.00–$10.00")
+            return try groupedVariants(amounts: [5, 10], currency: "USD", symbol: "$", text: "$5.00–$10.00")
         }
         if outcome == .groupedEUR {
-            return try groupedVariants(amounts: [4, 8], currency: "EUR", text: "€4.00–€8.00")
+            return try groupedVariants(amounts: [4, 8], currency: "EUR", symbol: "€", text: "€4.00–€8.00")
         }
         if outcome == .sets {
             let cards: [(String, String?)] = [
@@ -881,6 +881,14 @@ actor HistoryPricingTransport: ClientTransport {
                     "id": id, "game": "pokemon", "name": "Giratina", "card_number": "GG69",
                     "headline": ["amount": 10, "currency": "USD", "metric": "lowest_near_mint"],
                     "market": ["condition": "near_mint", "currency": "USD", "low": 10, "market": 10],
+                    "display": [
+                        "preferred_currency": "USD", "conversion_unavailable": false,
+                        "priced_on_text": "Oct 2, 2026", "fetched_at_text": "Oct 2, 2026, 12:00 PM",
+                        "headline": [
+                            "amount": 10, "amount_text": "$10.00", "currency": "USD", "metric": "lowest_near_mint",
+                        ],
+                        "market": ["condition": "near_mint", "currency": "USD", "market": 10, "market_text": "$10.00"],
+                    ],
                     "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z",
                 ]
                 card["set_name"] = setName
@@ -890,6 +898,8 @@ actor HistoryPricingTransport: ClientTransport {
             return (HTTPResponse(status: .ok), HTTPBody(data))
         }
         let amount = outcome == .updated ? 20 : 10
+        let currency = outcome == .updated ? "EUR" : "USD"
+        let amountText = outcome == .updated ? "€20.00" : "$10.00"
         let id = outcome == .firstPage ? "zenith" : "giratina"
         let nextCursor = outcome == .firstPage ? "\"continue-search\"" : "null"
         let body = """
@@ -899,6 +909,11 @@ actor HistoryPricingTransport: ClientTransport {
                 "id": "\(id)", "game": "pokemon", "name": "Giratina", "card_number": "GG69",
                 "rarity": "Rare", "headline": {"amount": \(amount), "currency": "USD", "metric": "lowest_near_mint"},
                 "market": {"condition": "near_mint", "currency": "USD", "low": 10, "market": 10},
+                "display": {"preferred_currency": "\(currency)", "conversion_unavailable": false,
+                  "priced_on_text": "Oct 2, 2026", "fetched_at_text": "Oct 2, 2026, 12:00 PM",
+                  "headline": {"amount": \(amount), "amount_text": "\(amountText)", "currency": "\(currency)",
+                    "metric": "lowest_near_mint"},
+                  "market": {"condition": "near_mint", "currency": "USD", "market": 10, "market_text": "$10.00"}},
                 "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z"
               }]
             }
@@ -906,16 +921,20 @@ actor HistoryPricingTransport: ClientTransport {
         return (HTTPResponse(status: .ok), HTTPBody(body))
     }
 
-    private func groupedVariants(amounts: [Int], currency: String, text: String) throws -> (HTTPResponse, HTTPBody?) {
+    private func groupedVariants(amounts: [Int], currency: String, symbol: String, text: String) throws -> (
+        HTTPResponse, HTTPBody?
+    ) {
         let ids = amounts.indices
         let entries = ids.map { index -> [String: Any] in
             let headline: [String: Any] = [
-                "amount": amounts[index], "currency": currency, "metric": "lowest_near_mint",
+                "amount": amounts[index], "amount_text": "\(symbol)\(amounts[index]).00",
+                "currency": currency, "metric": "lowest_near_mint",
             ]
             return [
                 "id": "zoro-\(index)", "game": "one_piece", "name": "Roronoa Zoro", "card_number": "OP01-025",
                 "display": [
                     "preferred_currency": currency, "conversion_unavailable": false, "headline": headline,
+                    "priced_on_text": "Oct 2, 2026", "fetched_at_text": "Oct 2, 2026, 12:00 PM",
                     "headline_text": text,
                 ],
                 "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z",

@@ -20,7 +20,7 @@ struct CardFormValues: Equatable {
     var batches: [PurchaseBatchFormValue] = []
     var preferredCurrency: Currency?
     var exchangeRates: ExchangeRates?
-    var conditionValues: [ConditionValue]?
+    var conditionValues: [ConditionEstimate]?
     var defaultMarketPrice: Decimal?
     var defaultMarketCurrency: Currency?
     var marketPricedOn: Date?
@@ -107,9 +107,9 @@ struct CardFormValues: Equatable {
     }
 
     mutating func updateMarketDefault(_ pricedCard: PricedCard) {
-        conditionValues = pricedCard.conditionValues
-        defaultMarketPrice = pricedCard.market?.market.flatMap(marketDecimal)
-        defaultMarketCurrency = pricedCard.market?.currency
+        conditionValues = pricedCard.conditionEstimates
+        defaultMarketPrice = pricedCard.marketEstimate?.amount.flatMap(marketDecimal)
+        defaultMarketCurrency = pricedCard.marketEstimate?.currency
         marketPricedOn = pricedCard.pricedOn
         illustrator = pricedCard.illustrator ?? illustrator
         englishSearchAlias = pricedCard.englishSearchAlias ?? englishSearchAlias

@@ -15,16 +15,25 @@ export function hashOfflineRecord(value: CardWithPriceResponse | Collection | z.
 }
 
 export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionIDs | undefined) {
-  const snapshot = await c.get('offlineCollectionRepository').read(ids);
+  const [snapshot, display] = await Promise.all([
+    c.get('offlineCollectionRepository').read(ids),
+    c.get('forexService').displayContext(),
+  ]);
+
+  const presentation = display.isOk() ? display.value : c.get('forexService').displayContextWithoutRates();
 
   const cards = snapshot.cards.map(({ owned, price }) => {
     const cached = price != null ? serializePricedCard(owned.game, price, c.get('config').PUBLIC_BASE_URL) : undefined;
 
     if (cached == null) {
-      return serializeCardWithPrice(owned, { card_id: owned.id, status: OWNED_CARD_PRICE_STATUSES.UNAVAILABLE });
+      return serializeCardWithPrice(
+        owned,
+        { card_id: owned.id, status: OWNED_CARD_PRICE_STATUSES.UNAVAILABLE },
+        presentation,
+      );
     }
 
-    return serializeCardWithPrice(owned, serializeOwnedCardPrice(owned.id, cached));
+    return serializeCardWithPrice(owned, serializeOwnedCardPrice(owned.id, cached), presentation);
   });
 
   return { cards, collections: snapshot.collections };

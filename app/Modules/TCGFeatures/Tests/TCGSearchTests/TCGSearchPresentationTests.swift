@@ -53,6 +53,7 @@ struct TCGSearchPresentationTests {
             id: "no-image",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Nami",
             cardNumber: "OP01-016",
@@ -62,13 +63,12 @@ struct TCGSearchPresentationTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: .distantPast,
-            fetchedAt: .distantPast
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
         model.exploreImage(of: .init(card: card, variants: [card]))
         #expect(model.presentedImage == nil)
@@ -116,7 +116,7 @@ struct TCGSearchPresentationTests {
     func `Details keep the chosen variant and use its latest result for Add`() {
         let foil = SearchVariantFixtures.variant(0, image: nil, hasArtwork: true, price: nil)
         let alternate = SearchVariantFixtures.variant(1, image: nil, hasArtwork: true, price: nil)
-        let refreshed = SearchVariantFixtures.variant(1, image: nil, hasArtwork: true, price: 250)
+        let refreshed = SearchVariantFixtures.variant(1, image: nil, hasArtwork: true, price: "$250.00")
         let group = CardVariantGroup(card: foil, variants: [foil, alternate])
         #expect(group.destinationCard(selected: nil) == nil)
         #expect(CardVariantGroup(card: foil, variants: [foil]).destinationCard(selected: nil) == foil)
@@ -126,7 +126,7 @@ struct TCGSearchPresentationTests {
         let selected = TCGSearchDetailView<EmptyView>.latestCard(for: alternate, in: [foil, refreshed])
         #expect(selected.id == alternate.id)
         #expect(selected.imageURL == alternate.imageURL)
-        #expect(selected.headline?.amount == 250)
+        #expect(selected.displayHeadline?.amountText == "$250.00")
     }
 
     @Test
@@ -162,6 +162,7 @@ struct TCGSearchPresentationTests {
             id: id,
             printingKey: key,
             isWishlisted: isWishlisted,
+            catalogSets: nil,
             game: .onePiece,
             name: "Monkey.D.Luffy",
             cardNumber: "OP05-119",
@@ -171,13 +172,12 @@ struct TCGSearchPresentationTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: nil,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: .distantPast,
-            fetchedAt: .distantPast
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
     }
 
@@ -186,6 +186,7 @@ struct TCGSearchPresentationTests {
             id: "artwork",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .pokemon,
             name: "Giratina",
             cardNumber: "186/196",
@@ -195,13 +196,12 @@ struct TCGSearchPresentationTests {
             englishSearchAlias: nil,
             variantName: nil,
             imageURL: URL(string: "https://images.example.com/card.png")!,
-            headline: nil,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
             display: nil,
             pricedOn: .distantPast,
-            fetchedAt: .distantPast
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
     }
 }
@@ -211,31 +211,34 @@ enum SearchVariantFixtures {
         CardVariantGroup.group((0..<count).map { variant($0, image: nil, hasArtwork: true, price: nil) })
     }
 
-    static func variant(_ index: Int, image: Int?, hasArtwork: Bool, price: Double?) -> PricedCard {
-        makeVariant(
+    static func variant(_ index: Int, image: Int?, hasArtwork: Bool, price: String?) -> PricedCard {
+        let display = PricedCardDisplay(
+            preferredCurrency: .usd,
+            headline: .init(amountText: price ?? "$\(5 + index * 25).00", currency: .usd),
+            headlineText: nil,
+            market: nil,
+            conditionPrices: nil,
+            conditionValues: nil,
+            gradedPrices: nil,
+            conversionUnavailable: false
+        )
+        return makeVariant(
             index,
             artwork: hasArtwork ? URL(string: "https://images.example.com/zoro-\(image ?? index).png") : nil,
-            pricing: (.init(amount: price ?? Double(5 + index * 25), currency: .usd, metric: .lowestNearMint), nil)
+            display: display
         )
     }
 
-    static func pricedVariant(_ index: Int, headline: PriceHeadline?, display: PricedCardDisplay?) -> PricedCard {
-        makeVariant(
-            index,
-            artwork: URL(string: "https://images.example.com/zoro-\(index).png"),
-            pricing: (headline, display)
-        )
+    static func pricedVariant(_ index: Int, display: PricedCardDisplay) -> PricedCard {
+        makeVariant(index, artwork: URL(string: "https://images.example.com/zoro-\(index).png"), display: display)
     }
 
-    private static func makeVariant(
-        _ index: Int,
-        artwork: URL?,
-        pricing: (headline: PriceHeadline?, display: PricedCardDisplay?)
-    ) -> PricedCard {
+    private static func makeVariant(_ index: Int, artwork: URL?, display: PricedCardDisplay) -> PricedCard {
         PricedCard(
             id: "zoro-\(index)",
             printingKey: nil,
             isWishlisted: nil,
+            catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",
             cardNumber: "OP01-025",
@@ -245,13 +248,12 @@ enum SearchVariantFixtures {
             englishSearchAlias: nil,
             variantName: index == 0 ? "foil" : "altArt \(index)",
             imageURL: artwork,
-            headline: pricing.headline,
-            market: nil,
-            conditionPrices: nil,
-            conditionValues: nil,
-            display: pricing.display,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: display,
             pricedOn: .distantPast,
-            fetchedAt: .distantPast
+            pricedOnText: "—",
+            fetchedAtText: "—"
         )
     }
 }

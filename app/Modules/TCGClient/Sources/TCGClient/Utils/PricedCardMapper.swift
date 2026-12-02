@@ -16,7 +16,7 @@ enum PricedCardMapper {
                     price: apiPrice.pricedCard.map(makePricedCard),
                     valuation: apiPrice.valuation.map {
                         OwnedValuation(
-                            amount: $0.amount,
+                            amountText: $0.amountText,
                             currency: makeCurrency($0.currency),
                             estimated: $0.estimated,
                             conversionUnavailable: $0.conversionUnavailable,
@@ -28,10 +28,11 @@ enum PricedCardMapper {
     }
 
     static func makePricedCard(_ card: Components.Schemas.PricedCard) -> PricedCard {
-        var mapped = PricedCard(
+        PricedCard(
             id: card.id,
             printingKey: card.printingKey,
             isWishlisted: card.isWishlisted,
+            catalogSets: card.catalogSets?.map { CatalogSetReference(id: $0.id, name: $0.name) },
             game: makeGame(card.game),
             name: card.name,
             cardNumber: card.cardNumber,
@@ -41,100 +42,123 @@ enum PricedCardMapper {
             englishSearchAlias: card.englishSearchAlias,
             variantName: card.variantName,
             imageURL: card.imageUrl.flatMap(URL.init(string:)),
-            headline: card.headline.map(makeHeadline),
-            market: card.market.map(makeMarket),
-            conditionPrices: card.conditionPrices?.map(makeConditionPrice),
-            conditionValues: card.conditionValues?.map(makeConditionValue),
-            gradedPrices: card.gradedPrices?.map(makeGradedPrice),
-            display: card.display.map {
-                var display = PricedCardDisplay(
-                    preferredCurrency: makeCurrency($0.preferredCurrency),
-                    headline: $0.headline.map(makeHeadline),
-                    market: $0.market.map(makeMarket),
-                    conditionPrices: $0.conditionPrices?.map(makeConditionPrice),
-                    conditionValues: $0.conditionValues?.map(makeConditionValue),
-                    gradedPrices: $0.gradedPrices?.map(makeGradedPrice),
-                    conversionUnavailable: $0.conversionUnavailable
-                )
-                display.headlineText = $0.headlineText
-                return display
+            marketEstimate: card.market.flatMap { quote in
+                quote.market.map { MarketEstimate(amount: $0, currency: makeCurrency(quote.currency)) }
             },
+            conditionEstimates: card.conditionValues?.map {
+                ConditionEstimate(
+                    condition: makeCondition($0.condition),
+                    amount: $0.amount,
+                    currency: makeCurrency($0.currency)
+                )
+            },
+            display: card.display.map(makeDisplay),
             pricedOn: card.pricedOn,
-            fetchedAt: card.fetchedAt
+            pricedOnText: card.display?.pricedOnText
+                ?? card.pricedOn.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
+            fetchedAtText: card.display?.fetchedAtText
+                ?? card.fetchedAt.formatted(.dateTime.year().month().day().hour().minute())
         )
-        mapped.catalogSets = card.catalogSets?.map { CatalogSetReference(id: $0.id, name: $0.name) }
-        return mapped
     }
 
-    private static func makeHeadline(_ price: Components.Schemas.PriceHeadline) -> PriceHeadline {
-        PriceHeadline(amount: price.amount, currency: makeCurrency(price.currency), metric: makeMetric(price.metric))
+    private static func makeDisplay(_ display: Components.Schemas.PricedCardDisplay) -> PricedCardDisplay {
+        PricedCardDisplay(
+            preferredCurrency: makeCurrency(display.preferredCurrency),
+            headline: display.headline.map {
+                PriceHeadline(amountText: $0.value2.amountText, currency: makeCurrency($0.value1.currency))
+            },
+            headlineText: display.headlineText,
+            market: display.market.map(makeMarket),
+            conditionPrices: display.conditionPrices?.map(makeConditionPrice),
+            conditionValues: display.conditionValues?.map(makeConditionValue),
+            gradedPrices: display.gradedPrices?.map(makeGradedPrice),
+            conversionUnavailable: display.conversionUnavailable
+        )
     }
 
-    private static func makeGradedPrice(_ price: Components.Schemas.GradedPrice) -> GradedPrice {
+    private static func makeGradedPrice(_ price: Components.Schemas.DisplayGradedPrice) -> GradedPrice {
         GradedPrice(
-            company: price.company,
-            grade: price.grade,
-            currency: makeCurrency(price.currency),
-            low: price.low,
-            market: price.market,
-            population: price.population
+            company: price.value1.company,
+            grade: price.value1.grade,
+            currency: makeCurrency(price.value1.currency),
+            lowText: price.value2.lowText,
+            marketText: price.value2.marketText,
+            population: price.value1.population
         )
     }
 
-    private static func makeMarket(_ market: Components.Schemas.MarketPrice) -> MarketPrice {
-        MarketPrice(
+    private static func makeMarket(_ market: Components.Schemas.DisplayMarketPrice) -> MarketPrice {
+        makeQuote(
             condition: .nearMint,
-            currency: makeCurrency(market.currency),
-            low: market.low,
-            market: market.market,
-            trend7d: market.trend7d.map(makeMovement),
-            trend30d: market.trend30d.map(makeMovement)
+            currency: makeCurrency(market.value1.currency),
+            trend7d: market.value1.trend7d,
+            trend30d: market.value1.trend30d,
+            text: market.value2
         )
     }
 
-    private static func makeConditionPrice(_ price: Components.Schemas.ConditionPrice) -> MarketPrice {
+    private static func makeConditionPrice(_ price: Components.Schemas.DisplayConditionPrice) -> MarketPrice {
         let condition: CardCondition =
-            switch price.condition {
+            switch price.value1.condition {
             case .nearMint: .nearMint
             case .excellent: .excellent
             case .good: .good
             case .played: .played
             case .damaged: .damaged
             }
-        return MarketPrice(
+        return makeQuote(
             condition: condition,
-            currency: makeCurrency(price.currency),
-            low: price.low,
-            market: price.market,
-            trend7d: price.trend7d.map(makeMovement),
-            trend30d: price.trend30d.map(makeMovement)
+            currency: makeCurrency(price.value1.currency),
+            trend7d: price.value1.trend7d,
+            trend30d: price.value1.trend30d,
+            text: price.value2
         )
     }
 
-    private static func makeConditionValue(_ value: Components.Schemas.ConditionValue) -> ConditionValue {
-        let condition: CardCondition =
-            switch value.condition {
-            case .mint: .mint
-            case .nearMint: .nearMint
-            case .excellent: .excellent
-            case .good: .good
-            case .played: .played
-            case .damaged: .damaged
-            }
+    private static func makeQuote(
+        condition: CardCondition,
+        currency: Currency,
+        trend7d: Components.Schemas.PriceMovement?,
+        trend30d: Components.Schemas.PriceMovement?,
+        text: Components.Schemas.PriceQuoteText
+    ) -> MarketPrice {
+        MarketPrice(
+            condition: condition,
+            currency: currency,
+            lowText: text.lowText,
+            marketText: text.marketText,
+            trend7d: makeMovement(trend7d, text: text.trend7d),
+            trend30d: makeMovement(trend30d, text: text.trend30d)
+        )
+    }
+
+    private static func makeConditionValue(_ value: Components.Schemas.DisplayConditionValue) -> ConditionValue {
         let basis: ConditionValue.Basis =
-            switch value.basis {
+            switch value.value1.basis {
             case .market: .market
             case .low: .low
             case .interpolated: .interpolated
             case .adjusted: .adjusted
             }
         return ConditionValue(
-            condition: condition,
-            currency: makeCurrency(value.currency),
-            amount: value.amount,
+            condition: makeCondition(value.value1.condition),
+            currency: makeCurrency(value.value1.currency),
+            amountText: value.value2.amountText,
             basis: basis,
-            conversionUnavailable: value.conversionUnavailable
+            conversionUnavailable: value.value1.conversionUnavailable
         )
+    }
+
+    private static func makeCondition(_ condition: Components.Schemas.ConditionValue.ConditionPayload) -> CardCondition
+    {
+        switch condition {
+        case .mint: .mint
+        case .nearMint: .nearMint
+        case .excellent: .excellent
+        case .good: .good
+        case .played: .played
+        case .damaged: .damaged
+        }
     }
 
     static func makeGame(_ game: Components.Schemas.PricedCard.GamePayload) -> ClientCardGame {
@@ -155,8 +179,17 @@ enum PricedCardMapper {
         }
     }
 
-    static func makeMovement(_ movement: Components.Schemas.PriceMovement) -> PriceMovement {
-        PriceMovement(priceChange: movement.priceChange, percentChange: movement.percentChange)
+    private static func makeMovement(
+        _ movement: Components.Schemas.PriceMovement?,
+        text: Components.Schemas.PriceMovementText?
+    ) -> PriceMovement? {
+        guard let movement, let text else { return nil }
+
+        return PriceMovement(
+            priceChangeText: text.priceChangeText,
+            percentChange: movement.percentChange,
+            trend: PriceMovement.trend(for: movement.priceChange)
+        )
     }
 
     static func makeCurrency(_ currency: Components.Schemas.Currency) -> Currency {
@@ -302,9 +335,4 @@ enum PricedCardMapper {
         }
     }
 
-    static func makeMetric(_ metric: Components.Schemas.PriceHeadline.MetricPayload) -> PriceMetric {
-        switch metric {
-        case .lowestNearMint: .lowestNearMint
-        }
-    }
 }

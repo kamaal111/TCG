@@ -122,10 +122,33 @@ describe('Offline collection integration', () => {
         {
           id: owned.id,
           price: {
-            priced_card: { image_url: expect.any(String) },
-            valuation: { amount: 38.7518, currency: 'USD', estimated: true },
+            priced_card: {
+              image_url: expect.any(String),
+              priced_on: expect.any(String),
+              display: { priced_on_text: expect.any(String), fetched_at_text: expect.any(String) },
+            },
+            valuation: { amount: 38.7518, amount_text: '$38.75', currency: 'USD', estimated: true },
           },
         },
+      ]);
+      const localizedHeaders = new Headers(conditionalHeaders);
+      localizedHeaders.set('Accept-Language', 'nl-NL');
+      const localizedManifest = await app.request(`${path}/manifest`, { headers: localizedHeaders });
+
+      expect(localizedManifest.status).toBe(200);
+      expect(localizedManifest.headers.get('Vary')).toContain('Accept-Language');
+      expect(localizedManifest.headers.get('ETag')).not.toBe(etag);
+      const localized = ManifestSchema.parse(await localizedManifest.json());
+
+      const localizedRecords = await app.request(`${path}/records`, {
+        method: 'POST',
+        headers: localizedHeaders,
+        body: JSON.stringify({ entries: localized.entries }),
+      });
+
+      expect(localizedRecords.status).toBe(200);
+      expect(RecordsSchema.parse(await localizedRecords.json()).cards).toMatchObject([
+        { id: owned.id, price: { valuation: { amount: 38.7518, amount_text: 'US$ 38,75' } } },
       ]);
       expect(search).not.toHaveBeenCalled();
       expect(lookup).not.toHaveBeenCalled();
