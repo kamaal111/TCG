@@ -36,6 +36,7 @@ struct TCGCollectionsSnapshotTests {
                 BinderCardPicker(
                     content: .init(data: .init(items: context.cards.cards), selection: first.card.id),
                     query: .constant(""),
+                    unfiled: false,
                     actions: .init(choose: { _ in }, addMore: {})
                 )
             }
@@ -48,6 +49,7 @@ struct TCGCollectionsSnapshotTests {
                 BinderCardPicker(
                     content: .init(data: .init(items: []), selection: nil),
                     query: .constant(""),
+                    unfiled: false,
                     actions: .init(choose: { _ in }, addMore: {})
                 )
             }
@@ -84,6 +86,7 @@ struct TCGCollectionsSnapshotTests {
                         selection: nil
                     ),
                     query: .constant(""),
+                    unfiled: false,
                     actions: .init(choose: { _ in })
                 )
             }

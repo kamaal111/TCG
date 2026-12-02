@@ -45,9 +45,7 @@ struct TCGCollectionSearchField<HelpContent: View>: View {
                     .allowsHitTesting(false)
             }
 
-            if let help = search.help {
-                TCGCollectionSearchHelpButton(help: help)
-            }
+            TCGCollectionSearchHelpButton(help: search.help)
         }
     }
 }

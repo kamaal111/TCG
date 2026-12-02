@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGSearchHelp
 
 struct SetChecklistScreen<AddForm: View>: View {
     @State private var model: SetChecklistScreenModel
@@ -27,11 +28,13 @@ struct SetChecklistScreen<AddForm: View>: View {
     var body: some View {
         TCGCollectionList(
             title: Text(model.destination.set.name),
-            search: TCGCollectionSearch<Text>(
+            search: TCGCollectionSearch(
                 query: $model.query,
                 prompt: Text("Card name or number", bundle: .module),
                 focus: nil,
-                help: TCGCollectionSearchHelp(text: searchHelpText),
+                help: TCGCollectionSearchHelp {
+                    TCGSearchHelpView(.checklist(game: model.destination.game))
+                },
                 onSubmit: nil
             ),
             hidesScrollBackground: false,
@@ -72,16 +75,6 @@ struct SetChecklistScreen<AddForm: View>: View {
                 addForm: addForm
             )
         }
-    }
-
-    private var searchHelpText: Text {
-        Text(
-            """
-            Enter part of a card name, such as Pikachu or Nami, or a collector number, \
-            such as 025/165 or OP01-016. Search covers the current set and uses your active filters.
-            """,
-            bundle: .module
-        )
     }
 
     private var emptyMessage: Text {

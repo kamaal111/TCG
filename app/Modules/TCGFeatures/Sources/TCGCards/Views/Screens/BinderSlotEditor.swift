@@ -124,6 +124,7 @@ struct BinderSlotEditor: View {
                 error: model.error
             ),
             query: Binding(get: { model.query }, set: model.setQuery),
+            unfiled: model.screen == .unfiledCards || model.collection.isUnfiled,
             actions: .init(
                 choose: model.choose,
                 addMore: model.screen == .collectionCards && !model.collection.isUnfiled

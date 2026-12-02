@@ -10,6 +10,7 @@ import TCGClient
 import TCGDesignSystem
 import TCGListSupport
 import TCGModels
+import TCGSearchHelp
 import TCGWishlist
 
 public struct TCGSearchScreen<AddForm: View>: View {
@@ -143,7 +144,9 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 query: queryBinding,
                 prompt: searchPrompt,
                 focus: $isSearchFocused,
-                help: TCGCollectionSearchHelp { TCGSearchHelpView(game: model.game) },
+                help: TCGCollectionSearchHelp {
+                    TCGSearchHelpView(.cardSearch(game: model.game, mode: model.mode))
+                },
                 onSubmit: { await model.performSearch(using: search) }
             ),
             hidesScrollBackground: false,
@@ -333,20 +336,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
                     Image(systemName: "magnifyingglass")
                 }
             },
-            description: {
-                Text(
-                    model.mode == .illustrator
-                        ? LocalizedStringKey("Try an illustrator name, like Mitsuhiro Arita.")
-                        : model.game == .pokemon
-                            ? LocalizedStringKey(
-                                "Enter a card name, number, or illustrator to see current market pricing."
-                            )
-                            : LocalizedStringKey(
-                                "Enter a card name or full card number to see current market pricing."
-                            ),
-                    bundle: .module
-                )
-            }
+            description: { searchHelpHint }
         )
     }
 
@@ -359,20 +349,11 @@ public struct TCGSearchScreen<AddForm: View>: View {
                     Image(systemName: "rectangle.and.text.magnifyingglass")
                 }
             },
-            description: {
-                Text(
-                    model.mode == .illustrator
-                        ? LocalizedStringKey("Try an illustrator name, like Mitsuhiro Arita.")
-                        : model.game == .pokemon
-                            ? LocalizedStringKey(
-                                "Try a card name, a set and printed number, or an illustrator like Akira Egawa."
-                            )
-                            : LocalizedStringKey(
-                                "Try a card number, like OP14-069, or a name and card number, like Nami OP01-016."
-                            ),
-                    bundle: .module
-                )
-            }
+            description: { searchHelpHint }
         )
+    }
+
+    private var searchHelpHint: Text {
+        Text("Open How to search for examples.", bundle: .module)
     }
 }

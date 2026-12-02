@@ -306,17 +306,15 @@ only: their macOS references were identical to the standard-text snapshots.
 
 ### Search help Markdown
 
-Edit the search help documents in
-`Modules/TCGFeatures/Sources/TCGSearch/Resources/en.lproj/`. The Pokémon and
-One Piece documents are the source of the help layout: use Markdown headings,
-paragraphs, lists, and fenced code blocks for selectable search examples.
-They render locally on both macOS and iOS without fetching content.
+Edit the search help sections in
+`Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/`. Each section is listed
+as an embedded resource in the package manifest and referenced through its
+generated Swift symbol in `TCGSearchHelpDocument`. The app assembles the sections
+for each search context from embedded bytes on macOS and iOS.
 
-To translate a document, add a file with the same name under
-`Resources/<language>.lproj/`. Bundle localization selects the translated
-document and falls back to English when it is unavailable. Markdown document
-content is localized through these resources rather than the string catalog;
-the help title, dismissal button, and error message remain in the catalog.
+The Markdown is currently English. Use distinct filenames for future
+translations and select the language in the document composer. The help title
+and dismissal button use the design system’s string catalog.
 
 ### String catalogs
 

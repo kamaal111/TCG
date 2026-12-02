@@ -16,6 +16,7 @@ final class CollectionSnapshotCache {
         var revision: Int?
 
         static let allCards = Scope()
+        static let currentSearchRevision = 1
     }
 
     struct Page: Codable, Sendable {
@@ -135,7 +136,11 @@ final class CollectionSnapshotCache {
     }
 
     func rows(for scope: Scope) -> [CardWithPrice]? {
-        snapshot.pages.first { $0.scope == scope }?.cards
+        page(for: scope)?.cards
+    }
+
+    func page(for scope: Scope) -> Page? {
+        snapshot.pages.first { $0.scope == scope }
     }
 
     func containsSnapshot(for account: String) -> Bool {

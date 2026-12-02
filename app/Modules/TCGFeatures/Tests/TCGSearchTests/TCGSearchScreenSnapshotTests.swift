@@ -9,6 +9,7 @@ import SwiftUI
 import TCGCurrency
 import TCGDesignSystem
 import TCGListSupport
+import TCGSearchHelp
 import TCGSnapshotTesting
 import TCGWishlist
 import Testing
@@ -933,7 +934,7 @@ struct TCGSearchScreenSnapshotTests {
     }
 
     private func makeHelp(game: ClientCardGame) -> some View {
-        TCGCollectionSearchHelp { TCGSearchHelpView(game: game) }
+        TCGCollectionSearchHelp { TCGSearchHelpView(.cardSearch(game: game, mode: .card)) }
     }
 
     @Test

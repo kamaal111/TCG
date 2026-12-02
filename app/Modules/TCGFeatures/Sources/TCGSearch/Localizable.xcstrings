@@ -72,12 +72,6 @@
     "Details for %@" : {
 
     },
-    "Enter a card name or full card number to see current market pricing." : {
-
-    },
-    "Enter a card name, number, or illustrator to see current market pricing." : {
-
-    },
     "Enter at least two characters to search." : {
 
     },
@@ -108,6 +102,9 @@
     "No search history" : {
 
     },
+    "Open How to search for examples." : {
+
+    },
     "Recent searches" : {
 
     },
@@ -129,9 +126,6 @@
     "Search error" : {
 
     },
-    "Search help could not be loaded." : {
-
-    },
     "Search history" : {
 
     },
@@ -151,15 +145,6 @@
 
     },
     "This removes searches for the selected game from this device." : {
-
-    },
-    "Try a card name, a set and printed number, or an illustrator like Akira Egawa." : {
-
-    },
-    "Try a card number, like OP14-069, or a name and card number, like Nami OP01-016." : {
-
-    },
-    "Try an illustrator name, like Mitsuhiro Arita." : {
 
     },
     "View set checklist" : {

@@ -4,6 +4,8 @@ import SwiftUI
 import TCGClient
 import TCGCurrency
 import TCGDesignSystem
+import TCGModels
+import TCGSearchHelp
 import TCGWishlist
 
 public struct TCGWishlistScreen<AddForm: View>: View {
@@ -52,7 +54,12 @@ public struct TCGWishlistScreen<AddForm: View>: View {
         @Bindable var filterState = model.filterState
         return TCGCollectionList(
             title: Text("Wishlist", bundle: .module),
-            search: .init(query: $filterState.query),
+            search: .init(
+                query: $filterState.query,
+                help: TCGCollectionSearchHelp {
+                    TCGSearchHelpView(.wishlist(game: filterState.game?.clientGame))
+                }
+            ),
             hidesScrollBackground: false,
             onRefresh: refresh,
             data: model.listData(using: wishlist, isVisible: { isVisible && scenePhase == .active })

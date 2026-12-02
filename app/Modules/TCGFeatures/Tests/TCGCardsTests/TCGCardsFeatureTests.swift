@@ -101,7 +101,10 @@ struct TCGCardsFeatureTests {
             now: { now }
         )
         let snapshot = feature.snapshot
-        let searchScope = CollectionSnapshotCache.Scope(query: "Shiftry")
+        let searchScope = CollectionSnapshotCache.Scope(
+            query: "Shiftry",
+            revision: CollectionSnapshotCache.Scope.currentSearchRevision
+        )
         snapshot.saveRead(
             [],
             for: searchScope,
@@ -151,6 +154,59 @@ struct TCGCardsFeatureTests {
         #expect(match.illustrator == "Mitsuhiro Arita")
         #expect(match.matchesSearch("MITSUHIRO ARITA"))
         #expect(model.toast == nil)
+    }
+
+    @Test
+    func `Collections keeps a server shorthand match through pagination and cache restoration`() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let now = Date(timeIntervalSince1970: 1_784_548_800)
+        let feature = makePendingFeature(transport, snapshot: CollectionSnapshotCache(root: directory), now: { now })
+        feature.useAccount("shorthand@example.test")
+        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: false)
+        let filters = CardListFilters(game: nil, setNames: [], illustrators: [], query: "9 69", rarity: nil)
+        let path = "/app-api/cards?query=9%2069"
+
+        let first = Task { await feature.load(filters: filters) }
+        await transport.waitForRequest(path)
+        await transport.completeOnePiecePage(path, id: CardsTestIDs.firstPageCard, cursor: "next")
+        try await first.value.get()
+        let matched = try #require(feature.cards.first)
+        #expect(matched.card.cardNumber == "OP09-069")
+        #expect(!matched.card.matchesSearch("9 69"))
+        #expect(await currency.save(.eur))
+        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
+        #expect(feature.cards.map(\.card.id) == [matched.card.id])
+
+        let next = Task { await feature.loadNextPage() }
+        let nextPath = "/app-api/cards?cursor=next&query=9%2069"
+        await transport.waitForRequest(nextPath)
+        await transport.completeOnePiecePage(nextPath, id: CardsTestIDs.secondPageCard, cursor: nil)
+        try await next.value.get()
+        #expect(feature.cards.map(\.card.id) == [CardsTestIDs.firstPageCard, CardsTestIDs.secondPageCard])
+
+        let reopened = makePendingFeature(transport, snapshot: CollectionSnapshotCache(root: directory), now: { now })
+        reopened.useAccount("shorthand@example.test")
+        try await reopened.load(filters: filters).get()
+        #expect(reopened.cards.map(\.card.id) == feature.cards.map(\.card.id))
+        #expect(await transport.requestCount == 2)
+
+        let otherFilters = CardListFilters(game: nil, setNames: [], illustrators: [], query: "Unrelated", rarity: nil)
+        let other = Task { await reopened.load(filters: otherFilters) }
+        let otherPath = "/app-api/cards?query=Unrelated"
+        await transport.waitForRequest(otherPath)
+        #expect(reopened.cards.isEmpty)
+        await transport.complete(otherPath, status: .serviceUnavailable)
+        _ = await other.value
+
+        reopened.useDownloadedCards([matched])
+        try await reopened.load(filters: filters).get()
+        #expect(reopened.cards.isEmpty)
+        let printed = CardListFilters(game: nil, setNames: [], illustrators: [], query: "OP09-069", rarity: nil)
+        try await reopened.load(filters: printed).get()
+        #expect(reopened.cards.map(\.card.id) == [matched.card.id])
     }
 
     @Test
@@ -1482,13 +1538,21 @@ private actor PendingCollectionTransport: ClientTransport {
     }
 
     func completePage(_ path: String, id: UUID, cursor: String?) {
+        completePage(path, id: id, cursor: cursor, game: .pokemon, cardNumber: "58/102")
+    }
+
+    func completeOnePiecePage(_ path: String, id: UUID, cursor: String?) {
+        completePage(path, id: id, cursor: cursor, game: .onePiece, cardNumber: "OP09-069")
+    }
+
+    private func completePage(_ path: String, id: UUID, cursor: String?, game: ClientCardGame, cardNumber: String) {
         let continuation = takeRequest(path)
         let nextCursor = cursor.map { "\"\($0)\"" } ?? "null"
         let body = """
             {
               "entries": [{
-                "id": "\(id)", "game": "pokemon", "name": "Pikachu",
-                "set_name": "Base Set", "card_number": "58/102", "notes": null,
+                "id": "\(id)", "game": "\(game.rawValue)", "name": "\(game == .pokemon ? "Pikachu" : "Nami")",
+                "set_name": "\(game == .pokemon ? "Base Set" : "Emperors in the New World")", "card_number": "\(cardNumber)", "notes": null,
                 "purchases": [], "purchase_price_change_percent": null,
                 "created_at": "2026-07-20T10:30:00.000Z", "updated_at": "2026-07-20T10:30:00.000Z",
                 "price": {"card_id": "\(id)", "status": "no_price"}

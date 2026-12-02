@@ -4,19 +4,15 @@ public struct TCGCollectionSearch<HelpContent: View> {
     let query: Binding<String>
     let prompt: Text
     let focus: FocusState<Bool>.Binding?
-    let help: TCGCollectionSearchHelp<HelpContent>?
+    let help: TCGCollectionSearchHelp<HelpContent>
     let onSubmit: (@MainActor () async -> Void)?
 
-    public init(query: Binding<String>) where HelpContent == Text {
-        self.init(query: query, helpText: nil)
-    }
-
-    public init(query: Binding<String>, helpText: Text?) where HelpContent == Text {
+    public init(query: Binding<String>, help: TCGCollectionSearchHelp<HelpContent>) {
         self.init(
             query: query,
             prompt: Text("Search cards", bundle: .module),
             focus: nil,
-            help: helpText.map { TCGCollectionSearchHelp(text: $0) },
+            help: help,
             onSubmit: nil
         )
     }
@@ -25,7 +21,7 @@ public struct TCGCollectionSearch<HelpContent: View> {
         query: Binding<String>,
         prompt: Text,
         focus: FocusState<Bool>.Binding?,
-        help: TCGCollectionSearchHelp<HelpContent>?,
+        help: TCGCollectionSearchHelp<HelpContent>,
         onSubmit: (@MainActor () async -> Void)?
     ) {
         self.query = query

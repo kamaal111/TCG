@@ -1,38 +1,71 @@
 import Foundation
 import Testing
 
-@testable import TCGSearch
+@testable import TCGSearchHelp
 
-@Suite("TCGSearch Help Document Tests")
+@Suite("Search help documents")
 struct TCGSearchHelpDocumentTests {
     @Test
-    func `Pokemon help loads its bundled query examples`() throws {
-        let markdown = try TCGSearchHelpDocument.load(game: .pokemon, bundle: TCGSearchHelpDocument.resourceBundle)
-            .get()
+    func `Card Search documents show examples for the selected game and mode`() {
+        let pokemon = TCGSearchHelpDocument.markdown(for: .cardSearch(game: .pokemon, mode: .card))
+        #expect(pokemon.contains("Charizard ex 199"))
+        #expect(pokemon.contains("246 193"))
+        #expect(pokemon.contains("sv5m 072/071"))
+        #expect(pokemon.contains("sv5m_ja 72"))
+        #expect(pokemon.contains("All matches"))
+        #expect(!pokemon.contains("OP09-069"))
 
-        #expect(markdown.contains("## Card name"))
-        #expect(markdown.contains("Charizard ex 199"))
-        #expect(markdown.contains("sv5m 072/071"))
-        #expect(markdown.contains("sv5m_ja 72"))
-        #expect(!markdown.contains("OP14-069"))
+        let onePiece = TCGSearchHelpDocument.markdown(for: .cardSearch(game: .onePiece, mode: .card))
+        #expect(onePiece.contains("OP09-069"))
+        #expect(onePiece.contains("9 69"))
+        #expect(onePiece.contains("Nami OP01-016"))
+        #expect(!onePiece.contains("246/193"))
+
+        let illustrator = TCGSearchHelpDocument.markdown(for: .cardSearch(game: .pokemon, mode: .illustrator))
+        #expect(illustrator.hasPrefix("## Illustrator"))
+        #expect(illustrator.contains("Akira Egawa"))
+        #expect(illustrator.contains("Languages"))
+        #expect(!illustrator.contains("246 193"))
     }
 
     @Test
-    func `One Piece help loads its bundled query examples`() throws {
-        let markdown = try TCGSearchHelpDocument.load(game: .onePiece, bundle: TCGSearchHelpDocument.resourceBundle)
-            .get()
+    func `Saved card lists reuse names and numbers with guidance for their scope`() {
+        let collection = TCGSearchHelpDocument.markdown(for: .collection(game: nil, downloaded: false))
+        let wishlist = TCGSearchHelpDocument.markdown(for: .wishlist(game: nil))
+        #expect(collection == wishlist)
+        #expect(collection.contains("credited illustrator"))
+        #expect(collection.contains("English name"))
+        #expect(collection.components(separatedBy: "## Card name").count == 2)
+        #expect(collection.components(separatedBy: "246 193").count == 2)
 
-        #expect(markdown.contains("## Card name"))
-        #expect(markdown.contains("Monkey D. Luffy"))
-        #expect(markdown.contains("OP14-069"))
-        #expect(markdown.contains("Nami OP01-016"))
-        #expect(!markdown.contains("Charizard"))
+        let downloaded = TCGSearchHelpDocument.markdown(for: .collection(game: nil, downloaded: true))
+        #expect(downloaded.contains("type the number as printed"))
+        #expect(!downloaded.contains("9 69"))
+
+        let binder = TCGSearchHelpDocument.markdown(for: .binderPicker(unfiled: false))
+        let unfiled = TCGSearchHelpDocument.markdown(for: .binderPicker(unfiled: true))
+        #expect(binder.contains("current collection"))
+        #expect(unfiled.contains("Search Unfiled cards"))
+        #expect(binder.contains("9 69"))
+        #expect(!binder.contains("Sort & Filter"))
     }
 
     @Test
-    func `Missing help documents report an unavailable error`() {
-        #expect(throws: TCGSearchHelpDocument.LoadError.unavailable) {
-            try TCGSearchHelpDocument.load(game: .pokemon, bundle: .main).get()
-        }
+    func `Sets and checklists explain the scope of their search`() {
+        let sets = TCGSearchHelpDocument.markdown(for: .sets)
+        #expect(sets.contains("Set name or code"))
+        #expect(sets.contains("op09"))
+
+        let checklist = TCGSearchHelpDocument.markdown(for: .checklist(game: .onePiece))
+        #expect(checklist.contains("Search within this set"))
+        #expect(checklist.contains("Owned or Missing"))
+        #expect(checklist.contains("OP09-069"))
+        #expect(!checklist.contains("246/193"))
+    }
+
+    @Test(arguments: TCGSearchHelpDocument.Section.allCases)
+    func `Embedded sections contain valid nonblank Markdown`(section: TCGSearchHelpDocument.Section) throws {
+        let markdown = try #require(String(bytes: section.bytes, encoding: .utf8))
+        #expect(!markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 }
