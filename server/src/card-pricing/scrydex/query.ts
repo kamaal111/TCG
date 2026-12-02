@@ -1,5 +1,6 @@
 import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
+import { normalizeCardSearchQuery } from '../../utils/card-search-query.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import type { PricingSearchOptions } from '../types.ts';
 import type { CardGame } from '../types.ts';
@@ -81,7 +82,7 @@ function buildSearchClause(game: CardGame, query: string, mode: PricingSearchOpt
 }
 
 function buildCardQuery(game: CardGame, query: string): string {
-  const normalized = query.trim().replace(/\s+/g, ' ');
+  const normalized = normalizeName(normalizeCardSearchQuery(game, query));
 
   const terms = normalized.split(' ');
   const lastTerm = terms.at(-1);

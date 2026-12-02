@@ -7,6 +7,7 @@ import {
 import { ok } from 'neverthrow';
 
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
+import { normalizeCardSearchQuery } from '../../utils/card-search-query.ts';
 import type { PricingClient, PricingClientResult, PricingSearchResult } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {
@@ -171,19 +172,21 @@ export class StaticScrydexClient implements PricingClient {
       return ok(emptySearchResult());
     }
 
-    const terms = normalized.split(/\s+/);
+    const cardQuery = normalizeCardSearchQuery(game, query);
+    const cardTerms = cardQuery.trim().toLowerCase().split(/\s+/);
+    const illustratorTerms = normalized.split(/\s+/);
 
-    const includesTerms = (value: string) => {
+    const includesTerms = (value: string, terms: readonly string[]) => {
       const normalizedValue = value.toLowerCase();
 
       return terms.every(term => normalizedValue.includes(term));
     };
 
     const matches = CANNED_CARDS[game].filter(card => {
-      const artistMatches = () => includesTerms(IllustratorNameSchema.catch('').parse(card.artist));
+      const artistMatches = () => includesTerms(IllustratorNameSchema.catch('').parse(card.artist), illustratorTerms);
 
       const cardMatches = () => {
-        return includesTerms(`${String(card.name)} ${String(card.number)} ${String(card.printed_number)}`);
+        return includesTerms(`${String(card.name)} ${String(card.number)} ${String(card.printed_number)}`, cardTerms);
       };
 
       switch (options.searchBy) {
@@ -199,7 +202,7 @@ export class StaticScrydexClient implements PricingClient {
     const rawCards =
       matches.length > 0 || options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
         ? matches
-        : [makeSyntheticCard(game, query)];
+        : [makeSyntheticCard(game, cardQuery)];
 
     const selected = normalizeCardLanguages(game, options.languages);
 

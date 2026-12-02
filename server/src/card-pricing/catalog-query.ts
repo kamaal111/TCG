@@ -1,4 +1,5 @@
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
+import { normalizeCardSearchQuery } from '../utils/card-search-query.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
 import {
   normalizeCollectorNumber,
@@ -31,9 +32,11 @@ export interface CatalogIdentifier {
 }
 
 export function buildCatalogQuery(game: CardGame, query: string) {
-  const words = query.trim().split(/\s+/);
+  const cardQuery = normalizeCardSearchQuery(game, query);
+  const words = cardQuery.trim().split(/\s+/);
   const last = normalizeCardNumber(words.at(-1) ?? '');
-  const terms = catalogTerms(query);
+  const terms = catalogTerms(cardQuery);
+  const illustratorTerms = cardQuery === query ? terms : catalogTerms(query);
   const identifiers: CatalogIdentifier[] = [];
   let requireIdentifier = false;
   let identifierTerms = catalogTerms(words.slice(0, -1).join(' '));
@@ -70,5 +73,5 @@ export function buildCatalogQuery(game: CardGame, query: string) {
     requireIdentifier = printed != null || sets.length > 0;
   }
 
-  return { terms, identifiers, identifierTerms, requireIdentifier };
+  return { terms, illustratorTerms, identifiers, identifierTerms, requireIdentifier };
 }

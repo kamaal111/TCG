@@ -142,11 +142,20 @@ export function matchesSet(expansion: SetExpansion, query: string) {
   return setAliases(expansion).some(alias => alias.includes(search));
 }
 
-export function matchesChecklistCard(slot: Slot, printing: SetPrinting, search: string) {
+export function matchesChecklistCard(
+  slot: Slot,
+  printing: SetPrinting,
+  search: string,
+  inferredNumber: string | undefined,
+) {
+  if (search === '' || normalizeSetSearch(printing.name).includes(search)) {
+    return true;
+  }
+
+  const printed = normalizeSetSearch(printing.printedNumber);
+  const collector = normalizeSetSearch(slot.number);
+
   return (
-    search === '' ||
-    normalizeSetSearch(printing.name).includes(search) ||
-    normalizeSetSearch(printing.printedNumber).includes(search) ||
-    normalizeSetSearch(slot.number).includes(search)
+    printed.includes(search) || collector.includes(search) || printed === inferredNumber || collector === inferredNumber
   );
 }

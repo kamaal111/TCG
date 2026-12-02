@@ -1,3 +1,5 @@
+import { normalizeCardSearchQuery } from '../../utils/card-search-query.ts';
+import { buildCatalogQuery } from '../catalog-query.ts';
 import { parseCardLanguages, normalizeCardLanguages } from '../languages.ts';
 import { PricingSearchQuerySchema } from '../schemas/params.ts';
 import { buildScrydexQuery } from '../scrydex/query.ts';
@@ -5,6 +7,47 @@ import { CARD_GAME_MAP } from '../types.ts';
 import { buildSearchQuery, normalizeCardNumber, normalizeName, queryKey } from '../utils/query.ts';
 
 describe('card pricing query utilities', () => {
+  it.each([
+    ['one_piece', '02-122', 'OP02-122'],
+    ['one_piece', '02 122', 'OP02-122'],
+    ['one_piece', '9 69', 'OP09-069'],
+    ['one_piece', '9-69', 'OP09-069'],
+    ['one_piece', '9---69', 'OP09-069'],
+    ['one_piece', '9 . - 69', 'OP09-069'],
+    ['one_piece', '9/69', 'OP09-069'],
+    ['one_piece', '9   69', 'OP09-069'],
+    ['one_piece', 'Nami 1 – 16', 'Nami OP01-016'],
+    ['one_piece', '9 and 69', '9 and 69'],
+    ['one_piece', '9+69', '9+69'],
+    ['one_piece', '9---0069', '9---0069'],
+    ['one_piece', '123 456', '123 456'],
+    ['one_piece', 'EB02-001', 'EB02-001'],
+    ['one_piece', 'P-110', 'P-110'],
+    ['pokemon', '9 69', '9/69'],
+    ['pokemon', '246 193', '246/193'],
+    ['pokemon', '246-193', '246/193'],
+    ['pokemon', '246.193', '246/193'],
+    ['pokemon', 'sv5m 072 071', 'sv5m 072/071'],
+    ['pokemon', 'Porygon2 123', 'Porygon2 123'],
+    ['pokemon', '246 and 193', '246 and 193'],
+    ['pokemon', '265/S-P', '265/S-P'],
+  ] as const)('interprets %s query %s as %s', (game, query, expected) => {
+    expect(normalizeCardSearchQuery(game, query)).toBe(expected);
+  });
+
+  it('uses the original query for the illustrator branch of Pokémon All Cards searches', () => {
+    const options = { searchBy: 'all', languages: [] } as const;
+    const query = "246'193";
+
+    expect(buildScrydexQuery('pokemon', query, options)).toBe(`(!printed_number:"246/193") OR (artist:"${query}")`);
+    expect(buildCatalogQuery('pokemon', query)).toMatchObject({
+      terms: ['246', '193'],
+      illustratorTerms: ['246193'],
+    });
+    expect(queryKey('pokemon', query, options)).not.toBe(queryKey('pokemon', '246/193', options));
+    expect(queryKey('pokemon', query, options)).not.toBe(`pokemon|all-v1|${query}`);
+  });
+
   it('escapes illustrator input and separates search modes in cache identities', () => {
     expect(buildScrydexQuery('pokemon', 'Mitsuhiro Arita', { searchBy: 'illustrator', languages: [] })).toBe(
       'artist:"Mitsuhiro Arita"',

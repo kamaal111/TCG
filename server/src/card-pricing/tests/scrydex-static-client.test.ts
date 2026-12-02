@@ -54,10 +54,10 @@ describe('StaticScrydexClient', () => {
     });
   });
 
-  it('finds One Piece cards by printed number', async () => {
+  it.each(['OP14-069', '14 69'])('finds the same One Piece card by %s', async query => {
     const result = await new StaticScrydexClient().searchCards(
       'one_piece',
-      'OP14-069',
+      query,
       {
         languages: [],
         searchBy: 'card',

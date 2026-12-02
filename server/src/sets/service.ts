@@ -19,6 +19,7 @@ import type { CardGame } from '../card-pricing/types.ts';
 import type { HonoContext } from '../context.ts';
 import { serializePage } from '../schemas/pagination.ts';
 import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
+import { parseCardNumberAlias } from '../utils/card-search-query.ts';
 import type { ChecklistQuery, SetCardDetailQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
 import { setPage } from './utils/pagination.ts';
 
@@ -83,6 +84,8 @@ export class SetsService {
     const rarityScope = rarityCursorScope(rarity);
     const selected = new Set(rarity);
     const search = normalizeSetSearch(query ?? '');
+    const alias = parseCardNumberAlias(game, search);
+    const inferredNumber = alias?.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
 
     const scope = JSON.stringify([
       'checklist',
@@ -94,6 +97,7 @@ export class SetsService {
       ...(descending ? ['desc'] : []),
       ...(rarityScope != null ? [rarityScope] : []),
       ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
+      ...(inferredNumber != null ? [['number', inferredNumber]] : []),
     ]);
 
     const slots = descending ? checklist.slots.toReversed() : checklist.slots;
@@ -119,7 +123,9 @@ export class SetsService {
         filter === SET_CHECKLIST_FILTER_MAP.ALL ||
         (filter === SET_CHECKLIST_FILTER_MAP.OWNED) === isOwned(slot, printing);
 
-      return matchesOwnership && matchesRarity(printing) && matchesChecklistCard(slot, printing, search);
+      return (
+        matchesOwnership && matchesRarity(printing) && matchesChecklistCard(slot, printing, search, inferredNumber)
+      );
     });
 
     return {

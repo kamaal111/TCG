@@ -391,7 +391,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           ];
 
     const illustratorCandidates =
-      includeIllustrators && this.supportsIllustratorSearch && query.terms.length > 0
+      includeIllustrators && this.supportsIllustratorSearch && query.illustratorTerms.length > 0
         ? [
             this.db
               .select({
@@ -399,7 +399,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
                 matchPriority: sql<number>`-1`.as('match_priority'),
               })
               .from(illustratorFtsTable)
-              .where(sql`${illustratorFtsTable} MATCH ${toFtsQuery(query.terms)}`),
+              .where(sql`${illustratorFtsTable} MATCH ${toFtsQuery(query.illustratorTerms)}`),
           ]
         : [];
 
