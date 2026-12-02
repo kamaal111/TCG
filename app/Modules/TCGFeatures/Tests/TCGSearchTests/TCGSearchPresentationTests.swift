@@ -212,6 +212,26 @@ enum SearchVariantFixtures {
     }
 
     static func variant(_ index: Int, image: Int?, hasArtwork: Bool, price: Double?) -> PricedCard {
+        makeVariant(
+            index,
+            artwork: hasArtwork ? URL(string: "https://images.example.com/zoro-\(image ?? index).png") : nil,
+            pricing: (.init(amount: price ?? Double(5 + index * 25), currency: .usd, metric: .lowestNearMint), nil)
+        )
+    }
+
+    static func pricedVariant(_ index: Int, headline: PriceHeadline?, display: PricedCardDisplay?) -> PricedCard {
+        makeVariant(
+            index,
+            artwork: URL(string: "https://images.example.com/zoro-\(index).png"),
+            pricing: (headline, display)
+        )
+    }
+
+    private static func makeVariant(
+        _ index: Int,
+        artwork: URL?,
+        pricing: (headline: PriceHeadline?, display: PricedCardDisplay?)
+    ) -> PricedCard {
         PricedCard(
             id: "zoro-\(index)",
             printingKey: nil,
@@ -224,12 +244,12 @@ enum SearchVariantFixtures {
             illustrator: index == 1 ? "Akira Egawa" : nil,
             englishSearchAlias: nil,
             variantName: index == 0 ? "foil" : "altArt \(index)",
-            imageURL: hasArtwork ? URL(string: "https://images.example.com/zoro-\(image ?? index).png") : nil,
-            headline: .init(amount: price ?? Double(5 + index * 25), currency: .usd, metric: .lowestNearMint),
+            imageURL: artwork,
+            headline: pricing.headline,
             market: nil,
             conditionPrices: nil,
             conditionValues: nil,
-            display: nil,
+            display: pricing.display,
             pricedOn: .distantPast,
             fetchedAt: .distantPast
         )

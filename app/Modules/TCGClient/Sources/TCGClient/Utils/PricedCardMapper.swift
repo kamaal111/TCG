@@ -47,7 +47,7 @@ enum PricedCardMapper {
             conditionValues: card.conditionValues?.map(makeConditionValue),
             gradedPrices: card.gradedPrices?.map(makeGradedPrice),
             display: card.display.map {
-                PricedCardDisplay(
+                var display = PricedCardDisplay(
                     preferredCurrency: makeCurrency($0.preferredCurrency),
                     headline: $0.headline.map(makeHeadline),
                     market: $0.market.map(makeMarket),
@@ -56,6 +56,8 @@ enum PricedCardMapper {
                     gradedPrices: $0.gradedPrices?.map(makeGradedPrice),
                     conversionUnavailable: $0.conversionUnavailable
                 )
+                display.headlineText = $0.headlineText
+                return display
             },
             pricedOn: card.pricedOn,
             fetchedAt: card.fetchedAt

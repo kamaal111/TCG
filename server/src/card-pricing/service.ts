@@ -203,12 +203,16 @@ export class CardPricingService {
       offset,
     });
 
-    const ids = page.printings.map(printing => printing.pricingId);
+    const pageIds = page.printings.map(printing => printing.pricingId);
 
-    if (ids.length === 0) {
-      return { matches: [], generation, nextOffset: page.nextOffset };
+    if (pageIds.length === 0) {
+      return { matches: [], rangeMatches: [], generation, nextOffset: page.nextOffset };
     }
 
+    const pricingPrintings =
+      game === CARD_GAME_MAP.ONE_PIECE ? catalog.variantPrintings(game, pageIds) : page.printings;
+
+    const ids = pricingPrintings.map(printing => printing.pricingId);
     const pricedOn = todayUTC();
 
     const loadCached = async () => {
@@ -231,7 +235,7 @@ export class CardPricingService {
         },
         async () => {
           const cached = await loadCached();
-          const missing = page.printings.filter(printing => !cached.has(printing.pricingId));
+          const missing = pricingPrintings.filter(printing => !cached.has(printing.pricingId));
           const providerIds = [...new Set(missing.map(printing => printing.providerId))];
 
           if (providerIds.length === 0) {
@@ -273,23 +277,25 @@ export class CardPricingService {
       rows = result.value;
     }
 
-    const pricedRows = [...rows.values()];
-    await this.registerImages(pricedRows);
-    const serialize = this.searchCardSerializer(game, pricedRows);
+    const pageRows = compactMap(pageIds, id => rows.get(id));
+    await this.registerImages(pageRows);
+    const serialize = this.searchCardSerializer(game, pageRows);
+    const pricedRows = compactMap(ids, id => rows.get(id));
+    const pricedCards = new Map(pricedRows.map(row => [row.pricingCardId, serialize(row)] as const));
 
     const matches = compactMap(page.printings, printing => {
-      const row = rows.get(printing.pricingId);
+      const card = pricedCards.get(printing.pricingId);
 
-      if (row == null) {
+      if (card == null) {
         return undefined;
       }
-
-      const card = serialize(row);
 
       return printing.setName == null ? card : { ...card, set_name: printing.setName };
     });
 
-    return { matches, generation, nextOffset: page.nextOffset };
+    const rangeMatches = game === CARD_GAME_MAP.ONE_PIECE ? [...pricedCards.values()] : [];
+
+    return { matches, rangeMatches, generation, nextOffset: page.nextOffset };
   }
 
   /**

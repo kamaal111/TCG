@@ -85,6 +85,7 @@ struct TCGPricingClientTests {
                 {"company":"BGS","grade":9.5,"currency":"CAD","market":90}],
               "display":{"preferred_currency":"EUR","conversion_unavailable":false,
                 "headline":{"amount":10,"currency":"EUR","metric":"lowest_near_mint"},
+                "headline_text":"€10.00",
                 "condition_prices":[{"condition":"excellent","currency":"EUR","market":16}],
                 "condition_values":[{"condition":"good","currency":"EUR","amount":14.4,"basis":"adjusted"}],
                 "graded_prices":[{"company":"PSA","grade":10,"currency":"EUR","low":64,"market":80,"population":125},
@@ -104,6 +105,7 @@ struct TCGPricingClientTests {
         #expect(card.headline?.currency == .usd)
         #expect(card.market?.market == 25)
         #expect(card.display?.preferredCurrency == .eur)
+        #expect(card.display?.headlineText == "€10.00")
         #expect(card.displayHeadline?.amount == 10)
         #expect(card.displayHeadline?.currency == .eur)
         #expect(card.displayMarket?.market == 20)

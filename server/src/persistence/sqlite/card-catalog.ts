@@ -330,6 +330,23 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     return labels;
   }
 
+  variantPrintings(game: CardGame, pricingIds: readonly string[]) {
+    const printing = catalogPrintingTable;
+    const gameMatches = eq(printing.game, game);
+
+    const printedNumbers = this.db
+      .selectDistinct({ number: printing.printedNumber })
+      .from(printing)
+      .where(and(gameMatches, inArray(printing.pricingId, pricingIds)));
+
+    return this.db
+      .selectDistinct({ pricingId: printing.pricingId, providerId: printing.providerId })
+      .from(printing)
+      .where(and(gameMatches, inArray(printing.printedNumber, printedNumbers)))
+      .orderBy(printing.pricingId)
+      .all();
+  }
+
   search({ game, query, languages, offset, rarities, includeIllustrators }: CatalogSearch) {
     if (rarities?.length && !this.hasRarity) {
       return { printings: [], nextOffset: undefined };

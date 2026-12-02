@@ -287,6 +287,7 @@ public struct GradedPrice: Codable, Hashable, Sendable {
 public struct PricedCardDisplay: Codable, Hashable, Sendable {
     public let preferredCurrency: Currency
     public let headline: PriceHeadline?
+    public internal(set) var headlineText: String?
     public let market: MarketPrice?
     public let conditionPrices: [MarketPrice]?
     public let conditionValues: [ConditionValue]?
@@ -333,6 +334,7 @@ public struct PricedCardDisplay: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case preferredCurrency = "preferred_currency"
         case headline, market
+        case headlineText = "headline_text"
         case conditionPrices = "condition_prices"
         case conditionValues = "condition_values"
         case gradedPrices = "graded_prices"

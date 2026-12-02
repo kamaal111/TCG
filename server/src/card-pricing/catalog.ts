@@ -44,6 +44,7 @@ export interface CardCatalog {
     pricingIds: readonly string[],
   ): ReadonlyMap<string, Pick<SetExpansion, 'id' | 'name'>[]> | undefined;
   setInventory(game: CardGame): SetInventory | undefined;
+  variantPrintings(game: CardGame, pricingIds: readonly string[]): Pick<CatalogPrinting, 'pricingId' | 'providerId'>[];
   search(search: CatalogSearch): {
     printings: (Pick<CatalogPrinting, 'pricingId' | 'providerId'> & { setName: string | null })[];
     nextOffset: number | undefined;

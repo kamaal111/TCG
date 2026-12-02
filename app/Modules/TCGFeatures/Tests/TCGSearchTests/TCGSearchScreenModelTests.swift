@@ -825,7 +825,7 @@ struct TCGSearchScreenModelTests {
 }
 
 actor HistoryPricingTransport: ClientTransport {
-    enum Outcome { case matches, updated, empty, unavailable, sets, firstPage }
+    enum Outcome { case matches, updated, empty, unavailable, sets, firstPage, groupedUSD, groupedEUR }
 
     private var outcomes: [Int: Outcome] = [:]
 
@@ -866,6 +866,12 @@ actor HistoryPricingTransport: ClientTransport {
         let outcome = outcomes[request] ?? .matches
         if outcome == .unavailable { return (HTTPResponse(status: .serviceUnavailable), HTTPBody("{}")) }
         if outcome == .empty { return (HTTPResponse(status: .ok), HTTPBody(#"{"entries": [], "next_cursor": null}"#)) }
+        if outcome == .groupedUSD {
+            return try groupedVariants(amounts: [5, 10], currency: "USD", text: "$5.00–$10.00")
+        }
+        if outcome == .groupedEUR {
+            return try groupedVariants(amounts: [4, 8], currency: "EUR", text: "€4.00–€8.00")
+        }
         if outcome == .sets {
             let cards: [(String, String?)] = [
                 ("zenith", "Crown Zenith"), ("origin", "Lost Origin"), ("zenith-2", "Crown Zenith"), ("unknown", nil),
@@ -898,5 +904,24 @@ actor HistoryPricingTransport: ClientTransport {
             }
             """
         return (HTTPResponse(status: .ok), HTTPBody(body))
+    }
+
+    private func groupedVariants(amounts: [Int], currency: String, text: String) throws -> (HTTPResponse, HTTPBody?) {
+        let ids = amounts.indices
+        let entries = ids.map { index -> [String: Any] in
+            let headline: [String: Any] = [
+                "amount": amounts[index], "currency": currency, "metric": "lowest_near_mint",
+            ]
+            return [
+                "id": "zoro-\(index)", "game": "one_piece", "name": "Roronoa Zoro", "card_number": "OP01-025",
+                "display": [
+                    "preferred_currency": currency, "conversion_unavailable": false, "headline": headline,
+                    "headline_text": text,
+                ],
+                "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z",
+            ]
+        }
+        let data = try JSONSerialization.data(withJSONObject: ["entries": entries, "next_cursor": NSNull()])
+        return (HTTPResponse(status: .ok), HTTPBody(data))
     }
 }
