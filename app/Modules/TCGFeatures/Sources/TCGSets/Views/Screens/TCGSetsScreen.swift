@@ -129,7 +129,11 @@ public struct TCGSetsScreen<AddForm: View>: View {
             )
         ) { items in
             let entries = items.map { (id: "\(section.rawValue):\($0.id)", summary: $0) }
-            TCGCollectionRows(items: entries, id: \.id, onDelete: nil) { entry in
+            TCGCollectionRows(
+                items: entries,
+                id: \.id,
+                loadingTitle: page.showsInitialLoading ? Text("Loading sets…", bundle: .module) : nil
+            ) { entry in
                 NavigationLink(value: CatalogSetDestination(game: gameSelection.game, set: entry.summary.set)) {
                     CatalogSetRow(summary: entry.summary)
                         .contentShape(Rectangle())
@@ -138,13 +142,9 @@ public struct TCGSetsScreen<AddForm: View>: View {
                     .buttonStyle(.plain)
                 #endif
             }
-            if section == .all && page.showsEmpty {
-                if page.hasLoaded {
-                    Text("No sets found", bundle: .module)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ProgressView()
-                }
+            if section == .all && page.showsEmpty && page.hasLoaded {
+                Text("No sets found", bundle: .module)
+                    .foregroundStyle(.secondary)
             }
         } header: {
             sectionTitle(section)

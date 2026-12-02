@@ -278,7 +278,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
 
     @ViewBuilder
     private func searchResults(_ items: [CardVariantGroup]) -> some View {
-        if search.isSearching {
+        if search.isSearching && (!items.isEmpty || !model.hasQuery) {
             HStack {
                 Spacer()
                 ProgressView { Text("Searching…", bundle: .module) }
@@ -295,15 +295,25 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 recentSearches
             }
         } else {
-            if model.showsNoResults(using: search) {
-                TCGCollectionEmptyContent { noResults }
-            } else if search.hasSearched && !search.results.isEmpty && items.isEmpty {
-                TCGCollectionEmptyContent {
-                    TCGCollectionNoMatches(details: Text("Change your set filter to see more cards.", bundle: .module))
-                }
-            } else {
-                TCGCollectionRows(items: items, row: searchRow)
-            }
+            TCGCollectionRows(
+                items: items,
+                loadingTitle: search.isSearching ? Text("Searching…", bundle: .module) : nil,
+                emptyContent: hasSearchEmptyContent ? searchEmptyContent : nil,
+                row: searchRow
+            )
+        }
+    }
+
+    private var hasSearchEmptyContent: Bool {
+        model.showsNoResults(using: search) || (search.hasSearched && !search.results.isEmpty)
+    }
+
+    @ViewBuilder
+    private var searchEmptyContent: some View {
+        if model.showsNoResults(using: search) {
+            noResults
+        } else {
+            TCGCollectionNoMatches(details: Text("Change your set filter to see more cards.", bundle: .module))
         }
     }
 

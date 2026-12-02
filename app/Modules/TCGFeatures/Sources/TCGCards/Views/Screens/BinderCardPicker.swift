@@ -80,18 +80,19 @@ struct BinderCardPicker: View {
         ) {
             EmptyView()
         } content: { items in
-            TCGCollectionRows(items: items, id: \.card.id, onDelete: nil, row: cardRow)
+            TCGCollectionRows(
+                items: items,
+                id: \.card.id,
+                loadingTitle: content.isLoading ? Text("Loading cards…", bundle: .module) : nil,
+                row: cardRow
+            )
         }
         .overlay {
-            if content.data.items.isEmpty && !content.data.hasMoreItems {
-                if content.isLoading {
-                    ProgressView()
-                } else {
-                    EmptyMessage(
-                        hasError: content.error != nil,
-                        hasQuery: !query.trimmingByWhitespacesAndNewLines.isEmpty
-                    )
-                }
+            if content.data.items.isEmpty && !content.data.hasMoreItems && !content.isLoading {
+                EmptyMessage(
+                    hasError: content.error != nil,
+                    hasQuery: !query.trimmingByWhitespacesAndNewLines.isEmpty
+                )
             }
         }
         .frame(minWidth: Metrics.minimumWidth, minHeight: Metrics.minimumHeight)

@@ -52,12 +52,10 @@ struct SetChecklistScreen<AddForm: View>: View {
             SetChecklistGrid(cards: items) { model.selected = $0 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 8, trailing: 8))
                 .listRowSeparator(.hidden)
-            if model.showsEmpty {
-                if model.page.hasLoaded {
-                    emptyMessage.foregroundStyle(.secondary)
-                } else {
-                    ProgressView()
-                }
+            if model.page.showsInitialLoading {
+                TCGListLoadingRow(title: Text("Loading checklist…", bundle: .module))
+            } else if model.showsEmpty {
+                emptyMessage.foregroundStyle(.secondary)
             }
         }
         #if os(iOS)

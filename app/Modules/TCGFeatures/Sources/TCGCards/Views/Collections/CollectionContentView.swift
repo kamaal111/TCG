@@ -71,7 +71,7 @@ struct CollectionContentView: View {
                 )
                 .id(selected.id)
             } else if collections.selectedID != nil {
-                ProgressView()
+                TCGCollectionLoadingView()
             } else {
                 TCGCardsListScreen(
                     model: TCGCardsListScreenModel(preferences: cards.isReadOnly ? nil : .standard),
