@@ -63,6 +63,7 @@ let package = Package(
         .target(
             name: "TCGCards",
             dependencies: [
+                "TCGSearchHelp",
                 "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
                 "TCGCurrency",
@@ -82,14 +83,44 @@ let package = Package(
             ],
         ),
         .target(
+            name: "TCGSearchHelp",
+            dependencies: [
+                "TCGClient",
+                .product(name: "Textual", package: "textual"),
+            ],
+            resources: [
+                .embedInCode("Resources/binder-collection.md"),
+                .embedInCode("Resources/binder-unfiled.md"),
+                .embedInCode("Resources/card-name.md"),
+                .embedInCode("Resources/checklist.md"),
+                .embedInCode("Resources/english-names.md"),
+                .embedInCode("Resources/illustrator.md"),
+                .embedInCode("Resources/languages.md"),
+                .embedInCode("Resources/name-and-number.md"),
+                .embedInCode("Resources/one-piece-number.md"),
+                .embedInCode("Resources/one-piece-pricing.md"),
+                .embedInCode("Resources/pokemon-number.md"),
+                .embedInCode("Resources/pokemon-pricing.md"),
+                .embedInCode("Resources/pricing-filters.md"),
+                .embedInCode("Resources/printed-number.md"),
+                .embedInCode("Resources/saved-fields.md"),
+                .embedInCode("Resources/saved-filters.md"),
+                .embedInCode("Resources/sets.md"),
+            ],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+                .treatAllWarnings(as: .error),
+            ],
+        ),
+        .target(
             name: "TCGSearch",
             dependencies: [
+                "TCGSearchHelp",
                 "TCGUtils",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 "TCGListSupport",
                 "TCGCurrency",
-                .product(name: "Textual", package: "textual"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 .product(name: "TCGDesignSystem", package: "TCGDesignSystem"),
                 "TCGCardDetails",
@@ -97,7 +128,7 @@ let package = Package(
                 "TCGModels",
                 "TCGWishlist",
             ],
-            resources: [.process("Resources")],
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),
@@ -106,6 +137,7 @@ let package = Package(
         .target(
             name: "TCGSets",
             dependencies: [
+                "TCGSearchHelp",
                 "TCGUtils",
                 "TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels",
                 .product(name: "TCGCache", package: "TCGCache"),
@@ -196,6 +228,7 @@ let package = Package(
                 "TCGCurrency",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 "TCGSearch",
+                "TCGSearchHelp",
                 "TCGCardDetails",
                 "TCGClient",
                 "TCGDesignSystem",

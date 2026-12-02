@@ -3,6 +3,7 @@ import KamaalUI
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGSearchHelp
 
 struct BinderCardPicker: View {
     private enum Metrics {
@@ -46,6 +47,7 @@ struct BinderCardPicker: View {
 
     let content: Content
     @Binding var query: String
+    let unfiled: Bool
     let actions: Actions
     private var selection: UUID? { content.selection }
 
@@ -68,7 +70,10 @@ struct BinderCardPicker: View {
     private var pickerContent: some View {
         TCGCollectionList(
             title: nil,
-            search: .init(query: $query),
+            search: .init(
+                query: $query,
+                help: TCGCollectionSearchHelp { TCGSearchHelpView(.binderPicker(unfiled: unfiled)) }
+            ),
             hidesScrollBackground: false,
             onRefresh: nil,
             data: content.data

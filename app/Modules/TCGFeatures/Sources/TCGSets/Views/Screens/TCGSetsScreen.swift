@@ -3,6 +3,7 @@ import TCGClient
 import TCGDesignSystem
 import TCGListSupport
 import TCGModels
+import TCGSearchHelp
 
 public struct TCGSetsScreen<AddForm: View>: View {
     @Environment(TCGSets.self) private var sets
@@ -83,11 +84,11 @@ public struct TCGSetsScreen<AddForm: View>: View {
     private var setList: some View {
         TCGCollectionList(
             title: Text("Sets", bundle: .module),
-            search: TCGCollectionSearch<Text>(
+            search: TCGCollectionSearch(
                 query: $model.query,
                 prompt: Text("Set name or code", bundle: .module),
                 focus: nil,
-                help: nil,
+                help: TCGCollectionSearchHelp { TCGSearchHelpView(.sets) },
                 onSubmit: nil
             ),
             hidesScrollBackground: false,

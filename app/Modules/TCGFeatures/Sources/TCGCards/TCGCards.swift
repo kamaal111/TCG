@@ -126,13 +126,15 @@ public final class TCGCards {
     }
 
     private var scope: CollectionSnapshotCache.Scope {
-        .init(
+        let query = collectionState.query?.trimmingByWhitespacesAndNewLines
+        return .init(
             collectionID: selectedCollection?.id,
             game: collectionState.game,
             sets: collectionState.setNames.sorted(),
             illustrators: collectionState.illustrators.map { $0.lowercased() }.sorted(),
             rarities: collectionState.rarity.queryParameters,
-            query: collectionState.query?.trimmingByWhitespacesAndNewLines
+            query: query,
+            revision: query?.isEmpty == false ? CollectionSnapshotCache.Scope.currentSearchRevision : nil
         )
     }
 
@@ -259,7 +261,9 @@ public final class TCGCards {
     func restoreCollection(_ collection: CardBinderCollection?) {
         selectedCollection = collection
         invalidateDisplayPrices()
-        setCards((snapshot.rows(for: scope) ?? offlineSeed).map(compatibleDisplay))
+        let page = snapshot.page(for: scope)
+        if let page { restoreSearchMatches(from: page) }
+        setCards((page?.cards ?? offlineSeed).map(compatibleDisplay))
     }
 
     func selectCollection(_ collection: CardBinderCollection?, loadsList: Bool) async {
@@ -311,6 +315,7 @@ public final class TCGCards {
         collectionState.status = .idle
         collectionState.nextCursor = nil
         collectionState.visitedCursors = []
+        collectionState.serverSearchMatchIDs = []
         cards = []
         isLoadingNextPage = false
         nextPageError = nil
@@ -405,8 +410,10 @@ public final class TCGCards {
         logger.info("collection.load.started", fields: fields)
         isLoadingNextPage = false
         nextPageError = nil
+        let cachedPage = snapshot.page(for: scope)
+        if let cachedPage { restoreSearchMatches(from: cachedPage) }
         let cached =
-            snapshot.rows(for: scope)
+            cachedPage?.cards
             ?? snapshot.rows(for: .init(collectionID: selectedCollection?.id))
             ?? (previousScope.collectionID == scope.collectionID && !cards.isEmpty ? cards : offlineSeed)
         setCards(cached.map(compatibleDisplay))
@@ -435,6 +442,7 @@ public final class TCGCards {
         }
 
         if let fresh = snapshot.freshPage(for: scope, at: now(), force: force), let list = fresh.list {
+            restoreSearchMatches(from: fresh)
             setCards(fresh.cards.map(compatibleDisplay))
             availableSetNames = list.sets
             availableIllustrators = list.illustrators
@@ -559,6 +567,7 @@ public final class TCGCards {
         retry: Bool
     ) {
         let cached = Dictionary(cards.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
+        recordServerSearchMatches(pages.cards)
         setCards(
             pages.cards.map { details in
                 keepingPrice(for: details, cached: cached[details.card.id])
@@ -850,7 +859,9 @@ public final class TCGCards {
             }
 
             if let query = collectionState.query?.trimmingByWhitespacesAndNewLines,
-                !query.isEmpty, !entry.card.matchesSearch(query)
+                !query.isEmpty,
+                !collectionState.serverSearchMatchIDs.contains(entry.card.id),
+                !entry.card.matchesSearch(query)
             {
                 return false
             }
@@ -869,11 +880,22 @@ public final class TCGCards {
         }
     }
 
+    private func restoreSearchMatches(from page: CollectionSnapshotCache.Page) {
+        guard page.list != nil else { return }
+        recordServerSearchMatches(page.cards)
+    }
+
+    private func recordServerSearchMatches(_ rows: [CardWithPrice]) {
+        guard !isReadOnly, scope.query?.isEmpty == false else { return }
+        collectionState.serverSearchMatchIDs = Set(rows.map(\.card.id))
+    }
+
     private func insertCard(_ card: CardWithPrice) {
         setCards(cards.prepended(card))
     }
 
     private func replaceCard(_ card: CardWithPrice, id: UUID) {
+        collectionState.serverSearchMatchIDs.remove(id)
         setCards(cards.map { $0.card.id == id ? card : $0 })
     }
 
@@ -884,6 +906,7 @@ public final class TCGCards {
         var illustrators: Set<String>
         var rarity = CardFilterSelection(labels: [])
         var query: String?
+        var serverSearchMatchIDs: Set<UUID> = []
         var generation = 0
         var status: Status = .idle
         var nextCursor: String?

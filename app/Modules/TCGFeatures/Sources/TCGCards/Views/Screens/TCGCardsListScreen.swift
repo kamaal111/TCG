@@ -10,6 +10,7 @@ import TCGClient
 import TCGCurrency
 import TCGDesignSystem
 import TCGModels
+import TCGSearchHelp
 
 public struct TCGCardsListScreen: View {
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
@@ -112,7 +113,14 @@ public struct TCGCardsListScreen: View {
         @Bindable var filterState = model.filterState
         return TCGCollectionList(
             title: binder == nil ? Text(verbatim: collectionTitle) : nil,
-            search: .init(query: $filterState.query),
+            search: .init(
+                query: $filterState.query,
+                help: TCGCollectionSearchHelp {
+                    TCGSearchHelpView(
+                        .collection(game: filterState.game?.clientGame, downloaded: cardCollection.isReadOnly)
+                    )
+                }
+            ),
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: refresh,
             data: model.listData(using: cardCollection),
