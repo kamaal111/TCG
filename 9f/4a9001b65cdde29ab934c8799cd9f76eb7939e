@@ -1,0 +1,31 @@
+server/src/persistence/postgres/card-list-filters.ts
+  s_d41e24f4e29885::t_40f4636279c197 25,49
+server/src/persistence/postgres/cards.ts
+  s_d41e24f4e29885::t_40f4636279c197 119
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_d41e24f4e29885::t_63b01a4b093285 692-693,698-699
+server/src/cards/schemas/params.ts
+  s_d41e24f4e29885::t_40f4636279c197 39
+server/src/cards/tests/list-cards.integration.test.ts
+  s_d41e24f4e29885::t_a756ccfbce3756 197-200,202-255,257,259-280
+  s_d41e24f4e29885::t_562d5b8425dd53 201,256
+  s_d41e24f4e29885::t_40f4636279c197 258
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_d41e24f4e29885::t_bd03b481fdca81 703-706
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f4a9001b65cdde29ab934c8799cd9f76eb7939e",
+  "prompts": {},
+  "sessions": {
+    "s_d41e24f4e29885": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23475-5a78-7311-ab41-7d5659963aa3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
