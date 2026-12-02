@@ -155,6 +155,7 @@ public struct TCGCardsListScreen: View {
             items: items,
             id: \.card.id,
             onDelete: deleteCards,
+            loadingTitle: cardCollection.isLoading ? TCGCollectionLoadingView.title : nil,
             emptyContent: model.showsEmptyCollection(using: cardCollection) ? emptyCollection : nil,
             row: cardButton
         )

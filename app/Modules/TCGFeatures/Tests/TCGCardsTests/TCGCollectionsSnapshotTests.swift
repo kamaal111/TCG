@@ -9,6 +9,16 @@ import Testing
 @Suite("TCG Collections Snapshot Tests")
 @MainActor
 struct TCGCollectionsSnapshotTests {
+    @Test func `Centers the collection loading indicator`() async {
+        let cards = TCGCards(client: .preview(cardsOutcome: .empty))
+
+        await assertCollectionSnapshot(testName: #function) {
+            TCGCollectionsScreen()
+                .environment(cards)
+                .background(.background)
+        }
+    }
+
     @Test func `Renders binder artwork filling small and large slots`() async throws {
         let context = await CollectionTestFixtures.loadedContext()
         let card = try #require(context.cards.cards.first)

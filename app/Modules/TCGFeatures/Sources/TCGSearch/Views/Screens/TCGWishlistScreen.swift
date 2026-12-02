@@ -71,11 +71,9 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 availableRarities: model.availableRarities
             )
         } content: { items in
-            if model.showsInitialLoading {
-                ProgressView()
-            }
             TCGCollectionRows(
                 items: items,
+                loadingTitle: model.showsInitialLoading ? Text("Loading wishlist…", bundle: .module) : nil,
                 emptyContent: model.showsEmptyWishlist ? emptyWishlist : nil,
                 row: wishlistRow
             )

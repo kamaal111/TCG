@@ -10,6 +10,22 @@ struct TCGSetsScreenModelTests {
     private let destination = CatalogSetDestination(game: .pokemon, set: .init(id: "me2pt5", name: "Ascended Heroes"))
 
     @Test
+    func `Keeps the first-load indicator through the request and a retry`() {
+        var page = SetPageState<CatalogSetSummary>()
+        #expect(page.showsInitialLoading)
+
+        let request = page.begin()
+        #expect(page.showsInitialLoading)
+
+        _ = page.finish(request, result: .failure(.unavailable), replacing: true)
+        #expect(!page.showsInitialLoading)
+        #expect(page.failed)
+
+        _ = page.begin()
+        #expect(page.showsInitialLoading)
+    }
+
+    @Test
     func `Retries a failed continuation and keeps existing sets`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         let sets = TCGSets(client: client)

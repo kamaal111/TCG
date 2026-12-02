@@ -17,6 +17,7 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     var entries: [Entry] { pages.rows }
     var isLoading: Bool { requestID != nil }
     var hasLoaded: Bool { pages.pagination.pageCount > 0 }
+    var showsInitialLoading: Bool { !hasLoaded && (!failed || isLoading) }
     var canLoadMore: Bool { failed || pages.pagination.nextCursor != nil }
     var showsEmpty: Bool { entries.isEmpty && !canLoadMore && !isLoading }
     var nextCursor: String? { retryFromStart ? nil : pages.pagination.nextCursor }
@@ -35,10 +36,10 @@ struct SetPageState<Entry: Identifiable & Sendable> {
             pagination: .init(
                 status: .init(
                     hasContinuation: nextCursor != nil,
-                    isLoading: isLoading,
+                    isLoading: isLoading && !showsInitialLoading,
                     errorDescription: nil,
                     loadingTitle: nil,
-                    failureTitle: failed ? failureTitle : nil
+                    failureTitle: failed && !isLoading ? failureTitle : nil
                 ),
                 nextPage: nextPage,
                 loadMore: loadMore

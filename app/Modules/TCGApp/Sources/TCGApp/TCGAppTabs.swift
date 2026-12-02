@@ -172,10 +172,10 @@ struct TCGAppTabs: View {
         if auth.isLoggedIn, !liveCollectionReady {
             #if os(iOS)
                 NavigationStack {
-                    ProgressView().tcgRootSettingsButton()
+                    TCGCollectionLoadingView().tcgRootSettingsButton()
                 }
             #else
-                ProgressView()
+                TCGCollectionLoadingView()
             #endif
         } else if auth.isLoggedIn, wishlist != nil {
             TCGCollectionsScreen {

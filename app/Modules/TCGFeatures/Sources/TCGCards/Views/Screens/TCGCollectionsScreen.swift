@@ -37,7 +37,7 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
                     }
                 #endif
             } else {
-                ProgressView()
+                TCGCollectionLoadingView()
             }
         }
         .environment(\.isEditingCollection, isEditingCollection)

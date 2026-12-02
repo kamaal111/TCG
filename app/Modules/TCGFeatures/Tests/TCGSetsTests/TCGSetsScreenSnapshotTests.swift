@@ -19,6 +19,22 @@ struct TCGSetsScreenSnapshotTests {
     )
 
     @Test
+    func `Shows centered loading before the first page of sets`() async {
+        let model = TCGSetsScreenModel(debounce: .zero)
+        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
+        #expect(!model.page(for: .all).hasLoaded)
+        await assertScreenSnapshot(
+            testName: #function,
+            fileID: #fileID,
+            file: #filePath,
+            line: #line,
+            column: #column
+        ) {
+            setBrowser(model: model, sets: sets)
+        }
+    }
+
+    @Test
     func `Shows progress in the set browser`() async {
         let model = TCGSetsScreenModel(debounce: .zero)
         let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
@@ -31,16 +47,7 @@ struct TCGSetsScreenSnapshotTests {
             line: #line,
             column: #column
         ) {
-            TCGSetsScreen(
-                gameSelection: TCGGameSelection(preferences: nil),
-                path: .constant([]),
-                isVisible: false,
-                collectionRevision: 0,
-                model: model,
-                onWishlistMembershipChange: { _, _ in }
-            ) { _, _ in EmptyView() }
-            .tcgSets(sets)
-            .environment(\.tcgSettingsPresentation, .constant(false))
+            setBrowser(model: model, sets: sets)
         }
     }
 
@@ -92,6 +99,19 @@ struct TCGSetsScreenSnapshotTests {
             }
             .cardImageLoader(PreviewCardImageLoader(outcome: .success))
         }
+    }
+
+    private func setBrowser(model: TCGSetsScreenModel, sets: TCGSets) -> some View {
+        TCGSetsScreen(
+            gameSelection: TCGGameSelection(preferences: nil),
+            path: .constant([]),
+            isVisible: false,
+            collectionRevision: 0,
+            model: model,
+            onWishlistMembershipChange: { _, _ in }
+        ) { _, _ in EmptyView() }
+        .tcgSets(sets)
+        .environment(\.tcgSettingsPresentation, .constant(false))
     }
 }
 

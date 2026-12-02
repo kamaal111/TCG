@@ -56,7 +56,7 @@ struct OfflineCollectionHost<Content: View>: View {
                 isOpen: offline.opened != nil
             ) {
             case .checkingConnection:
-                ProgressView()
+                TCGCollectionLoadingView()
             case .live:
                 content(startup, { Task { await unlockStartupCollection() } })
             case .unlock:
