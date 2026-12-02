@@ -42,6 +42,41 @@ integrationTest(
 );
 
 integrationTest(
+  'formats the same cached headline for the requested locale and falls back for unusable language ranges',
+  async ({ app, db, pricingClient, authenticatedHeaders }) => {
+    await seedExchangeRate(db, {});
+    await setPreferredCurrency(app, authenticatedHeaders, 'EUR');
+    const provider = vi.spyOn(pricingClient, 'searchCards');
+    const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina`;
+
+    const english = await app.request(path, { headers: authenticatedHeaders });
+    expect(english.status).toBe(200);
+    expect(english.headers.get('Vary')).toContain('Accept-Language');
+    const original = PricingSearchResponseSchema.parse(await english.json());
+    expect(original.entries[0]?.display?.headline_text).toBe('€117.35');
+
+    const headers = new Headers(authenticatedHeaders);
+    headers.set('Accept-Language', 'de-DE;q=0.4,nl-NL;q=0.9');
+    const dutch = await app.request(path, { headers });
+    expect(dutch.status).toBe(200);
+    expect(dutch.headers.get('Vary')).toContain('Accept-Language');
+    expect(PricingSearchResponseSchema.parse(await dutch.json())).toEqual({
+      ...original,
+      entries: original.entries.map(card => ({
+        ...card,
+        display: { ...card.display, headline_text: '€ 117,35' },
+      })),
+    });
+
+    headers.set('Accept-Language', 'nl_NL,en-GB;q=invalid,zz-ZZ,*;q=0.4,de-DE;q=0');
+    const fallback = await app.request(path, { headers });
+    expect(fallback.status).toBe(200);
+    expect(PricingSearchResponseSchema.parse(await fallback.json())).toEqual(original);
+    expect(provider).toHaveBeenCalledTimes(1);
+  },
+);
+
+integrationTest(
   'purchase display conversion preserves travel costs for editing and export',
   async ({ app, db, user, authenticatedHeaders: headers }) => {
     await setPreferredCurrency(app, headers, 'EUR');

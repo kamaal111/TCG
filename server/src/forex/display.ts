@@ -5,6 +5,7 @@ import type { ConditionPriceResponse, PricedCardResponse } from '../card-pricing
 
 export interface ForexDisplayContext {
   currency: Currency;
+  locale: string;
   snapshot?: ForexSnapshot;
 }
 
@@ -34,10 +35,11 @@ function convertDisplayAmount(amount: number, source: Currency, context: ForexDi
 
 export function formatDisplayPrice(
   price: DisplayAmount,
+  locale: string,
   options: { maximum?: number; conversionUnavailable?: boolean },
 ): string {
   const { amount, currency } = price;
-  const format = new Intl.NumberFormat('en-US', { style: 'currency', currency });
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency });
   const minimum = format.format(amount);
 
   const text =
@@ -112,7 +114,7 @@ export function displayPricedCard(card: PricedCardResponse, context: ForexDispla
       headline,
       headline_text:
         headline != null
-          ? formatDisplayPrice(headline, { conversionUnavailable: headlineConversionUnavailable })
+          ? formatDisplayPrice(headline, context.locale, { conversionUnavailable: headlineConversionUnavailable })
           : undefined,
       market: market?.quote,
       condition_prices: conditionPrices,
