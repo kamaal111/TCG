@@ -1,0 +1,51 @@
+server/src/card-pricing/display-results.ts
+  s_d7b214d8c49f39::t_6135ffa9f64745 65-68
+app/Modules/TCGClient/Sources/TCGClient/AcceptLanguageMiddleware.swift
+  s_d7b214d8c49f39::t_36ff07c796a94b 1-21
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_d7b214d8c49f39::t_1335bd552bc4ea 277
+  s_d7b214d8c49f39::t_a66b5b238df4ef 265-266,269-271,281,380-386,398,400-403,405
+  s_d7b214d8c49f39::t_6135ffa9f64745 274-276,399
+server/src/forex/tests/display.integration.test.ts
+  s_d7b214d8c49f39::t_a66b5b238df4ef 45-78
+  s_d7b214d8c49f39::t_756f3cbb549862 44
+app/Modules/TCGClient/Tests/TCGClientTests/TCGAuthClientTests.swift
+  s_d7b214d8c49f39::t_24f9e1ba6e37d0 1062,1287-1288,1402
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_d7b214d8c49f39::t_36ff07c796a94b 226,233,249
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_d7b214d8c49f39::t_6135ffa9f64745 3468-3469
+server/src/forex/tests/display.test.ts
+  s_d7b214d8c49f39::t_24f9e1ba6e37d0 8-9,28,36,62,97
+  s_d7b214d8c49f39::t_6135ffa9f64745 10-11,13-15
+server/src/forex/display.ts
+  s_d7b214d8c49f39::t_36ff07c796a94b 8,38,42,117
+server/src/forex/number-locale.ts
+  s_d7b214d8c49f39::t_36ff07c796a94b 1-6,8-28
+  s_d7b214d8c49f39::t_24f9e1ba6e37d0 7
+server/src/forex/service.ts
+  s_d7b214d8c49f39::t_36ff07c796a94b 7,31-36
+app/Modules/TCGClient/Tests/TCGClientTests/AcceptLanguageMiddlewareTests.swift
+  s_d7b214d8c49f39::t_24f9e1ba6e37d0 1-31,38-49
+  s_d7b214d8c49f39::t_cd46f684572e54 32-37
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_d7b214d8c49f39::t_24f9e1ba6e37d0 64,319-320,333
+server/src/card-pricing/schemas/responses.ts
+  s_d7b214d8c49f39::t_36ff07c796a94b 132-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fadc97b3b8d27038d62c43828d64fd32015c8bed",
+  "prompts": {},
+  "sessions": {
+    "s_d7b214d8c49f39": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23474-7b47-71a2-aa1b-7fd5f8b6fbfd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
