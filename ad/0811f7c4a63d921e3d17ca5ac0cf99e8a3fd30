@@ -1,0 +1,32 @@
+app/Modules/TCGApp/Sources/TCGApp/OfflineCollectionHost.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 59
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 12-21
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/CollectionContentView.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 74
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 175,178
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Collections/TCGCollectionLoadingView.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 1-17
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_d7b214d8c49f39::t_98f027a883c965 484-485
+  s_d7b214d8c49f39::t_bc6487dc473af8 483
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCollectionsScreen.swift
+  s_d7b214d8c49f39::t_ad8c7c65c3a2e7 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ad0811f7c4a63d921e3d17ca5ac0cf99e8a3fd30",
+  "prompts": {},
+  "sessions": {
+    "s_d7b214d8c49f39": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23474-7b47-71a2-aa1b-7fd5f8b6fbfd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
