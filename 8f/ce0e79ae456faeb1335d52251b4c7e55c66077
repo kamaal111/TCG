@@ -1,0 +1,105 @@
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/printed-number.md
+  s_5ca33b69e48494::t_ad126556170334 3
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-2
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/TCGSearchHelpDocument.swift
+  s_5ca33b69e48494::t_ad126556170334 1-76
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_5ca33b69e48494::t_0baa3694a3cc21 129-130,136-137,264-266,318,413-414,416,445,570,862-864,883-892,898,909
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 7,10,15,24
+app/README.md
+  s_5ca33b69e48494::t_efe57ee46ab465 310-312,314,316-318
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 13,147-149,339,352,355-357
+  s_5ca33b69e48494::t_11fb28762a4131 358
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchHelpDocumentTests.swift
+  s_5ca33b69e48494::t_89ed727896177c 2,5,8-27,31-62,68,71-73
+  s_5ca33b69e48494::t_d65dafb1069e48 74
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/one-piece-number.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-3
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/one-piece-pricing.md
+  s_5ca33b69e48494::t_ad126556170334 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/sets.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-3
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/saved-fields.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/binder-unfiled.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistScreen.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 4,31,35-37
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderCardPicker.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 6,50,73-76
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/checklist.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchField.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 48
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/binder-collection.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/languages.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/name-and-number.md
+  s_5ca33b69e48494::t_ad126556170334 1-3
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/TCGSearchHelpView.swift
+  s_5ca33b69e48494::t_ad126556170334 1-28
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 8,57-62
+  s_5ca33b69e48494::t_89ed727896177c 7
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/TCGSetsScreen.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 6,87,91
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/english-names.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/pokemon-pricing.md
+  s_5ca33b69e48494::t_77cd3e23628b93 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/pricing-filters.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Localizable.xcstrings
+  s_5ca33b69e48494::t_1d8438347302fa 9
+  s_5ca33b69e48494::t_5a0c27ad1de758 1-8
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_5ca33b69e48494::t_30315cdc46acf1 1554-1555
+  s_5ca33b69e48494::t_42a31e5a77247a 207-208
+  s_5ca33b69e48494::t_89ed727896177c 104-107,159-166,169-178,182-183,185-206,209-211,1541-1548
+  s_5ca33b69e48494::t_39f3ccbf24aafb 167-168,179-181,184
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_5ca33b69e48494::t_1d8438347302fa 161
+  s_5ca33b69e48494::t_a4725ed9430b66 105-106
+  s_5ca33b69e48494::t_7e761db7628f59 104
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 39,52,89
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/saved-filters.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-3
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 13,116-123
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderSlotEditor.swift
+  s_5ca33b69e48494::t_b23fa041e7bd74 127
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/pokemon-number.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-3
+app/Modules/TCGFeatures/Package.swift
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 66,85-96,100,113,122,213
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/card-name.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-2
+  s_5ca33b69e48494::t_77cd3e23628b93 3
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_5ca33b69e48494::t_0baa3694a3cc21 19,139-143
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/en.lproj/illustrator.md
+  s_5ca33b69e48494::t_dc0a35bf01b5b0 1-3
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_5ca33b69e48494::t_42a31e5a77247a 12
+  s_5ca33b69e48494::t_b23fa041e7bd74 937
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fce0e79ae456faeb1335d52251b4c7e55c66077",
+  "prompts": {},
+  "sessions": {
+    "s_5ca33b69e48494": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23660-3e07-7642-9c68-e582576b0db0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
