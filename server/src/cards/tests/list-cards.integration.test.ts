@@ -194,6 +194,90 @@ describe('List cards integration', () => {
     });
   });
 
+  integrationTest(
+    'searches owned illustrator credits before pagination',
+    async ({ app, db, user, createUser, authenticatedHeaders: headers }) => {
+      const other = await createUser({});
+
+      const [favorites, otherCollection] = await db
+        .insert(cardCollection)
+        .values([
+          { name: 'Favorites', userId: user.userId },
+          { name: 'Other collection', userId: user.userId },
+        ])
+        .returning();
+
+      assert(favorites);
+      assert(otherCollection);
+      const game = CARD_GAME_MAP.POKEMON;
+      const pricingSource = 'scrydex_static';
+      const owned = { game, userId: user.userId, setName: 'Base Set', collectionId: favorites.id };
+
+      await db.insert(cardMetadata).values(
+        ['pikachu', 'bulbasaur', 'charmander'].map(pricingCardId => ({
+          game,
+          pricingCardId,
+          pricingSource,
+          illustrator: 'Mitsuhiro Arita',
+        })),
+      );
+      await db.insert(card).values([
+        { ...owned, name: 'Eevee', cardNumber: '133', createdAt: new Date('2026-01-03T00:00:00Z') },
+        {
+          ...owned,
+          name: 'Pikachu',
+          cardNumber: '025',
+          pricingCardId: 'pikachu',
+          pricingSource,
+          createdAt: new Date('2026-01-02T00:00:00Z'),
+        },
+        {
+          ...owned,
+          collectionId: otherCollection.id,
+          name: 'Bulbasaur',
+          cardNumber: '001',
+          pricingCardId: 'bulbasaur',
+          pricingSource,
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+        },
+        {
+          ...owned,
+          userId: other.userId,
+          collectionId: null,
+          name: 'Charmander',
+          cardNumber: '004',
+          pricingCardId: 'charmander',
+          pricingSource,
+        },
+      ]);
+
+      const list = async (parameters: Record<string, string>) => {
+        const response = await app.request(`${LIST_CARDS_ROUTE_PATH}?${new URLSearchParams(parameters)}`, { headers });
+
+        expect(response.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await response.json());
+      };
+
+      const scope = { collection_id: favorites.id, limit: '1' };
+      const firstPage = await list(scope);
+      expect(firstPage.entries.map(({ name }) => name)).toEqual(['Eevee']);
+      expect(firstPage.next_cursor).toEqual(expect.any(String));
+
+      for (const query of ['Mitsuhiro Arita', 'aRiTa']) {
+        const page = await list({ ...scope, query });
+        expect(page.entries.map(({ name }) => name)).toEqual(['Pikachu']);
+        expect(page.next_cursor).toBeNull();
+      }
+
+      const accountPage = await list({ query: 'aRiTa' });
+      expect(accountPage.entries.map(({ name }) => name)).toEqual(['Pikachu', 'Bulbasaur']);
+      expect((await list({ ...scope, query: 'aRiTa', game: 'one_piece' })).entries).toEqual([]);
+      expect((await list({ ...scope, query: 'aRiTa', set_name: 'Crown Zenith' })).entries).toEqual([]);
+      expect((await list({ ...scope, query: 'Eevee' })).entries.map(({ name }) => name)).toEqual(['Eevee']);
+    },
+  );
+
   integrationTest('returns an empty collection for a fresh user', async ({ app, authenticatedHeaders }) => {
     const response = await app.request(LIST_CARDS_ROUTE_PATH, { headers: authenticatedHeaders });
     expect(response.status).toBe(CONTENTFUL_STATUS_CODES.OK);

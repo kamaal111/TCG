@@ -36,7 +36,7 @@ export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
   collection_id: UuidSchema.optional(),
   query: CardCoreFieldsSchema.shape.name.trim().optional().meta({
     description:
-      'Case-insensitive literal substring in card name, English search alias, set name, or card number; omitted means all cards.',
+      'Case-insensitive literal substring in card name, English search alias, set name, card number, or illustrator name. Omit to list all cards.',
     example: 'Luffy',
   }),
   game: CardListFiltersSchema.shape.game,
