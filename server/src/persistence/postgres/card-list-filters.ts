@@ -45,6 +45,7 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
             ilike(columns.englishSearchAlias, pattern),
             ilike(columns.setName, pattern),
             ilike(columns.cardNumber, pattern),
+            ilike(columns.illustrator, pattern),
           )
         : undefined,
     ),

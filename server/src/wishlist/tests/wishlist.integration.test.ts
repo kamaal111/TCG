@@ -595,7 +595,7 @@ integrationTest('rejects blank and overlong wishlist queries', async ({ app, aut
 });
 
 integrationTest(
-  'lists complete account and game choices and filters saved Pokémon by catalog or saved illustrator',
+  'lists complete account and game choices and matches saved Pokémon by catalog or saved illustrator',
   async ({ app, db, user, createUser, authenticatedHeaders }) => {
     const visitor = await createUser({});
 
@@ -691,15 +691,24 @@ integrationTest(
 
     const filtered = await app.request(`${path}?${criteria}`, { headers: authenticatedHeaders });
     const filteredPage = pageSchema.parse(await filtered.json());
+    const matchedPrintingKeys = [baseCard.printing_key, fallback.printingKey].sort();
 
     expect(filtered.status).toBe(CONTENTFUL_STATUS_CODES.OK);
-    expect(filteredPage.entries.map(entry => entry.printing_key).sort()).toEqual(
-      [baseCard.printing_key, fallback.printingKey].sort(),
-    );
+    expect(filteredPage.entries.map(entry => entry.printing_key).sort()).toEqual(matchedPrintingKeys);
     expect(filteredPage.entries.every(entry => entry.illustrator === 'Mitsuhiro Arita')).toBe(true);
     expect(filteredPage.available_set_names).toEqual(firstPage.available_set_names);
     expect(filteredPage.available_illustrators).toEqual(firstPage.available_illustrators);
     expect(filteredPage.next_cursor).toBeNull();
+
+    for (const query of ['Mitsuhiro Arita', 'aRiTa']) {
+      const search = new URLSearchParams({ query });
+      const response = await app.request(`${path}?${search}`, { headers: authenticatedHeaders });
+      const page = pageSchema.parse(await response.json());
+
+      expect(response.status).toBe(CONTENTFUL_STATUS_CODES.OK);
+      expect(page.entries.map(entry => entry.printing_key).sort()).toEqual(matchedPrintingKeys);
+      expect(page.next_cursor).toBeNull();
+    }
   },
 );
 

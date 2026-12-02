@@ -10,7 +10,7 @@ export const WishlistPrintingParamsSchema = z.object({ printingKey: PrintingKeyS
 export const WishlistQuerySchema = CardListFiltersSchema.extend({
   query: z.string().trim().nonempty().max(200).optional().meta({
     description:
-      'Case-insensitive literal substring in card name, English search alias, set name, or card number; omitted means all saved printings.',
+      'Case-insensitive literal substring in card name, English search alias, set name, card number, or illustrator name. Omit to list all saved printings.',
     example: 'Luffy',
   }),
   cursor: paginationCursor(z.string().max(320).regex(base64UrlCursorPattern), decodeWishlistCursor).optional(),

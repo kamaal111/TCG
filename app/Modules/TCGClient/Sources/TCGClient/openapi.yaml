@@ -689,12 +689,14 @@ paths:
             maxLength: 200
             description: >-
               Case-insensitive literal substring in card name, English search
-              alias, set name, or card number; omitted means all cards.
+              alias, set name, card number, or illustrator name. Omit to list
+              all cards.
             example: Luffy
           required: false
           description: >-
             Case-insensitive literal substring in card name, English search
-            alias, set name, or card number; omitted means all cards.
+            alias, set name, card number, or illustrator name. Omit to list all
+            cards.
           name: query
           in: query
         - schema:
@@ -2386,13 +2388,14 @@ paths:
             maxLength: 200
             description: >-
               Case-insensitive literal substring in card name, English search
-              alias, set name, or card number; omitted means all saved
-              printings.
+              alias, set name, card number, or illustrator name. Omit to list
+              all saved printings.
             example: Luffy
           required: false
           description: >-
             Case-insensitive literal substring in card name, English search
-            alias, set name, or card number; omitted means all saved printings.
+            alias, set name, card number, or illustrator name. Omit to list all
+            saved printings.
           name: query
           in: query
         - schema:
