@@ -1,0 +1,81 @@
+server/src/forex/display.ts
+  s_d7b214d8c49f39::t_e6baf39b0cd147 8,13,22,24-44,66,70,73-75,82-83,86-88,98,130-132,134-149,156-159,167-169,172
+  s_d7b214d8c49f39::t_b586b1d0672364 133
+  s_d7b214d8c49f39::t_26aa99ffcf5dcb 17-21,23
+app/Modules/TCGClient/Sources/TCGClient/Models/OwnedCardPrice.swift
+  s_d7b214d8c49f39::t_9f88006a18c59a 19,41
+server/src/cards/utils/purchase-price.ts
+  s_d7b214d8c49f39::t_e6baf39b0cd147 133-134,136-137
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 172-173,194,218-222,227-231,246,283,306-307,313,336-337,345-350,386,412
+app/Modules/TCGClient/Tests/TCGClientTests/DisplayPreferencesMiddlewareTests.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 9,12-14,16-17,19-23,28-35,38-41,43,47-48,58
+app/Modules/TCGFeatures/Sources/TCGCardDetails/CardVariantPicker.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 79,86
+app/Modules/TCGClient/Sources/TCGClient/DisplayPreferencesMiddleware.swift
+  s_d7b214d8c49f39::t_9f88006a18c59a 5-7,17,19-22
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPurchase.swift
+  s_d7b214d8c49f39::t_9f88006a18c59a 5,17
+app/Modules/TCGFeatures/Sources/TCGCurrency/CurrencyAmount.swift
+  s_d7b214d8c49f39::t_26aa99ffcf5dcb 5-20,32-34,47-57,76,78-79,86,91,95,97-98,100,104-106,108
+  s_d7b214d8c49f39::t_cd38b2dd4b651b 26-31
+app/Modules/TCGClient/Sources/TCGClient/Utils/PricedCardMapper.swift
+  s_d7b214d8c49f39::t_530f91a2faa05b 150,157-158
+  s_d7b214d8c49f39::t_cd38b2dd4b651b 74-78
+  s_d7b214d8c49f39::t_d0f3e8e5a3c13a 18,25-26,62-63,79-80,84,92-94,98,106-108,120,128-130,180-182
+server/src/card-pricing/schemas/responses.ts
+  s_d7b214d8c49f39::t_70074fc657192a 22-23,30,47,65,89,102,112,121,140-141
+server/src/card-pricing/display-results.ts
+  s_d7b214d8c49f39::t_e6baf39b0cd147 65
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_d7b214d8c49f39::t_d9aaa676068eef 2924-2925,3294-3295,3321-3322,3356-3359,3399-3402,3428-3429,3462-3465,3485-3490,3645-3646
+server/src/forex/display-locale.ts
+  s_d7b214d8c49f39::t_70074fc657192a 6-8,31-46
+app/Modules/TCGClient/Sources/TCGClient/Models/CardPrice.swift
+  s_d7b214d8c49f39::t_9f88006a18c59a 115,143,163-164,205-206,221,243-247,258,278,289-290,301-306,313-314,362-363
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/PricedCardRow.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 121,152
+app/Modules/TCGClient/Sources/TCGClient/Utils/CardMapper.swift
+  s_d7b214d8c49f39::t_d0f3e8e5a3c13a 267,272-273
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardPriceView.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 25,45
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_d7b214d8c49f39::t_f8a7d14c752848 193
+server/src/forex/tests/display.integration.test.ts
+  s_d7b214d8c49f39::t_7350edcfc76871 76-82
+  s_d7b214d8c49f39::t_166882556d9bb4 55,61,65-72,74,85,109
+  s_d7b214d8c49f39::t_fe3010bf08dec3 75
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_d7b214d8c49f39::t_a439e93aad4a3e 115-116,147
+app/Modules/TCGClient/Sources/TCGClient/TCGClient.swift
+  s_d7b214d8c49f39::t_9f88006a18c59a 226-228,235,251
+server/src/cards/schemas/fields.ts
+  s_d7b214d8c49f39::t_70074fc657192a 71
+server/src/forex/tests/display.test.ts
+  s_d7b214d8c49f39::t_166882556d9bb4 3,6-7,10-12,14,28,31,45,48,72,80,82-83,88,90-92,111,121-127
+  s_d7b214d8c49f39::t_7350edcfc76871 36-43,128
+server/src/forex/service.ts
+  s_d7b214d8c49f39::t_e6baf39b0cd147 5,37
+  s_d7b214d8c49f39::t_70074fc657192a 32-33,35
+  s_d7b214d8c49f39::t_b586b1d0672364 4
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCurrencyAmountSnapshotTests.swift
+  s_d7b214d8c49f39::t_166882556d9bb4 16
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_d7b214d8c49f39::t_a439e93aad4a3e 88,90,92-93,96-97,112-113,115,118-121,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1517cc8f1c3cb46a5fb0997cc7f50494576f4029",
+  "prompts": {},
+  "sessions": {
+    "s_d7b214d8c49f39": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23474-7b47-71a2-aa1b-7fd5f8b6fbfd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
