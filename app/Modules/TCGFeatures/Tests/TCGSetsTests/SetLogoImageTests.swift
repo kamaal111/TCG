@@ -37,7 +37,7 @@
                             progress: progress
                         ),
                         filter: .constant(.all),
-                        order: .constant(.ascending),
+                        order: .constant(.collectorNumberAscending),
                         availableRarities: [],
                         rarity: .constant(.init(labels: []))
                     )

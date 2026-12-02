@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
+import { searchSortFields, SEARCH_SORT_MAP, SORT_DIRECTION_MAP } from '../../schemas/search-sort.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from '../constants.ts';
 import { decodeSetCursor } from '../utils/pagination.ts';
@@ -21,7 +22,7 @@ export const SetCardPathSchema = SetPathSchema.extend({ number: z.string().trim(
 export const SetCardDetailQuerySchema = z.object({ printing_key: PrintingKeySchema.optional() });
 
 const SetCursorSchema = paginationCursor(
-  z.string().max(2048).regex(base64UrlCursorPattern),
+  z.string().max(4096).regex(base64UrlCursorPattern),
   decodeSetCursor,
 ).optional();
 
@@ -37,9 +38,13 @@ export const SetListQuerySchema = z.object({
 });
 
 export const ChecklistQuerySchema = z.object({
+  ...searchSortFields(SEARCH_SORT_MAP, 'ascending collector number'),
   filter: z.enum(SET_CHECKLIST_FILTER_MAP).optional(),
   rarity: RarityFilterSchema,
-  order: z.enum(['asc', 'desc']).optional().meta({ description: 'Collector-number order. Omit for ascending order.' }),
+  order: z
+    .enum(SORT_DIRECTION_MAP)
+    .optional()
+    .meta({ description: 'Collector-number order. Omit for ascending order.' }),
   query: SetSearchQuerySchema.meta({ description: 'Search this set by card name or collector number.' }),
   cursor: SetCursorSchema,
   view: SetViewSchema,

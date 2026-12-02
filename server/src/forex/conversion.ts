@@ -17,24 +17,10 @@ export function convertMicroUnits(
     return amount;
   }
 
-  const sourceRate = snapshot?.rates[source];
-  const targetRate = snapshot?.rates[target];
+  const sourceUnits = exchangeRateUnits(snapshot?.rates[source]);
+  const targetUnits = exchangeRateUnits(snapshot?.rates[target]);
 
-  if (sourceRate == null || targetRate == null || !Number.isFinite(sourceRate) || !Number.isFinite(targetRate)) {
-    return undefined;
-  }
-
-  const scaledSource = Math.round(sourceRate * 1e12);
-  const scaledTarget = Math.round(targetRate * 1e12);
-
-  if (!Number.isFinite(scaledSource) || !Number.isFinite(scaledTarget)) {
-    return undefined;
-  }
-
-  const sourceUnits = BigInt(scaledSource);
-  const targetUnits = BigInt(scaledTarget);
-
-  if (sourceUnits <= 0n || targetUnits <= 0n) {
+  if (sourceUnits == null || targetUnits == null) {
     return undefined;
   }
 
@@ -42,6 +28,16 @@ export function convertMicroUnits(
   const converted = (magnitude * targetUnits + sourceUnits / 2n) / sourceUnits;
 
   return amount < 0n ? -converted : converted;
+}
+
+export function exchangeRateUnits(rate: number | undefined): bigint | undefined {
+  if (rate == null) {
+    return undefined;
+  }
+
+  const units = Math.round(rate * 1e12);
+
+  return Number.isFinite(units) && units > 0 ? BigInt(units) : undefined;
 }
 
 export function convertMoney(

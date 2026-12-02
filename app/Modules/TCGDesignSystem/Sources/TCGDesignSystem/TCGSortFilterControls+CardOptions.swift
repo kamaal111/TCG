@@ -46,13 +46,17 @@ extension TCGSortFilterControls.Control {
         )
     }
 
-    public static func collectorNumberOrder(selection: Binding<CatalogChecklistOrder>) -> Self {
+    public static func resultOrder(
+        selection: Binding<CardListSort?>,
+        choices: [CardListSort],
+        includesDefault: Bool
+    ) -> Self {
         .single(
-            id: "collector-number",
-            title: Text("Collector number", bundle: .module),
-            choices: CatalogChecklistOrder.allCases,
+            id: "result-order",
+            title: Text("Sort by", bundle: .module),
+            choices: (includesDefault ? [nil] : []) + choices.map(Optional.some),
             selection: selection,
-            label: TCGSortFilterControls.collectorNumberOrderLabel
+            label: TCGSortFilterControls.orderLabel
         )
     }
 
@@ -101,6 +105,26 @@ extension TCGSortFilterControls.Control {
 }
 
 extension TCGSortFilterControls {
+    public static func orderSummary(_ order: CardListSort) -> Text {
+        switch order {
+        case .collectorNumberAscending: Text("Lowest first", bundle: .module)
+        case .collectorNumberDescending: Text("Highest first", bundle: .module)
+        default: orderLabel(order)
+        }
+    }
+
+    fileprivate static func orderLabel(_ order: CardListSort?) -> Text {
+        switch order {
+        case nil: Text("Default", bundle: .module)
+        case .collectorNumberAscending: Text("Collector number: Lowest first", bundle: .module)
+        case .collectorNumberDescending: Text("Collector number: Highest first", bundle: .module)
+        case .priceAscending: Text("Price: Low to high", bundle: .module)
+        case .priceDescending: Text("Price: High to low", bundle: .module)
+        case .nameAscending: Text("Name: A–Z", bundle: .module)
+        case .nameDescending: Text("Name: Z–A", bundle: .module)
+        }
+    }
+
     public static func gameLabel(_ game: CardGame?) -> Text {
         guard let game else { return Text("All games", bundle: .module) }
         return Text(verbatim: game.title)
@@ -123,13 +147,6 @@ extension TCGSortFilterControls {
         switch language {
         case .english: Text("English", bundle: .module)
         case .japanese: Text("Japanese", bundle: .module)
-        }
-    }
-
-    public static func collectorNumberOrderLabel(_ order: CatalogChecklistOrder) -> Text {
-        switch order {
-        case .ascending: Text("Lowest first", bundle: .module)
-        case .descending: Text("Highest first", bundle: .module)
         }
     }
 

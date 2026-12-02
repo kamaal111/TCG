@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
+import { cachedMarketAmount } from './search-sort.ts';
 import { ONE_PIECE_VARIANT_SEPARATOR } from '../../card-pricing/constants.ts';
 import type { CardPricingRepository } from '../../card-pricing/repository.ts';
 import {
@@ -19,6 +20,7 @@ import type { OwnedCard } from '../../cards/types.ts';
 import type { Database } from '../../db/index.ts';
 import { cardPrice, cardPriceSearch } from '../../db/schema/card-pricing.ts';
 import { card, cardMetadata } from '../../db/schema/cards.ts';
+import type { ForexDisplayContext } from '../../forex/display.ts';
 import { RarityLabelSchema } from '../../schemas/rarity-filter.ts';
 import { isNonEmpty, type NonEmptyArray } from '../../utils/type-utils.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
@@ -52,6 +54,36 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
     pricedOn: string,
   ): Promise<CardPriceRow | undefined> {
     return this.db.query.cardPrice.findFirst({ where: { pricingSource, game, pricingCardId, pricedOn } });
+  }
+
+  async cachedSortPrices(
+    source: PricingSource,
+    game: CardGame,
+    ids: readonly string[],
+    display: ForexDisplayContext,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const latest = this.db
+      .selectDistinctOn([cardPrice.pricingCardId], {
+        id: cardPrice.pricingCardId,
+        prices: cardPrice.prices,
+      })
+      .from(cardPrice)
+      .where(and(eq(cardPrice.pricingSource, source), eq(cardPrice.game, game), inArray(cardPrice.pricingCardId, ids)))
+      .orderBy(cardPrice.pricingCardId, desc(cardPrice.pricedOn))
+      .as('latest_prices');
+
+    const rows = await this.db
+      .select({
+        id: latest.id,
+        amount: cachedMarketAmount(latest.prices, display),
+      })
+      .from(latest);
+
+    return new Map(rows.flatMap(({ id, amount }) => (amount == null ? [] : [[id, amount] as const])));
   }
 
   getCachedCardPricesById(pricingSource: PricingSource, ids: readonly string[]): Promise<CardPriceRow[]> {

@@ -29,6 +29,7 @@ struct TCGWishlistClientImpl: TCGWishlistClient {
                 illustrator: request.filters.illustratorParameters,
                 game: request.filters.game.map(Self.makeListGame),
                 setName: request.filters.setNameParameters,
+                sort: request.filters.sort.flatMap { .init(rawValue: $0.rawValue) },
                 query: request.filters.query,
                 cursor: request.cursor
             )

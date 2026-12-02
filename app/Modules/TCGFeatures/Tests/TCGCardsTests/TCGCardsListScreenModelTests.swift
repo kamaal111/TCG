@@ -9,6 +9,24 @@ import Testing
 @MainActor
 struct TCGCardsListScreenModelTests {
     @Test
+    func `Downloaded cards can change and clear alphabetical order`() async {
+        let feature = TCGCards(client: .preview(hasValidCredentials: true))
+        let model = TCGCardsListScreenModel(preferences: nil)
+        let source = PreviewTCGCardsClient.sampleCards.map { CardWithPrice(card: $0, price: nil, imageURL: nil) }
+        feature.useDownloadedCards(source)
+        model.filterState.sort = .nameAscending
+        await model.load(using: feature)
+        let names = source.map(\.card.name).sorted()
+        #expect(feature.cards.map(\.card.name) == names)
+        model.filterState.sort = .nameDescending
+        await model.load(using: feature)
+        #expect(feature.cards.map(\.card.name) == Array(names.reversed()))
+        model.filterState.sort = nil
+        await model.load(using: feature)
+        #expect(feature.cards.map(\.card.id) == source.map(\.card.id))
+    }
+
+    @Test
     func `Edit opens the saved card directly in the form`() {
         let model = TCGCardsListScreenModel(preferences: nil)
         let card = PreviewTCGCardsClient.sampleCards[1]

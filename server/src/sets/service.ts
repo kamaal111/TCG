@@ -10,6 +10,7 @@ import {
   normalizeSetSearch,
   setChecklists,
   setPrintingKey,
+  type ChecklistRow,
   type Slot,
 } from './checklist.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
@@ -17,11 +18,79 @@ import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { splitScrydexPricingId } from '../card-pricing/scrydex/normalize.ts';
 import type { CardGame } from '../card-pricing/types.ts';
 import type { HonoContext } from '../context.ts';
+import { decimalMicroUnits } from '../forex/conversion.ts';
 import { serializePage } from '../schemas/pagination.ts';
 import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
 import { parseCardNumberAlias } from '../utils/card-search-query.ts';
 import type { ChecklistQuery, SetCardDetailQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
+import {
+  compareNameSortKeys,
+  comparePriceSortKeys,
+  isDescendingSort,
+  nameSortKey,
+  orderBySortKey,
+  priceSortDisplay,
+  searchSortField,
+  SEARCH_SORT_MAP,
+  SORT_DIRECTION_MAP,
+  SORT_FIELD_MAP,
+  type SearchSort,
+} from '../schemas/search-sort.ts';
 import { setPage } from './utils/pagination.ts';
+
+interface ChecklistOrderInput {
+  c: HonoContext;
+  game: CardGame;
+  descending: boolean;
+  rows: readonly ChecklistRow[];
+}
+
+type ChecklistOrder =
+  | { orderSlots: (slots: readonly Slot[], descending: boolean) => readonly Slot[] }
+  | { orderRows: (input: ChecklistOrderInput) => readonly ChecklistRow[] | Promise<readonly ChecklistRow[]> };
+
+const checklistOrderByField = {
+  [SORT_FIELD_MAP.COLLECTOR_NUMBER]: {
+    // The catalog orders slots once. Reverse the slots without changing the order of their printings.
+    orderSlots: (slots, descending) => (descending ? slots.toReversed() : slots),
+  },
+  [SORT_FIELD_MAP.NAME]: {
+    orderRows: ({ rows, descending }) => {
+      return orderBySortKey(
+        rows,
+        ({ printing }) => (printing != null ? nameSortKey(printing.name) : undefined),
+        compareNameSortKeys,
+        descending,
+      );
+    },
+  },
+  [SORT_FIELD_MAP.PRICE]: {
+    orderRows: async ({ c, game, rows, descending }) => {
+      const ids = new Set(compactMap(rows, ({ printing }) => printing?.pricingId));
+
+      if (ids.size === 0) {
+        return rows;
+      }
+
+      const display = await priceSortDisplay(c);
+
+      const quotes = await c
+        .get('cardPricingRepository')
+        .cachedSortPrices(c.get('pricingClient').source, game, [...ids], display);
+
+      return orderBySortKey(
+        rows,
+        ({ printing }) => {
+          const amount = printing != null ? quotes.get(printing.pricingId) : undefined;
+
+          return amount != null ? decimalMicroUnits(amount) : undefined;
+        },
+        comparePriceSortKeys,
+        descending,
+      );
+    },
+  },
+} satisfies Record<ReturnType<typeof searchSortField>, ChecklistOrder>;
 
 export class SetsService {
   private readonly c: HonoContext;
@@ -68,7 +137,7 @@ export class SetsService {
 
   async checklist(
     { game, set_id }: SetPath,
-    { filter: requestedFilter, order, cursor, rarity, query, view }: ChecklistQuery,
+    { filter: requestedFilter, order, cursor, rarity, query, view, sort }: ChecklistQuery,
   ) {
     const filter = requestedFilter ?? SET_CHECKLIST_FILTER_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
@@ -80,33 +149,36 @@ export class SetsService {
 
     const owned = await this.ownership(game, checklists);
     const individual = view === 'printings';
-    const descending = order === 'desc';
+    const selectedSort = sort ?? collectorSort(order);
+    const ordering = checklistOrderByField[searchSortField(selectedSort)];
+    const usesCatalogOrder = 'orderSlots' in ordering;
+    const descending = isDescendingSort(selectedSort);
     const rarityScope = rarityCursorScope(rarity);
     const selected = new Set(rarity);
     const search = normalizeSetSearch(query ?? '');
     const alias = parseCardNumberAlias(game, search);
     const inferredNumber = alias?.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
 
-    const scope = JSON.stringify([
+    const scopeParts = [
       'checklist',
       catalog.version,
       game,
       checklist.expansion.id,
       filter,
       ...(individual ? [view] : []),
-      ...(descending ? ['desc'] : []),
+      ...(usesCatalogOrder && descending ? [SORT_DIRECTION_MAP.DESCENDING] : []),
       ...(rarityScope != null ? [rarityScope] : []),
       ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
       ...(inferredNumber != null ? [['number', inferredNumber]] : []),
-    ]);
+    ];
 
-    const slots = descending ? checklist.slots.toReversed() : checklist.slots;
+    const slots = usesCatalogOrder ? ordering.orderSlots(checklist.slots, descending) : checklist.slots;
 
     const matchesRarity = (printing: SetPrinting) => {
       return selected.size === 0 || (printing.rarity != null && selected.has(printing.rarity));
     };
 
-    const rows = individual
+    const rows: ChecklistRow[] = individual
       ? slots.flatMap(slot => slot.printings.map(printing => ({ slot, printing })))
       : slots.map(slot => ({ slot, printing: slot.printings.find(matchesRarity) }));
 
@@ -114,7 +186,7 @@ export class SetsService {
       return individual ? owned.printings.has(printing) : owned.slots.has(slot);
     };
 
-    const { entries, nextCursor } = setPage(this.c, scope, cursor, rows, ({ slot, printing }) => {
+    const matches = ({ slot, printing }: ChecklistRow) => {
       if (printing == null) {
         return false;
       }
@@ -126,7 +198,25 @@ export class SetsService {
       return (
         matchesOwnership && matchesRarity(printing) && matchesChecklistCard(slot, printing, search, inferredNumber)
       );
-    });
+    };
+
+    const ordered = usesCatalogOrder
+      ? rows
+      : await ordering.orderRows({ c: this.c, game, descending, rows: rows.filter(matches) });
+
+    if (!usesCatalogOrder) {
+      // The cursor indexes the ordered matches. Refresh if a quote or ownership change moves an entry.
+      const identities = ordered.map(({ slot, printing }) => [slot.number, printing?.pricingId]);
+      scopeParts.push(selectedSort, crypto.hash('sha256', JSON.stringify(identities)));
+    }
+
+    const { entries, nextCursor } = setPage(
+      this.c,
+      JSON.stringify(scopeParts),
+      cursor,
+      ordered,
+      usesCatalogOrder ? matches : undefined,
+    );
 
     return {
       ...serializePage(
@@ -253,4 +343,10 @@ function summarize(expansion: SetExpansion, collected: number, total: number) {
     collected,
     total,
   };
+}
+
+function collectorSort(order: ChecklistQuery['order']): SearchSort {
+  return order === SORT_DIRECTION_MAP.DESCENDING
+    ? SEARCH_SORT_MAP.COLLECTOR_NUMBER_DESCENDING
+    : SEARCH_SORT_MAP.COLLECTOR_NUMBER_ASCENDING;
 }

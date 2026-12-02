@@ -80,7 +80,8 @@ struct TCGWishlistClientTests {
             setNames: ["Crown Zenith", "Base Set"],
             illustrators: ["Mitsuhiro Arita", "Ken Sugimori"],
             query: " Pikachu ",
-            rarity: nil
+            rarity: nil,
+            sort: .nameAscending
         )
         _ = try await makeClient(transport).list(.init(filters: filters, cursor: "previous")).get()
 
@@ -94,6 +95,7 @@ struct TCGWishlistClientTests {
                 URLQueryItem(name: "game", value: ClientCardGame.pokemon.rawValue),
                 URLQueryItem(name: "set_name", value: "Base Set"),
                 URLQueryItem(name: "set_name", value: "Crown Zenith"),
+                URLQueryItem(name: "sort", value: "name_asc"),
                 URLQueryItem(name: "query", value: "Pikachu"),
                 URLQueryItem(name: "cursor", value: "previous"),
             ]

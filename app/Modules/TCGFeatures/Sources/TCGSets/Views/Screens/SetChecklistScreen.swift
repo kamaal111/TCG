@@ -44,7 +44,7 @@ struct SetChecklistScreen<AddForm: View>: View {
             SetChecklistHeader(
                 summary: model.summary,
                 filter: $model.filter,
-                order: $model.order,
+                order: $model.resultOrder,
                 availableRarities: model.availableRarities,
                 rarity: $model.rarity
             )

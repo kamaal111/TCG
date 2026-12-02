@@ -1,5 +1,4 @@
 import Foundation
-import KamaalExtensions
 import Observation
 import TCGClient
 import TCGDesignSystem
@@ -22,8 +21,6 @@ final class BinderSlotEditorModel {
     )
     private var sourceCollectionID: UUID?
     private var requestRevision = 0
-    private var requestedQuery: String?
-    private(set) var query = ""
     private(set) var isLoadingNextPage = false
     private(set) var nextPageError: TCGCardsOperationError?
 
@@ -53,8 +50,6 @@ final class BinderSlotEditorModel {
         else { return nil }
         return .init(scope: requestRevision, cursor: cursor)
     }
-    private var searchQuery: String { query.trimmingByWhitespacesAndNewLines }
-
     private(set) var selectedCard: CardWithPrice?
     private var moveFromUnfiledCardID: UUID?
     private(set) var isLoading = true
@@ -98,7 +93,6 @@ final class BinderSlotEditorModel {
         error = nil
         nextPageError = nil
         pages = CardCollectionPages(cards: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0))
-        requestedQuery = searchQuery
 
         if screen == .contents {
             if selectedCard == nil, let existing {
@@ -138,25 +132,6 @@ final class BinderSlotEditorModel {
         isLoading = false
     }
 
-    func setQuery(_ value: String) {
-        let previous = searchQuery
-        query = value
-        guard searchQuery != previous else { return }
-        requestRevision += 1
-        requestedQuery = nil
-        pages = CardCollectionPages(cards: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0))
-        isLoading = true
-        isLoadingNextPage = false
-        nextPageError = nil
-        error = nil
-    }
-
-    func search(using cards: TCGCards, collections: TCGCollections) async {
-        guard screen != .contents else { return }
-        guard requestedQuery != searchQuery else { return }
-        await load(using: cards, collections: collections)
-    }
-
     func loadNextPage(retry: Bool, using cards: TCGCards) async {
         guard screen != .contents else { return }
         guard !isLoading, !isLoadingNextPage, !isSaving else { return }
@@ -178,21 +153,12 @@ final class BinderSlotEditorModel {
     }
 
     private func pageQuery(collectionID: UUID, cursor: String?) -> ListCardsQuery {
-        .init(
-            game: nil,
-            setNames: [],
-            cursor: cursor,
-            collectionID: collectionID,
-            query: searchQuery.isEmpty ? nil : searchQuery,
-            illustrators: []
-        )
+        .init(filters: .unfiltered, cursor: cursor, collectionID: collectionID)
     }
 
     func showCards(unfiled: Bool, using cards: TCGCards, collections: TCGCollections) async {
         guard !isSaving, !needsReload else { return }
         screen = unfiled ? .unfiledCards : .collectionCards
-        query = ""
-        requestedQuery = nil
         await load(using: cards, collections: collections)
     }
 
@@ -219,8 +185,6 @@ final class BinderSlotEditorModel {
         }
         collection = latest
         selectedCard = nil
-        query = ""
-        requestedQuery = nil
         moveFromUnfiledCardID = nil
         quantity = existing?.quantity ?? 1
         screen = existing == nil ? .collectionCards : .contents

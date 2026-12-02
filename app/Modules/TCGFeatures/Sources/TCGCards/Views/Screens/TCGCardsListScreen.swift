@@ -129,6 +129,7 @@ public struct TCGCardsListScreen: View {
         ) {
             TCGCollectionFilters(
                 state: filterState,
+                sortOptions: CardListSort.collectionOptions,
                 availableSets: cardCollection.availableSetNames,
                 availableIllustrators: cardCollection.availableIllustrators,
                 availableRarities: cardCollection.availableRarities

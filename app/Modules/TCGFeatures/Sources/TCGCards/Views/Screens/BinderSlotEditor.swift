@@ -123,15 +123,12 @@ struct BinderSlotEditor: View {
                 isLoading: model.isLoading,
                 error: model.error
             ),
-            query: Binding(get: { model.query }, set: model.setQuery),
-            unfiled: model.screen == .unfiledCards || model.collection.isUnfiled,
             actions: .init(
                 choose: model.choose,
                 addMore: model.screen == .collectionCards && !model.collection.isUnfiled
                     ? {
                         Task { await model.showCards(unfiled: true, using: cards, collections: collections) }
-                    } : nil,
-                search: { await model.search(using: cards, collections: collections) }
+                    } : nil
             )
         )
     }

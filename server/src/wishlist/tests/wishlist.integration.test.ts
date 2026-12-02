@@ -13,7 +13,7 @@ import { todayUTC } from '../../card-pricing/utils/query.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
 import { seedExchangeRate } from '../../forex/tests/utils.ts';
-import { sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';
+import { expectValidationIssueForField, sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { WISHLIST_ROUTE_NAME } from '../constants.ts';
 import { WishlistCardSchema, WishlistPageSchema } from '../schemas/responses.ts';
@@ -78,6 +78,133 @@ integrationTest(
     expect(await search('OP02-122')).toEqual(
       rows.filter(row => row.game === 'one_piece' && row.cardNumber === 'OP02-122').map(row => row.id),
     );
+  },
+);
+
+integrationTest(
+  'sorts the entire saved Wishlist before pagination',
+  async ({ app, db, user, createUser, pricingClient, authenticatedHeaders: headers }) => {
+    const other = await createUser({});
+
+    const rows = await db
+      .insert(cardPrice)
+      .values([
+        {
+          ...alternateArt,
+          pricedOn: todayUTC(),
+          name: 'Bulbasaur',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 8 } },
+        },
+        {
+          ...alternateArt,
+          pricedOn: todayUTC(),
+          name: 'Squirtle',
+          pricingCardId: 'squirtle',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 3 } },
+        },
+        {
+          ...alternateArt,
+          pricedOn: todayUTC(),
+          name: 'Lapras',
+          pricingCardId: 'lapras',
+          prices: { market: { condition: 'near_mint', currency: 'EUR', market: 1 } },
+        },
+        ...Array.from({ length: 49 }, (_, index) => ({
+          ...alternateArt,
+          pricedOn: todayUTC(),
+          name: 'meowth',
+          pricingCardId: `meowth-${index}`,
+          prices: {},
+        })),
+      ])
+      .returning();
+
+    await setPreferredCurrency(app, headers, 'USD');
+    await db.insert(wishlist).values(
+      rows.map(row => ({
+        userId: user.userId,
+        printingKey: printingKey(row),
+        card: WishlistCardSchema.parse(pricedCardMetadata(row)),
+      })),
+    );
+    const foreign = rows[0];
+    assert(foreign);
+    await db.insert(wishlist).values({
+      userId: other.userId,
+      printingKey: printingKey(foreign),
+      card: { ...WishlistCardSchema.parse(pricedCardMetadata(foreign)), name: 'Foreign' },
+    });
+    const lookup = vi.spyOn(pricingClient, 'getCardById');
+
+    const list = async (sort: string, cursor?: string) => {
+      const params = new URLSearchParams({ sort });
+
+      if (cursor != null) {
+        params.set('cursor', cursor);
+      }
+
+      const response = await app.request(`${path}?${params}`, { headers });
+      expect(response.status).toBe(200);
+
+      return pageSchema.parse(await response.json());
+    };
+
+    const names = Array<string>(49).fill('meowth');
+
+    for (const [sort, expected] of [
+      ['price_asc', ['Squirtle', 'Bulbasaur']],
+      ['price_desc', ['Bulbasaur', 'Squirtle']],
+      ['name_asc', ['Bulbasaur', 'Lapras', ...names, 'Squirtle']],
+      ['name_desc', ['Squirtle', ...names, 'Lapras', 'Bulbasaur']],
+    ] as const) {
+      const first = await list(sort);
+      assert(first.next_cursor);
+      const last = await list(sort, first.next_cursor);
+      const entries = [...first.entries, ...last.entries];
+      expect(first.entries).toHaveLength(50);
+      expect(new Set(entries.map(entry => entry.printing_key)).size).toBe(52);
+      expect(last.next_cursor).toBeNull();
+      const actual = entries.map(entry => entry.name);
+
+      if (sort.startsWith('price')) {
+        expect(actual.slice(0, 2)).toEqual(expected);
+        expect(actual.slice(2).toSorted()).toEqual(['Lapras', ...names].toSorted());
+      } else {
+        expect(actual).toEqual(expected);
+      }
+
+      const invalid = await app.request(
+        `${path}?sort=${sort === 'name_asc' ? 'price_asc' : 'name_asc'}&cursor=${first.next_cursor}`,
+        { headers },
+      );
+
+      expect(invalid.status).toBe(400);
+    }
+
+    const duplicate = await app.request(`${path}?sort=name_asc&sort=price_asc`, { headers });
+    await expectValidationIssueForField(duplicate, 'sort');
+    expect((await app.request(`${path}?sort=unknown`, { headers })).status).toBe(400);
+    expect((await app.request(`${path}?sort=collector_number_asc`, { headers })).status).toBe(400);
+
+    const [older] = await db
+      .insert(cardPrice)
+      .values({
+        ...alternateArt,
+        pricingCardId: 'older-quote',
+        name: 'Older quote',
+        pricedOn: '2026-01-01',
+        prices: { market: { condition: 'near_mint', currency: 'USD', market: 1 } },
+      })
+      .returning();
+
+    assert(older);
+    await db.insert(wishlist).values({
+      userId: user.userId,
+      printingKey: printingKey(older),
+      card: WishlistCardSchema.parse(pricedCardMetadata(older)),
+    });
+    expect((await list('price_asc')).entries[0]?.name).toBe('Older quote');
+    expect(lookup).not.toHaveBeenCalled();
   },
 );
 

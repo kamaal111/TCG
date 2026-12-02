@@ -5,6 +5,7 @@ enum CardMapper {
     static func makeListQuery(_ query: ListCardsQuery) -> Operations.GetAppApiCards.Input.Query {
         .init(
             cursor: query.cursor,
+            sort: query.filters.sort.flatMap { .init(rawValue: $0.rawValue) },
             illustrator: query.filters.illustratorParameters,
             rarity: query.filters.rarity?.queryParameters,
             collectionId: query.collectionID.map(UUIDCoding.encode),

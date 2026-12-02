@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const base64UrlCursorPattern = /^[A-Za-z0-9_-]+$/;
 
-type CursorPayload = Readonly<Record<string, string | number>>;
+type CursorPayload = Readonly<Record<string, string | number | undefined>>;
 
 export function encodeCursor(value: CursorPayload): string {
   return buffer.Buffer.from(JSON.stringify(value)).toString('base64url');

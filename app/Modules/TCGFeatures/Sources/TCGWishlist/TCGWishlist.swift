@@ -16,6 +16,7 @@ public final class TCGWishlist {
         let setNames: Set<String>?
         let illustrators: Set<String>?
         let rarity: CardFilterSelection?
+        let sort: CardListSort?
         package let availableSetNames: Set<String>?
         package let availableIllustrators: Set<String>?
         package let availableRarities: Set<String>?
@@ -41,6 +42,7 @@ public final class TCGWishlist {
             setNames = filters.setNames
             illustrators = filters.illustrators
             rarity = filters.rarity
+            sort = filters.sort
             self.availableSetNames = availableSetNames
             self.availableIllustrators = availableIllustrators
             self.availableRarities = availableRarities
@@ -57,7 +59,8 @@ public final class TCGWishlist {
                 setNames: setNames ?? [],
                 illustrators: illustrators ?? [],
                 query: query,
-                rarity: rarity
+                rarity: rarity,
+                sort: sort
             )
         }
     }
@@ -140,7 +143,8 @@ public final class TCGWishlist {
             setNames: filters.setNames,
             illustrators: filters.illustrators,
             query: filters.query,
-            rarity: nil
+            rarity: nil,
+            sort: filters.sort
         )
         guard let cached = snapshot(for: base) else { return [] }
         return cached.entries.filter { rarity.matches($0.rarity) }

@@ -1,16 +1,19 @@
 import { InvalidValidation } from '@tcg/http/exceptions';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
+import { cursorTimestamp, descendingPageAfter, cardSearchSortKey, searchOrder } from './search-sort.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import type { Database } from '../../db/index.ts';
 import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
+import type { ForexDisplayContext } from '../../forex/display.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
+import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { WishlistRepository } from '../../wishlist/repository.ts';
 import type { WishlistQuery } from '../../wishlist/schemas/params.ts';
@@ -32,7 +35,20 @@ export class PostgresWishlistRepository implements WishlistRepository {
     this.identity = identity;
   }
 
-  async list({ cursor, game, query, set_name, illustrator, rarity }: WishlistQuery, baseURL: string) {
+  async list(
+    { cursor, game, query, set_name, illustrator, rarity, sort }: WishlistQuery,
+    baseURL: string,
+    sortDisplay?: ForexDisplayContext,
+  ) {
+    const sortScope = searchSortScope(sort, sortDisplay, [
+      game,
+      query,
+      set_name?.toSorted(),
+      illustrator?.toSorted(),
+      rarity?.toSorted(),
+    ]);
+
+    validateSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(rarity ?? []);
 
     if (cursor != null && cursor.rarityScope !== rarityScope) {
@@ -40,6 +56,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
     }
 
     const savedGame = sql<string>`${wishlist.card}->>'game'`;
+    const savedName = sql<string>`${wishlist.card}->>'name'`;
     const savedSet = sql<string | null>`${wishlist.card}->>'set_name'`;
     const savedRarity = sql<string | null>`btrim(${wishlist.card}->>'rarity')`;
     const credit = sql<string | null>`coalesce(${cardMetadata.illustrator}, ${wishlist.card}->>'illustrator')`;
@@ -54,7 +71,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
         setName: savedSet,
         illustrator: credit,
         rarity: savedRarity,
-        name: sql`${wishlist.card}->>'name'`,
+        name: savedName,
         englishSearchAlias,
         cardNumber: sql`${wishlist.card}->>'card_number'`,
       },
@@ -72,6 +89,14 @@ export class PostgresWishlistRepository implements WishlistRepository {
       eq(cardMetadata.game, savedPrice.game),
       eq(cardMetadata.pricingCardId, savedPrice.pricingCardId),
     );
+
+    const defaultAfter =
+      cursor != null
+        ? descendingPageAfter(wishlist.savedAt, wishlist.printingKey, {
+            timestamp: cursor.savedAt,
+            id: cursor.printingKey,
+          })
+        : undefined;
 
     return this.db.transaction(
       async tx => {
@@ -94,7 +119,25 @@ export class PostgresWishlistRepository implements WishlistRepository {
           .from(wishlist)
           .where(and(ownership, filters.rarityChoice));
 
-        const rows = await tx
+        const { key, quote } = cardSearchSortKey(
+          tx,
+          sort,
+          { source: savedPrice.pricingSource, game: savedPrice.game, pricingCardID: savedPrice.pricingCardId },
+          savedName,
+          sortDisplay,
+        );
+
+        const sorted =
+          sort != null
+            ? searchOrder(
+                sort,
+                key,
+                wishlist.printingKey,
+                cursor != null ? { value: cursor.sortValue, id: cursor.printingKey } : undefined,
+              )
+            : undefined;
+
+        const pageQuery = tx
           .select({
             card: wishlist.card,
             illustrator: credit,
@@ -105,25 +148,31 @@ export class PostgresWishlistRepository implements WishlistRepository {
               pricingCardId: savedPrice.pricingCardId,
             },
             printingKey: wishlist.printingKey,
-            savedAt: sql<string>`to_char(${wishlist.savedAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+            savedAt: cursorTimestamp(wishlist.savedAt),
+            sortValue: key,
           })
           .from(wishlist)
           .leftJoin(savedPrice, savedPriceId)
-          .leftJoin(cardMetadata, metadataIdentity)
-          .where(
-            and(
-              ownership,
-              filters.matches,
-              cursor != null
-                ? sql`(${wishlist.savedAt}, ${wishlist.printingKey}) < (${cursor.savedAt}::timestamp, ${cursor.printingKey})`
-                : undefined,
-            ),
-          )
-          .orderBy(sql`${wishlist.savedAt} desc nulls last`, sql`${wishlist.printingKey} desc nulls last`)
+          .leftJoin(cardMetadata, metadataIdentity);
+
+        const source =
+          quote != null
+            ? pageQuery.leftJoinLateral(quote, eq(quote.pricingCardID, savedPrice.pricingCardId))
+            : pageQuery;
+
+        const rows = await source
+          .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
+          .orderBy(...(sorted?.ordering ?? [desc(wishlist.savedAt), desc(wishlist.printingKey)]))
           .limit(PAGE_SIZE + 1);
 
         const { page, nextCursor } = cursorPage(rows, PAGE_SIZE, row => {
-          return encodeWishlistCursor({ savedAt: row.savedAt, printingKey: row.printingKey, rarityScope });
+          return encodeWishlistCursor({
+            savedAt: row.savedAt,
+            printingKey: row.printingKey,
+            rarityScope,
+            sortScope,
+            sortValue: row.sortValue ?? undefined,
+          });
         });
 
         return {

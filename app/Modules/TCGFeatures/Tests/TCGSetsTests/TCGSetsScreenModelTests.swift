@@ -58,6 +58,36 @@ struct TCGSetsScreenModelTests {
     }
 
     @Test
+    func `Changing checklist sort replaces its cursor and isolates cached pages`() async {
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        let sets = TCGSets(client: client)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
+
+        model.resultOrder = .priceDescending
+        let price = model.request(collectionRevision: 0)
+        await model.search(price)
+        #expect(model.nextScrollPage(for: price)?.cursor == "more")
+
+        model.resultOrder = .nameAscending
+        let name = model.request(collectionRevision: 0)
+        #expect(model.nextScrollPage(for: price) == nil)
+        await model.search(name)
+        await model.loadMore(for: name)
+        #expect(await client.checklistSorts == [.priceDescending, .nameAscending, .nameAscending])
+        #expect(await client.checklistContinuations == ["more"])
+
+        model.resultOrder = .collectorNumberDescending
+        let collector = model.request(collectionRevision: 0)
+        #expect(collector.sort == .collectorNumberDescending)
+        await model.search(collector)
+        #expect(
+            await client.checklistSorts == [
+                .priceDescending, .nameAscending, .nameAscending, .collectorNumberDescending,
+            ]
+        )
+    }
+
+    @Test
     func `Checklist appends the next page and stops at the end`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         let sets = TCGSets(client: client)
@@ -192,17 +222,17 @@ struct TCGSetsScreenModelTests {
         let anotherSet = CatalogSetDestination(game: .onePiece, set: .init(id: "op01", name: "Romance Dawn"))
         let sets = TCGSets(client: client, accountID: nil, preferences: preferences)
         let first = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
-        #expect(first.request(collectionRevision: 0).order == .ascending)
+        #expect(first.request(collectionRevision: 0).sort == .collectorNumberAscending)
 
         first.order = .descending
         let second = SetChecklistScreenModel(destination: anotherSet, sets: sets, debounce: .zero)
-        #expect(second.request(collectionRevision: 0).order == .descending)
+        #expect(second.request(collectionRevision: 0).sort == .collectorNumberDescending)
         let reopened = TCGSets(client: client, accountID: nil, preferences: preferences)
         let reopenedModel = SetChecklistScreenModel(destination: destination, sets: reopened, debounce: .zero)
-        #expect(reopenedModel.request(collectionRevision: 0).order == .descending)
+        #expect(reopenedModel.request(collectionRevision: 0).sort == .collectorNumberDescending)
 
         second.order = .ascending
-        #expect(first.request(collectionRevision: 0).order == .ascending)
+        #expect(first.request(collectionRevision: 0).sort == .collectorNumberAscending)
         preferences.set("unknown", forKey: "TCGSets.checklistOrder")
         #expect(TCGSets(client: client, accountID: nil, preferences: preferences).checklistOrder == .ascending)
     }
@@ -429,6 +459,7 @@ private actor SetsModelTestClient: TCGSetsClient {
     private var checklistRequested: CheckedContinuation<Void, Never>?
     private(set) var checklistContinuations: [String] = []
     private(set) var checklistQueries: [String?] = []
+    private(set) var checklistSorts: [CardListSort] = []
     private(set) var lastQuery: String?
     private(set) var listCalls = 0
     private(set) var checklistCalls = 0
@@ -476,12 +507,13 @@ private actor SetsModelTestClient: TCGSetsClient {
         setID: String,
         query: String?,
         filter: CatalogChecklistFilter,
-        order: CatalogChecklistOrder,
+        sort: CardListSort,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         checklistCalls += 1
         checklistQueries.append(query)
+        checklistSorts.append(sort)
         if alternateDetail != nil {
             let firstPage = cursor == nil
             let card = CatalogSetCard(
@@ -517,7 +549,7 @@ private actor SetsModelTestClient: TCGSetsClient {
         let number: String
         if let query {
             number = query
-        } else if order == .descending && rarity.labels == ["Rare"] {
+        } else if sort == .collectorNumberDescending && rarity.labels == ["Rare"] {
             number = "9"
         } else if !isAll {
             number = "3"
@@ -536,7 +568,8 @@ private actor SetsModelTestClient: TCGSetsClient {
                 availableRarities: ["Common", "Rare"],
                 cards: .init(
                     entries: [card],
-                    nextCursor: query == nil && isAll && cursor == nil && order == .ascending ? "more" : nil
+                    nextCursor: query == nil && isAll && cursor == nil && sort != .collectorNumberDescending
+                        ? "more" : nil
                 ),
                 set: summary(id: setID, name: "Ascended Heroes", collected: isAll ? 0 : 1)
             )

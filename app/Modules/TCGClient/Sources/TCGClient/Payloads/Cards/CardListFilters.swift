@@ -9,6 +9,7 @@ public struct CardListFilters: Codable, Hashable, Sendable {
     public let illustrators: Set<String>
     public let query: String?
     public let rarity: CardFilterSelection?
+    public let sort: CardListSort?
 
     public init(
         game: ClientCardGame?,
@@ -17,6 +18,18 @@ public struct CardListFilters: Codable, Hashable, Sendable {
         query: String?,
         rarity: CardFilterSelection?
     ) {
+        self.init(game: game, setNames: setNames, illustrators: illustrators, query: query, rarity: rarity, sort: nil)
+    }
+
+    public init(
+        game: ClientCardGame?,
+        setNames: Set<String>,
+        illustrators: Set<String>,
+        query: String?,
+        rarity: CardFilterSelection?,
+        sort: CardListSort?
+    ) {
+        self.sort = sort
         self.rarity = rarity?.labels.isEmpty == false ? rarity : nil
         self.game = game
         self.setNames = setNames

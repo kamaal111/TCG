@@ -6,6 +6,7 @@ import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 import { requireSessionMiddleware } from '../../auth/module.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
+import { searchSortDisplay, validateSearchSort } from '../../schemas/search-sort.ts';
 import { CARDS_OPENAPI_TAG, CARDS_ROUTE_NAME } from '../constants.ts';
 import { serializeCardListPage } from '../list-page.ts';
 import { cardsLogger } from '../logging.ts';
@@ -21,8 +22,8 @@ const routeConfig = createRoute({
   tags: [CARDS_OPENAPI_TAG],
   summary: 'List owned cards',
   description:
-    "List one page of the authenticated user's owned cards, newest first, with complete game-scoped set choices. Follow next_cursor until null for all matching cards.",
-  middleware: [requireSessionMiddleware] as const,
+    "List one page of the authenticated user's owned cards, newest first by default, with complete game-scoped set choices. Follow next_cursor until null for all matching cards.",
+  middleware: [requireSessionMiddleware, validateSearchSort()] as const,
   security: [{ bearerAuth: [] }],
   request: { query: CardsListQuerySchema },
   responses: {
@@ -60,6 +61,7 @@ const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
 
     const { cards, ...pageInfo } = await repository.listCollection({
       ...pagination,
+      sortDisplay: await searchSortDisplay(c, pagination.sort),
       game,
       setNames: set_name ?? [],
       illustrators: illustrator ?? [],

@@ -48,19 +48,20 @@ struct TCGSetsClientTests {
                 transport: transport
             )
         )
+        let sort: CardListSort = query == nil ? .priceAscending : .collectorNumberDescending
         let result = await client.checklist(
             game: .pokemon,
             setID: "me2pt5",
             query: query,
             filter: .missing,
-            order: .descending,
+            sort: sort,
             rarity: .init(labels: ["Secret Rare"]),
             cursor: "first"
         )
         let page = try result.get()
         let request = try #require(await transport.request)
         #expect(request.method == .get)
-        let filters = "filter=missing&rarity=Secret%20Rare&order=desc"
+        let filters = "sort=\(sort.rawValue)&filter=missing&rarity=Secret%20Rare"
         #expect(
             request.path
                 == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(queryParameter)&cursor=first&view=printings"

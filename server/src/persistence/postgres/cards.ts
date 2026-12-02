@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { omit } from '@kamaalio/kamaal/objects';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import type { CardImportProgress } from '@tcg/http/progress';
-import { and, eq, getColumns, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, getColumns, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
@@ -17,6 +17,7 @@ import {
   membershipFilter,
   reconcilePlacements,
 } from './collection-transactions.ts';
+import { cursorTimestamp, descendingPageAfter, cardSearchSortKey, searchOrder } from './search-sort.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
@@ -39,6 +40,7 @@ import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfi
 import type { Database } from '../../db/index.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
+import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 
@@ -99,7 +101,18 @@ export class PostgresCardRepository implements CardRepository {
    * database snapshot. Set choices do not depend on the set filter or cursor.
    */
   async listCollection(options: Parameters<CardRepository['listCollection']>[0]): Promise<CardCollection> {
-    const { limit, cursor } = options;
+    const { limit, cursor, sort, sortDisplay } = options;
+
+    const sortScope = searchSortScope(sort, sortDisplay, [
+      options.collection_id,
+      options.query,
+      options.game,
+      options.setNames.toSorted(),
+      options.illustrators.toSorted(),
+      options.rarities?.toSorted() ?? [],
+    ]);
+
+    validateSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(options.rarities ?? []);
 
     if (cursor != null && cursor.rarityScope !== rarityScope) {
@@ -118,6 +131,11 @@ export class PostgresCardRepository implements CardRepository {
       },
       options,
     );
+
+    const defaultAfter =
+      cursor != null
+        ? descendingPageAfter(card.createdAt, card.id, { timestamp: cursor.createdAt, id: cursor.id })
+        : undefined;
 
     const result = await this.db.transaction(
       async tx => {
@@ -168,34 +186,51 @@ export class PostgresCardRepository implements CardRepository {
             ),
           );
 
-        const rows = await tx
+        const { key, quote } = cardSearchSortKey(
+          tx,
+          sort,
+          { source: card.pricingSource, game: card.game, pricingCardID: card.pricingCardId },
+          card.name,
+          sortDisplay,
+        );
+
+        const sorted =
+          sort != null
+            ? searchOrder(sort, key, card.id, cursor != null ? { value: cursor.sortValue, id: cursor.id } : undefined)
+            : undefined;
+
+        const pageQuery = tx
           .select({
             ...getColumns(card),
             illustrator: cardMetadata.illustrator,
             rarity: cardMetadata.rarity,
             englishSearchAlias: cardMetadata.englishSearchAlias,
-            cursorCreatedAt: sql<string>`to_char(${card.createdAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+            cursorCreatedAt: cursorTimestamp(card.createdAt),
+            sortValue: key,
           })
           .from(card)
-          .leftJoin(cardMetadata, metadataIdentity)
-          .where(
-            and(
-              ownership,
-              filters.matches,
-              cursor != null
-                ? sql`(${card.createdAt}, ${card.id}) < (${cursor.createdAt}::timestamp, ${cursor.id})`
-                : undefined,
-            ),
-          )
-          .orderBy(sql`${card.createdAt} desc nulls last`, sql`${card.id} desc nulls last`)
+          .leftJoin(cardMetadata, metadataIdentity);
+
+        const source =
+          quote != null ? pageQuery.leftJoinLateral(quote, eq(quote.pricingCardID, card.pricingCardId)) : pageQuery;
+
+        const rows = await source
+          .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
+          .orderBy(...(sorted?.ordering ?? [desc(card.createdAt), desc(card.id)]))
           .limit(limit + 1);
 
         const { page, nextCursor } = cursorPage(rows, limit, row => {
-          return encodeCardCursor({ createdAt: row.cursorCreatedAt, id: row.id, rarityScope });
+          return encodeCardCursor({
+            createdAt: row.cursorCreatedAt,
+            id: row.id,
+            rarityScope,
+            sortScope,
+            sortValue: row.sortValue ?? undefined,
+          });
         });
 
         const cards: CardWithPurchases[] = page.map(card => {
-          const ownedCard = omit(card, 'cursorCreatedAt');
+          const ownedCard = omit(card, ['cursorCreatedAt', 'sortValue']);
 
           return { ...ownedCard, purchaseBatches: [] };
         });

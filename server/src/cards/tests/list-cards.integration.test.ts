@@ -11,7 +11,8 @@ import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardCollection, cardMetadata } from '../../db/schema/cards.ts';
 import { appRelations } from '../../db/schema/index.ts';
-import { expectErrorResponse } from '../../tests/auth.ts';
+import { seedExchangeRate } from '../../forex/tests/utils.ts';
+import { expectErrorResponse, expectValidationIssueForField, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
 import { LIST_CARDS_ROUTE_PATH } from '../routes/list-cards.ts';
@@ -49,6 +50,99 @@ describe('List cards integration', () => {
       expect(await search({ query: '9-69', game: 'one_piece' })).toEqual(
         await search({ query: 'OP09-069', game: 'one_piece' }),
       );
+    },
+  );
+
+  integrationTest(
+    'sorts matching owned cards across pages using cached market quotes',
+    async ({ app, db, user, createUser, pricingClient, authenticatedHeaders: headers }) => {
+      const other = await createUser({});
+      const identity = { game: CARD_GAME_MAP.POKEMON, pricingSource: 'scrydex_static' } as const;
+      const base = { ...identity, userId: user.userId, setName: 'Base Set' };
+
+      const fixtures = [
+        { name: 'bulbasaur', cardNumber: '1', pricingCardId: 'base-1' },
+        { name: 'Charmander', cardNumber: '2', pricingCardId: 'base-2' },
+        { name: 'Squirtle', cardNumber: '3', pricingCardId: 'base-3' },
+        { name: 'BULBASAUR', cardNumber: '4', pricingCardId: 'base-4' },
+      ] as const;
+
+      await db
+        .insert(card)
+        .values([
+          ...fixtures.map(entry => ({ ...base, ...entry })),
+          { ...base, ...fixtures[0], userId: other.userId, name: 'Abra' },
+          { ...base, ...fixtures[0], setName: 'Other Set', name: 'Arbok' },
+        ]);
+      await db.insert(cardPrice).values([
+        {
+          ...identity,
+          ...fixtures[0],
+          pricedOn: '2026-01-01',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 2 } },
+        },
+        {
+          ...identity,
+          ...fixtures[0],
+          pricedOn: '2026-01-02',
+          prices: { conditionPrices: [{ condition: 'near_mint', currency: 'USD', market: 10 }] },
+        },
+        {
+          ...identity,
+          ...fixtures[2],
+          pricedOn: '2026-01-01',
+          prices: { market: { condition: 'near_mint', currency: 'EUR', market: 3 } },
+        },
+        {
+          ...identity,
+          ...fixtures[3],
+          pricedOn: '2026-01-01',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 10 } },
+        },
+      ]);
+      await seedExchangeRate(db, {});
+      await setPreferredCurrency(app, headers, 'USD');
+      const lookup = vi.spyOn(pricingClient, 'getCardById');
+      const route = `${LIST_CARDS_ROUTE_PATH}?query=Base+Set&limit=2`;
+
+      const list = async (sort: string, cursor?: string) => {
+        const response = await app.request(`${route}&sort=${sort}${cursor == null ? '' : `&cursor=${cursor}`}`, {
+          headers,
+        });
+
+        expect(response.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await response.json());
+      };
+
+      for (const [sort, expected] of [
+        ['price_asc', ['3', '1|4', '2']],
+        ['price_desc', ['1|4', '3', '2']],
+        ['name_asc', ['1|4', '2', '3']],
+        ['name_desc', ['3', '2', '1|4']],
+      ] as const) {
+        const first = await list(sort);
+        assert(first.next_cursor);
+        const last = await list(sort, first.next_cursor);
+        const actual = [...first.entries, ...last.entries].map(entry => entry.card_number);
+        const tie = actual.filter(number => number === '1' || number === '4');
+        expect(tie).toHaveLength(2);
+        expect(actual).toEqual(expected.flatMap(number => (number === '1|4' ? tie : [number])));
+        expect(last.next_cursor).toBeNull();
+
+        const different = await app.request(
+          `${route}&cursor=${first.next_cursor}&sort=${sort === 'name_asc' ? 'price_asc' : 'name_asc'}`,
+          { headers },
+        );
+
+        expect(different.status).toBe(400);
+      }
+
+      const duplicate = await app.request(`${route}&sort=name_asc&sort=name_asc`, { headers });
+      await expectValidationIssueForField(duplicate, 'sort');
+      expect((await app.request(`${route}&sort=unknown`, { headers })).status).toBe(400);
+      expect((await app.request(`${route}&sort=collector_number_asc`, { headers })).status).toBe(400);
+      expect(lookup).not.toHaveBeenCalled();
     },
   );
 

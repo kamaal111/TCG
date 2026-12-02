@@ -114,6 +114,15 @@ public enum CatalogChecklistOrder: String, Codable, CaseIterable, Identifiable, 
     case descending = "desc"
 
     public var id: Self { self }
+
+    public var sort: CardListSort {
+        self == .ascending ? .collectorNumberAscending : .collectorNumberDescending
+    }
+
+    public init?(sort: CardListSort) {
+        guard let order = Self.allCases.first(where: { $0.sort == sort }) else { return nil }
+        self = order
+    }
 }
 
 public enum CatalogSetsError: Error, Equatable, Sendable {
@@ -136,7 +145,7 @@ public protocol TCGSetsClient: Sendable {
         setID: String,
         query: String?,
         filter: CatalogChecklistFilter,
-        order: CatalogChecklistOrder,
+        sort: CardListSort,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError>
@@ -150,6 +159,26 @@ public protocol TCGSetsClient: Sendable {
 }
 
 extension TCGSetsClient {
+    public func checklist(
+        game: ClientCardGame,
+        setID: String,
+        query: String?,
+        filter: CatalogChecklistFilter,
+        order: CatalogChecklistOrder,
+        rarity: CardFilterSelection,
+        cursor: String?
+    ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
+        await checklist(
+            game: game,
+            setID: setID,
+            query: query,
+            filter: filter,
+            sort: order.sort,
+            rarity: rarity,
+            cursor: cursor
+        )
+    }
+
     public func detail(game: ClientCardGame, setID: String, number: String) async -> Result<
         [PricedCard], CatalogSetsError
     > {
@@ -208,7 +237,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
         setID: String,
         query: String?,
         filter: CatalogChecklistFilter,
-        order: CatalogChecklistOrder,
+        sort: CardListSort,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
@@ -221,9 +250,10 @@ struct TCGSetsClientImpl: TCGSetsClient {
             let response = try await client.getAppApiSetChecklist(
                 path: .init(game: game == .pokemon ? .pokemon : .onePiece, setId: setID),
                 query: .init(
+                    sort: .init(rawValue: sort.rawValue),
                     filter: .init(rawValue: filter.rawValue),
                     rarity: rarity.queryParameters,
-                    order: .init(rawValue: order.rawValue),
+                    order: nil,
                     query: query,
                     cursor: cursor,
                     view: .printings

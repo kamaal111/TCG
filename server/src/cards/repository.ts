@@ -3,6 +3,8 @@ import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
+import type { ForexDisplayContext } from '../forex/display.ts';
+import type { CardSearchSort } from '../schemas/search-sort.ts';
 
 export type { CardWithPurchases } from './types.ts';
 
@@ -30,6 +32,8 @@ export interface CardRepository {
       collection_id?: string;
       query?: string;
       backfillEnglishAliases?: boolean;
+      sort?: CardSearchSort;
+      sortDisplay?: ForexDisplayContext;
     },
   ): Promise<CardCollection>;
   get(cardId: string): Promise<CardWithPurchases | undefined>;
