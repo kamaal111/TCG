@@ -58,7 +58,12 @@ describe('Purchase batches integration', () => {
             ...batch,
             purchase_price: '3.123456',
             automatic_price_date: null,
-            display_price: { amount: '3.123456', currency: 'USD', conversion_unavailable: false },
+            display_price: {
+              amount: '3.123456',
+              amount_text: '$3.12',
+              currency: 'USD',
+              conversion_unavailable: false,
+            },
           },
           expect.objectContaining({ condition: 'played', quantity: 1, purchase_price: '1.000000', currency: 'USD' }),
         ]),

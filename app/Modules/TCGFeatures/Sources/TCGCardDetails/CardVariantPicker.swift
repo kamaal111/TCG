@@ -76,12 +76,12 @@ package struct CardVariantPicker: View {
             ProgressView()
         } else if let headline = variant.displayHeadline {
             CurrencyAmount(
-                headline.amount,
+                headline.amountText,
                 currency: headline.currency,
                 label: nil,
                 conversionUnavailable: variant.conversionUnavailable
             )
-        } else if let market = variant.displayMarket, let amount = market.market {
+        } else if let market = variant.displayMarket, let amount = market.marketText {
             CurrencyAmount(
                 amount,
                 currency: market.currency,

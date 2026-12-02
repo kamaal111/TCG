@@ -16,13 +16,13 @@ struct CardPriceView: View {
     var body: some View {
         if let target = currencyState?.preferredCurrency, let card = price?.price,
             card.display?.preferredCurrency != target,
-            card.conditionValues == nil || card.display != nil
+            card.conditionEstimates == nil || card.display != nil
         {
             ProgressView()
         } else if let valuation = price?.valuation {
             VStack(alignment: .trailing, spacing: 2) {
                 CurrencyAmount(
-                    valuation.amount,
+                    valuation.amountText,
                     currency: valuation.currency,
                     label: nil,
                     conversionUnavailable: valuation.conversionUnavailable
@@ -38,11 +38,11 @@ struct CardPriceView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             }
-        } else if price?.price?.conditionValues == nil, let headline = price?.price?.displayHeadline,
+        } else if price?.price?.conditionEstimates == nil, let headline = price?.price?.displayHeadline,
             price?.status == .priced
         {
             CurrencyAmount(
-                headline.amount,
+                headline.amountText,
                 currency: headline.currency,
                 label: nil,
                 conversionUnavailable: price?.price?.conversionUnavailable ?? false

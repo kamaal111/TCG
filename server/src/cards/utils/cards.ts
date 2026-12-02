@@ -37,7 +37,7 @@ export async function serializeOwnedCardDetails(c: HonoContext, cards: CardWithP
 export function serializeCardWithPrice(
   card: CardWithPurchases,
   price: OwnedCardPriceResponse,
-  display?: ForexDisplayContext,
+  display: ForexDisplayContext,
 ): CardWithPriceResponse {
   const fields = serializeCardFields(card, display);
 
@@ -58,21 +58,21 @@ export function serializeOwnedPriceUpdate(
   };
 }
 
-function serializePriceFields(card: CardWithPurchases, price: OwnedCardPriceResponse, display?: ForexDisplayContext) {
+function serializePriceFields(card: CardWithPurchases, price: OwnedCardPriceResponse, display: ForexDisplayContext) {
   return {
     rarity: price.priced_card?.rarity ?? card.rarity ?? undefined,
     illustrator: price.priced_card?.illustrator ?? card.illustrator ?? undefined,
     purchase_price_change_percent: purchasePriceChangePercent(
       card.purchaseBatches,
       price.priced_card?.market,
-      display?.snapshot,
+      display.snapshot,
     ),
     price:
       price.priced_card == null
         ? price
         : {
             ...price,
-            priced_card: display == null ? price.priced_card : displayPricedCard(price.priced_card, display),
+            priced_card: displayPricedCard(price.priced_card, display),
             valuation: ownedValuation(card.purchaseBatches, price.priced_card.condition_values, display),
           },
   };

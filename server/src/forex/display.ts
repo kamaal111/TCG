@@ -5,13 +5,41 @@ import type { ConditionPriceResponse, PricedCardResponse } from '../card-pricing
 
 export interface ForexDisplayContext {
   currency: Currency;
-  locale: string;
+  format: ReturnType<typeof createDisplayFormatter>;
   snapshot?: ForexSnapshot;
 }
 
 interface DisplayAmount {
-  amount: number;
+  amount: number | string;
   currency: Currency;
+}
+
+interface CurrencyFormatter {
+  // Node's Intl formatter accepts decimal strings without a binary floating-point conversion.
+  format(value: number | string): string;
+}
+
+export function createDisplayFormatter(locale: string, timeZone: string) {
+  const currencyFormats = new Map<Currency, CurrencyFormatter>();
+  const pricingDay = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const fetchTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
+
+  const price = ({ amount, currency }: DisplayAmount) => {
+    let format = currencyFormats.get(currency);
+
+    if (format == null) {
+      format = new Intl.NumberFormat(locale, { style: 'currency', currency });
+      currencyFormats.set(currency, format);
+    }
+
+    return format.format(amount);
+  };
+
+  return {
+    price,
+    pricingDay: (value: string) => pricingDay.format(new Date(value)),
+    fetchTime: (value: string) => fetchTime.format(new Date(value)),
+  };
 }
 
 export function displayPriceHeadline(
@@ -35,25 +63,29 @@ function convertDisplayAmount(amount: number, source: Currency, context: ForexDi
 
 export function formatDisplayPrice(
   price: DisplayAmount,
-  locale: string,
+  format: ForexDisplayContext['format'],
   options: { maximum?: number; conversionUnavailable?: boolean },
 ): string {
   const { amount, currency } = price;
-  const format = new Intl.NumberFormat(locale, { style: 'currency', currency });
-  const minimum = format.format(amount);
+  const minimum = format.price(price);
 
   const text =
-    options.maximum == null || options.maximum === amount ? minimum : `${minimum}–${format.format(options.maximum)}`;
+    options.maximum == null || options.maximum === amount
+      ? minimum
+      : `${minimum}–${format.price({ amount: options.maximum, currency })}`;
 
   return options.conversionUnavailable ? `${text} (${currency})` : text;
 }
 
 export function displayPurchase(amount: string, source: Currency, context: ForexDisplayContext) {
   const converted = convertMoney(amount, { source, target: context.currency, snapshot: context.snapshot });
+  const displayedAmount = converted ?? amount;
+  const currency = converted != null ? context.currency : source;
 
   return {
-    amount: converted ?? amount,
-    currency: converted != null ? context.currency : source,
+    amount: displayedAmount,
+    currency,
+    amount_text: context.format.price({ amount: displayedAmount, currency }),
     conversion_unavailable: converted == null,
   };
 }
@@ -63,7 +95,7 @@ export function displayPricedCard(card: PricedCardResponse, context: ForexDispla
   const headline = card.headline != null ? displayPriceHeadline(card.headline, context) : undefined;
   const headlineConversionUnavailable = headline != null && headline.currency !== context.currency;
 
-  const displayQuote = <Quote extends Omit<ConditionPriceResponse, 'condition'>>(market: Quote) => {
+  const convertQuote = <Quote extends Omit<ConditionPriceResponse, 'condition'>>(market: Quote) => {
     const low = market.low != null ? convert(market.low, market.currency) : undefined;
     const average = market.market != null ? convert(market.market, market.currency) : undefined;
     const change7d = market.trend_7d != null ? convert(market.trend_7d.price_change, market.currency) : undefined;
@@ -95,15 +127,36 @@ export function displayPricedCard(card: PricedCardResponse, context: ForexDispla
     };
   };
 
+  const displayQuote = <Quote extends Omit<ConditionPriceResponse, 'condition'>>(market: Quote) => {
+    const { unavailable, quote } = convertQuote(market);
+    const priceText = (amount: number) => context.format.price({ amount, currency: quote.currency });
+
+    const displayMovement = (movement: ConditionPriceResponse['trend_7d']) => {
+      return movement != null ? { ...movement, price_change_text: priceText(movement.price_change) } : undefined;
+    };
+
+    return {
+      unavailable,
+      quote: {
+        ...quote,
+        low_text: quote.low != null ? priceText(quote.low) : undefined,
+        market_text: quote.market != null ? priceText(quote.market) : undefined,
+        trend_7d: displayMovement(quote.trend_7d),
+        trend_30d: displayMovement(quote.trend_30d),
+      },
+    };
+  };
+
   const market = card.market != null ? displayQuote(card.market) : undefined;
   const conditionPrices = card.condition_prices?.map(quote => displayQuote(quote).quote);
 
   const conditionValues = card.condition_values?.map(value => {
     const amount = convert(value.amount, value.currency);
 
-    return amount == null
-      ? { ...value, conversion_unavailable: true }
-      : { ...value, amount, currency: context.currency };
+    const displayedValue =
+      amount != null ? { ...value, amount, currency: context.currency } : { ...value, conversion_unavailable: true };
+
+    return { ...displayedValue, amount_text: context.format.price(displayedValue) };
   });
 
   return {
@@ -111,10 +164,12 @@ export function displayPricedCard(card: PricedCardResponse, context: ForexDispla
     display: {
       preferred_currency: context.currency,
       conversion_unavailable: headlineConversionUnavailable || market?.unavailable === true,
-      headline,
+      headline: headline != null ? { ...headline, amount_text: context.format.price(headline) } : undefined,
+      priced_on_text: context.format.pricingDay(card.priced_on),
+      fetched_at_text: context.format.fetchTime(card.fetched_at),
       headline_text:
         headline != null
-          ? formatDisplayPrice(headline, context.locale, { conversionUnavailable: headlineConversionUnavailable })
+          ? formatDisplayPrice(headline, context.format, { conversionUnavailable: headlineConversionUnavailable })
           : undefined,
       market: market?.quote,
       condition_prices: conditionPrices,

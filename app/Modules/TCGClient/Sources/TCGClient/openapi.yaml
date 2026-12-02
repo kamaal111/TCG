@@ -2921,12 +2921,19 @@ components:
       properties:
         amount:
           type: string
+          description: Exact decimal purchase amount per card in the display currency
+          example: '10.250000'
+        amount_text:
+          type: string
+          description: Purchase amount per card formatted using Accept-Language
+          example: €10.25
         currency:
           $ref: '#/components/schemas/Currency'
         conversion_unavailable:
           type: boolean
       required:
         - amount
+        - amount_text
         - currency
         - conversion_unavailable
       title: Purchase Display Price
@@ -3453,6 +3460,92 @@ components:
         - grade
         - currency
       title: Graded Price
+    DisplayPriceHeadline:
+      allOf:
+        - $ref: '#/components/schemas/PriceHeadline'
+        - type: object
+          properties:
+            amount_text:
+              type: string
+              description: Headline price for this printing formatted using Accept-Language
+              example: $146.69
+          required:
+            - amount_text
+      title: Display Price Headline
+    PriceMovementText:
+      type: object
+      properties:
+        price_change_text:
+          type: string
+          description: >-
+            Signed monetary price change for the period formatted using
+            Accept-Language
+          example: -$7.36
+      required:
+        - price_change_text
+      title: Price Movement Text
+    PriceQuoteText:
+      type: object
+      properties:
+        low_text:
+          type: string
+          description: >-
+            Lowest quoted price formatted using Accept-Language when a low quote
+            exists
+          example: $146.69
+        market_text:
+          type: string
+          description: >-
+            Average market price formatted using Accept-Language when a market
+            quote exists
+          example: $172.42
+        trend_7d:
+          $ref: '#/components/schemas/PriceMovementText'
+        trend_30d:
+          $ref: '#/components/schemas/PriceMovementText'
+      title: Price Quote Text
+    DisplayMarketPrice:
+      allOf:
+        - $ref: '#/components/schemas/MarketPrice'
+        - $ref: '#/components/schemas/PriceQuoteText'
+      title: Display Market Price
+    DisplayConditionPrice:
+      allOf:
+        - $ref: '#/components/schemas/ConditionPrice'
+        - $ref: '#/components/schemas/PriceQuoteText'
+      title: Display Condition Price
+    DisplayConditionValue:
+      allOf:
+        - $ref: '#/components/schemas/ConditionValue'
+        - type: object
+          properties:
+            amount_text:
+              type: string
+              description: >-
+                Estimated value for this condition formatted using
+                Accept-Language
+              example: $128.50
+          required:
+            - amount_text
+      title: Display Condition Value
+    DisplayGradedPrice:
+      allOf:
+        - $ref: '#/components/schemas/GradedPrice'
+        - type: object
+          properties:
+            low_text:
+              type: string
+              description: >-
+                Lowest quoted price formatted using Accept-Language when a low
+                quote exists
+              example: $146.69
+            market_text:
+              type: string
+              description: >-
+                Average market price formatted using Accept-Language when a
+                market quote exists
+              example: $172.42
+      title: Display Graded Price
     PricedCardDisplay:
       type: object
       properties:
@@ -3461,7 +3554,17 @@ components:
         conversion_unavailable:
           type: boolean
         headline:
-          $ref: '#/components/schemas/PriceHeadline'
+          $ref: '#/components/schemas/DisplayPriceHeadline'
+        priced_on_text:
+          type: string
+          description: UTC pricing day formatted using Accept-Language
+          example: Jul 23, 2026
+        fetched_at_text:
+          type: string
+          description: >-
+            Fetch timestamp formatted using Accept-Language and TCG-Time-Zone,
+            with UTC as the time-zone fallback
+          example: Jul 23, 2026, 10:30 AM
         headline_text:
           type: string
           description: >-
@@ -3469,22 +3572,24 @@ components:
             in search, formatted using Accept-Language (en-US fallback)
           example: €2.50–€7.25
         market:
-          $ref: '#/components/schemas/MarketPrice'
+          $ref: '#/components/schemas/DisplayMarketPrice'
         condition_prices:
           type: array
           items:
-            $ref: '#/components/schemas/ConditionPrice'
+            $ref: '#/components/schemas/DisplayConditionPrice'
         condition_values:
           type: array
           items:
-            $ref: '#/components/schemas/ConditionValue'
+            $ref: '#/components/schemas/DisplayConditionValue'
         graded_prices:
           type: array
           items:
-            $ref: '#/components/schemas/GradedPrice'
+            $ref: '#/components/schemas/DisplayGradedPrice'
       required:
         - preferred_currency
         - conversion_unavailable
+        - priced_on_text
+        - fetched_at_text
       title: Priced Card Display
     PricedCard:
       type: object
@@ -3616,6 +3721,10 @@ components:
         amount:
           type: number
           minimum: 0
+        amount_text:
+          type: string
+          description: Total value of the owned copies formatted using Accept-Language
+          example: $257.00
         currency:
           $ref: '#/components/schemas/Currency'
         estimated:
@@ -3626,6 +3735,7 @@ components:
           type: number
       required:
         - amount
+        - amount_text
         - currency
         - estimated
         - conversion_unavailable

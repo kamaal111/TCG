@@ -9,6 +9,7 @@ PNX := PN + " exec"
 
 APP_PROJECT := "TCG.xcodeproj"
 APP_SCHEME := "TCG"
+SWIFT_LINT_PACKAGE := "app/Tools/SwiftLintRules"
 SWIFT_FORMAT_CONFIG := "node_modules/@kamaal111/kamaal-quality-config/swift-format.json"
 # Update this value from `just app-destinations` when the simulator changes.
 APP_IOS_TEST_DESTINATION := env("TCG_APP_IOS_TEST_DESTINATION", "platform=iOS Simulator,OS=27.0,name=TCG Test iPhone")
@@ -571,11 +572,12 @@ lint: lint-js lint-app
 # Check Swift syntax rules
 lint-app:
     {{ PNX }} kqc swift-lint app
-    swift run --package-path app/Tools/DefaultArgumentLint DefaultArgumentLint app
+    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" DefaultArgumentLint app
+    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" SetterAccessLint app
 
-# Test the Swift default-argument rule
+# Test the custom Swift lint rules
 test-swift-lint:
-    swift test --package-path app/Tools/DefaultArgumentLint
+    swift test --package-path "{{ SWIFT_LINT_PACKAGE }}"
 
 # Lint js code
 lint-js:

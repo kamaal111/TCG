@@ -80,7 +80,7 @@ function comparePurchaseCost(
 export function ownedValuation(
   batches: readonly PurchaseBatch[],
   values: readonly ConditionValueResponse[] | undefined,
-  display: ForexDisplayContext | undefined,
+  display: ForexDisplayContext,
 ): OwnedValuationResponse | undefined {
   const lines: { value: ConditionValueResponse; amount: bigint; quantity: bigint }[] = [];
 
@@ -108,7 +108,7 @@ export function ownedValuation(
       const converted = convertMicroUnits(amount, {
         source: value.currency,
         target: currency,
-        snapshot: display?.snapshot,
+        snapshot: display.snapshot,
       });
 
       if (converted == null) {
@@ -121,7 +121,7 @@ export function ownedValuation(
     return total;
   }
 
-  const preferred = display?.currency ?? source;
+  const preferred = display.currency;
   const preferredTotal = totalIn(preferred);
   const currency = preferredTotal == null ? source : preferred;
   const total = preferredTotal ?? (lines.every(line => line.value.currency === source) ? totalIn(source) : undefined);
@@ -130,13 +130,16 @@ export function ownedValuation(
     return undefined;
   }
 
+  const amount = Number(total) / 1_000_000;
+
   return {
-    amount: Number(total) / 1_000_000,
+    amount,
+    amount_text: display.format.price({ amount, currency }),
     currency,
     estimated: lines.some(
       ({ value }) => value.basis !== CONDITION_VALUE_BASIS_MAP.MARKET || value.condition === CARD_CONDITION_MAP.MINT,
     ),
     conversion_unavailable: preferredTotal == null,
-    purchase_price_change_percent: comparePurchaseCost(batches, total, currency, display?.snapshot) ?? undefined,
+    purchase_price_change_percent: comparePurchaseCost(batches, total, currency, display.snapshot) ?? undefined,
   };
 }

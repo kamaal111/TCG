@@ -1,3 +1,4 @@
+import SwiftLintSupport
 import Testing
 
 @testable import DefaultArgumentLint
@@ -12,7 +13,11 @@ struct DefaultArgumentLintTests {
         "#if os(Windows)\nfunc load(limit: Int = 10) {}\n#endif",
     ])
     func rejectsDefaultArguments(source: String) {
-        let diagnostics = DefaultArgumentLint.diagnostics(in: source, file: "Example.swift")
+        let diagnostics = SwiftLintCommand.diagnostics(
+            in: source,
+            file: "Example.swift",
+            inspect: DefaultArgumentLint.inspect
+        )
 
         #expect(diagnostics.count == 1)
     }
@@ -26,7 +31,7 @@ struct DefaultArgumentLintTests {
             """
 
         #expect(
-            DefaultArgumentLint.diagnostics(in: source, file: "Example.swift") == [
+            SwiftLintCommand.diagnostics(in: source, file: "Example.swift", inspect: DefaultArgumentLint.inspect) == [
                 "Example.swift:2:16: error: Pass this argument explicitly. [no_default_arguments]",
                 "Example.swift:3:17: error: Pass this argument explicitly. [no_default_arguments]",
             ]
@@ -41,6 +46,9 @@ struct DefaultArgumentLintTests {
             }
             """
 
-        #expect(DefaultArgumentLint.diagnostics(in: source, file: "Example.swift").isEmpty)
+        #expect(
+            SwiftLintCommand.diagnostics(in: source, file: "Example.swift", inspect: DefaultArgumentLint.inspect)
+                .isEmpty
+        )
     }
 }

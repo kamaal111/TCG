@@ -113,10 +113,10 @@ struct PricedCardRow: View {
     @ViewBuilder
     private var marketDetails: some View {
         if let market = card.displayMarket,
-            market.market != nil || market.trend7d != nil || market.trend30d != nil
+            market.marketText != nil || market.trend7d != nil || market.trend30d != nil
         {
             HStack(spacing: 12) {
-                if let amount = market.market {
+                if let amount = market.marketText {
                     CurrencyAmount(
                         amount,
                         currency: market.currency,
@@ -149,7 +149,7 @@ struct CardHeadlinePrice: View {
     var body: some View {
         if let headline = card.displayHeadline {
             CurrencyAmount(
-                headline.amount,
+                headline.amountText,
                 currency: headline.currency,
                 label: nil,
                 conversionUnavailable: card.conversionUnavailable

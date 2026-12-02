@@ -39,7 +39,11 @@ struct OfflineCollectionStore {
     }
 
     func read(_ slot: Slot) throws -> OfflineCollectionSnapshot? {
-        try snapshots.readValue(slot.rawValue)
+        do {
+            return try snapshots.readValue(slot.rawValue)
+        } catch is DecodingError {
+            return nil
+        }
     }
 
     func save(_ snapshot: OfflineCollectionSnapshot, in slot: Slot) throws {

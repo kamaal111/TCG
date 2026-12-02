@@ -42,6 +42,18 @@ struct OfflineCollectionStoreTests {
         #expect(try store.read(.pending) == nil)
     }
 
+    @Test func `An incompatible offline snapshot can be replaced by a fresh download`() throws {
+        let store = makeStore()
+        defer { try? store.remove() }
+        let cache = SQLiteSnapshotContainer(database: store.root.appending(path: "collection.sqlite"))
+        try cache.writeValue(["etag": "old"], for: OfflineCollectionStore.Slot.downloaded.rawValue)
+
+        #expect(try store.read(.downloaded) == nil)
+
+        try store.save(snapshot(etag: "fresh"), in: .downloaded)
+        #expect(try store.read(.downloaded)?.etag == "fresh")
+    }
+
     @Test func `Reuses one downloaded image for duplicate references and clears unreferenced files`() throws {
         let store = makeStore()
         defer { try? store.remove() }

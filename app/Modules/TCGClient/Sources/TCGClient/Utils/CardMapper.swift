@@ -261,15 +261,12 @@ enum CardMapper {
                     },
                     currency: batch.currency.flatMap(PricedCardMapper.makeCurrency),
                     automaticPriceDate: batch.automaticPriceDate,
-                    displayPrice: batch.displayPrice.flatMap { display in
-                        Decimal(string: display.amount, locale: TCGLocales.decimal)
-                            .map {
-                                PurchaseDisplayPrice(
-                                    amount: $0,
-                                    currency: PricedCardMapper.makeCurrency(display.currency),
-                                    conversionUnavailable: display.conversionUnavailable
-                                )
-                            }
+                    displayPrice: batch.displayPrice.map { display in
+                        PurchaseDisplayPrice(
+                            amountText: display.amountText,
+                            currency: PricedCardMapper.makeCurrency(display.currency),
+                            conversionUnavailable: display.conversionUnavailable
+                        )
                     }
                 )
             }

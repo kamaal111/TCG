@@ -581,6 +581,7 @@ actor WishlistTestClient: TCGWishlistClient {
         id: "550e8400-e29b-41d4-a716-446655440000",
         printingKey: String(repeating: "a", count: 64),
         isWishlisted: nil,
+        catalogSets: nil,
         game: .onePiece,
         name: "Monkey.D.Luffy",
         cardNumber: "OP05-119",
@@ -590,19 +591,19 @@ actor WishlistTestClient: TCGWishlistClient {
         englishSearchAlias: nil,
         variantName: "Alternate Art",
         imageURL: nil,
-        headline: nil,
-        market: nil,
-        conditionPrices: nil,
-        conditionValues: nil,
+        marketEstimate: nil,
+        conditionEstimates: nil,
         display: nil,
         pricedOn: Date(timeIntervalSince1970: 0),
-        fetchedAt: Date(timeIntervalSince1970: 0)
+        pricedOnText: "—",
+        fetchedAtText: "—"
     )
 
     static let pikachu = PricedCard(
         id: "550e8400-e29b-41d4-a716-446655440001",
         printingKey: String(repeating: "b", count: 64),
         isWishlisted: nil,
+        catalogSets: nil,
         game: .pokemon,
         name: "Pikachu",
         cardNumber: "58",
@@ -612,13 +613,12 @@ actor WishlistTestClient: TCGWishlistClient {
         englishSearchAlias: nil,
         variantName: nil,
         imageURL: nil,
-        headline: nil,
-        market: nil,
-        conditionPrices: nil,
-        conditionValues: nil,
+        marketEstimate: nil,
+        conditionEstimates: nil,
         display: nil,
         pricedOn: Date(timeIntervalSince1970: 0),
-        fetchedAt: Date(timeIntervalSince1970: 0)
+        pricedOnText: "—",
+        fetchedAtText: "—"
     )
 
     private(set) var requests: [WishlistListQuery] = []

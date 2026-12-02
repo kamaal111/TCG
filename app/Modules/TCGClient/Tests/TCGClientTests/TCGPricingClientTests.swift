@@ -68,7 +68,6 @@ struct TCGPricingClientTests {
         )
         #expect(result.matches.first?.illustrator == "Akira Egawa")
         #expect(result.matches.first?.englishSearchAlias == "Giratina VSTAR")
-        #expect(result.matches.first?.gradedPrices == nil)
         #expect(result.matches.first?.displayGradedPrices == [])
     }
 
@@ -85,14 +84,17 @@ struct TCGPricingClientTests {
               "graded_prices":[{"company":"PSA","grade":10,"currency":"USD","low":80,"market":100,"population":125},
                 {"company":"BGS","grade":9.5,"currency":"CAD","market":90}],
               "display":{"preferred_currency":"EUR","conversion_unavailable":false,
-                "headline":{"amount":10,"currency":"EUR","metric":"lowest_near_mint"},
+                "headline":{"amount":10,"amount_text":"€ 10,00","currency":"EUR","metric":"lowest_near_mint"},
                 "headline_text":"€10.00",
-                "condition_prices":[{"condition":"excellent","currency":"EUR","market":16}],
-                "condition_values":[{"condition":"good","currency":"EUR","amount":14.4,"basis":"adjusted"}],
-                "graded_prices":[{"company":"PSA","grade":10,"currency":"EUR","low":64,"market":80,"population":125},
-                  {"company":"BGS","grade":9.5,"currency":"CAD","market":90}],
-                "market":{"condition":"near_mint","currency":"EUR","market":20,
-                  "trend_7d":{"price_change":-2,"percent_change":-10}}},
+                "priced_on_text":"16 okt 2026","fetched_at_text":"16 okt 2026, 12:00",
+                "condition_prices":[{"condition":"excellent","currency":"EUR","market":16,"market_text":"€ 16,00"}],
+                "condition_values":[{"condition":"good","currency":"EUR","amount":14.4,"amount_text":"€ 14,40",
+                  "basis":"adjusted"}],
+                "graded_prices":[{"company":"PSA","grade":10,"currency":"EUR","low":64,"low_text":"€ 64,00",
+                  "market":80,"market_text":"€ 80,00","population":125},
+                  {"company":"BGS","grade":9.5,"currency":"CAD","market":90,"market_text":"CA$ 90,00"}],
+                "market":{"condition":"near_mint","currency":"EUR","market":20,"market_text":"€ 20,00",
+                  "trend_7d":{"price_change":-2,"price_change_text":"-€ 2,00","percent_change":-10}}},
               "priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"
             }], "next_cursor": null}
             """.utf8
@@ -103,29 +105,39 @@ struct TCGPricingClientTests {
         )
         .get()
         let card = try #require(result.matches.first)
-        #expect(card.headline?.currency == .usd)
-        #expect(card.market?.market == 25)
+        #expect(card.marketEstimate == MarketEstimate(amount: 25, currency: .usd))
         #expect(card.display?.preferredCurrency == .eur)
         #expect(card.display?.headlineText == "€10.00")
-        #expect(card.displayHeadline?.amount == 10)
+        #expect(card.pricedOnText == "16 okt 2026")
+        #expect(card.fetchedAtText == "16 okt 2026, 12:00")
+        #expect(card.displayHeadline?.amountText == "€ 10,00")
         #expect(card.displayHeadline?.currency == .eur)
-        #expect(card.displayMarket?.market == 20)
-        #expect(card.displayMarket?.trend7d == PriceMovement(priceChange: -2, percentChange: -10))
-        #expect(card.conditionPrices?.first?.market == 20)
+        #expect(card.displayMarket?.marketText == "€ 20,00")
+        #expect(card.displayMarket?.trend7d?.trend == .down)
+        #expect(card.displayMarket?.trend7d?.priceChangeText == "-€ 2,00")
+        #expect(card.displayMarket?.trend7d?.percentChange == -10)
         #expect(card.displayConditionPrices.first?.condition == .excellent)
-        #expect(card.displayConditionPrices.first?.market == 16)
-        #expect(card.conditionValues?.first?.basis == .adjusted)
-        #expect(card.displayConditionValues?.first?.amount == 14.4)
-        #expect(
-            card.gradedPrices == [
-                GradedPrice(company: "PSA", grade: 10, currency: .usd, low: 80, market: 100, population: 125),
-                GradedPrice(company: "BGS", grade: 9.5, currency: .cad, low: nil, market: 90, population: nil),
-            ]
-        )
+        #expect(card.displayConditionPrices.first?.marketText == "€ 16,00")
+        #expect(card.conditionEstimates?.first == ConditionEstimate(condition: .good, amount: 18, currency: .usd))
+        #expect(card.displayConditionValues?.first?.amountText == "€ 14,40")
         #expect(
             card.displayGradedPrices == [
-                GradedPrice(company: "PSA", grade: 10, currency: .eur, low: 64, market: 80, population: 125),
-                GradedPrice(company: "BGS", grade: 9.5, currency: .cad, low: nil, market: 90, population: nil),
+                GradedPrice(
+                    company: "PSA",
+                    grade: 10,
+                    currency: .eur,
+                    lowText: "€ 64,00",
+                    marketText: "€ 80,00",
+                    population: 125
+                ),
+                GradedPrice(
+                    company: "BGS",
+                    grade: 9.5,
+                    currency: .cad,
+                    lowText: nil,
+                    marketText: "CA$ 90,00",
+                    population: nil
+                ),
             ]
         )
         #expect(!card.conversionUnavailable)
@@ -337,6 +349,7 @@ private let expectedPricedCard = PricedCard(
     id: "550e8400-e29b-41d4-a716-446655440000",
     printingKey: nil,
     isWishlisted: nil,
+    catalogSets: nil,
     game: .pokemon,
     name: "Giratina VSTAR",
     cardNumber: "GG69",
@@ -346,20 +359,14 @@ private let expectedPricedCard = PricedCard(
     englishSearchAlias: nil,
     variantName: nil,
     imageURL: nil,
-    headline: .init(amount: 146.69, currency: .usd, metric: .lowestNearMint),
-    market: .init(
-        condition: .nearMint,
-        currency: .usd,
-        low: 146.69,
-        market: 172.42,
-        trend7d: .init(priceChange: 7.36, percentChange: 4.46),
-        trend30d: .init(priceChange: 13.88, percentChange: 8.75)
-    ),
-    conditionPrices: nil,
-    conditionValues: nil,
+    marketEstimate: .init(amount: 172.42, currency: .usd),
+    conditionEstimates: nil,
     display: nil,
     pricedOn: Date(timeIntervalSince1970: 1_784_764_800),
-    fetchedAt: Date(timeIntervalSince1970: 1_753_266_600)
+    pricedOnText: Date(timeIntervalSince1970: 1_784_764_800)
+        .formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
+    fetchedAtText: Date(timeIntervalSince1970: 1_753_266_600)
+        .formatted(.dateTime.year().month().day().hour().minute())
 )
 
 private let pricedCardJSON =

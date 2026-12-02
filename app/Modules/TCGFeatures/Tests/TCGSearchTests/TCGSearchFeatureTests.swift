@@ -42,10 +42,10 @@ struct TCGSearchFeatureTests {
         #expect(feature.results.isEmpty)
         await transport.resume(count: 2)
         await refresh.value
-        #expect(feature.results.first?.headline?.amount == 20)
+        #expect(feature.results.first?.displayHeadline?.amountText == "€20.00")
         await transport.resume(count: 1)
         try await original.value.get()
-        #expect(feature.results.first?.headline?.amount == 20)
+        #expect(feature.results.first?.displayHeadline?.amountText == "€20.00")
         #expect(feature.displayRefreshError == nil)
     }
 
@@ -101,8 +101,8 @@ struct TCGSearchFeatureTests {
 
         let first = try #require(group.variants.first)
         let last = try #require(group.variants.last)
-        #expect(group.destinationCard(selected: first)?.displayHeadline?.amount == 4)
-        #expect(group.destinationCard(selected: last)?.displayHeadline?.amount == 8)
+        #expect(group.destinationCard(selected: first)?.displayHeadline?.amountText == "€4.00")
+        #expect(group.destinationCard(selected: last)?.displayHeadline?.amountText == "€8.00")
     }
 
     @Test
