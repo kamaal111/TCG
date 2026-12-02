@@ -32,6 +32,56 @@ const alternateArt = {
 const pageSchema = WishlistPageSchema.extend({ entries: z.array(WishlistCardSchema) });
 
 integrationTest(
+  'matches saved printings by shorthand numbers in each game',
+  async ({ db, app, authenticatedHeaders: headers }) => {
+    const rows = await db
+      .insert(cardPrice)
+      .values([
+        { ...alternateArt, cardNumber: 'OP02-122', pricingCardId: 'OP02-122', pricedOn: todayUTC() },
+        {
+          ...alternateArt,
+          game: 'pokemon',
+          cardNumber: '02/122',
+          pricingCardId: 'pokemon-match',
+          pricedOn: todayUTC(),
+        },
+        { ...alternateArt, cardNumber: '02/122', pricingCardId: 'wrong-game', pricedOn: todayUTC() },
+      ])
+      .returning();
+
+    for (const saved of rows) {
+      const response = await app.request(path, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ priced_card_id: saved.id }),
+      });
+
+      expect(response.status).toBe(204);
+    }
+
+    const search = async (query: string) => {
+      const response = await app.request(`${path}?${new URLSearchParams({ query })}`, { headers });
+      expect(response.status).toBe(200);
+
+      return pageSchema
+        .parse(await response.json())
+        .entries.map(entry => entry.id)
+        .sort();
+    };
+
+    expect(await search('02 122')).toEqual(
+      rows
+        .filter(row => row.pricingCardId !== 'wrong-game')
+        .map(row => row.id)
+        .sort(),
+    );
+    expect(await search('OP02-122')).toEqual(
+      rows.filter(row => row.game === 'one_piece' && row.cardNumber === 'OP02-122').map(row => row.id),
+    );
+  },
+);
+
+integrationTest(
   'returns saved provider rarity choices and filters Wishlist before paging',
   async ({ app, db, authenticatedHeaders: headers }) => {
     const rows = await db

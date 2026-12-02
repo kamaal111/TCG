@@ -135,9 +135,10 @@ describe('Catalog search through the authenticated pricing API', () => {
 
       expect(PricingSearchResponseSchema.parse(await wrongRarity.json()).entries).toEqual([]);
 
-      expect(
-        (await page(search(first, 'sv5m 072/071', CARD_GAME_MAP.POKEMON))).entries.map(card => card.card_number),
-      ).toEqual(['072/071']);
+      const printed = await page(search(first, 'sv5m 072/071', CARD_GAME_MAP.POKEMON));
+      expect(printed.entries.map(card => card.card_number)).toEqual(['072/071']);
+      const shorthand = await page(search(first, 'sv5m 072 071', CARD_GAME_MAP.POKEMON));
+      expect(shorthand.entries.map(card => card.id)).toEqual(printed.entries.map(card => card.id));
       expect(
         (await page(search(first, 'shiftry wild', CARD_GAME_MAP.POKEMON))).entries.map(card => card.card_number),
       ).toEqual(['072/071']);
@@ -166,6 +167,24 @@ describe('Catalog search through the authenticated pricing API', () => {
       const otherGame = await page(search(app, artist, CARD_GAME_MAP.ONE_PIECE, defaults));
       expect(otherGame.entries).toEqual([]);
       expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'matches a card-number alias and the original illustrator text in the same query',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      const query = "199'165";
+      feed.cards = [CHARIZARD, { ...UNRELATED, artist: query }];
+
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+      const combined = await page(search(app, query, CARD_GAME_MAP.POKEMON, { searchBy: 'all' }));
+      const canonical = await page(search(app, '199/165', CARD_GAME_MAP.POKEMON, { searchBy: 'all' }));
+
+      expect(combined.entries.map(card => card.card_number)).toEqual(['199/165', '025/165']);
+      expect(canonical.entries.map(card => card.card_number)).toEqual(['199/165']);
     },
   );
 
@@ -224,9 +243,10 @@ describe('Catalog search through the authenticated pricing API', () => {
     expect((await page(search(app, 'nami heroines', CARD_GAME_MAP.ONE_PIECE))).entries).toMatchObject([
       { card_number: 'OP01-016', variant_name: 'altArt', set_name: 'Heroines Edition Vol.2', catalog_sets: [] },
     ]);
-    expect(
-      (await page(search(app, 'Nami OP01-016', CARD_GAME_MAP.ONE_PIECE))).entries.map(card => card.variant_name),
-    ).toEqual(['foil', 'altArt']);
+    const printed = await page(search(app, 'Nami OP01-016', game));
+    expect(printed.entries.map(card => card.variant_name)).toEqual(['foil', 'altArt']);
+    const shorthand = await page(search(app, 'Nami 1 16', game));
+    expect(shorthand.entries.map(card => card.id)).toEqual(printed.entries.map(card => card.id));
     expect(loadInventory).not.toHaveBeenCalled();
   });
 

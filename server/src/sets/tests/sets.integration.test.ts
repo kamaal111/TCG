@@ -214,6 +214,12 @@ integrationTest(
         available_rarities: ['Common', 'Secret Rare'],
         set: { collected: 1, total: 32 },
       });
+      const byShorthand = await request(`${route}?query=32.30&filter=missing&rarity=Secret%20Rare`);
+      expect(byShorthand.status).toBe(200);
+      expect(await byShorthand.json()).toMatchObject({
+        entries: [{ number: '32', printed_number: '32/30', owned: false }],
+        next_cursor: null,
+      });
       const blank = await request(`${route}?query=%20&cursor=${checklistCursor}`);
       expect(blank.status).toBe(200);
       expect(await blank.json()).toMatchObject({ entries: [{ number: '31' }, { number: '32' }], next_cursor: null });
@@ -382,7 +388,7 @@ integrationTest(
         set: { collected: 1, total: 2 },
       });
       expect(await page(`${all}&filter=owned`)).toMatchObject({ entries: [baseEntry] });
-      expect(await page(`${all}&filter=missing&rarity=Super%20Rare&query=OP09-093`)).toMatchObject({
+      expect(await page(`${all}&filter=missing&rarity=Super%20Rare&query=9%2093`)).toMatchObject({
         entries: [variantEntry],
         set: { collected: 1, total: 2 },
       });

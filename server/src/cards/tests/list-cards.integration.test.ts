@@ -19,6 +19,40 @@ import { CardsListResponseSchema } from '../schemas/responses.ts';
 
 describe('List cards integration', () => {
   integrationTest(
+    'matches shorthand by each card’s game in an unfiltered collection',
+    async ({ db, app, user, authenticatedHeaders: headers }) => {
+      const cards = await db
+        .insert(card)
+        .values([
+          { userId: user.userId, game: 'one_piece', name: 'One Piece match', setName: 'OP09', cardNumber: 'OP09-069' },
+          { userId: user.userId, game: 'pokemon', name: 'Pokémon match', setName: 'Test set', cardNumber: '9/69' },
+          { userId: user.userId, game: 'one_piece', name: 'Wrong game', setName: 'OP09', cardNumber: '9/69' },
+          { userId: user.userId, game: 'pokemon', name: 'Literal 9 69', setName: 'Test set', cardNumber: '1' },
+        ])
+        .returning();
+
+      const search = async (parameters: Record<string, string>) => {
+        const response = await app.request(`${LIST_CARDS_ROUTE_PATH}?${new URLSearchParams(parameters)}`, { headers });
+        expect(response.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await response.json())
+          .entries.map(entry => entry.id)
+          .sort();
+      };
+
+      expect(await search({ query: '9 69' })).toEqual(
+        cards
+          .filter(entry => entry.name !== 'Wrong game')
+          .map(entry => entry.id)
+          .sort(),
+      );
+      expect(await search({ query: '9-69', game: 'one_piece' })).toEqual(
+        await search({ query: 'OP09-069', game: 'one_piece' }),
+      );
+    },
+  );
+
+  integrationTest(
     'backfills each page of linked Pokémon in one statement without calling Scrydex',
     async ({ db, createApp, user, createUser, authenticatedHeaders: headers }) => {
       const otherUser = await createUser({});

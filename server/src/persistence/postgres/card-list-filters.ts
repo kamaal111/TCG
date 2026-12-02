@@ -4,6 +4,7 @@ import { and, eq, ilike, inArray, isNotNull, ne, or, sql, type SQLWrapper } from
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
+import { parseCardNumberAlias } from '../../utils/card-search-query.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 
 type CardListColumns = Readonly<{
@@ -28,7 +29,19 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
   const pokemon = eq(columns.game, CARD_GAME_MAP.POKEMON);
   const illustrators = [...new Set(filters.illustrators.map(name => name.toLowerCase()))];
   const rarities = filters.rarities ?? [];
-  const pattern = filters.query !== undefined ? literalSubstringPattern(filters.query) : undefined;
+  const { query } = filters;
+  const pattern = query !== undefined ? literalSubstringPattern(query) : undefined;
+
+  const inferredNumbers =
+    query === undefined
+      ? []
+      : compactMap(filters.game === undefined ? Object.values(CARD_GAME_MAP) : [filters.game], game => {
+          const alias = parseCardNumberAlias(game, query);
+
+          return alias?.prefix === ''
+            ? and(eq(columns.game, game), eq(sql`upper(${columns.cardNumber})`, alias.number))
+            : undefined;
+        });
 
   return {
     game: filters.game !== undefined ? eq(columns.game, filters.game) : undefined,
@@ -46,6 +59,7 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
             ilike(columns.setName, pattern),
             ilike(columns.cardNumber, pattern),
             ilike(columns.illustrator, pattern),
+            ...inferredNumbers,
           )
         : undefined,
     ),

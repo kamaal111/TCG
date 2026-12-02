@@ -140,6 +140,36 @@ const PRINTED_NUMBER_CASES = [
 ] as const satisfies { nameQuery: string; providerCard: ScrydexRawCard; status: string }[];
 
 describe('Scrydex search through the authenticated pricing API', () => {
+  integrationTest('shares the exact One Piece lookup across number spellings', async ({ createApp, user }) => {
+    const printing = {
+      id: 'OP09-069',
+      name: 'Test card',
+      number: '69',
+      printed_number: 'OP09-069',
+      language_code: 'EN',
+      expansion: { id: 'OP09', name: 'Emperors in the New World' },
+    } satisfies ScrydexRawCard;
+
+    const search = createSearchApp({
+      game: 'one_piece',
+      createApp,
+      user,
+      expectedQuery: '!id:OP09-069',
+      cards: [printing],
+    });
+
+    const alias = await search.request('9 . -- 69', '');
+    const canonical = await search.request('OP09-069', '');
+    expect(alias.status).toBe(200);
+    expect(canonical.status).toBe(200);
+    const { entries } = PricingSearchResponseSchema.parse(await alias.json());
+    expect(entries).toMatchObject([{ card_number: 'OP09-069' }]);
+    expect(PricingSearchResponseSchema.parse(await canonical.json()).entries.map(card => card.id)).toEqual(
+      entries.map(card => card.id),
+    );
+    expect(search.transport.queries).toEqual(['!id:OP09-069']);
+  });
+
   integrationTest(
     'finds the same printing through spaced and hyphenated names despite a cached miss',
     async ({ createApp, user, db }) => {
@@ -953,10 +983,11 @@ describe('Scrydex search through the authenticated pricing API', () => {
         cards: [SHIFTRY],
       });
 
-      const response = await search.request('sv5m 072/071', '');
+      const response = await search.request('sv5m 072.071', '');
 
       expect(response.status).toBe(200);
-      expect(PricingSearchResponseSchema.parse(await response.json()).entries).toMatchObject([
+      const { entries } = PricingSearchResponseSchema.parse(await response.json());
+      expect(entries).toMatchObject([
         {
           game: 'pokemon',
           name: 'ダーテング',
@@ -966,6 +997,11 @@ describe('Scrydex search through the authenticated pricing API', () => {
           headline: { amount: 800, currency: 'JPY' },
         },
       ]);
+      const canonical = await search.request('sv5m 072/071', '');
+      expect(canonical.status).toBe(200);
+      expect(PricingSearchResponseSchema.parse(await canonical.json()).entries.map(card => card.id)).toEqual(
+        entries.map(card => card.id),
+      );
       expect(search.transport.queries).toEqual([SET_AND_PRINTED_NUMBER]);
       expect(search.transport.paths).toEqual(['/pokemon/v1/cards']);
       expect(await db.query.cardPrice.findFirst({ where: { pricingCardId: 'sv5m_ja-72' } })).toMatchObject({
