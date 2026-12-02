@@ -6,13 +6,10 @@ package enum TCGSearchHelpContext {
     case wishlist(game: ClientCardGame?)
     case sets
     case checklist(game: ClientCardGame)
-    case binderPicker(unfiled: Bool)
 }
 
 package enum TCGSearchHelpDocument {
     enum Section: CaseIterable {
-        case binderCollection
-        case binderUnfiled
         case cardName
         case checklist
         case englishNames
@@ -31,8 +28,6 @@ package enum TCGSearchHelpDocument {
 
         var bytes: [UInt8] {
             switch self {
-            case .binderCollection: PackageResources.binder_collection_md
-            case .binderUnfiled: PackageResources.binder_unfiled_md
             case .cardName: PackageResources.card_name_md
             case .checklist: PackageResources.checklist_md
             case .englishNames: PackageResources.english_names_md
@@ -76,9 +71,7 @@ package enum TCGSearchHelpDocument {
             [.sets]
         case .checklist(let game):
             [.checklist, .cardName] + numberSections(for: game)
-        case .binderPicker(let unfiled):
-            [unfiled ? .binderUnfiled : .binderCollection] + savedFields(for: nil)
-                + numberSections(for: nil)
+
         }
     }
 

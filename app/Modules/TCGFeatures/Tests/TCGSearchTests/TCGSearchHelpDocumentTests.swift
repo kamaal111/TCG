@@ -41,13 +41,6 @@ struct TCGSearchHelpDocumentTests {
         let downloaded = TCGSearchHelpDocument.markdown(for: .collection(game: nil, downloaded: true))
         #expect(downloaded.contains("type the number as printed"))
         #expect(!downloaded.contains("9 69"))
-
-        let binder = TCGSearchHelpDocument.markdown(for: .binderPicker(unfiled: false))
-        let unfiled = TCGSearchHelpDocument.markdown(for: .binderPicker(unfiled: true))
-        #expect(binder.contains("current collection"))
-        #expect(unfiled.contains("Search Unfiled cards"))
-        #expect(binder.contains("9 69"))
-        #expect(!binder.contains("Sort & Filter"))
     }
 
     @Test

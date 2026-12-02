@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { HonoContext } from '../../context.ts';
 import { cursorPage, decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
-const CursorSchema = z.object({ scope: z.string(), index: z.int().nonnegative() });
+const CursorSchema = z.strictObject({ scope: z.string(), index: z.int().nonnegative() });
 
 type SetCursor = z.infer<typeof CursorSchema>;
 
@@ -19,16 +19,17 @@ export function setPage<Row>(
   scope: string,
   cursorValue: SetCursor | undefined,
   rows: readonly Row[],
-  include: (row: Row) => boolean,
+  include?: (row: Row) => boolean,
 ) {
   if (cursorValue != null && (cursorValue.scope !== scope || cursorValue.index >= rows.length)) {
     throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
   }
 
+  const start = cursorValue?.index ?? -1;
   const candidates: { index: number; row: Row }[] = [];
 
   for (const [index, row] of rows.entries()) {
-    if (index > (cursorValue?.index ?? -1) && include(row)) {
+    if (index > start && include?.(row) !== false) {
       candidates.push({ index, row });
 
       if (candidates.length > PAGE_SIZE) {

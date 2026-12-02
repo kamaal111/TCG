@@ -1,9 +1,7 @@
-import KamaalExtensions
 import KamaalUI
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
-import TCGSearchHelp
 
 struct BinderCardPicker: View {
     private enum Metrics {
@@ -21,20 +19,16 @@ struct BinderCardPicker: View {
     struct Actions {
         let choose: (CardWithPrice) -> Void
         var addMore: (() -> Void)?
-        var search: (() async -> Void)?
     }
 
-    struct EmptyMessage: View {
+    private struct EmptyMessage: View {
         let hasError: Bool
-        let hasQuery: Bool
 
         var body: some View {
             ContentUnavailableView {
                 Label {
                     if hasError {
                         Text("Couldn’t load cards", bundle: .module)
-                    } else if hasQuery {
-                        Text("No matching cards", bundle: .module)
                     } else {
                         Text("No cards", bundle: .module)
                     }
@@ -46,8 +40,6 @@ struct BinderCardPicker: View {
     }
 
     let content: Content
-    @Binding var query: String
-    let unfiled: Bool
     let actions: Actions
     private var selection: UUID? { content.selection }
 
@@ -60,26 +52,15 @@ struct BinderCardPicker: View {
                     }
                 }
             }
-            .task(id: query.trimmingByWhitespacesAndNewLines) {
-                guard let search = actions.search else { return }
-                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
-                await search()
-            }
     }
 
     private var pickerContent: some View {
         TCGCollectionList(
             title: nil,
-            search: .init(
-                query: $query,
-                help: TCGCollectionSearchHelp { TCGSearchHelpView(.binderPicker(unfiled: unfiled)) }
-            ),
             hidesScrollBackground: false,
             onRefresh: nil,
             data: content.data
-        ) {
-            EmptyView()
-        } content: { items in
+        ) { items in
             TCGCollectionRows(
                 items: items,
                 id: \.card.id,
@@ -89,10 +70,7 @@ struct BinderCardPicker: View {
         }
         .overlay {
             if content.data.items.isEmpty && !content.data.hasMoreItems && !content.isLoading {
-                EmptyMessage(
-                    hasError: content.error != nil,
-                    hasQuery: !query.trimmingByWhitespacesAndNewLines.isEmpty
-                )
+                EmptyMessage(hasError: content.error != nil)
             }
         }
         .frame(minWidth: Metrics.minimumWidth, minHeight: Metrics.minimumHeight)

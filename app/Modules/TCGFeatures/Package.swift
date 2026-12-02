@@ -89,8 +89,6 @@ let package = Package(
                 .product(name: "Textual", package: "textual"),
             ],
             resources: [
-                .embedInCode("Resources/binder-collection.md"),
-                .embedInCode("Resources/binder-unfiled.md"),
                 .embedInCode("Resources/card-name.md"),
                 .embedInCode("Resources/checklist.md"),
                 .embedInCode("Resources/english-names.md"),

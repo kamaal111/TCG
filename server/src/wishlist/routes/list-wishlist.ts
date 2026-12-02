@@ -1,17 +1,20 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
+import { ok } from 'neverthrow';
 
 import { serializeCardListPage } from '../../cards/list-page.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { displayPricedCard } from '../../forex/display.ts';
 import { logDisplayPrices } from '../../forex/logging.ts';
+import { searchSortDisplay, validateSearchSort } from '../../schemas/search-sort.ts';
 import { authenticated, invalid, unauthorized } from '../route-dependencies.ts';
 import { WishlistQuerySchema } from '../schemas/params.ts';
 import { WishlistPageSchema } from '../schemas/responses.ts';
 
 const routeConfig = createRoute({
   ...authenticated,
+  middleware: [...authenticated.middleware, validateSearchSort()] as const,
   method: 'get',
   path: '/',
   summary: 'List saved wishlist printings',
@@ -33,11 +36,14 @@ const routeConfig = createRoute({
 const listWishlistRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
+    const query = c.req.valid('query');
+    const sortDisplay = await searchSortDisplay(c, query.sort);
+
     const { entries: savedEntries, ...pageInfo } = await c
       .get('wishlistRepository')
-      .list(c.req.valid('query'), c.get('config').PUBLIC_BASE_URL);
+      .list(query, c.get('config').PUBLIC_BASE_URL, sortDisplay);
 
-    const prices = await c.get('cardPricingService').priceWishlistEntries(savedEntries);
+    const prices = await c.get('cardPricingService').priceWishlistEntries(savedEntries, sortDisplay != null);
 
     if (prices.size === 0) {
       return c.json(
@@ -49,7 +55,7 @@ const listWishlistRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig
       );
     }
 
-    const display = await c.get('forexService').displayContext();
+    const display = sortDisplay == null ? await c.get('forexService').displayContext() : ok(sortDisplay);
 
     if (display.isErr()) {
       throw display.error;

@@ -5,7 +5,7 @@ import TCGDesignSystem
 struct SetChecklistHeader: View {
     let summary: CatalogSetSummary?
     @Binding var filter: CatalogChecklistFilter
-    @Binding var order: CatalogChecklistOrder
+    @Binding var order: CardListSort
     let availableRarities: Set<String>
     @Binding var rarity: CardFilterSelection
 
@@ -18,11 +18,15 @@ struct SetChecklistHeader: View {
         }
         TCGSortFilterControls(
             summary: [
-                TCGSortFilterControls.collectorNumberOrderLabel(order),
+                TCGSortFilterControls.orderSummary(order),
                 TCGSortFilterControls.ownershipLabel(filter),
             ],
             controls: [
-                .collectorNumberOrder(selection: $order),
+                .resultOrder(
+                    selection: Binding(get: { order }, set: { order = $0 ?? .collectorNumberAscending }),
+                    choices: [.collectorNumberAscending, .collectorNumberDescending] + CardListSort.collectionOptions,
+                    includesDefault: false
+                ),
                 .ownership(selection: $filter),
                 .rarity(available: availableRarities, selection: $rarity),
             ]

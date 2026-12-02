@@ -489,7 +489,7 @@ paths:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
             minLength: 1
-            maxLength: 256
+            maxLength: 4096
             description: >-
               Opaque next_cursor from the preceding page; omit to start at the
               newest card
@@ -617,9 +617,9 @@ paths:
         - Cards
     get:
       description: >-
-        List one page of the authenticated user's owned cards, newest first,
-        with complete game-scoped set choices. Follow next_cursor until null for
-        all matching cards.
+        List one page of the authenticated user's owned cards, newest first by
+        default, with complete game-scoped set choices. Follow next_cursor until
+        null for all matching cards.
       parameters:
         - schema:
             type: integer
@@ -636,7 +636,7 @@ paths:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
             minLength: 1
-            maxLength: 256
+            maxLength: 4096
             description: >-
               Opaque next_cursor from the preceding page; omit to start at the
               newest card
@@ -646,6 +646,18 @@ paths:
             Opaque next_cursor from the preceding page; omit to start at the
             newest card
           name: cursor
+          in: query
+        - schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - name_asc
+              - name_desc
+            description: One result order. Omit for the default order.
+          required: false
+          description: One result order. Omit for the default order.
+          name: sort
           in: query
         - schema:
             type: array
@@ -2044,7 +2056,7 @@ paths:
         - schema:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
-            maxLength: 2048
+            maxLength: 4096
           required: false
           name: cursor
           in: query
@@ -2129,6 +2141,20 @@ paths:
         - schema:
             type: string
             enum:
+              - price_asc
+              - price_desc
+              - name_asc
+              - name_desc
+              - collector_number_asc
+              - collector_number_desc
+            description: One result order. Omit for ascending collector number.
+          required: false
+          description: One result order. Omit for ascending collector number.
+          name: sort
+          in: query
+        - schema:
+            type: string
+            enum:
               - all
               - missing
               - owned
@@ -2170,7 +2196,7 @@ paths:
         - schema:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
-            maxLength: 2048
+            maxLength: 4096
           required: false
           name: cursor
           in: query
@@ -2384,6 +2410,18 @@ paths:
           in: query
         - schema:
             type: string
+            enum:
+              - price_asc
+              - price_desc
+              - name_asc
+              - name_desc
+            description: One result order. Omit for the default order.
+          required: false
+          description: One result order. Omit for the default order.
+          name: sort
+          in: query
+        - schema:
+            type: string
             minLength: 1
             maxLength: 200
             description: >-
@@ -2401,7 +2439,7 @@ paths:
         - schema:
             type: string
             pattern: ^[A-Za-z0-9_-]+$
-            maxLength: 320
+            maxLength: 4096
           required: false
           name: cursor
           in: query

@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
+import { sortCursorFields } from '../../schemas/search-sort.ts';
 import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 const CursorSchema = z.strictObject({
+  ...sortCursorFields,
   savedAt: z.iso.datetime({ precision: 6 }),
   printingKey: PrintingKeySchema,
   rarityScope: z

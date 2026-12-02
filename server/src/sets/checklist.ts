@@ -12,6 +12,11 @@ export interface Slot {
   printings: readonly SetPrinting[];
 }
 
+export interface ChecklistRow {
+  slot: Slot;
+  printing: SetPrinting | undefined;
+}
+
 interface ChecklistPrinting {
   slot: Slot;
   printing: SetPrinting;

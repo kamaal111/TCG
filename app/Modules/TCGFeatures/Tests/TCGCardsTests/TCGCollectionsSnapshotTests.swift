@@ -45,8 +45,6 @@ struct TCGCollectionsSnapshotTests {
             NavigationStack {
                 BinderCardPicker(
                     content: .init(data: .init(items: context.cards.cards), selection: first.card.id),
-                    query: .constant(""),
-                    unfiled: false,
                     actions: .init(choose: { _ in }, addMore: {})
                 )
             }
@@ -58,18 +56,9 @@ struct TCGCollectionsSnapshotTests {
             NavigationStack {
                 BinderCardPicker(
                     content: .init(data: .init(items: []), selection: nil),
-                    query: .constant(""),
-                    unfiled: false,
                     actions: .init(choose: { _ in }, addMore: {})
                 )
             }
-        }
-    }
-
-    @Test func `Renders the binder card no matches message`() async {
-        await assertCollectionSnapshot(testName: #function) {
-            BinderCardPicker.EmptyMessage(hasError: false, hasQuery: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -95,8 +84,6 @@ struct TCGCollectionsSnapshotTests {
                         ),
                         selection: nil
                     ),
-                    query: .constant(""),
-                    unfiled: false,
                     actions: .init(choose: { _ in })
                 )
             }

@@ -7,11 +7,139 @@ import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { catalogPrintings } from '../../card-pricing/catalog-metadata.ts';
 import { PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
+import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardConditionQuantity } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
-import { sessionHeaders } from '../../tests/auth.ts';
+import { expectValidationIssueForField, sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from '../constants.ts';
+import { ChecklistResponseSchema } from '../schemas/responses.ts';
+
+integrationTest(
+  'sorts filtered checklist printings before paging and keeps collector-number order available',
+  async ({ createApp, db, pricingClient, authenticatedHeaders: headers }) => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-sorted-set-test-'));
+    const file = path.join(directory, 'catalog.sqlite');
+
+    try {
+      const expansion = { game: 'pokemon', id: 'base1', name: 'Base Set', aliases: [] } as const;
+
+      const printings = ['Bulbasaur', 'Charmander', 'Squirtle', ...Array<string>(29).fill('Oddish')].map(
+        (name, index) => ({
+          game: expansion.game,
+          setId: expansion.id,
+          pricingId: `base1-${index + 1}`,
+          number: String(index + 1),
+          printedNumber: String(index + 1),
+          name,
+          rarity: 'Common',
+        }),
+      );
+
+      const searchPrintings = [
+        ...catalogPrintings(
+          'pokemon',
+          PRICING_SOURCES.SCRYDEX_REAL,
+          {
+            id: 'base1-1',
+            name: 'Bulbasaur',
+            number: '1',
+            language_code: 'EN',
+            expansion: { id: 'base1', name: 'Base Set' },
+          },
+          new Map(),
+        ),
+        ...catalogPrintings(
+          'one_piece',
+          PRICING_SOURCES.SCRYDEX_REAL,
+          {
+            id: 'OP01-016',
+            name: 'Nami',
+            number: '16',
+            language_code: 'EN',
+            expansion: { id: 'OP01', name: 'Romance Dawn' },
+          },
+          new Map(),
+        ),
+      ];
+
+      await writeCatalog(file, searchPrintings, undefined, { expansions: [{ ...expansion, aliases: [] }], printings });
+      using catalog = new SQLiteCardCatalog(file);
+      const app = createApp({ cardCatalog: catalog, pricingClient });
+      await setPreferredCurrency(app, headers, 'USD');
+      await db.insert(cardPrice).values([
+        {
+          game: expansion.game,
+          pricingSource: pricingClient.source,
+          pricingCardId: 'base1-1',
+          cardNumber: '1',
+          name: 'Bulbasaur',
+          pricedOn: '2026-01-01',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 8 } },
+        },
+        {
+          game: expansion.game,
+          pricingSource: pricingClient.source,
+          pricingCardId: 'base1-3',
+          cardNumber: '3',
+          name: 'Squirtle',
+          pricedOn: '2026-01-01',
+          prices: { market: { condition: 'near_mint', currency: 'USD', market: 3 } },
+        },
+      ]);
+      const lookup = vi.spyOn(pricingClient, 'getCardById');
+      const route = '/app-api/sets/pokemon/base1/cards?filter=missing&rarity=Common';
+
+      const list = async (extra: string) => {
+        const response = await app.request(`${route}&${extra}`, { headers });
+        expect(response.status).toBe(200);
+
+        return ChecklistResponseSchema.parse(await response.json());
+      };
+
+      for (const [sort, head] of [
+        ['price_asc', ['Squirtle', 'Bulbasaur']],
+        ['price_desc', ['Bulbasaur', 'Squirtle']],
+        ['name_asc', ['Bulbasaur', 'Charmander', 'Oddish']],
+        ['name_desc', ['Squirtle', 'Oddish', 'Oddish']],
+      ] as const) {
+        const first = await list(`sort=${sort}`);
+        assert(first.next_cursor);
+        const last = await list(`sort=${sort}&cursor=${first.next_cursor}`);
+        expect(first.entries.slice(0, head.length).map(entry => entry.name)).toEqual(head);
+        expect(new Set([...first.entries, ...last.entries].map(entry => entry.number)).size).toBe(32);
+        expect(last.next_cursor).toBeNull();
+
+        const different = await app.request(
+          `${route}&sort=${sort === 'name_asc' ? 'price_asc' : 'name_asc'}&cursor=${first.next_cursor}`,
+          { headers },
+        );
+
+        expect(different.status).toBe(400);
+      }
+
+      const ascending = await list('sort=collector_number_asc');
+      expect(ascending.entries.slice(0, 3).map(entry => entry.number)).toEqual(['1', '2', '3']);
+      assert(ascending.next_cursor);
+      expect(
+        (await list(`sort=collector_number_asc&cursor=${ascending.next_cursor}`)).entries.map(entry => entry.number),
+      ).toEqual(['31', '32']);
+      const descending = await list('sort=collector_number_desc');
+      expect(descending.entries.slice(0, 3).map(entry => entry.number)).toEqual(['32', '31', '30']);
+      expect(descending).toEqual(await list('order=desc'));
+      expect((await list('sort=name_desc&query=oddish')).entries).toHaveLength(29);
+
+      for (const invalid of ['sort=name_asc&order=asc', 'sort=name_asc&sort=name_asc', 'sort=unknown']) {
+        const response = await app.request(`${route}&${invalid}`, { headers });
+        await expectValidationIssueForField(response, 'sort');
+      }
+
+      expect(lookup).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  },
+);
 
 integrationTest(
   'lists catalog sets and paginates filtered ownership for the current account',

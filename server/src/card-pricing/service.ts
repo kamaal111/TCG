@@ -335,7 +335,10 @@ export class CardPricingService {
     return [priced, ...rest];
   }
 
-  async priceWishlistEntries(entries: WishlistEntry[]): Promise<ReadonlyMap<string, PricedCardResponse>> {
+  async priceWishlistEntries(
+    entries: WishlistEntry[],
+    cachedOnly: boolean,
+  ): Promise<ReadonlyMap<string, PricedCardResponse>> {
     const pricedOn = todayUTC();
     const identities = compactMap(entries, ({ pricingIdentity }) => pricingIdentity);
     const groups = Map.groupBy(identities, identity => `${identity.pricingSource}:${identity.game}`);
@@ -354,6 +357,11 @@ export class CardPricingService {
         .flat()
         .map(row => [printingKey(row), serializePricedCard(row.game, row, this.c.get('config').PUBLIC_BASE_URL)]),
     );
+
+    if (cachedOnly) {
+      // Refreshing a quote here could move a printing across the current price cursor.
+      return prices;
+    }
 
     const misses = new Map(
       compactMap(entries, entry => {

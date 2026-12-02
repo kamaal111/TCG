@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CardCoreFieldsSchema } from './fields.ts';
 import { CardListFiltersSchema, validateCardListFilters } from './list-filters.ts';
 import { UuidSchema } from '../../schemas/common.ts';
+import { CARD_SORT_MAP, searchSortFields } from '../../schemas/search-sort.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { decodeCardCursor } from '../utils/pagination.ts';
 
@@ -18,7 +19,7 @@ export const CardsPaginationQuerySchema = z.object({
     description: 'Maximum cards per page; defaults to 50 and cannot exceed 100',
     example: 50,
   }),
-  cursor: paginationCursor(z.string().nonempty().max(256).regex(base64UrlCursorPattern), decodeCardCursor)
+  cursor: paginationCursor(z.string().nonempty().max(4096).regex(base64UrlCursorPattern), decodeCardCursor)
     .optional()
     .meta({
       type: 'string',
@@ -31,6 +32,7 @@ export const CardsPaginationQuerySchema = z.object({
 export type CardsPaginationQuery = z.infer<typeof CardsPaginationQuerySchema>;
 
 export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
+  ...searchSortFields(CARD_SORT_MAP),
   illustrator: CardListFiltersSchema.shape.illustrator,
   rarity: CardListFiltersSchema.shape.rarity,
   collection_id: UuidSchema.optional(),

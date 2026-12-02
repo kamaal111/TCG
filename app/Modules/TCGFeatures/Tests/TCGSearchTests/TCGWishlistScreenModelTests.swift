@@ -371,6 +371,42 @@ struct TCGWishlistScreenModelTests {
     }
 
     @Test
+    func `Changing Wishlist sort starts a new page and keeps cached orders separate`() async {
+        let cache = WishlistCacheFixture()
+        defer { try? FileManager.default.removeItem(at: cache.root) }
+        let client = WishlistTestClient(
+            responses: [
+                Self.page(entries: [WishlistTestClient.luffy], nextCursor: "price-more"),
+                Self.page(entries: [WishlistTestClient.pikachu], nextCursor: "name-more"),
+            ],
+            firstRequestGate: nil,
+            saves: []
+        )
+        let wishlist = cache.wishlist(client: client)
+        let model = TCGWishlistScreenModel(preferences: nil)
+        model.filterState.sort = .priceAscending
+        await model.search(using: wishlist, currency: nil)
+        let priceFilters = model.filterState.filters
+        #expect(model.cursor == "price-more")
+
+        model.filterState.sort = .nameDescending
+        #expect(model.nextScrollPage == nil)
+        await model.search(using: wishlist, currency: nil)
+        let nameFilters = model.filterState.filters
+
+        #expect(model.entries == [WishlistTestClient.pikachu])
+        #expect(model.cursor == "name-more")
+        #expect(wishlist.snapshot(for: priceFilters)?.entries == [WishlistTestClient.luffy])
+        #expect(wishlist.snapshot(for: nameFilters)?.entries == [WishlistTestClient.pikachu])
+        #expect(
+            await client.requests == [
+                .init(filters: priceFilters, cursor: nil),
+                .init(filters: nameFilters, cursor: nil),
+            ]
+        )
+    }
+
+    @Test
     func `A late continuation cannot replace a newer first-page snapshot`() async {
         let cache = WishlistCacheFixture()
         defer { try? FileManager.default.removeItem(at: cache.root) }

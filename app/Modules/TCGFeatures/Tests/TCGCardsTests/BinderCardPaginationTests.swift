@@ -8,33 +8,30 @@ import Testing
 
 @MainActor
 struct BinderCardPaginationTests {
-    @Test func `Search starts a fresh server query and ignores a delayed previous page`() async throws {
+    @Test func `Reloading choices ignores a delayed page from the previous load`() async throws {
         let context = try await makeContext()
         let initial = Task { await context.model.load(using: context.cards, collections: context.collections) }
         await context.transport.waitForRequests(1)
         try await context.transport.complete(0, cards: [Self.entries[0]], cursor: "next")
         await initial.value
-        #expect(context.model.availableCards == [Self.entries[0]])
         try #require(context.model.hasMoreCards)
-        #expect(await context.transport.paths.count == 1)
+
         let oldPage = Task { await context.model.loadNextPage(retry: false, using: context.cards) }
         await context.transport.waitForRequests(2)
-        context.model.setQuery("Pikachu")
-        let search = Task { await context.model.search(using: context.cards, collections: context.collections) }
+        let reload = Task { await context.model.load(using: context.cards, collections: context.collections) }
         await context.transport.waitForRequests(3)
         let paths = await context.transport.paths
-        #expect(paths[2].contains("query=Pikachu"))
+        #expect(paths[0].contains("collection_id="))
+        #expect(!paths[0].contains("query=") && !paths[0].contains("sort="))
+        #expect(paths[1].contains("cursor=next"))
         #expect(!paths[2].contains("cursor="))
-        context.model.setQuery(" Pikachu ")
-        await context.model.search(using: context.cards, collections: context.collections)
-        #expect(await context.transport.paths.count == 3)
+
         try await context.transport.complete(2, cards: [Self.entries[1]], cursor: nil)
-        await search.value
+        await reload.value
         try await context.transport.complete(1, cards: [Self.entries[0]], cursor: nil)
         await oldPage.value
         #expect(context.model.availableCards == [Self.entries[1]])
         #expect(!context.model.hasMoreCards)
-        #expect(context.model.nextPageError == nil)
     }
 
     @Test func `Picker exposes a cursor only when the next page is available`() async throws {

@@ -12,7 +12,7 @@ final class SetChecklistScreenModel {
     struct Request: Hashable {
         let query: String?
         let filter: CatalogChecklistFilter
-        let order: CatalogChecklistOrder
+        let sort: CardListSort
         let rarity: CardFilterSelection
         let collectionRevision: Int
     }
@@ -23,6 +23,21 @@ final class SetChecklistScreenModel {
         get { sets.checklistOrder }
         set { sets.checklistOrder = newValue }
     }
+
+    // Price and name choices are session-only. The collector-number preference stays saved.
+    private var cardSort: CardListSort?
+    var resultOrder: CardListSort {
+        get { cardSort ?? order.sort }
+        set {
+            if let collectorOrder = CatalogChecklistOrder(sort: newValue) {
+                cardSort = nil
+                order = collectorOrder
+            } else {
+                cardSort = newValue
+            }
+        }
+    }
+
     var rarity = CardFilterSelection(labels: [])
     private(set) var availableRarities: Set<String> = []
     var selected: CatalogSetCard?
@@ -47,7 +62,7 @@ final class SetChecklistScreenModel {
         return .init(
             query: trimmedQuery.isEmpty ? nil : trimmedQuery,
             filter: filter,
-            order: order,
+            sort: resultOrder,
             rarity: rarity,
             collectionRevision: collectionRevision
         )
@@ -88,7 +103,7 @@ final class SetChecklistScreenModel {
             for: destination,
             query: request.query,
             filter: request.filter,
-            order: request.order,
+            sort: request.sort,
             rarity: request.rarity
         )
         if !force, activeRequest == request, let firstPageID = page.firstPageID,
@@ -106,8 +121,8 @@ final class SetChecklistScreenModel {
             return
         }
         let queryChanged = request.query != activeRequest?.query
-        if queryChanged || request.filter != activeRequest?.filter || request.order != activeRequest?.order
-            || request.rarity != activeRequest?.rarity
+        if queryChanged || request.filter != activeRequest?.filter
+            || request.rarity != activeRequest?.rarity || request.sort != activeRequest?.sort
         {
             page = .init()
         }
@@ -143,7 +158,7 @@ final class SetChecklistScreenModel {
             for: destination,
             query: request.query,
             filter: request.filter,
-            order: request.order,
+            sort: request.sort,
             rarity: request.rarity,
             cursor: cursor,
             force: force

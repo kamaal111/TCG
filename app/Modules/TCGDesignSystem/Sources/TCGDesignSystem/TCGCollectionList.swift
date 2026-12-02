@@ -65,7 +65,7 @@ public struct TCGCollectionList<
     private let onRefresh: (@Sendable () async -> Void)?
     private let pagination: TCGCollectionPagination<PageID>?
     private let extraControls: ExtraControls?
-    private let controls: Controls
+    private let controls: Controls?
     private let content: Content
     private let alternate: Alternate?
 
@@ -112,7 +112,7 @@ public struct TCGCollectionList<
             pagination: data.pagination,
             showsAlternate: showsAlternate,
             extraControls: extraControls,
-            controls: controls,
+            controls: controls(),
             content: { content(data.items) },
             alternate: alternate
         )
@@ -126,7 +126,7 @@ public struct TCGCollectionList<
         pagination: TCGCollectionPagination<PageID>?,
         showsAlternate: Bool,
         extraControls: ExtraControls?,
-        @ViewBuilder controls: () -> Controls,
+        controls: Controls?,
         @ViewBuilder content: () -> Content,
         @ViewBuilder alternate: () -> Alternate
     ) {
@@ -136,7 +136,7 @@ public struct TCGCollectionList<
         self.onRefresh = onRefresh
         self.pagination = pagination
         self.extraControls = extraControls
-        self.controls = controls()
+        self.controls = controls
         self.content = content()
         self.alternate = showsAlternate ? alternate() : nil
     }
@@ -160,6 +160,27 @@ public struct TCGCollectionList<
         )
     }
 
+    public init<Item>(
+        title: Text?,
+        hidesScrollBackground: Bool,
+        onRefresh: (@Sendable () async -> Void)?,
+        data: TCGCollectionListData<Item, PageID>,
+        @ViewBuilder content: ([Item]) -> Content
+    ) where ExtraControls == EmptyView, Controls == EmptyView, Alternate == EmptyView, HelpContent == EmptyView {
+        self.init(
+            title: title,
+            search: nil,
+            hidesScrollBackground: hidesScrollBackground,
+            onRefresh: onRefresh,
+            pagination: data.pagination,
+            showsAlternate: false,
+            extraControls: nil,
+            controls: nil,
+            content: { content(data.items) },
+            alternate: { EmptyView() }
+        )
+    }
+
     public init(
         title: Text?,
         search: TCGCollectionSearch<HelpContent>?,
@@ -176,7 +197,7 @@ public struct TCGCollectionList<
             pagination: nil,
             showsAlternate: false,
             extraControls: nil,
-            controls: controls,
+            controls: controls(),
             content: content,
             alternate: { EmptyView() }
         )
@@ -246,7 +267,7 @@ public struct TCGCollectionList<
         #if os(macOS)
             ScrollView {
                 VStack(alignment: .leading, spacing: filterSpacing) {
-                    header
+                    if search != nil || controls != nil { header }
                     LazyVStack(alignment: .leading, spacing: 16) {
                         results
                     }
@@ -255,9 +276,11 @@ public struct TCGCollectionList<
             }
         #else
             List {
-                header
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: filterSpacing, trailing: 16))
-                    .listRowSeparator(.hidden)
+                if search != nil || controls != nil {
+                    header
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: filterSpacing, trailing: 16))
+                        .listRowSeparator(.hidden)
+                }
                 results
             }
             .scrollContentBackground(hidesScrollBackground ? .hidden : .automatic)

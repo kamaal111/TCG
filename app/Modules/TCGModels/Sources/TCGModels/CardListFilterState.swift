@@ -26,6 +26,7 @@ public final class CardListFilterState {
         didSet { preferences?.set(illustrators.sorted(), forKey: keys.illustrators) }
     }
     public var query = ""
+    public var sort: CardListSort?
     public var rarity = CardFilterSelection(labels: [])
 
     private let preferences: UserDefaults?
@@ -53,7 +54,8 @@ public final class CardListFilterState {
             setNames: setNames,
             illustrators: illustrators,
             query: query,
-            rarity: rarity
+            rarity: rarity,
+            sort: sort
         )
     }
 

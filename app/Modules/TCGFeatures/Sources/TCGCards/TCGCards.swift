@@ -134,6 +134,7 @@ public final class TCGCards {
             illustrators: collectionState.illustrators.map { $0.lowercased() }.sorted(),
             rarities: collectionState.rarity.queryParameters,
             query: query,
+            sort: collectionState.sort,
             revision: query?.isEmpty == false ? CollectionSnapshotCache.Scope.currentSearchRevision : nil
         )
     }
@@ -326,6 +327,7 @@ public final class TCGCards {
         selectedCollection?.id == collectionState.collectionID
             && filters.game == collectionState.game && filters.setNames == collectionState.setNames
             && filters.query == collectionState.query && filters.illustrators == collectionState.illustrators
+            && filters.sort == collectionState.sort
             && (filters.rarity ?? .init(labels: [])) == collectionState.rarity
     }
 
@@ -340,7 +342,8 @@ public final class TCGCards {
                 query: filters.query,
                 pageCount: pageCount,
                 illustrators: filters.illustrators,
-                rarity: rarity
+                rarity: rarity,
+                sort: filters.sort
             ),
             force: false
         )
@@ -401,6 +404,7 @@ public final class TCGCards {
             illustrators: request.illustrators,
             rarity: request.rarity,
             query: request.query,
+            sort: request.sort,
             generation: collectionState.generation + 1,
             status: .loading,
             pageCount: request.pageCount
@@ -412,10 +416,11 @@ public final class TCGCards {
         nextPageError = nil
         let cachedPage = snapshot.page(for: scope)
         if let cachedPage { restoreSearchMatches(from: cachedPage) }
+        let canReuseRows = previousScope.collectionID == scope.collectionID && previousScope.sort == scope.sort
+        let previousRows = canReuseRows && !cards.isEmpty ? cards : nil
+        let defaultRows = request.sort == nil ? snapshot.rows(for: .init(collectionID: selectedCollection?.id)) : nil
         let cached =
-            cachedPage?.cards
-            ?? snapshot.rows(for: .init(collectionID: selectedCollection?.id))
-            ?? (previousScope.collectionID == scope.collectionID && !cards.isEmpty ? cards : offlineSeed)
+            cachedPage?.cards ?? defaultRows ?? previousRows ?? (request.sort == nil ? offlineSeed : [])
         setCards(cached.map(compatibleDisplay))
 
         if let downloadedCards {
@@ -430,6 +435,25 @@ public final class TCGCards {
             availableIllustrators = Set(scoped.filter { $0.card.game == .pokemon }.compactMap(\.card.illustrator))
             availableRarities = Set(scoped.compactMap { $0.card.rarity ?? $0.price?.price?.rarity })
             setCards(scoped)
+            if let sort = request.sort {
+                let currency: Currency?
+                if sort.field == .price {
+                    // A single cached quote currency can be compared directly while offline.
+                    let quoteCurrencies = Set(cards.compactMap { $0.price?.price?.marketEstimate?.currency })
+                    let singleQuoteCurrency = quoteCurrencies.count == 1 ? quoteCurrencies.first : nil
+                    let savedCurrency = cards.lazy.compactMap { $0.card.displayCurrency }.first
+                    currency = singleQuoteCurrency ?? displayIdentity?.currency ?? savedCurrency ?? .usd
+                } else {
+                    currency = nil
+                }
+                cards = sort.ordered(
+                    cards,
+                    id: \.card.id,
+                    name: \.card.name,
+                    market: { row in currency.flatMap { CardListSort.marketAmount(row.price?.price, currency: $0) } },
+                    collectorNumber: \.card.cardNumber
+                )
+            }
             collectionState.status = .loaded
             logger.info(
                 "collection.load.completed",
@@ -527,7 +551,8 @@ public final class TCGCards {
                     setNames: collectionState.setNames,
                     illustrators: collectionState.illustrators,
                     query: collectionState.query,
-                    rarity: collectionState.rarity
+                    rarity: collectionState.rarity,
+                    sort: collectionState.sort
                 ),
                 cursor: pages.nextCursor,
                 collectionID: selectedCollection?.id
@@ -839,7 +864,8 @@ public final class TCGCards {
                 query: collectionState.query,
                 pageCount: max(1, collectionState.pageCount),
                 illustrators: collectionState.illustrators,
-                rarity: collectionState.rarity
+                rarity: collectionState.rarity,
+                sort: collectionState.sort
             ),
             force: force
         )
@@ -907,6 +933,7 @@ public final class TCGCards {
         var rarity = CardFilterSelection(labels: [])
         var query: String?
         var serverSearchMatchIDs: Set<UUID> = []
+        var sort: CardListSort?
         var generation = 0
         var status: Status = .idle
         var nextCursor: String?
@@ -927,6 +954,7 @@ public final class TCGCards {
         let pageCount: Int
         let illustrators: Set<String>
         let rarity: CardFilterSelection
+        let sort: CardListSort?
     }
 
     private func mapCreateError(_ error: CreateCardErrors) -> TCGCardsOperationError {

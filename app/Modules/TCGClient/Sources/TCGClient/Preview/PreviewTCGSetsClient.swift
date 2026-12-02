@@ -23,7 +23,7 @@ struct PreviewTCGSetsClient: TCGSetsClient {
         setID: String,
         query: String?,
         filter: CatalogChecklistFilter,
-        order: CatalogChecklistOrder,
+        sort: CardListSort,
         rarity: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {

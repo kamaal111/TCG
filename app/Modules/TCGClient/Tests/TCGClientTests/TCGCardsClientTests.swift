@@ -382,13 +382,29 @@ struct TCGCardsClientTests {
     func `Searches owned cards through the generated query parameter`() async throws {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let page = try await makeClient(transport: transport).cards.listPage(
-            .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: "Luffy %_", illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: "Luffy %_",
+                    rarity: nil,
+                    sort: .priceDescending
+                ),
+                cursor: nil,
+                collectionID: nil
+            )
         )
         .get()
         let request = try #require(await transport.request)
         let path = try #require(request.path)
         let components = try #require(URLComponents(string: "https://example.com\(path)"))
-        #expect(components.queryItems == [URLQueryItem(name: "query", value: "Luffy %_")])
+        #expect(
+            components.queryItems == [
+                URLQueryItem(name: "sort", value: "price_desc"),
+                URLQueryItem(name: "query", value: "Luffy %_"),
+            ]
+        )
         #expect(page.cards.map(\.card.id) == [expectedCard.id])
     }
 

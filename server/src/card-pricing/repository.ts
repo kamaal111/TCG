@@ -1,5 +1,6 @@
 import type { CardGame, PricingSource, CardPriceRow, CardPriceSearchRow, CardPriceUpsertValues } from './types.ts';
 import type { OwnedCard } from '../cards/types.ts';
+import type { ForexDisplayContext } from '../forex/display.ts';
 import type { NonEmptyArray } from '../utils/type-utils.ts';
 
 export type { CardPriceRow } from './types.ts';
@@ -11,6 +12,12 @@ export interface CardPricingRepository {
     cardId: string,
     pricedOn: string,
   ): Promise<CardPriceRow | undefined>;
+  cachedSortPrices(
+    source: PricingSource,
+    game: CardGame,
+    ids: readonly string[],
+    display: ForexDisplayContext,
+  ): Promise<ReadonlyMap<string, string>>;
   getCachedCardPricesById(source: PricingSource, ids: readonly string[]): Promise<CardPriceRow[]>;
   findCachedPrinting(
     source: PricingSource,

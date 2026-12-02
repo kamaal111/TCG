@@ -180,7 +180,7 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 return pricedEntry(for: card)
             }
         }
-        let matchingCards = cards.filter { entry in
+        let filtered = cards.filter { entry in
             let containsQuery =
                 query.illustrators.isEmpty
                 || (entry.card.game == .pokemon
@@ -192,6 +192,14 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             guard let search = query.query else { return true }
             return entry.card.matchesSearch(search)
         }
+        let matchingCards =
+            query.filters.sort?.ordered(
+                filtered,
+                id: \.card.id,
+                name: \.card.name,
+                market: { CardListSort.marketAmount($0.price?.price, currency: .usd) },
+                collectorNumber: \.card.cardNumber
+            ) ?? filtered
         guard offset <= matchingCards.count else {
             return .failure(.unknown(status: 400, payload: nil, cause: nil))
         }

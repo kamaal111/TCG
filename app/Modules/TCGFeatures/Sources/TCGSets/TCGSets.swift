@@ -12,23 +12,12 @@ import TCGUtils
 public final class TCGSets {
     enum Scope: Codable, Hashable, Sendable {
         case list(game: ClientCardGame, query: String, inProgress: Bool)
-        case checklist(game: ClientCardGame, setID: String, filter: CatalogChecklistFilter)
-        case descendingChecklist(game: ClientCardGame, setID: String, filter: CatalogChecklistFilter)
-
-        case rarityChecklist(
+        case checklist(
             game: ClientCardGame,
             setID: String,
+            query: String?,
             filter: CatalogChecklistFilter,
-            order: CatalogChecklistOrder,
-            rarities: [String]
-        )
-
-        case searchedChecklist(
-            game: ClientCardGame,
-            setID: String,
-            query: String,
-            filter: CatalogChecklistFilter,
-            order: CatalogChecklistOrder,
+            sort: CardListSort,
             rarities: [String]?
         )
 
@@ -36,32 +25,17 @@ public final class TCGSets {
             for destination: CatalogSetDestination,
             query: String?,
             filter: CatalogChecklistFilter,
-            order: CatalogChecklistOrder,
+            sort: CardListSort,
             rarity: CardFilterSelection
         ) -> Self {
-            if let query {
-                return .searchedChecklist(
-                    game: destination.game,
-                    setID: destination.set.id,
-                    query: query,
-                    filter: filter,
-                    order: order,
-                    rarities: rarity.queryParameters
-                )
-            }
-            if let labels = rarity.queryParameters {
-                return .rarityChecklist(
-                    game: destination.game,
-                    setID: destination.set.id,
-                    filter: filter,
-                    order: order,
-                    rarities: labels
-                )
-            }
-            return switch order {
-            case .ascending: .checklist(game: destination.game, setID: destination.set.id, filter: filter)
-            case .descending: .descendingChecklist(game: destination.game, setID: destination.set.id, filter: filter)
-            }
+            .checklist(
+                game: destination.game,
+                setID: destination.set.id,
+                query: query,
+                filter: filter,
+                sort: sort,
+                rarities: rarity.queryParameters
+            )
         }
     }
 
@@ -103,7 +77,7 @@ public final class TCGSets {
         self.init(
             client: client,
             accountID: accountID,
-            cacheRoot: .cachesDirectory.appending(path: "Sets-v2", directoryHint: .isDirectory),
+            cacheRoot: .cachesDirectory.appending(path: "Sets-v3", directoryHint: .isDirectory),
             now: { .now },
             logger: TCGLogging.logger(from: TCGSets.self),
             preferences: preferences
@@ -196,19 +170,25 @@ public final class TCGSets {
         for destination: CatalogSetDestination,
         query: String?,
         filter: CatalogChecklistFilter,
-        order: CatalogChecklistOrder,
+        sort: CardListSort,
         rarity: CardFilterSelection,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogChecklistPage>, CatalogSetsError> {
-        let scope = Scope.checklist(for: destination, query: query, filter: filter, order: order, rarity: rarity)
+        let scope = Scope.checklist(
+            for: destination,
+            query: query,
+            filter: filter,
+            sort: sort,
+            rarity: rarity
+        )
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
             let response = await self.client.checklist(
                 game: destination.game,
                 setID: destination.set.id,
                 query: query,
                 filter: filter,
-                order: order,
+                sort: sort,
                 rarity: rarity,
                 cursor: cursor
             )

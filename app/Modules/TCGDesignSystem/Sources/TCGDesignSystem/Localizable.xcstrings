@@ -50,6 +50,12 @@
     "Collector number" : {
 
     },
+    "Collector number: Highest first" : {
+
+    },
+    "Collector number: Lowest first" : {
+
+    },
     "Couldn't load more cards" : {
 
     },
@@ -57,6 +63,9 @@
 
     },
     "Couldn’t read cached card images" : {
+
+    },
+    "Default" : {
 
     },
     "Delete all cached images" : {
@@ -125,6 +134,12 @@
     "Missing" : {
 
     },
+    "Name: A–Z" : {
+
+    },
+    "Name: Z–A" : {
+
+    },
     "No cached card images" : {
 
     },
@@ -144,6 +159,12 @@
 
     },
     "Ownership" : {
+
+    },
+    "Price: High to low" : {
+
+    },
+    "Price: Low to high" : {
 
     },
     "Rarity" : {
@@ -168,6 +189,9 @@
 
     },
     "Sort & Filter" : {
+
+    },
+    "Sort by" : {
 
     },
     "Try again" : {
