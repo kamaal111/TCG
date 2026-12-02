@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { ScrydexRawCard } from '@tcg/scrydex';
+import { SCRYDEX_PRICE_TYPE_MAP, SCRYDEX_RAW_CONDITION_MAP, type ScrydexRawCard } from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { createTestScrydexClient } from './utils.ts';
@@ -231,6 +231,55 @@ describe('Catalog search through the authenticated pricing API', () => {
   });
 
   integrationTest(
+    'returns the same complete headline range on both pages of a variant group',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      feed.onePieceCards = Array.from({ length: 21 }, (_, index) => {
+        const suffix = String(index).padStart(2, '0');
+
+        return {
+          ...NAMI,
+          id: `${NAMI.id}-${suffix}`,
+          variants: [
+            {
+              name: 'foil',
+              prices:
+                index === 1
+                  ? []
+                  : [
+                      {
+                        type: SCRYDEX_PRICE_TYPE_MAP.RAW,
+                        condition: SCRYDEX_RAW_CONDITION_MAP.NEAR_MINT,
+                        currency: 'USD',
+                        low: index + 2.5,
+                      },
+                    ],
+            },
+          ],
+        };
+      });
+      const cardCatalog = await openCatalog(feed.cards, undefined, feed.onePieceCards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+
+      const first = await page(search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE));
+      assert(first.next_cursor != null);
+      expect(first.entries).toHaveLength(20);
+      expect(first.entries.map(card => card.display?.headline_text)).toEqual(Array(20).fill('$2.50–$22.50'));
+      expect(first.entries[1]?.display?.headline).toBeUndefined();
+
+      const second = await page(search(app, 'Nami', CARD_GAME_MAP.ONE_PIECE, { cursor: first.next_cursor }));
+      expect(second.entries).toHaveLength(1);
+      expect(second.entries[0]?.display).toMatchObject({
+        headline: { amount: 22.5, currency: 'USD' },
+        headline_text: '$2.50–$22.50',
+      });
+      expect(second.next_cursor).toBeNull();
+      expect(feed.priceRequests).toBe(1);
+    },
+  );
+
+  integrationTest(
     'retries price failures and expires a cursor when the catalog changes',
     async ({ createApp, user }) => {
       const feed = new CatalogTransport();
@@ -269,7 +318,11 @@ describe('Catalog search through the authenticated pricing API', () => {
   );
 });
 
-async function openCatalog(cards: readonly ScrydexRawCard[], inventory?: SetInventory) {
+async function openCatalog(
+  cards: readonly ScrydexRawCard[],
+  inventory?: SetInventory,
+  onePieceCards?: readonly ScrydexRawCard[],
+) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-test-catalog-'));
   const file = path.join(directory, 'catalog.sqlite');
   const sets = catalogExpansions([VSTAR, VS, MAGMA, WILD_FORCE, SET_151, ROMANCE, HEROINES]);
@@ -278,7 +331,9 @@ async function openCatalog(cards: readonly ScrydexRawCard[], inventory?: SetInve
     return catalogPrintings(CARD_GAME_MAP.POKEMON, PRICING_SOURCES.SCRYDEX_REAL, card, sets);
   });
 
-  const onePiece = catalogPrintings(CARD_GAME_MAP.ONE_PIECE, PRICING_SOURCES.SCRYDEX_REAL, NAMI, sets);
+  const onePiece = (onePieceCards ?? [NAMI]).flatMap(card => {
+    return catalogPrintings(CARD_GAME_MAP.ONE_PIECE, PRICING_SOURCES.SCRYDEX_REAL, card, sets);
+  });
 
   await writeCatalog(file, [...pokemon, ...onePiece], undefined, inventory);
   const catalog = new SQLiteCardCatalog(file);
@@ -346,6 +401,7 @@ async function page(pending: Response | Promise<Response>) {
 
 class CatalogTransport {
   cards = [...ENTEI_CARDS, SHIFTRY, CHARIZARD, UNRELATED];
+  onePieceCards: ScrydexRawCard[] = [NAMI];
   metadataRequests = 0;
   priceRequests = 0;
   failPrices = false;
@@ -353,7 +409,7 @@ class CatalogTransport {
   readonly fetch: typeof fetch = async input => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
     const onePiece = url.pathname.startsWith('/onepiece/');
-    const cards = onePiece ? [NAMI] : this.cards;
+    const cards = onePiece ? this.onePieceCards : this.cards;
 
     if (url.searchParams.has('include')) {
       assert.equal(url.searchParams.get('include'), onePiece ? 'prices' : 'prices,pop_reports');

@@ -77,6 +77,11 @@ struct PricedCardRow: View {
                 VStack(alignment: .trailing, spacing: 8) {
                     if !pricesAreCurrent {
                         ProgressView()
+                    } else if let headlineText = card.display?.headlineText {
+                        Text(verbatim: headlineText)
+                            .font(.title3.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     } else {
                         CardHeadlinePrice(card: card)
                     }

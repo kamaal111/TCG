@@ -3462,6 +3462,12 @@ components:
           type: boolean
         headline:
           $ref: '#/components/schemas/PriceHeadline'
+        headline_text:
+          type: string
+          description: >-
+            Formatted headline amount, or an inline range for the complete
+            variant group in search
+          example: €2.50–€7.25
         market:
           $ref: '#/components/schemas/MarketPrice'
         condition_prices:

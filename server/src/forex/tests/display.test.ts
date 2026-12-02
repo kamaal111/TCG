@@ -1,8 +1,16 @@
 import type { PricedCardResponse } from '../../card-pricing/schemas/responses.ts';
 import { convertMoney } from '../conversion.ts';
-import { displayPricedCard, displayPurchase } from '../display.ts';
+import { displayPricedCard, displayPurchase, formatDisplayPrice } from '../display.ts';
 
 const snapshot = { base: 'EUR', date: '2026-10-16', rates: { EUR: 1, USD: 1.25, JPY: 150 } } as const;
+
+test('formats a single headline, equal endpoints, and an inline range with its source currency', () => {
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, {})).toBe('€2.50');
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'EUR' }, { maximum: 2.5 })).toBe('€2.50');
+  expect(formatDisplayPrice({ amount: 2.5, currency: 'USD' }, { maximum: 7.25, conversionUnavailable: true })).toBe(
+    '$2.50–$7.25 (USD)',
+  );
+});
 
 test.each([
   ['12.500000', 'USD', 'EUR', '10.000000'],
@@ -57,6 +65,7 @@ test('display pricing converts monetary movements while preserving source prices
     preferred_currency: 'EUR',
     conversion_unavailable: false,
     headline: { amount: 10, currency: 'EUR', metric: 'lowest_near_mint' },
+    headline_text: '€10.00',
     market: {
       condition: 'near_mint',
       currency: 'EUR',

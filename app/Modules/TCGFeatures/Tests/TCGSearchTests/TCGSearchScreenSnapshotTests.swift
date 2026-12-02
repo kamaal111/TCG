@@ -38,16 +38,55 @@ struct TCGSearchScreenSnapshotTests {
 
     @Test
     func `Renders a grouped One Piece result with four artwork tiles`() async throws {
-        let group = try #require(SearchVariantFixtures.groups(count: 5).first)
+        let group = try #require(priceRangeGroup)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            VStack {
-                PricedCardRow(group: group, actions: .init(add: {}, showDetails: {}, exploreImage: {}))
-                Spacer()
-            }
-            .padding()
-            .cardImageLoader(PreviewCardImageLoader(outcome: .success))
+            makeGroupedRow(group)
         }
+    }
+
+    @Test
+    func `Hides the grouped headline range in search results`() async throws {
+        let group = try #require(priceRangeGroup)
+        let privacy = TCGPricePrivacy(defaults: nil)
+        privacy.hidePrices = true
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        {
+            makeGroupedRow(group)
+                .environment(\.tcgPricePrivacy, privacy)
+        }
+    }
+
+    private var priceRangeGroup: CardVariantGroup? {
+        let amounts = [4, 7.25, 2.50, 5, 6]
+        let variants = amounts.enumerated()
+        let cards = variants.map { index, amount in
+            let headline = PriceHeadline(amount: amount, currency: .eur, metric: .lowestNearMint)
+            var display = PricedCardDisplay(
+                preferredCurrency: .eur,
+                headline: headline,
+                market: nil,
+                conditionPrices: nil,
+                conditionValues: nil,
+                conversionUnavailable: false
+            )
+            display.headlineText = "€2.50–€7.25"
+            return SearchVariantFixtures.pricedVariant(
+                index,
+                headline: headline,
+                display: display
+            )
+        }
+        return CardVariantGroup.group(cards).first
+    }
+
+    private func makeGroupedRow(_ group: CardVariantGroup) -> some View {
+        VStack {
+            PricedCardRow(group: group, actions: .init(add: {}, showDetails: {}, exploreImage: {}))
+            Spacer()
+        }
+        .padding()
+        .cardImageLoader(PreviewCardImageLoader(outcome: .success))
     }
 
     @Test

@@ -8,6 +8,44 @@ export interface ForexDisplayContext {
   snapshot?: ForexSnapshot;
 }
 
+interface DisplayAmount {
+  amount: number;
+  currency: Currency;
+}
+
+export function displayPriceHeadline(
+  headline: NonNullable<PricedCardResponse['headline']>,
+  context: ForexDisplayContext,
+) {
+  const amount = convertDisplayAmount(headline.amount, headline.currency, context);
+
+  return amount == null ? headline : { ...headline, amount, currency: context.currency };
+}
+
+function convertDisplayAmount(amount: number, source: Currency, context: ForexDisplayContext): number | undefined {
+  if (source === context.currency) {
+    return amount;
+  }
+
+  const converted = convertMoney(amount.toFixed(6), { source, target: context.currency, snapshot: context.snapshot });
+
+  return converted != null ? Number(converted) : undefined;
+}
+
+export function formatDisplayPrice(
+  price: DisplayAmount,
+  options: { maximum?: number; conversionUnavailable?: boolean },
+): string {
+  const { amount, currency } = price;
+  const format = new Intl.NumberFormat('en-US', { style: 'currency', currency });
+  const minimum = format.format(amount);
+
+  const text =
+    options.maximum == null || options.maximum === amount ? minimum : `${minimum}–${format.format(options.maximum)}`;
+
+  return options.conversionUnavailable ? `${text} (${currency})` : text;
+}
+
 export function displayPurchase(amount: string, source: Currency, context: ForexDisplayContext) {
   const converted = convertMoney(amount, { source, target: context.currency, snapshot: context.snapshot });
 
@@ -19,26 +57,9 @@ export function displayPurchase(amount: string, source: Currency, context: Forex
 }
 
 export function displayPricedCard(card: PricedCardResponse, context: ForexDisplayContext): PricedCardResponse {
-  const convert = (amount: number, source: Currency) => {
-    if (source === context.currency) {
-      return amount;
-    }
-
-    const converted = convertMoney(amount.toFixed(6), { source, target: context.currency, snapshot: context.snapshot });
-
-    if (converted == null) {
-      return undefined;
-    }
-
-    return Number(converted);
-  };
-
-  const headlineAmount = card.headline != null ? convert(card.headline.amount, card.headline.currency) : undefined;
-
-  const headline =
-    card.headline != null && headlineAmount != null
-      ? { ...card.headline, amount: headlineAmount, currency: context.currency }
-      : card.headline;
+  const convert = (amount: number, source: Currency) => convertDisplayAmount(amount, source, context);
+  const headline = card.headline != null ? displayPriceHeadline(card.headline, context) : undefined;
+  const headlineConversionUnavailable = headline != null && headline.currency !== context.currency;
 
   const displayQuote = <Quote extends Omit<ConditionPriceResponse, 'condition'>>(market: Quote) => {
     const low = market.low != null ? convert(market.low, market.currency) : undefined;
@@ -87,8 +108,12 @@ export function displayPricedCard(card: PricedCardResponse, context: ForexDispla
     ...card,
     display: {
       preferred_currency: context.currency,
-      conversion_unavailable: (card.headline != null && headlineAmount == null) || market?.unavailable === true,
+      conversion_unavailable: headlineConversionUnavailable || market?.unavailable === true,
       headline,
+      headline_text:
+        headline != null
+          ? formatDisplayPrice(headline, { conversionUnavailable: headlineConversionUnavailable })
+          : undefined,
       market: market?.quote,
       condition_prices: conditionPrices,
       condition_values: conditionValues,

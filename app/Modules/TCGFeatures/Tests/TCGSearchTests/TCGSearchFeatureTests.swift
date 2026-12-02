@@ -11,6 +11,7 @@ import OpenAPIRuntime
 import TCGCurrency
 import Testing
 
+@testable import TCGCardDetails
 @testable import TCGClient
 @testable import TCGSearch
 
@@ -69,6 +70,39 @@ struct TCGSearchFeatureTests {
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
         #expect(feature.results.isEmpty)
         #expect(feature.displayRefreshError == .serverUnavailable)
+    }
+
+    @Test
+    func `Currency refresh updates the grouped range and each variant keeps its own price`() async throws {
+        let transport = HistoryPricingTransport(suspended: false)
+        await transport.setOutcome(.groupedUSD, for: 1)
+        await transport.setOutcome(.groupedEUR, for: 2)
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "grouped-currency-search",
+            credentialsStore: InMemoryCredentialsStore()
+        )
+        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
+        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        try await feature.search(
+            .init(game: .onePiece, query: "OP01-025", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
+        let originalGroup = try #require(CardVariantGroup.group(feature.results).first)
+        #expect(originalGroup.card.display?.preferredCurrency == .usd)
+        #expect(originalGroup.card.display?.headlineText == "$5.00–$10.00")
+
+        #expect(await currency.save(.eur))
+        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        let group = try #require(CardVariantGroup.group(feature.results).first)
+        #expect(group.card.display?.preferredCurrency == .eur)
+        #expect(group.card.display?.headlineText == "€4.00–€8.00")
+
+        let first = try #require(group.variants.first)
+        let last = try #require(group.variants.last)
+        #expect(group.destinationCard(selected: first)?.displayHeadline?.amount == 4)
+        #expect(group.destinationCard(selected: last)?.displayHeadline?.amount == 8)
     }
 
     @Test

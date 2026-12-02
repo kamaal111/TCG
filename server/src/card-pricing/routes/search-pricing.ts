@@ -9,7 +9,7 @@ import type { HonoEnvironment } from '../../context.ts';
 import { logDisplayPrices } from '../../forex/logging.ts';
 import { serializePage } from '../../schemas/pagination.ts';
 import { PRICING_OPENAPI_TAG, PRICING_ROUTE_NAME } from '../constants.ts';
-import { displayPricingResults } from '../display-results.ts';
+import { displayPricingResults, displayVariantPriceRanges } from '../display-results.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import { PRICING_EVENT_MAP, pricingLogger } from '../logging.ts';
 import { pricingSearchOptions, PricingSearchQuerySchema } from '../schemas/params.ts';
@@ -81,6 +81,7 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
 
         return {
           matches: result.matches,
+          rangeMatches: result.rangeMatches,
           nextCursor:
             result.nextOffset != null ? encodeCatalogSearchCursor(key, result.generation, result.nextOffset) : null,
         };
@@ -88,7 +89,11 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
 
       const result = await service.searchAndPrice(game, query, options, offset);
 
-      return { matches: result.matches, nextCursor: result.hasMore ? encodeNextSearchCursor(key, offset) : null };
+      return {
+        matches: result.matches,
+        rangeMatches: result.matches,
+        nextCursor: result.hasMore ? encodeNextSearchCursor(key, offset) : null,
+      };
     };
 
     const [result, display] = await Promise.all([results(), c.get('forexService').displayContext()]);
@@ -97,7 +102,12 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
       throw display.error;
     }
 
-    const entries = await displayPricingResults(c, result.matches, display.value);
+    const pricedEntries = await displayPricingResults(c, result.matches, display.value);
+
+    const entries =
+      game === CARD_GAME_MAP.ONE_PIECE
+        ? displayVariantPriceRanges(pricedEntries, result.rangeMatches, display.value)
+        : pricedEntries;
 
     const availableRarities =
       cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
