@@ -1,0 +1,64 @@
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_5ca33b69e48494::t_fb958c70b3ec97 174-190
+  s_5ca33b69e48494::t_971cfa7fd8bb89 138-141,246-249
+  s_5ca33b69e48494::t_b6a6df937bbd87 173
+server/src/sets/checklist.ts
+  s_5ca33b69e48494::t_959387eb0ba838 145-150
+  s_5ca33b69e48494::t_2a9d3a4ce4c147 151-154
+  s_5ca33b69e48494::t_7043aa099527b6 155-157
+  s_5ca33b69e48494::t_fefe7695d1e28f 159
+server/src/persistence/sqlite/card-catalog.ts
+  s_5ca33b69e48494::t_7043aa099527b6 394,402
+server/src/cards/tests/list-cards.integration.test.ts
+  s_5ca33b69e48494::t_959387eb0ba838 21-32,34-36,38-41,43-53
+  s_5ca33b69e48494::t_971cfa7fd8bb89 33,37,42,54
+server/src/card-pricing/tests/scrydex-search.integration.test.ts
+  s_5ca33b69e48494::t_c5652e9b8b87cb 152
+  s_5ca33b69e48494::t_971cfa7fd8bb89 143-151,153-172,986,989-990,1000-1004
+server/src/card-pricing/tests/query.test.ts
+  s_5ca33b69e48494::t_971cfa7fd8bb89 1-2,10-43
+server/src/utils/card-search-query.ts
+  s_5ca33b69e48494::t_7043aa099527b6 1-14,19-40
+  s_5ca33b69e48494::t_959387eb0ba838 15-18
+server/src/card-pricing/utils/query.ts
+  s_5ca33b69e48494::t_7043aa099527b6 2,21,23-25,30,35-38
+  s_5ca33b69e48494::t_c5652e9b8b87cb 22,34
+server/src/card-pricing/catalog-query.ts
+  s_5ca33b69e48494::t_7043aa099527b6 2,35-36,38-39,76
+server/src/card-pricing/scrydex/query.ts
+  s_5ca33b69e48494::t_7043aa099527b6 3,85
+server/src/card-pricing/scrydex/static-client.ts
+  s_5ca33b69e48494::t_7043aa099527b6 10,175-177,179,186,189,205
+server/src/sets/service.ts
+  s_5ca33b69e48494::t_959387eb0ba838 126-128
+  s_5ca33b69e48494::t_2a9d3a4ce4c147 88
+  s_5ca33b69e48494::t_7043aa099527b6 22,87,100
+server/src/card-pricing/tests/scrydex-static-client.test.ts
+  s_5ca33b69e48494::t_03dfca3402060c 57,60
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_5ca33b69e48494::t_c5652e9b8b87cb 58
+  s_5ca33b69e48494::t_971cfa7fd8bb89 83
+  s_5ca33b69e48494::t_959387eb0ba838 34-57,59-82
+server/src/persistence/postgres/card-list-filters.ts
+  s_5ca33b69e48494::t_7043aa099527b6 7,32-33,62
+  s_5ca33b69e48494::t_c5652e9b8b87cb 34
+  s_5ca33b69e48494::t_959387eb0ba838 35-44
+server/src/sets/tests/sets.integration.test.ts
+  s_5ca33b69e48494::t_971cfa7fd8bb89 217-222,391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db9a41b95bd22803a80d176659636503c10b51e8",
+  "prompts": {},
+  "sessions": {
+    "s_5ca33b69e48494": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23660-3e07-7642-9c68-e582576b0db0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
