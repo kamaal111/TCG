@@ -74,12 +74,13 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     public let createdAt: Date
     public let updatedAt: Date
 
-    /// Searches the saved name, English alias, set, and printed number using localized substring matching.
+    /// Searches the saved name, English alias, set, printed number, and illustrator using localized substring matching.
     public func matchesSearch(_ query: String) -> Bool {
         name.localizedStandardContains(query)
             || englishSearchAlias?.localizedStandardContains(query) == true
             || setName.localizedStandardContains(query)
             || cardNumber.localizedStandardContains(query)
+            || illustrator?.localizedStandardContains(query) == true
     }
 
     public init(

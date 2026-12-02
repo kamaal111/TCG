@@ -134,6 +134,26 @@ struct TCGCardsFeatureTests {
     }
 
     @Test
+    func `All cards keeps an illustrator-only match from the server`() async throws {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let feature = TCGCards(client: makePendingClient(transport))
+        let model = TCGCardsListScreenModel(preferences: nil)
+        model.filterState.query = "aRiTa"
+
+        let searchPath = "/app-api/cards?query=aRiTa"
+        let search = Task { await model.load(using: feature) }
+        await transport.waitForRequest(searchPath)
+        await transport.completeShiftryPage(searchPath)
+        await search.value
+
+        let match = try #require(feature.cards.first?.card)
+        #expect(feature.cards.map(\.card.id) == [CardsTestIDs.cachedPokemon])
+        #expect(match.illustrator == "Mitsuhiro Arita")
+        #expect(match.matchesSearch("MITSUHIRO ARITA"))
+        #expect(model.toast == nil)
+    }
+
+    @Test
     func `Restores owned cards before details and applies price updates independently`() async throws {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -1486,7 +1506,8 @@ private actor PendingCollectionTransport: ClientTransport {
             path,
             body: """
                 {"entries":[{"id":"\(id)","game":"pokemon","name":"ダーテング","set_name":"Cyber Judge",
-                  "card_number":"072/071","english_search_alias":"Shiftry","notes":null,"purchases":[],
+                  "card_number":"072/071","english_search_alias":"Shiftry","illustrator":"Mitsuhiro Arita",
+                  "notes":null,"purchases":[],
                   "purchase_price_change_percent":null,"created_at":"2026-07-20T10:30:00.000Z",
                   "updated_at":"2026-07-20T10:30:00.000Z",
                   "price":{"card_id":"\(id)","status":"no_price"}}],
