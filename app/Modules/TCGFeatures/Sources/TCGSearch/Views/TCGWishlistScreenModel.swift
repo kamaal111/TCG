@@ -12,7 +12,7 @@ import TCGWishlist
 @MainActor
 @Observable
 final class TCGWishlistScreenModel {
-    private typealias Pages = CursorPages<PricedCard, String>
+    private typealias Pages = TCGCollectionListSession<PricedCard, String>
 
     let filterState: CardListFilterState
 
@@ -26,7 +26,7 @@ final class TCGWishlistScreenModel {
         let failureTitle =
             error != nil && !isLoading && failedCursor == nil ? Text("Couldn't load wishlist", bundle: .module) : nil
         return .init(
-            items: entries,
+            session: currentPages,
             pagination: .init(
                 status: .init(
                     hasContinuation: cursor != nil,
@@ -52,7 +52,7 @@ final class TCGWishlistScreenModel {
     private(set) var availableSetNames: Set<String> = []
     private(set) var availableIllustrators: Set<String> = []
     private(set) var availableRarities: Set<String> = []
-    private var pagination = CursorPagination(nextCursor: nil, visitedCursors: [], pageCount: 0)
+    private var pagination = TCGCollectionCursor(nextCursor: nil, visitedCursors: [], pageCount: 0)
     private var paginationScope: UUID?
     @ObservationIgnored private var requestID = UUID()
     @ObservationIgnored private var activeFilters: CardListFilters?
@@ -60,7 +60,6 @@ final class TCGWishlistScreenModel {
     @ObservationIgnored private var checkedAt: Date?
     @ObservationIgnored private var currency: Currency?
     @ObservationIgnored private var snapshotVersion: UUID?
-    @ObservationIgnored private var requestedDepth = 1
 
     var cursor: String? { pagination.nextCursor }
     var nextScrollPage: TCGScrollPageID<UUID>? {
@@ -88,8 +87,7 @@ final class TCGWishlistScreenModel {
             activeFilters == filterState.filters
         else { return }
         await load(
-            from: currentPages,
-            through: pagination.pageCount + 1,
+            .nextPage,
             using: wishlist,
             context: context,
             filters: activeFilters,
@@ -105,16 +103,8 @@ final class TCGWishlistScreenModel {
             await refresh(using: wishlist, currency: currency)
             return
         }
-        let pages =
-            failedCursor == nil
-            ? Pages(
-                rows: [],
-                pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0),
-                identity: Self.identity
-            ) : currentPages
         await load(
-            from: pages,
-            through: requestedDepth,
+            failedCursor == nil ? .refresh : .nextPage,
             using: wishlist,
             context: context,
             filters: activeFilters,
@@ -179,12 +169,7 @@ final class TCGWishlistScreenModel {
         }
 
         await load(
-            from: Pages(
-                rows: [],
-                pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0),
-                identity: Self.identity
-            ),
-            through: max(1, pagination.pageCount),
+            .refresh,
             using: wishlist,
             context: context,
             filters: filters,
@@ -200,7 +185,7 @@ final class TCGWishlistScreenModel {
         }
         invalidateRequest()
         entries = []
-        pagination = CursorPagination(nextCursor: nil, visitedCursors: [], pageCount: 0)
+        pagination = TCGCollectionCursor(nextCursor: nil, visitedCursors: [], pageCount: 0)
         paginationScope = nil
         checkedAt = nil
         snapshotVersion = nil
@@ -216,8 +201,7 @@ final class TCGWishlistScreenModel {
     }
 
     private func load(
-        from initial: Pages,
-        through depth: Int,
+        _ operation: Pages.Read,
         using wishlist: TCGWishlist,
         context: TCGWishlist.ReadContext,
         filters: CardListFilters,
@@ -230,10 +214,8 @@ final class TCGWishlistScreenModel {
         ]
         wishlist.logger.info("wishlist.load.started", fields: fields)
         requestID = id
-        requestedDepth = depth
         isLoading = true
-        loadingCursor = initial.pagination.nextCursor
-        var canPersist = true
+        loadingCursor = operation == .nextPage ? cursor : nil
         defer {
             if requestID == id { invalidateRequest() }
         }
@@ -249,57 +231,16 @@ final class TCGWishlistScreenModel {
             return
         }
 
-        let result = await CachedListLoad.load(
-            initial,
-            through: depth,
-            pagination: \.pagination,
-            fetch: { pages in
-                guard checkLoadContext() else {
-                    return Result<Bool, WishlistError>.success(false)
-                }
-                let cursor = pages.pagination.nextCursor
+        let session = currentPages
+        let result = await session.read(
+            operation,
+            rows: \.entries,
+            nextCursor: \.nextCursor,
+            invalidCursor: WishlistError.unavailable,
+            isCurrent: checkLoadContext,
+            fetch: { cursor in
                 self.loadingCursor = cursor
-                let result = await wishlist.page(.init(filters: filters, cursor: cursor))
-                guard checkLoadContext() else {
-                    return Result<Bool, WishlistError>.success(false)
-                }
-                switch result {
-                case .failure(let error): return .failure(error)
-                case .success(let page):
-                    guard pages.append(page.entries, nextCursor: page.nextCursor) else { return .failure(.unavailable) }
-                    self.availableSetNames = page.availableSetNames
-                    self.availableIllustrators = page.availableIllustrators
-                    self.availableRarities = page.availableRarities
-                    return .success(true)
-                }
-            },
-            publish: { pages, _ in
-                guard checkLoadContext() else { return }
-                self.entries = pages.rows
-                self.pagination = pages.pagination
-                self.hasLoaded = true
-                self.error = nil
-                self.failedCursor = nil
-                if pages.pagination.pageCount == 1 {
-                    self.checkedAt = wishlist.now()
-                    self.paginationScope = id
-                }
-
-                let snapshot = TCGWishlist.Snapshot(
-                    filters: filters,
-                    availableSetNames: self.availableSetNames,
-                    availableIllustrators: self.availableIllustrators,
-                    availableRarities: self.availableRarities,
-                    entries: pages.rows,
-                    pagination: pages.pagination,
-                    checkedAt: self.checkedAt,
-                    currency: self.currency,
-                    version: UUID()
-                )
-                if canPersist {
-                    canPersist = wishlist.saveSnapshot(snapshot, replacing: self.snapshotVersion)
-                    if canPersist { self.snapshotVersion = snapshot.version }
-                }
+                return await wishlist.page(.init(filters: filters, cursor: cursor))
             }
         )
         guard checkLoadContext() else {
@@ -307,7 +248,34 @@ final class TCGWishlistScreenModel {
             return
         }
         switch result {
-        case .success:
+        case .success(nil):
+            wishlist.logger.info("wishlist.load.cancelled", fields: fields)
+        case .success(let loaded?):
+            let page = loaded.lastPage
+            entries = loaded.pages.rows
+            pagination = loaded.pages.pagination
+            availableSetNames = page.availableSetNames
+            availableIllustrators = page.availableIllustrators
+            availableRarities = page.availableRarities
+            hasLoaded = true
+            error = nil
+            failedCursor = nil
+            if operation == .refresh {
+                checkedAt = wishlist.now()
+                paginationScope = id
+            }
+            let snapshot = TCGWishlist.Snapshot(
+                filters: filters,
+                availableSetNames: availableSetNames,
+                availableIllustrators: availableIllustrators,
+                availableRarities: availableRarities,
+                entries: entries,
+                pagination: pagination,
+                checkedAt: checkedAt,
+                currency: currency,
+                version: UUID()
+            )
+            if wishlist.saveSnapshot(snapshot, replacing: snapshotVersion) { snapshotVersion = snapshot.version }
             wishlist.logger.info(
                 "wishlist.load.completed",
                 fields: fields + [.init("result_count", object: entries.count, privacy: .public)]
@@ -325,7 +293,7 @@ final class TCGWishlistScreenModel {
                 wishlist.clearSnapshots()
             }
             self.error = error
-            failedCursor = loadingCursor
+            failedCursor = operation == .nextPage ? loadingCursor : nil
         }
     }
 

@@ -70,7 +70,7 @@ struct TCGCollectionsSnapshotTests {
                 BinderCardPicker(
                     content: .init(
                         data: .init(
-                            items: [first],
+                            session: TCGCollectionListSession(rows: [first], identity: \.card.id),
                             pagination: .init(
                                 status: .init(
                                     hasContinuation: true,

@@ -187,7 +187,7 @@ final class TCGSearchScreenModel {
         let items = resultGroups(using: search)
         guard hasQuery else { return .init(items: items) }
         return .init(
-            items: items,
+            session: TCGCollectionListSession(rows: items, identity: \.id),
             pagination: .init(
                 status: .init(
                     hasContinuation: search.nextCursor != nil,

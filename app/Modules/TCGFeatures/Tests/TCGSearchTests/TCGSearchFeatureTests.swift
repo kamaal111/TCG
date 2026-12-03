@@ -167,6 +167,41 @@ struct TCGSearchFeatureTests {
     }
 
     @Test
+    func `Refreshing search retains both pages until their replacements arrive`() async throws {
+        let transport = HistoryPricingTransport(suspended: true)
+        await transport.setOutcome(.firstPage, for: 1)
+        await transport.setOutcome(.sets, for: 2)
+        await transport.setOutcome(.firstPage, for: 3)
+        await transport.setOutcome(.sets, for: 4)
+        let feature = makePaginationFeature(transport)
+        let first = Task {
+            await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+        }
+        await transport.waitUntilStarted(count: 1)
+        await transport.resume(count: 1)
+        try await first.value.get()
+        let cursor = try #require(feature.nextCursor)
+        let next = Task { await feature.loadNextPage(cursor, retry: false) }
+        await transport.waitUntilStarted(count: 2)
+        await transport.resume(count: 2)
+        await next.value
+        let originalIDs = feature.results.map(\.id)
+
+        let refresh = Task { await feature.refresh() }
+        await transport.waitUntilStarted(count: 3)
+        await transport.resume(count: 3)
+        await transport.waitUntilStarted(count: 4)
+        #expect(feature.results.map(\.id) == originalIDs)
+        #expect(feature.nextScrollPage == nil)
+        await transport.resume(count: 4)
+        await refresh.value
+        #expect(feature.results.map(\.id) == originalIDs)
+        #expect(feature.displayRefreshError == nil)
+    }
+
+    @Test
     func `Retry keeps the language and rarity filters with the same cursor`() async throws {
         let transport = HistoryPricingTransport(suspended: false)
         await transport.setOutcome(.firstPage, for: 1)

@@ -151,7 +151,7 @@ let package = Package(
             name: "TCGWishlist",
             dependencies: [
                 "TCGUtils",
-                "TCGClient", "TCGListSupport",
+                "TCGClient", "TCGDesignSystem", "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],

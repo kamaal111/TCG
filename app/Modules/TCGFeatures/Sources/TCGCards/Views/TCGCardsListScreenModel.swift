@@ -47,7 +47,7 @@ final class TCGCardsListScreenModel {
 
     func listData(using cards: TCGCards) -> TCGCollectionListData<CardWithPrice, TCGScrollPageID<Int>> {
         .init(
-            items: cards.cards,
+            session: TCGCollectionListSession(rows: cards.cards, identity: \.card.id),
             pagination: .init(
                 status: .init(
                     hasContinuation: cards.hasMoreCards,

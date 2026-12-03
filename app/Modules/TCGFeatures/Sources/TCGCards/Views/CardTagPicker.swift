@@ -1,7 +1,6 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
-import TCGListSupport
 
 public struct TCGManageCardTagsScreen: View {
     public init() {}
@@ -64,7 +63,7 @@ struct CardTagPicker: View {
         let revision: Int
     }
 
-    private static var emptyPages: CursorPages<CardTag, UUID> {
+    private static var emptyPages: TCGCollectionListSession<CardTag, UUID> {
         .init(rows: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0), identity: \.id)
     }
 
@@ -170,7 +169,6 @@ struct CardTagPicker: View {
     private func update(_ tag: CardTag, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
         let result = await cards.updateTag(id: tag.id, with: values)
         if case .success = result {
-            completedSearch = nil
             needsFreshPage = true
             revision += 1
         }
@@ -191,20 +189,27 @@ struct CardTagPicker: View {
         guard !isLoading, self.request == request else { return }
         isLoading = true
         hasError = false
-        let result = await cards.listTags(query: request.query, cursor: cursor, force: force)
+        let session = completedSearch == request.query ? pages : Self.emptyPages
+        let result = await session.read(
+            cursor == nil ? .refresh : .nextPage,
+            rows: \.entries,
+            nextCursor: \.nextCursor,
+            invalidCursor: ListCardTagsError.unavailable,
+            isCurrent: { self.request == request },
+            fetch: { cursor in
+                await cards.listTags(query: request.query, cursor: cursor, force: force)
+                    .map { page in
+                        page.nextCursor == cursor ? .init(entries: page.entries, nextCursor: nil) : page
+                    }
+            }
+        )
         guard !Task.isCancelled, self.request == request else { return }
 
         isLoading = false
         switch result {
-        case .success(let page):
-            var updated = cursor == nil ? Self.emptyPages : pages
-            let nextCursor = page.nextCursor == cursor ? nil : page.nextCursor
-            guard updated.append(page.entries, nextCursor: nextCursor) else {
-                hasError = true
-                failedCursor = cursor
-                return
-            }
-            pages = updated
+        case .success(nil): break
+        case .success(let loaded?):
+            pages = loaded.pages
             completedSearch = request.query
             needsFreshPage = false
         case .failure:

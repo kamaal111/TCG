@@ -29,7 +29,7 @@ final class BinderSlotEditorModel {
 
     func listData(using cards: TCGCards) -> TCGCollectionListData<CardWithPrice, TCGScrollPageID<Int>> {
         .init(
-            items: availableCards,
+            session: pages.session,
             pagination: .init(
                 status: .init(
                     hasContinuation: hasMoreCards,
@@ -92,9 +92,11 @@ final class BinderSlotEditorModel {
         isLoadingNextPage = false
         error = nil
         nextPageError = nil
-        pages = CardCollectionPages(cards: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0))
+        let empty = CardCollectionPages(cards: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0))
 
         if screen == .contents {
+            pages = empty
+            sourceCollectionID = nil
             if selectedCard == nil, let existing {
                 let result = await collections.page(position.pageID, using: cards, force: false)
                 guard revision == requestRevision else { return }
@@ -112,6 +114,8 @@ final class BinderSlotEditorModel {
         switch screen {
         case .unfiledCards:
             guard let unfiled = collections.unfiled else {
+                pages = empty
+                sourceCollectionID = nil
                 isLoading = false
                 error = CollectionsError.notFound.localizedDescription
                 return
@@ -120,13 +124,24 @@ final class BinderSlotEditorModel {
         case .collectionCards: collectionID = collection.id
         case .contents: return
         }
+        if sourceCollectionID != collectionID { pages = empty }
         sourceCollectionID = collectionID
-        let result = await cards.cardPage(pageQuery(collectionID: collectionID, cursor: nil))
+        let session = pages.session
+        let result = await session.read(
+            .refresh,
+            rows: \.cards,
+            nextCursor: \.nextCursor,
+            invalidCursor: TCGCardsOperationError.serverUnavailable,
+            isCurrent: { revision == self.requestRevision },
+            fetch: { cursor in
+                await cards.cardPage(self.pageQuery(collectionID: collectionID, cursor: cursor))
+            }
+        )
         guard revision == requestRevision else { return }
         guard !Task.isCancelled else { return }
         switch result {
-        case .success(let page):
-            if !pages.append(page) { error = TCGCardsOperationError.serverUnavailable.localizedDescription }
+        case .success(let loaded?): pages = CardCollectionPages(session: loaded.pages)
+        case .success(nil): break
         case .failure(let failure): error = failure.localizedDescription
         }
         isLoading = false
