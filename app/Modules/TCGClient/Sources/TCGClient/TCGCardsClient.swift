@@ -20,9 +20,11 @@ public protocol TCGCardsClient: Sendable {
 
     func importCards(_ payload: ImportCardsPayload) async -> Result<ImportCardsResult, CardBackupErrors>
 
-    /// Matches any selected set name exactly; an empty selection includes all sets.
     func listTags(query: String?, cursor: String?) async -> Result<CardTagsPage, ListCardTagsError>
 
+    func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError>
+
+    /// Matches any selected set name exactly; an empty selection includes all sets.
     func listPage(_ query: ListCardsQuery) async -> Result<
         CardCollectionPage, ListCardsErrors
     >
@@ -272,6 +274,34 @@ struct TCGCardsClientImpl: TCGCardsClient {
             return .failure(.badRequest(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
         case .unauthorized:
             return .failure(.unauthorized)
+        case .undocumented:
+            return .failure(.unavailable)
+        }
+    }
+
+    func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
+        let response: Operations.UpdateCardTag.Output
+        do {
+            response = try await client.updateCardTag(
+                path: .init(tagId: UUIDCoding.encode(id)),
+                body: .json(CardMapper.makeTagValues(values))
+            )
+        } catch {
+            return .failure(.unavailable)
+        }
+
+        switch response {
+        case .ok(let response):
+            guard let body = try? response.body.json, let tag = try? CardMapper.makeTag(body).get(),
+                tag.id == id
+            else { return .failure(.unavailable) }
+            return .success(tag)
+        case .badRequest(let response):
+            return .failure(.badRequest(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
+        case .unauthorized:
+            return .failure(.unauthorized)
+        case .notFound:
+            return .failure(.notFound)
         case .undocumented:
             return .failure(.unavailable)
         }

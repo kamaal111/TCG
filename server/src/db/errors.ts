@@ -19,6 +19,16 @@ export function classifyPostgresError(error: Error): PostgresErrorCode | undefin
   return undefined;
 }
 
+export function isPostgresUniqueViolation(error: Error, constraint: string): boolean {
+  for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
+    if (hasPostgresErrorCode(cause) && cause.code === '23505' && 'constraint' in cause) {
+      return cause.constraint === constraint;
+    }
+  }
+
+  return false;
+}
+
 function postgresErrorCode(error: Error): string | undefined {
   if (hasPostgresErrorCode(error)) {
     return error.code;

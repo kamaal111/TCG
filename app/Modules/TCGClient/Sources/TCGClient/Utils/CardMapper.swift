@@ -22,14 +22,18 @@ enum CardMapper {
             .map { CardTagsPage(entries: $0, nextCursor: page.nextCursor) }
     }
 
-    private static func makeTag(_ tag: Components.Schemas.CardTag) -> Result<CardTag, UUIDCodingError> {
+    static func makeTag(_ tag: Components.Schemas.CardTag) -> Result<CardTag, UUIDCodingError> {
         UUIDCoding.decode(tag.id).map { CardTag(id: $0, name: tag.name, colorHex: tag.colorHex) }
+    }
+
+    static func makeTagValues(_ tag: NewCardTag) -> Components.Schemas.NewCardTag {
+        .init(name: tag.name, colorHex: tag.colorHex)
     }
 
     static func makeTagSelection(_ tag: CardTagSelection) -> Components.Schemas.CardTagSelection {
         switch tag {
         case .existing(let id): .init(value1: .init(id: UUIDCoding.encode(id)))
-        case .new(let tag): .init(value2: .init(name: tag.name, colorHex: tag.colorHex))
+        case .new(let tag): .init(value2: makeTagValues(tag))
         }
     }
 
@@ -111,7 +115,7 @@ enum CardMapper {
     static func makeGeneratedImportCard(_ card: ImportCardPayload) -> Components.Schemas.ImportCard {
         .init(
             collectionId: card.collectionID.map(UUIDCoding.encode),
-            tags: card.tags?.map { .init(name: $0.name, colorHex: $0.colorHex) },
+            tags: card.tags?.map(Self.makeTagValues),
             notes: card.notes,
             purchases: card.purchases.map(Self.makeImportPurchase),
             id: UUIDCoding.encode(card.id),

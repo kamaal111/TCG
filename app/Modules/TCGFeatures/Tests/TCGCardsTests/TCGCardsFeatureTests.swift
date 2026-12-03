@@ -1124,6 +1124,81 @@ struct TCGCardsFeatureTests {
     }
 
     @Test
+    func `Editing a tag updates visible cards cached cards and the active filter label`() async throws {
+        let tag = CardTag(id: CardsTestIDs.primary, name: "Japan trip", colorHex: "#FDE68A")
+        let cards = PreviewTCGCardsClient.sampleCards.map { $0.replacingTags([tag]) }
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = CollectionSnapshotCache(root: root)
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: cards)),
+            snapshot: cache,
+            now: Date.init
+        )
+        feature.useAccount("collector@example.com")
+        try await feature.load(filters: .unfiltered).get()
+        let row = try #require(feature.cards.first)
+        let storedScope = CollectionSnapshotCache.Scope(collectionID: CardsTestIDs.secondary)
+        cache.save(
+            [.init(card: row.card, price: row.price, imageURL: row.imageURL, contentHash: "old")],
+            for: storedScope
+        )
+        let filters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: nil,
+            rarity: nil,
+            sort: nil,
+            tagID: tag.id
+        )
+        try await feature.load(filters: filters).get()
+        _ = try await feature.listTags(query: "Japan trip", cursor: nil, force: false).get()
+
+        let saved = try await feature.updateTag(id: tag.id, with: .init(name: "Japan 2026", colorHex: "#172554")).get()
+        #expect(feature.currentTag(tag) == saved)
+        #expect(feature.matchesListFilters(filters))
+        #expect(feature.cards.map(\.card.tags) == cards.map { _ in [saved] })
+        let cached = try #require(cache.rows(for: storedScope)?.first)
+        #expect(cached.card.tags == [saved])
+        #expect(cached.price == row.price)
+        #expect(cached.imageURL == row.imageURL)
+        #expect(cached.contentHash == nil)
+        let oldSearch = try await feature.listTags(query: "Japan trip", cursor: nil, force: false).get()
+        #expect(oldSearch.entries.isEmpty)
+    }
+
+    @Test
+    func `A failed tag edit leaves the known tag and collection revision intact`() async {
+        let tag = CardTag(id: CardsTestIDs.primary, name: "Japan trip", colorHex: "#FDE68A")
+        let feature = makeFeature(.serverUnavailable)
+        let revision = feature.collectionRevision
+        let result = await feature.updateTag(id: tag.id, with: .init(name: "Japan 2026", colorHex: "#172554"))
+        #expect(result == .failure(.unavailable))
+        #expect(feature.currentTag(tag) == tag)
+        #expect(feature.collectionRevision == revision)
+    }
+
+    @Test
+    func `A tag update response cannot modify the next account`() async {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let feature = makePendingFeature(transport, snapshot: .init(root: root), now: Date.init)
+        let tag = CardTag(id: CardsTestIDs.primary, name: "Japan trip", colorHex: "#FDE68A")
+        let path = "/app-api/cards/tags/\(tag.id.uuidString.lowercased())"
+        feature.useAccount("first@example.com")
+        let pending = Task {
+            await feature.updateTag(id: tag.id, with: .init(name: "Japan 2026", colorHex: "#172554"))
+        }
+        await transport.waitForRequest(path)
+        feature.useAccount("second@example.com")
+        await transport.completeTagUpdate(path, id: tag.id)
+        #expect(await pending.value == .failure(.unauthorized))
+        #expect(feature.currentTag(tag) == tag)
+        #expect(feature.collectionRevision == 0)
+    }
+
+    @Test
     func `Empty load clears cards`() async throws {
         let feature = makeFeature(.empty)
         try await feature.load(filters: .unfiltered)
@@ -1647,6 +1722,15 @@ private actor PendingCollectionTransport: ClientTransport {
             {"message":"Card not found","code":"CARD_NOT_FOUND"}
             """
         takeRequest(path).resume(returning: (HTTPResponse(status: .notFound), HTTPBody(body)))
+    }
+
+    func completeTagUpdate(_ path: String, id: UUID) {
+        completeJSON(
+            path,
+            body: """
+                {"id":"\(id)","name":"Japan 2026","color_hex":"#172554"}
+                """
+        )
     }
 
     func completeUpdate(_ path: String, id: UUID) {

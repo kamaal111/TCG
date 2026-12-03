@@ -11,6 +11,7 @@ import TCGCurrency
 import TCGSnapshotTesting
 import Testing
 
+@testable import TCGCards
 @testable import TCGClient
 @testable import TCGSettings
 
@@ -25,11 +26,13 @@ struct TCGSettingsScreenSnapshotTests {
         )
         try await auth.signIn(email: "john.doe@example.com", password: "Example-password1").get()
         #expect(auth.isLoggedIn)
+        let cards = TCGCards(client: .preview(hasValidCredentials: true))
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
+                    tagManagementCards: cards,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -116,6 +119,7 @@ struct TCGSettingsScreenSnapshotTests {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
+                    tagManagementCards: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -137,6 +141,7 @@ struct TCGSettingsScreenSnapshotTests {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
+                    tagManagementCards: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -156,6 +161,7 @@ struct TCGSettingsScreenSnapshotTests {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
+                    tagManagementCards: nil,
                     onExport: { .success(URL(fileURLWithPath: "/tmp/cards.csv")) },
                     onDownloadTemplate: { .success(URL(fileURLWithPath: "/tmp/cards-template.csv")) },
                     onImport: { _ in }
@@ -182,6 +188,7 @@ struct TCGSettingsScreenSnapshotTests {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
+                    tagManagementCards: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil

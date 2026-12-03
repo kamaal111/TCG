@@ -1,7 +1,7 @@
 import type { CardsPaginationQuery, CardGame } from './schemas/params.ts';
 import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
-import type { CardTag, CardTagSelection, CardTagsQuery } from './schemas/tags.ts';
+import type { CardTag, CardTagSelection, CardTagsQuery, NewCardTag } from './schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
@@ -27,6 +27,7 @@ export interface SetOwnershipCard {
 /** Each mutation is atomic; collection pages and set choices share a snapshot. */
 export interface CardRepository {
   listTags(query: CardTagsQuery): Promise<{ entries: CardTag[]; next_cursor: string | null }>;
+  updateTag(tagId: string, values: NewCardTag): Promise<CardTag | undefined>;
   listSetOwnership(game: CardGame): Promise<SetOwnershipCard[]>;
   listCollection(
     options: CardsPaginationQuery & {

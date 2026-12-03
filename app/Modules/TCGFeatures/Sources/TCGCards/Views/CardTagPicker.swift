@@ -3,6 +3,12 @@ import TCGClient
 import TCGDesignSystem
 import TCGListSupport
 
+public struct TCGManageCardTagsScreen: View {
+    public init() {}
+
+    public var body: some View { CardTagPicker() }
+}
+
 struct CardTagPicker: View {
     @Environment(TCGCards.self) private var cards
     @Environment(\.dismiss) private var dismiss
@@ -14,13 +20,15 @@ struct CardTagPicker: View {
     @State private var hasError = false
     @State private var showsCreateForm = false
     @State private var createdTag: NewCardTag?
+    @State private var editedTag: CardTag?
+    @State private var revision = 0
     @State private var needsFreshPage: Bool
     @State private var continuationTask: Task<Void, Never>?
 
     private let title: Text
     private let allowsClearing: Bool
     private let selectedID: UUID?
-    private let onSelect: (CardTag?) -> Void
+    private let onSelect: ((CardTag?) -> Void)?
     private let onCreate: ((NewCardTag) -> Void)?
 
     init(
@@ -41,11 +49,28 @@ struct CardTagPicker: View {
         _needsFreshPage = State(initialValue: needsFreshPage)
     }
 
+    fileprivate init() {
+        title = Text("Tags", bundle: .module)
+        allowsClearing = false
+        selectedID = nil
+        onSelect = nil
+        onCreate = nil
+        _search = State(initialValue: "")
+        _needsFreshPage = State(initialValue: true)
+    }
+
+    private struct Search: Equatable {
+        let query: String
+        let revision: Int
+    }
+
     private static var emptyPages: CursorPages<CardTag, UUID> {
         .init(rows: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0), identity: \.id)
     }
 
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var request: Search { .init(query: query, revision: revision) }
+    private var isManaging: Bool { onSelect == nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,16 +88,26 @@ struct CardTagPicker: View {
                 if completedSearch == query {
                     ForEach(pages.rows) { tag in
                         Button {
-                            select(tag)
+                            if isManaging {
+                                editedTag = tag
+                            } else {
+                                select(tag)
+                            }
                         } label: {
                             HStack {
                                 CardTagChip(name: tag.name, colorHex: tag.colorHex)
                                 Spacer()
                                 if selectedID == tag.id { Image(systemName: "checkmark") }
+                                if isManaging {
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+                                }
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(isManaging && cards.isReadOnly)
                     }
                     if pages.rows.isEmpty && !isLoading && !hasError {
                         Text("No tags found", bundle: .module).foregroundStyle(.secondary)
@@ -109,17 +144,20 @@ struct CardTagPicker: View {
             }
         }
         .sheet(isPresented: $showsCreateForm, onDismiss: addedDraft) {
-            CardTagEditor(initialName: String(query.prefix(60))) { createdTag = $0 }
+            CardTagEditor(mode: .create(String(query.prefix(60))) { createdTag = $0 })
+        }
+        .sheet(item: $editedTag) { tag in
+            CardTagEditor(mode: .edit(tag) { await update(tag, with: $0) })
         }
         .onDisappear { continuationTask?.cancel() }
-        .task(id: query) { [query] in
+        .task(id: request) { [request] in
             continuationTask?.cancel()
             hasError = false
             isLoading = false
-            if !query.isEmpty && !needsFreshPage {
+            if !request.query.isEmpty && !needsFreshPage {
                 do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
             }
-            await load(query: query, cursor: nil, force: needsFreshPage)
+            await load(request: request, cursor: nil, force: needsFreshPage)
         }
     }
 
@@ -129,22 +167,32 @@ struct CardTagPicker: View {
         dismiss()
     }
 
+    private func update(_ tag: CardTag, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
+        let result = await cards.updateTag(id: tag.id, with: values)
+        if case .success = result {
+            completedSearch = nil
+            needsFreshPage = true
+            revision += 1
+        }
+        return result
+    }
+
     private func select(_ tag: CardTag?) {
-        onSelect(tag)
+        onSelect?(tag)
         dismiss()
     }
 
     private func loadContinuation(cursor: String?, force: Bool) {
-        let query = query
-        continuationTask = Task { await load(query: query, cursor: cursor, force: force) }
+        let request = request
+        continuationTask = Task { await load(request: request, cursor: cursor, force: force) }
     }
 
-    private func load(query: String, cursor: String?, force: Bool) async {
-        guard !isLoading, self.query == query else { return }
+    private func load(request: Search, cursor: String?, force: Bool) async {
+        guard !isLoading, self.request == request else { return }
         isLoading = true
         hasError = false
-        let result = await cards.listTags(query: query, cursor: cursor, force: force)
-        guard !Task.isCancelled, self.query == query else { return }
+        let result = await cards.listTags(query: request.query, cursor: cursor, force: force)
+        guard !Task.isCancelled, self.request == request else { return }
 
         isLoading = false
         switch result {
@@ -157,7 +205,7 @@ struct CardTagPicker: View {
                 return
             }
             pages = updated
-            completedSearch = query
+            completedSearch = request.query
             needsFreshPage = false
         case .failure:
             hasError = true
@@ -167,25 +215,69 @@ struct CardTagPicker: View {
 }
 
 private struct CardTagEditor: View {
+    enum Mode {
+        case create(String, (NewCardTag) -> Void)
+        case edit(CardTag, (NewCardTag) async -> Result<CardTag, UpdateCardTagError>)
+    }
+
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
-    @State private var hex = CardTagColor.presets[0].hex
-    let onCreate: (NewCardTag) -> Void
+    @State private var hex: String
+    @State private var isSaving = false
+    @State private var error: UpdateCardTagError?
+    private let mode: Mode
 
-    init(initialName: String, onCreate: @escaping (NewCardTag) -> Void) {
-        _name = State(initialValue: initialName)
-        self.onCreate = onCreate
+    init(mode: Mode) {
+        self.mode = mode
+        switch mode {
+        case .create(let name, _):
+            _name = State(initialValue: name)
+            _hex = State(initialValue: CardTagColor.presets[0].hex)
+        case .edit(let tag, _):
+            _name = State(initialValue: tag.name)
+            _hex = State(initialValue: tag.colorHex)
+        }
     }
 
     private var tagName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
     }
     private var color: CardTagColor? { CardTagColor(hex: hex) }
-    private var canCreate: Bool { !tagName.isEmpty && tagName.unicodeScalars.count <= 60 && color != nil }
+    private var canSubmit: Bool {
+        guard !isSaving, !tagName.isEmpty, tagName.unicodeScalars.count <= 60, !tagName.contains("\0"),
+            let color
+        else { return false }
+        if case .edit(let tag, _) = mode { return tagName != tag.name || color.hex != tag.colorHex }
+        return true
+    }
+
+    private var isEditing: Bool {
+        if case .edit = mode { return true }
+        return false
+    }
+
+    private var failureMessage: String? {
+        switch error {
+        case nil: nil
+        case .badRequest(let issues):
+            if issues.contains(where: { $0.code == "duplicate_tag_name" }) {
+                String(localized: "A tag with this name already exists.", bundle: .module)
+            } else {
+                String(localized: "Check the tag name and color and try again.", bundle: .module)
+            }
+        case .unauthorized:
+            String(localized: "Sign in again to edit this tag.", bundle: .module)
+        case .notFound:
+            String(localized: "This tag is no longer available.", bundle: .module)
+        case .unavailable:
+            String(localized: "Couldn’t save the tag. Try again.", bundle: .module)
+        }
+    }
 
     var body: some View {
         Form {
             TextField(text: $name) { Text("Tag name", bundle: .module) }
+            if let failureMessage { TCGInlineError(failureMessage) }
             HStack {
                 ForEach(CardTagColor.presets, id: \.hex) { preset in
                     Button {
@@ -221,23 +313,47 @@ private struct CardTagEditor: View {
             }
         }
         .padding()
+        .disabled(isSaving)
+        .interactiveDismissDisabled(isSaving)
+        .onChange(of: name) { _, _ in error = nil }
+        .onChange(of: hex) { _, _ in error = nil }
         #if os(macOS)
-            .frame(width: 380, height: 280)
+            .frame(width: 380, height: isEditing ? 310 : 280)
         #endif
         .tcgSheet(
-            Text("New Tag", bundle: .module),
+            isEditing ? Text("Edit Tag", bundle: .module) : Text("New Tag", bundle: .module),
             closeLabel: Text("Cancel", bundle: .module),
-            closeDisabled: false,
+            closeDisabled: isSaving,
             onClose: nil
         ) {
             Button {
-                guard canCreate, let color else { return }
-                onCreate(NewCardTag(name: tagName, colorHex: color.hex))
-                dismiss()
+                Task { await submit() }
             } label: {
-                Text("Add Tag", bundle: .module)
+                if isSaving {
+                    ProgressView().controlSize(.small)
+                } else {
+                    isEditing ? Text("Save", bundle: .module) : Text("Add Tag", bundle: .module)
+                }
             }
-            .disabled(!canCreate)
+            .disabled(!canSubmit)
+        }
+    }
+
+    private func submit() async {
+        guard canSubmit, let color else { return }
+        let values = NewCardTag(name: tagName, colorHex: color.hex)
+        switch mode {
+        case .create(_, let onCreate):
+            onCreate(values)
+            dismiss()
+        case .edit(_, let onSave):
+            isSaving = true
+            error = nil
+            defer { isSaving = false }
+            switch await onSave(values) {
+            case .success: dismiss()
+            case .failure(let failure): error = failure
+            }
         }
     }
 }

@@ -33,6 +33,12 @@ public struct CardWithPrice: Codable, Hashable, Sendable {
         )
     }
 
+    public func replacingTag(_ tag: CardTag) -> Self {
+        let updated = card.replacingTag(tag)
+        guard updated != card else { return self }
+        return Self(card: updated, price: price, imageURL: imageURL)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case card
         case price

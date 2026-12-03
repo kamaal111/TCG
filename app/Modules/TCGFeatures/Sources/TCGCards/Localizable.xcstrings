@@ -86,6 +86,9 @@
         }
       }
     },
+    "A tag with this name already exists." : {
+
+    },
     "Add" : {
 
     },
@@ -204,6 +207,9 @@
     "Change page dimensions?" : {
 
     },
+    "Check the tag name and color and try again." : {
+
+    },
     "Check your selected tags. If a name already exists, choose the saved tag." : {
 
     },
@@ -291,6 +297,9 @@
     "Couldn’t load tags." : {
 
     },
+    "Couldn’t save the tag. Try again." : {
+
+    },
     "Create collection" : {
 
     },
@@ -367,6 +376,9 @@
 
     },
     "Edit Purchase" : {
+
+    },
+    "Edit Tag" : {
 
     },
     "Edit card" : {
@@ -776,6 +788,9 @@
     "Shorten the set name to 200 characters or fewer." : {
 
     },
+    "Sign in again to edit this tag." : {
+
+    },
     "Slot contents" : {
 
     },
@@ -834,6 +849,9 @@
 
     },
     "This purchase ID is repeated. Remove the duplicate row or use a different purchase ID." : {
+
+    },
+    "This tag is no longer available." : {
 
     },
     "Total" : {

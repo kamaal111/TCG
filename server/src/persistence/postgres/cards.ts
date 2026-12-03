@@ -43,7 +43,7 @@ import {
 import type { CardRepository, ResolvedCSVCard } from '../../cards/repository.ts';
 import type { ImportCard, UpdateCard } from '../../cards/schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schemas/responses.ts';
-import type { CardTag, CardTagSelection } from '../../cards/schemas/tags.ts';
+import type { CardTag, CardTagSelection, NewCardTag } from '../../cards/schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from '../../cards/types.ts';
 import { encodeCardCursor } from '../../cards/utils/pagination.ts';
 import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
@@ -93,6 +93,10 @@ export class PostgresCardRepository implements CardRepository {
 
   listTags(query: Parameters<CardRepository['listTags']>[0]) {
     return this.tagRepository.list(query);
+  }
+
+  updateTag(tagId: string, values: NewCardTag) {
+    return this.tagRepository.update(tagId, values);
   }
 
   async listSetOwnership(game: typeof card.$inferSelect.game) {

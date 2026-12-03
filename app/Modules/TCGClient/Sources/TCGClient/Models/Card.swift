@@ -131,6 +131,13 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
         return card
     }
 
+    func replacingTag(_ tag: CardTag) -> Self {
+        guard let index = tags.firstIndex(where: { $0.id == tag.id }), tags[index] != tag else { return self }
+        var tags = self.tags
+        tags[index] = tag
+        return replacingTags(tags)
+    }
+
     public var quantities: [CardConditionQuantity] {
         let totals = CardConditionQuantity.totals(
             purchases.map { CardConditionQuantity(condition: $0.condition, quantity: $0.quantity) }

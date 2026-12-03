@@ -146,7 +146,7 @@ public struct TCGCardsListScreen: View {
                 availableSets: cardCollection.availableSetNames,
                 availableIllustrators: cardCollection.availableIllustrators,
                 availableRarities: cardCollection.availableRarities,
-                tagName: model.selectedTag?.name,
+                tagName: model.selectedTag.map { cardCollection.currentTag($0).name },
                 tagControl: binder == nil
                     ? .action(id: "tag", title: Text("Filter by tag", bundle: .module)) { showsTagFilter = true }
                     : nil
