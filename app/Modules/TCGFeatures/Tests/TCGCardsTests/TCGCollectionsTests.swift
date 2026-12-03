@@ -58,8 +58,77 @@ struct TCGCollectionsTests {
         #expect(cache.containsSnapshot(for: account))
         #expect(!cache.containsSnapshot(for: "other@example.test"))
         let preview = try #require(await cache.startupRows(for: account))
-        #expect(preview.cards == [pricedFirst, secondRow])
+        #expect(Set(preview.cards) == [pricedFirst, secondRow])
         #expect(await cache.startupRows(for: "other@example.test") == nil)
+    }
+
+    @Test func `Offline collections restore multiple layouts and offer a list when the layout is missing`() async throws
+    {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CollectionSnapshotCache(root: directory)
+        let account = "owner@example.test"
+        let card = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let row = CardWithPrice(card: card, price: nil, imageURL: nil)
+        let first = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
+        let second = CardBinderCollection(
+            id: CardsTestIDs.secondary,
+            name: "Second binder",
+            isUnfiled: false,
+            columns: 1,
+            rows: 1,
+            revision: 1,
+            pages: []
+        )
+        let list = CardCollectionSummary(id: CardsTestIDs.third, name: "Unfiled", isUnfiled: true, revision: 0)
+        let summaryOnly = CardCollectionSummary(id: UUID(), name: "Unopened", isUnfiled: false, revision: 0)
+        let summaries = [first.summary, second.summary, list, summaryOnly]
+        cache.useAccount(account)
+        cache.save([row], for: .allCards)
+        cache.saveCollections(summaries, selected: first)
+        cache.saveCollections(summaries, selected: second)
+        let saved = try #require(await cache.savedCollection(for: account))
+
+        let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
+        let cards = TCGCards(client: client)
+        cards.useDownloadedCards(saved.cards)
+        let collections = TCGCollections(client: client, defaults: nil)
+        collections.useDownload(saved)
+
+        #expect(Set(collections.namedCollections) == Set(summaries))
+        await collections.select(.named(first.id), using: cards, loadsList: true)
+        #expect(collections.selected == first)
+        await collections.select(.named(second.id), using: cards, loadsList: true)
+        #expect(collections.selected == second)
+        await collections.select(.named(list.id), using: cards, loadsList: true)
+        #expect(collections.selected == nil)
+        #expect(collections.hasSavedCards(in: list))
+        #expect(cards.cards == [row])
+        await collections.select(.named(summaryOnly.id), using: cards, loadsList: true)
+        #expect(collections.selectedSummary == summaryOnly)
+        #expect(!collections.hasSavedCards(in: summaryOnly))
+        #expect(cards.cards.isEmpty)
+    }
+
+    @Test func `A confirmed deletion suppresses an older copy from the download`() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CollectionSnapshotCache(root: directory)
+        let account = "owner@example.test"
+        let card = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let row = CardWithPrice(card: card, price: nil, imageURL: nil)
+        let layout = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
+        cache.useAccount(account)
+        cache.save([row], for: .allCards)
+        cache.saveCollections([layout.summary], selected: layout)
+        cache.removeCard(card.id)
+        cache.removeCollection(layout.id)
+
+        var saved = try #require(await cache.savedCollection(for: account))
+        saved.include(cards: [row], layouts: [layout])
+
+        #expect(saved.isEmpty)
+        #expect(saved.layouts.isEmpty)
     }
 
     @Test func `Wishlist reopens by account and keeps card form context only within a session`() async throws {
@@ -167,7 +236,7 @@ struct TCGCollectionsTests {
         cards.useDownloadedCards(savedCards)
         collections.useDownload(cards: savedCards, collections: [favorites, empty, unfiled])
 
-        #expect(collections.namedCollections.map(\.id) == [favorites.id, empty.id, unfiled.id])
+        #expect(Set(collections.namedCollections.map(\.id)) == [favorites.id, empty.id, unfiled.id])
         await collections.select(.named(favorites.id), using: cards, loadsList: true)
         #expect(try await collections.page(page.id, using: cards, force: false).get().cards == [first])
         await collections.select(.named(empty.id), using: cards, loadsList: true)
@@ -190,7 +259,7 @@ struct TCGCollectionsTests {
         await collections.select(.named(unfiled.id), using: cards, loadsList: true)
         #expect(cards.cards == savedCards.filter { $0.card.collectionID == nil })
         await collections.select(.allCards, using: cards, loadsList: true)
-        #expect(cards.cards == savedCards)
+        #expect(Set(cards.cards) == Set(savedCards))
     }
 
     @Test func `Creating a collection from a card draft preserves the draft and the browsed collection`() async throws {

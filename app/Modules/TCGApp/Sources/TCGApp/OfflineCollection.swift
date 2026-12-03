@@ -3,7 +3,9 @@ import KamaalExtensions
 import KamaalLogger
 import LocalAuthentication
 import Observation
+import TCGCards
 import TCGClient
+import TCGImageLoading
 import TCGUtils
 
 @MainActor
@@ -21,6 +23,7 @@ final class OfflineCollection {
     private let grant: any OfflineCollectionAccess
     private let client: TCGOfflineCollectionClient?
     private let hasFreshAuthToken: () -> Bool
+    private let loadBrowsingCache: (String) async -> SavedCollection?
     private let namespace: String
     private let session: URLSession
     private let defaults: UserDefaults
@@ -34,6 +37,7 @@ final class OfflineCollection {
 
     private(set) var hasDownload = false
     private(set) var hasPendingDownload = false
+    var hasLocalDownload: Bool { hasDownload || hasPendingDownload }
     private(set) var lastSync: Date?
     private(set) var missingImages = 0
     private(set) var progress: Double?
@@ -64,7 +68,7 @@ final class OfflineCollection {
         )
     }
 
-    init(
+    convenience init(
         client: TCGClient,
         defaults: UserDefaults,
         store: OfflineCollectionStore,
@@ -72,7 +76,28 @@ final class OfflineCollection {
         hasFreshAuthToken: (() -> Bool)?,
         logger: KamaalLogger
     ) {
+        self.init(
+            client: client,
+            defaults: defaults,
+            store: store,
+            grant: grant,
+            hasFreshAuthToken: hasFreshAuthToken,
+            logger: logger,
+            loadBrowsingCache: TCGCards.savedCollection
+        )
+    }
+
+    init(
+        client: TCGClient,
+        defaults: UserDefaults,
+        store: OfflineCollectionStore,
+        grant: any OfflineCollectionAccess,
+        hasFreshAuthToken: (() -> Bool)?,
+        logger: KamaalLogger,
+        loadBrowsingCache: @escaping (String) async -> SavedCollection?
+    ) {
         self.logger = logger
+        self.loadBrowsingCache = loadBrowsingCache
         self.client = client.offlineCollection
         self.hasFreshAuthToken = hasFreshAuthToken ?? { client.hasFreshAuthToken }
         self.defaults = defaults
@@ -180,7 +205,7 @@ final class OfflineCollection {
 
     func cachedCollection(for account: String) -> (cards: [CardWithPrice], collections: [CardBinderCollection]) {
         let identity = "\(namespace)|\(account)"
-        guard hasFreshAuthToken(), let snapshot = try? store.read(.downloaded), snapshot.owner == identity else {
+        guard hasFreshAuthToken(), let snapshot = try? localSnapshot(), snapshot.owner == identity else {
             return ([], [])
         }
 
@@ -188,8 +213,8 @@ final class OfflineCollection {
     }
 
     func openWithFreshToken() {
-        guard hasDownload, let signedInOwner, signedInOwner == owner, hasFreshAuthToken(),
-            let snapshot = try? store.read(.downloaded), snapshot.owner == signedInOwner
+        guard hasLocalDownload, let signedInOwner, signedInOwner == owner, hasFreshAuthToken(),
+            let snapshot = try? localSnapshot(), snapshot.owner == signedInOwner
         else { return }
         opened = snapshot
     }
@@ -197,7 +222,7 @@ final class OfflineCollection {
     func open(reason: String) async {
         openWithFreshToken()
         guard opened == nil else { return }
-        guard hasDownload, unlockAttempt == nil else { return }
+        guard hasLocalDownload, unlockAttempt == nil else { return }
         let attempt = UUID()
         unlockAttempt = attempt
         unlockFailed = false
@@ -221,7 +246,7 @@ final class OfflineCollection {
     }
 
     func hasStartupDownload(for account: String) -> Bool {
-        hasDownload && owner == "\(namespace)|\(account)"
+        hasLocalDownload && owner == "\(namespace)|\(account)"
     }
 
     func startupDownload(for account: String, using context: LAContext) async throws -> OfflineCollectionSnapshot? {
@@ -234,12 +259,25 @@ final class OfflineCollection {
     }
 
     private func unlockedDownload(for verifiedOwner: String) throws -> OfflineCollectionSnapshot {
-        guard let download = try store.read(.downloaded),
+        guard let download = try localSnapshot(),
             download.grantIdentity == verifiedOwner,
             download.owner == owner
         else { throw Failure.incomplete }
 
         return download
+    }
+
+    private func localSnapshot() throws -> OfflineCollectionSnapshot? {
+        let downloaded = try store.read(.downloaded)
+        guard let pending = try store.read(.pending) else { return downloaded }
+        guard let downloaded, pending.grantIdentity == downloaded.grantIdentity else { return downloaded ?? pending }
+
+        var combined = pending
+        let cardIDs = Set(pending.cards.map(\.card.id))
+        let collectionIDs = Set(pending.collections.map(\.id))
+        combined.cards += downloaded.cards.filter { !cardIDs.contains($0.card.id) }
+        combined.collections += downloaded.collections.filter { !collectionIDs.contains($0.id) }
+        return combined
     }
 
     func close() {
@@ -279,7 +317,7 @@ final class OfflineCollection {
     }
 
     func imageFile(for url: URL) -> URL? {
-        guard opened != nil, let key = OfflineCollectionStore.imageKey(url) else { return nil }
+        guard let key = OfflineCollectionStore.imageKey(url), store.hasImage(key) else { return nil }
         return store.imageFile(for: key)
     }
 
@@ -310,7 +348,9 @@ final class OfflineCollection {
         }
         owner = knownOwner
         if let download { updateStatus(download) }
-        if let download, pending?.etag == download.etag, pending?.grantIdentity == download.grantIdentity {
+        if let download, pending?.etag == download.etag, pending?.grantIdentity == download.grantIdentity,
+            pending?.entries == download.entries
+        {
             try store.clearPending()
             try store.removeUnusedImages(keeping: download.imageKeys)
         } else {
@@ -355,7 +395,7 @@ final class OfflineCollection {
             logArtworkCheck(fields: fields)
             return true
         }
-        guard var current = manifest else { throw Failure.incomplete }
+        guard let current = manifest else { throw Failure.incomplete }
         if let existing = downloaded ?? pending, existing.accountID != current.accountID {
             removeDownload()
             logger.warning(
@@ -364,33 +404,19 @@ final class OfflineCollection {
             )
             return false
         }
-        if !current.needsPreparation.isEmpty {
-            for offset in stride(from: 0, to: current.needsPreparation.count, by: 100) {
-                let batch = Array(current.needsPreparation.ranged(from: offset, to: offset + 100))
-                do {
-                    _ = try await client.prepare(batch)
-                } catch OfflineCollectionError.unauthorized {
-                    throw OfflineCollectionError.unauthorized
-                } catch {
-                    try check(token)
-                    logger.warning("offline.sync.preparation_failed", fields: fields)
-                    break
-                }
-                try check(token)
-            }
-            let refreshed = try await client.manifest(etag: nil)
-            try check(token)
-            guard let refreshed, refreshed.accountID == current.accountID else {
-                throw OfflineCollectionError.changed
-            }
-            current = refreshed
-        }
 
-        let startingPoint = pending?.etag == current.etag ? pending : downloaded
-        var next = try await downloadRecords(client: client, manifest: current, previous: startingPoint, owner: owner)
+        let account = String(owner.dropFirst(namespace.count + 1))
+        let browsing = await loadBrowsingCache(account)
         try check(token)
-        try store.save(next, in: .pending)
-        hasPendingDownload = true
+        var next = try await downloadRecords(
+            client: client,
+            manifest: current,
+            downloaded: downloaded,
+            pending: pending,
+            browsing: browsing,
+            owner: owner,
+            token: token
+        )
         if try await client.manifest(etag: current.etag) != nil { throw OfflineCollectionError.changed }
         try check(token)
         try grant.create(owner: next.grantIdentity)
@@ -408,6 +434,19 @@ final class OfflineCollection {
         try store.removeUnusedImages(keeping: next.imageKeys)
         try await refreshImages(for: next, token: token)
         logArtworkCheck(fields: fields)
+        for offset in stride(from: 0, to: current.needsPreparation.count, by: 100) {
+            let batch = Array(current.needsPreparation.ranged(from: offset, to: offset + 100))
+            do {
+                _ = try await client.prepare(batch)
+            } catch OfflineCollectionError.unauthorized {
+                throw OfflineCollectionError.unauthorized
+            } catch {
+                try check(token)
+                logger.warning("offline.sync.preparation_failed", fields: fields)
+                break
+            }
+            try check(token)
+        }
         return true
     }
 
@@ -434,20 +473,69 @@ final class OfflineCollection {
     private func downloadRecords(
         client: TCGOfflineCollectionClient,
         manifest: OfflineCollectionManifest,
-        previous: OfflineCollectionSnapshot?,
-        owner: String
+        downloaded: OfflineCollectionSnapshot?,
+        pending: OfflineCollectionSnapshot?,
+        browsing: SavedCollection?,
+        owner: String,
+        token: UUID
     ) async throws -> OfflineCollectionSnapshot {
-        let previousEntries = Set(previous?.entries ?? [])
-        let retained = Set(manifest.entries.filter(previousEntries.contains))
-        let cardIDs = Set(retained.filter { $0.kind == .card }.map(\.id))
-        let collectionIDs = Set(retained.filter { $0.kind == .collection }.map(\.id))
-        var cards = previous?.cards.filter { cardIDs.contains($0.card.id) } ?? []
-        var collections = previous?.collections.filter { collectionIDs.contains($0.id) } ?? []
-        let changes = manifest.entries.filter { !retained.contains($0) }
+        var next = OfflineCollectionSnapshot(
+            owner: owner,
+            accountID: manifest.accountID,
+            etag: manifest.etag,
+            entries: [],
+            cards: [],
+            collections: [],
+            unavailableImages: [],
+            checkedAt: nil
+        )
+        let completed = [pending, downloaded]
+            .compactMap { $0 }
+            .filter { $0.owner == owner && $0.accountID == manifest.accountID }
+        let stored = completed.map { snapshot in
+            (
+                entries: Dictionary(grouping: snapshot.entries, by: \.id),
+                cards: Dictionary(grouping: snapshot.cards, by: \.card.id),
+                layouts: Dictionary(grouping: snapshot.collections, by: \.id)
+            )
+        }
+        let browsingCards = Dictionary(grouping: browsing?.cards ?? [], by: \.card.id)
+        let browsingLayouts = Dictionary(grouping: browsing?.layouts ?? [], by: \.id)
+        var changes: [OfflineCollectionEntry] = []
+        for entry in manifest.entries {
+            let matching = stored.first { candidate in
+                candidate.entries[entry.id]?.contains { $0.kind == entry.kind && $0.hash == entry.hash } == true
+            }
+            switch entry.kind {
+            case .card:
+                let local = browsingCards[entry.id]?.first
+                if let card = matching?.cards[entry.id]?.first {
+                    next.cards.append(card)
+                } else if let hash = entry.contentHash, let local, local.contentHash == hash {
+                    next.cards.append(local)
+                } else {
+                    changes.append(entry)
+                    continue
+                }
+            case .collection:
+                let local = browsingLayouts[entry.id]?.first
+                if let layout = matching?.layouts[entry.id]?.first {
+                    next.collections.append(layout)
+                } else if let revision = entry.layoutRevision, let local, local.revision == revision {
+                    next.collections.append(local)
+                } else {
+                    changes.append(entry)
+                    continue
+                }
+            }
+            next.entries.append(entry)
+        }
+        if !next.entries.isEmpty { try saveCheckpoint(next) }
         for offset in stride(from: 0, to: changes.count, by: 100) {
-            try Task.checkCancellation()
+            try check(token)
             let batch = Array(changes.ranged(from: offset, to: offset + 100))
             let records = try await client.records(batch)
+            try check(token)
             let expectedCards = Set(batch.filter { $0.kind == .card }.map(\.id))
             let expectedCollections = Set(batch.filter { $0.kind == .collection }.map(\.id))
             guard records.cards.count == expectedCards.count,
@@ -455,22 +543,25 @@ final class OfflineCollection {
                 records.collections.count == expectedCollections.count,
                 Set(records.collections.map(\.id)) == expectedCollections
             else { throw Failure.incomplete }
-            cards.append(contentsOf: records.cards)
-            collections.append(contentsOf: records.collections)
+            next.cards.append(contentsOf: records.cards)
+            next.collections.append(contentsOf: records.collections)
+            next.entries.append(contentsOf: batch)
+            try saveCheckpoint(next)
         }
-        guard cards.count + collections.count == manifest.entries.count else { throw Failure.incomplete }
-        return OfflineCollectionSnapshot(
-            owner: owner,
-            accountID: manifest.accountID,
-            etag: manifest.etag,
-            entries: manifest.entries,
-            cards: cards.sorted {
-                ($0.card.createdAt, $0.card.id.uuidString) > ($1.card.createdAt, $1.card.id.uuidString)
-            },
-            collections: collections.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending },
-            unavailableImages: [],
-            checkedAt: nil
-        )
+        guard next.entries.count == manifest.entries.count else { throw Failure.incomplete }
+        next.entries = manifest.entries
+        next.cards.sort {
+            ($0.card.createdAt, $0.card.id.uuidString) > ($1.card.createdAt, $1.card.id.uuidString)
+        }
+        next.collections.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return next
+    }
+
+    private func saveCheckpoint(_ snapshot: OfflineCollectionSnapshot) throws {
+        if !hasLocalDownload { try grant.create(owner: snapshot.grantIdentity) }
+        try store.save(snapshot, in: .pending)
+        hasPendingDownload = true
+        if opened != nil { opened = try localSnapshot() }
     }
 
     private enum ArtworkDownload: Sendable {
@@ -488,6 +579,9 @@ final class OfflineCollection {
                 for (key, url) in missing.ranged(from: offset, to: offset + 2) {
                     group.addTask { [session] in
                         do {
+                            if let data = await ImageLoader.shared.cachedData(for: url) {
+                                return (key, .downloaded(data))
+                            }
                             if let data = try await OfflineCollectionStore.fetchImage(url, session: session) {
                                 return (key, .downloaded(data))
                             }

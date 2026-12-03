@@ -45,6 +45,9 @@ final class CollectionSnapshotCache {
     private struct Snapshot: Codable, Sendable {
         var summaries: [CardCollectionSummary] = []
         var selected: CardBinderCollection?
+        var layouts: [UUID: CardBinderCollection]?
+        var deletedCards: Set<UUID>?
+        var deletedCollections: Set<UUID>?
         var pages: [Page] = []
         var summariesCheckedAt: Date?
         var verifiedCards: [UUID: VerifiedCard]?
@@ -60,6 +63,11 @@ final class CollectionSnapshotCache {
     func summariesAreFresh(at now: Date) -> Bool { CachedListLoad.isFresh(snapshot.summariesCheckedAt, at: now) }
 
     func saveSummaries(_ summaries: [CardCollectionSummary], checkedAt now: Date) {
+        let current = Set(summaries.map(\.id))
+        let missing = Set(snapshot.summaries.map(\.id)).subtracting(current)
+        snapshot.deletedCollections = (snapshot.deletedCollections ?? []).union(missing).subtracting(current)
+        for id in missing { snapshot.layouts?.removeValue(forKey: id) }
+        if let selected = snapshot.selected, !current.contains(selected.id) { snapshot.selected = nil }
         snapshot.summaries = summaries
         snapshot.summariesCheckedAt = now
         write()
@@ -96,7 +104,10 @@ final class CollectionSnapshotCache {
             }
         }
         var verified = (snapshot.verifiedCards ?? [:]).filter { CachedListLoad.isFresh($0.value.checkedAt, at: now) }
-        for row in rows { verified[row.card.id] = VerifiedCard(row: row, checkedAt: now) }
+        for row in rows {
+            verified[row.card.id] = VerifiedCard(row: row, checkedAt: now)
+            snapshot.deletedCards?.remove(row.card.id)
+        }
         snapshot.verifiedCards = verified
         write()
     }
@@ -149,23 +160,26 @@ final class CollectionSnapshotCache {
     }
 
     func startupRows(for account: String) async -> (cards: [CardWithPrice], collections: [CardBinderCollection])? {
+        guard let saved = await savedCollection(for: account), !saved.cards.isEmpty else { return nil }
+
+        return (saved.cards, saved.layouts)
+    }
+
+    func savedCollection(for account: String) async -> SavedCollection? {
         guard let saved = await store.read(account: account) else { return nil }
 
-        var rows: [CardWithPrice] = []
-        var positions: [UUID: Int] = [:]
-        for page in saved.pages {
-            for row in page.cards {
-                if let index = positions[row.card.id] {
-                    if row.card.updatedAt > rows[index].card.updatedAt { rows[index] = row }
-                } else {
-                    positions[row.card.id] = rows.count
-                    rows.append(row)
-                }
-            }
-        }
-        guard !rows.isEmpty else { return nil }
-
-        return (rows, saved.selected.map { [$0] } ?? [])
+        var local = SavedCollection(
+            cards: [],
+            summaries: saved.summaries,
+            layouts: (saved.layouts?.values.map { $0 } ?? []) + (saved.selected.map { [$0] } ?? []),
+            deletedCards: saved.deletedCards ?? [],
+            deletedCollections: saved.deletedCollections ?? []
+        )
+        local.include(
+            cards: saved.pages.flatMap(\.cards) + (saved.verifiedCards?.values.map(\.row) ?? []),
+            layouts: []
+        )
+        return local
     }
 
     func save(_ cards: [CardWithPrice], for scope: Scope) {
@@ -187,10 +201,16 @@ final class CollectionSnapshotCache {
     func saveCollections(_ summaries: [CardCollectionSummary], selected: CardBinderCollection?) {
         snapshot.summaries = summaries
         snapshot.selected = selected
+        if let selected {
+            var layouts = snapshot.layouts ?? [:]
+            layouts[selected.id] = selected
+            snapshot.layouts = layouts
+        }
         write()
     }
 
     func removeCard(_ id: UUID) {
+        snapshot.deletedCards = (snapshot.deletedCards ?? []).union([id])
         snapshot.verifiedCards?.removeValue(forKey: id)
         snapshot.prices = snapshot.prices?.filter { $0.key.cardID != id }
         for index in snapshot.pages.indices {
@@ -200,6 +220,10 @@ final class CollectionSnapshotCache {
     }
 
     func removeCollection(_ id: UUID) {
+        snapshot.deletedCollections = (snapshot.deletedCollections ?? []).union([id])
+        snapshot.layouts?.removeValue(forKey: id)
+        if snapshot.selected?.id == id { snapshot.selected = nil }
+        snapshot.summaries.removeAll { $0.id == id }
         snapshot.pages.removeAll { $0.scope.collectionID == id }
         write()
     }

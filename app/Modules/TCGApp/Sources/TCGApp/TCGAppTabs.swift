@@ -123,14 +123,14 @@ struct TCGAppTabs: View {
             .id(auth.session?.email)
             .kamaalAuth(auth)
             .safeAreaInset(edge: .bottom) {
-                if startup.account != nil, auth.initiallyValidatingToken, startup.preview == nil {
+                if startup.account != nil, !auth.isLoggedIn, startup.preview == nil {
                     StartupCollectionUnlockControls(
                         isUnlocking: startup.isUnlocking,
                         needsUnlockHelp: startup.needsUnlockHelp,
                         unlock: unlockCachedCards
                     )
                     .padding()
-                } else if offline.hasDownload, !auth.isLoggedIn, !auth.initiallyValidatingToken {
+                } else if offline.hasLocalDownload, !auth.isLoggedIn, !auth.initiallyValidatingToken {
                     OfflineCollectionOpenButton(download: offline)
                         .padding()
                 }
@@ -141,6 +141,7 @@ struct TCGAppTabs: View {
                 if let preview = visibleStartupPreview {
                     StartupCollectionPreview(
                         preview: preview,
+                        download: offline,
                         isCheckingSession: auth.initiallyValidatingToken,
                         dismiss: startup.dismiss
                     )

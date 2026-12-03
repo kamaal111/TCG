@@ -70,6 +70,21 @@ struct CollectionContentView: View {
                     )
                 )
                 .id(selected.id)
+            } else if cards.isReadOnly, let summary = collections.selectedSummary {
+                if collections.hasSavedCards(in: summary) {
+                    TCGCardsListScreen(
+                        model: TCGCardsListScreenModel(preferences: nil),
+                        hidesScrollBackground: false
+                    )
+                    .id(summary.id)
+                    .navigationTitle(summary.name)
+                } else {
+                    ContentUnavailableView {
+                        Text(summary.name)
+                    } description: {
+                        Text("This collection’s cards haven’t been saved on this device.", bundle: .module)
+                    }
+                }
             } else if collections.selectedID != nil {
                 TCGCollectionLoadingView()
             } else {

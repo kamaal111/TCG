@@ -70,7 +70,8 @@ final class CollectionPricing {
             return CardWithPrice(
                 card: row.card.applyingPriceUpdate(update),
                 price: update.price,
-                imageURL: row.imageURL
+                imageURL: row.imageURL,
+                contentHash: row.contentHash
             )
         }
     }

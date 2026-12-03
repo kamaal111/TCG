@@ -2,6 +2,7 @@ import ImageIO
 import SwiftUI
 import TCGCards
 import TCGDesignSystem
+import TCGImageLoading
 
 struct OfflineCollectionSettings: View {
     @Bindable var download: OfflineCollection
@@ -52,7 +53,7 @@ struct OfflineCollectionSettings: View {
             }
             .disabled(download.progress != nil)
 
-            if download.hasDownload {
+            if download.hasLocalDownload {
                 OfflineCollectionOpenButton(download: download)
             }
             if download.hasDownload || download.hasPendingDownload || download.progress != nil || download.failed {
@@ -88,8 +89,22 @@ struct OfflineCollectionOpenButton: View {
 
 struct OfflineCollectionBrowser: View {
     let download: OfflineCollection
-    let snapshot: OfflineCollectionSnapshot
+    let saved: SavedCollection
+    let isPartial: Bool
     let canClose: Bool
+
+    init(download: OfflineCollection, saved: SavedCollection, isPartial: Bool, canClose: Bool) {
+        self.download = download
+        self.saved = saved
+        self.isPartial = isPartial
+        self.canClose = canClose
+    }
+
+    init(download: OfflineCollection, snapshot: OfflineCollectionSnapshot, canClose: Bool) {
+        var saved = SavedCollection()
+        saved.include(cards: snapshot.cards, layouts: snapshot.collections)
+        self.init(download: download, saved: saved, isPartial: download.hasPendingDownload, canClose: canClose)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -101,22 +116,34 @@ struct OfflineCollectionBrowser: View {
                 }
             }
             .padding()
+            if isPartial {
+                Text("Showing saved data. Some cards or collections may be missing.", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+            }
             Divider()
-            TCGDownloadedCollectionScreen(cards: snapshot.cards, collections: snapshot.collections)
-                .id(snapshot.etag)
+            TCGDownloadedCollectionScreen(saved: saved)
                 .cardImageLoader(DownloadedArtworkLoader(download: download))
         }
     }
 }
 
-private struct DownloadedArtworkLoader: CardImageLoader {
+struct DownloadedArtworkLoader: CardImageLoader {
     let download: OfflineCollection
 
     nonisolated func cachedImage(for url: URL) -> Image? { nil }
 
     nonisolated func image(for url: URL) async -> Image? {
-        guard let file = await download.imageFile(for: url),
+        if let file = await download.imageFile(for: url),
             let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        {
+            return Image(decorative: image, scale: 1)
+        }
+        guard let data = await ImageLoader.shared.cachedData(for: url),
+            let source = CGImageSourceCreateWithData(data as CFData, nil),
             let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return nil }
         return Image(decorative: image, scale: 1)

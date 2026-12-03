@@ -163,6 +163,11 @@ public final class ImageLoader: Sendable {
         return await storage.image(for: Self.key(for: url), loader: self, url: url, policy: policy, priority: priority)
     }
 
+    /// Reads encoded artwork already on disk without scheduling a network request.
+    public func cachedData(for url: URL) async -> Data? {
+        await storage.cachedData(for: Self.key(for: url))
+    }
+
     var waitingAttemptCount: Int {
         get async { await storage.waitingAttemptCount }
     }

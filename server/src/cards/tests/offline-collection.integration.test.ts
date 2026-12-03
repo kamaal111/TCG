@@ -96,7 +96,13 @@ describe('Offline collection integration', () => {
 
       expect(first.status).toBe(200);
       const manifest = ManifestSchema.parse(await first.json());
-      expect(manifest.entries).toContainEqual({ kind: 'card', id: owned.id, hash: expect.any(String) });
+      expect(manifest.entries).toContainEqual(
+        expect.objectContaining({ kind: 'card', id: owned.id, hash: expect.any(String) }),
+      );
+      const detail = await app.request(`/app-api/cards/${owned.id}`, { headers: authenticatedHeaders });
+      expect(detail.status).toBe(200);
+      const detailHash = z.object({ content_hash: z.hash('sha256') }).parse(await detail.json()).content_hash;
+      expect(manifest.entries.find(entry => entry.id === owned.id)?.content_hash).toBe(detailHash);
       const etag = z.string().parse(first.headers.get('ETag'));
       const conditionalHeaders = new Headers(authenticatedHeaders);
       conditionalHeaders.set('If-None-Match', etag);
@@ -139,6 +145,7 @@ describe('Offline collection integration', () => {
       expect(localizedManifest.headers.get('Vary')).toContain('Accept-Language');
       expect(localizedManifest.headers.get('ETag')).not.toBe(etag);
       const localized = ManifestSchema.parse(await localizedManifest.json());
+      expect(localized.entries.find(entry => entry.id === owned.id)?.content_hash).toBe(detailHash);
 
       const localizedRecords = await app.request(`${path}/records`, {
         method: 'POST',
@@ -194,8 +201,8 @@ describe('Offline collection integration', () => {
       const changed = ManifestSchema.parse(await second.json());
 
       expect(changed.entries.filter(entry => entry.kind === 'card').map(entry => entry.id)).toEqual([edited.id]);
-      expect(changed.entries.find(entry => entry.id === edited.id)).not.toEqual(
-        initial.entries.find(entry => entry.id === edited.id),
+      expect(changed.entries.find(entry => entry.id === edited.id)?.content_hash).not.toBe(
+        initial.entries.find(entry => entry.id === edited.id)?.content_hash,
       );
 
       const stale = await app.request(`${path}/records`, {

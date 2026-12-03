@@ -2,6 +2,7 @@ import KamaalUI
 import LocalAuthentication
 import SwiftUI
 import TCGCards
+import TCGDesignSystem
 
 struct StartupCollectionUnlockControls: View {
     let isUnlocking: Bool
@@ -56,6 +57,7 @@ struct StartupCollectionUnlockControls: View {
 
 struct StartupCollectionPreview: View {
     let preview: StartupCollection.Preview
+    let download: OfflineCollection
     let isCheckingSession: Bool
     let dismiss: () -> Void
 
@@ -73,7 +75,8 @@ struct StartupCollectionPreview: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
 
-            TCGDownloadedCollectionScreen(cards: preview.cards, collections: preview.collections)
+            TCGDownloadedCollectionScreen(saved: preview.saved)
+                .cardImageLoader(DownloadedArtworkLoader(download: download))
         }
         .ktakeSizeEagerly()
         .background(.background)

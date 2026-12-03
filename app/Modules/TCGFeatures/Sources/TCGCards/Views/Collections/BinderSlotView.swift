@@ -3,6 +3,7 @@ import TCGClient
 import TCGDesignSystem
 
 struct BinderSlotView: View {
+    @Environment(TCGCards.self) private var cards: TCGCards?
     @Environment(\.isEditingCollection) private var isEditingCollection
 
     private enum Metrics {
@@ -78,6 +79,10 @@ struct BinderSlotView: View {
                         if card.imageURL == nil {
                             Text(verbatim: card.card.name).font(.caption).padding(Metrics.badgePadding)
                         }
+                    } else if cards?.isReadOnly == true {
+                        Image(systemName: "photo.badge.exclamationmark")
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("Card unavailable offline", bundle: .module))
                     } else {
                         ProgressView()
                     }

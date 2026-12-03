@@ -192,7 +192,8 @@ enum CardMapper {
             CardWithPrice(
                 card: card,
                 price: nil,
-                imageURL: details.value2.artworkUrl.flatMap(URL.init(string:))
+                imageURL: details.value2.artworkUrl.flatMap(URL.init(string:)),
+                contentHash: details.value2.contentHash
             )
         }
     }

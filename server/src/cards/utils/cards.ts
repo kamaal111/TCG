@@ -1,3 +1,5 @@
+import { sha256Hex } from '@tcg/crypto/sha256';
+
 import { ownedValuation, purchasePriceChangePercent } from './purchase-price.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
@@ -31,7 +33,44 @@ export async function serializeOwnedCardDetails(c: HonoContext, cards: CardWithP
   return cards.map(card => ({
     ...serializeCardFields(card, display.isOk() ? display.value : undefined),
     artwork_url: artwork.get(card.id),
+    content_hash: ownedCardContentHash(card),
   }));
+}
+
+export function ownedCardContentHash(card: CardWithPurchases) {
+  const {
+    id,
+    collection_id,
+    game,
+    name,
+    set_name,
+    card_number,
+    notes,
+    rarity,
+    illustrator,
+    english_search_alias,
+    purchases,
+    created_at,
+    updated_at,
+  } = serializeCardFields(card);
+
+  return sha256Hex(
+    JSON.stringify({
+      id,
+      collection_id,
+      game,
+      name,
+      set_name,
+      card_number,
+      notes,
+      rarity,
+      illustrator,
+      english_search_alias,
+      purchases: purchases.toSorted((left, right) => left.id.localeCompare(right.id)),
+      created_at,
+      updated_at,
+    }),
+  );
 }
 
 export function serializeCardWithPrice(
