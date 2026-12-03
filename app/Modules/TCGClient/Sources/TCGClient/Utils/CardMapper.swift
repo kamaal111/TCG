@@ -26,7 +26,7 @@ enum CardMapper {
         UUIDCoding.decode(tag.id).map { CardTag(id: $0, name: tag.name, colorHex: tag.colorHex) }
     }
 
-    private static func makeTagSelection(_ tag: CardTagSelection) -> Components.Schemas.CardTagSelection {
+    static func makeTagSelection(_ tag: CardTagSelection) -> Components.Schemas.CardTagSelection {
         switch tag {
         case .existing(let id): .init(value1: .init(id: UUIDCoding.encode(id)))
         case .new(let tag): .init(value2: .init(name: tag.name, colorHex: tag.colorHex))

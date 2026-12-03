@@ -20,6 +20,22 @@ import Testing
 @MainActor
 struct TCGCardsListScreenSnapshotTests {
     @Test
+    func `Renders colored tag chips beside the game with wrapping`() async throws {
+        let card = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let tags: [CardTag] = [
+            .init(id: CardsTestIDs.primary, name: "Japan trip", colorHex: "#FDE68A"),
+            .init(id: CardsTestIDs.secondary, name: "For trade", colorHex: "#172554"),
+            .init(id: CardsTestIDs.third, name: "Binder project", colorHex: "#BBF7D0"),
+        ]
+        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: [card.replacingTags(tags)])))
+        let model = TCGCardsListScreenModel(preferences: nil)
+        await model.load(using: feature)
+        #expect(feature.cards.first?.card.tags == tags)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        { makeScreen(feature: feature, model: model) }
+    }
+
+    @Test
     func `Hides prices and purchase changes while preserving card counts`() async {
         let privacy = TCGPricePrivacy(defaults: nil)
         privacy.hidePrices = true

@@ -43,7 +43,7 @@ import {
 import type { CardRepository, ResolvedCSVCard } from '../../cards/repository.ts';
 import type { ImportCard, UpdateCard } from '../../cards/schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schemas/responses.ts';
-import type { CardTag } from '../../cards/schemas/tags.ts';
+import type { CardTag, CardTagSelection } from '../../cards/schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from '../../cards/types.ts';
 import { encodeCardCursor } from '../../cards/utils/pagination.ts';
 import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
@@ -886,6 +886,31 @@ export class PostgresCardRepository implements CardRepository {
         purchaseBatches,
         allocationAdjustments: allocationAdjustments > 0 ? allocationAdjustments : undefined,
       };
+    });
+  }
+
+  replaceTags(cardId: string, selections: readonly CardTagSelection[]): Promise<CardWithPurchases | undefined> {
+    return this.db.transaction(async tx => {
+      await lockCollections(tx, this.identity);
+      const owner = and(eq(card.id, cardId), eq(card.userId, this.userId));
+      const [owned] = await tx.select({ collectionId: card.collectionId }).from(card).where(owner).for('update');
+
+      if (owned == null) {
+        return undefined;
+      }
+
+      const before = (await this.tagRepository.readForCards(tx, [cardId])).get(cardId) ?? [];
+      const tags = await this.tagRepository.resolveForEdit(tx, selections);
+
+      if (before.length !== tags.length || before.some((tag, index) => tag.id !== tags[index]?.id)) {
+        await this.tagRepository.writeChanges(tx, [{ cardId, before, after: tags }]);
+        await tx.update(card).set({ updatedAt: new Date() }).where(owner);
+        await bumpCollections(tx, this.identity, [owned.collectionId]);
+      }
+
+      const [updated] = await this.readCards(tx, [cardId]);
+
+      return updated != null ? { ...updated, tags } : undefined;
     });
   }
 

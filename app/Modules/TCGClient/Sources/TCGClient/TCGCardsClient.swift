@@ -31,6 +31,8 @@ public protocol TCGCardsClient: Sendable {
 
     func update(id: UUID, with payload: UpdateCardPayload) async -> Result<CardWithPrice, UpdateCardErrors>
 
+    func replaceTags(id: UUID, selections: [CardTagSelection]) async -> Result<CardWithPrice, UpdateCardErrors>
+
     func delete(ids: [UUID]) async -> Result<DeleteCardsResult, DeleteCardsErrors>
 }
 
@@ -446,6 +448,40 @@ struct TCGCardsClientImpl: TCGCardsClient {
             return .failure(.notFound)
         case .serviceUnavailable:
             return .failure(.unavailable)
+        case .undocumented(let status, let payload):
+            return .failure(.unknown(status: status, payload: payload, cause: nil))
+        }
+    }
+
+    func replaceTags(id: UUID, selections: [CardTagSelection]) async -> Result<CardWithPrice, UpdateCardErrors> {
+        let response: Operations.ReplaceCardTags.Output
+        do {
+            response = try await client.replaceCardTags(
+                path: .init(cardId: UUIDCoding.encode(id)),
+                body: .json(.init(tags: selections.map(CardMapper.makeTagSelection)))
+            )
+        } catch {
+            return .failure(.unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: error))
+        }
+
+        switch response {
+        case .ok(let response):
+            do {
+                return CardMapper.makeOwnedDetails(try response.body.json)
+                    .mapError { .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: $0) }
+            } catch {
+                return .failure(
+                    .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: error)
+                )
+            }
+        case .badRequest(let response):
+            return .failure(
+                .badRequest(validations: TCGClientValidationErrorParser.parseIssues(from: try? response.body.json))
+            )
+        case .unauthorized:
+            return .failure(.unauthorized)
+        case .notFound:
+            return .failure(.notFound)
         case .undocumented(let status, let payload):
             return .failure(.unknown(status: status, payload: payload, cause: nil))
         }

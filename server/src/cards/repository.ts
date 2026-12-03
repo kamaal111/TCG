@@ -1,7 +1,7 @@
 import type { CardsPaginationQuery, CardGame } from './schemas/params.ts';
 import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
-import type { CardTag, CardTagsQuery } from './schemas/tags.ts';
+import type { CardTag, CardTagSelection, CardTagsQuery } from './schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
@@ -48,6 +48,7 @@ export interface CardRepository {
   getArtworkOrigins(cardIds: string[]): Promise<{ id: string; origin?: string }[]>;
   create(values: UpdateCard, printing: CatalogPrinting): Promise<CardWithPurchases>;
   update(cardId: string, values: UpdateCard): Promise<CardWithPurchases | undefined>;
+  replaceTags(cardId: string, selections: readonly CardTagSelection[]): Promise<CardWithPurchases | undefined>;
   importCards(inputs: ResolvedCSVCard[]): Promise<ImportCardsResponse>;
   backfillPurchasePrices(cards: CardWithPurchases[], prices: readonly OwnedCardPriceResponse[]): Promise<void>;
   delete(cardIds: string[]): Promise<DeleteCardsResponse>;

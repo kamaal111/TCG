@@ -2,6 +2,8 @@ import Foundation
 import TCGClient
 
 enum CardFormTag: Hashable, Identifiable {
+    static let maximumCount = 20
+
     case existing(CardTag)
     case draft(NewCardTag)
 

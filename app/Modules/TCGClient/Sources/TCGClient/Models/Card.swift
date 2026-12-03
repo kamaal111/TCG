@@ -69,7 +69,7 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     public let englishSearchAlias: String?
     public let notes: String?
     public let purchases: [CardPurchase]
-    private let assignedTags: [CardTag]?
+    private var assignedTags: [CardTag]?
     public var tags: [CardTag] { assignedTags ?? [] }
     public let purchasePriceChangePercent: Double?
     public let displayCurrency: Currency?
@@ -124,6 +124,12 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     }
 
     public var totalQuantity: Int { purchases.sum(by: \.quantity) }
+
+    func replacingTags(_ tags: [CardTag]) -> Self {
+        var card = self
+        card.assignedTags = tags.isEmpty ? nil : tags
+        return card
+    }
 
     public var quantities: [CardConditionQuantity] {
         let totals = CardConditionQuantity.totals(

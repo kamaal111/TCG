@@ -8,12 +8,37 @@ import { BackupSchema } from '../../collections/schemas/responses.ts';
 import { appRelations } from '../../db/schema/index.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { CardSchema, CardsListResponseSchema } from '../schemas/responses.ts';
+import { CardSchema, CardsListResponseSchema, OwnedCardDetailsSchema } from '../schemas/responses.ts';
 import { CardTagsResponseSchema } from '../schemas/tags.ts';
 
 const cardsPath = '/app-api/cards';
 const tagsPath = '/app-api/cards/tags';
 const tagDraft = { name: 'Japan trip', color_hex: '#FDE68A' };
+
+integrationTest('replaces only tags and rejects writes from a different account', async ({ app, user, createUser }) => {
+  const owned = await createTestCard(app, user.sessionToken, { ...validCardPayload, notes: 'Keep these notes' });
+  const url = `${cardsPath}/${owned.id}/tags`;
+  const other = await createUser({});
+  const body = JSON.stringify({ tags: [tagDraft] });
+
+  const foreign = await app.request(url, { method: 'PUT', headers: sessionHeaders(other.sessionToken), body });
+  expect(foreign.status).toBe(404);
+
+  const headers = sessionHeaders(user.sessionToken);
+  const saved = await app.request(url, { method: 'PUT', headers, body });
+  expect(saved.status).toBe(200);
+  const details = OwnedCardDetailsSchema.parse(await saved.json());
+  expect(details.notes).toBe(owned.notes);
+  expect(details.collection_id).toBe(owned.collection_id);
+  expect(new Map(details.purchases.map(({ id, quantity }) => [id, quantity]))).toEqual(
+    new Map(owned.purchases.map(({ id, quantity }) => [id, quantity])),
+  );
+  expect(details.tags).toMatchObject([tagDraft]);
+
+  const cleared = await app.request(url, { method: 'PUT', headers, body: JSON.stringify({ tags: [] }) });
+  expect(cleared.status).toBe(200);
+  expect(OwnedCardDetailsSchema.parse(await cleared.json()).tags ?? []).toEqual([]);
+});
 
 integrationTest(
   'enforces 20 tag slots in PostgreSQL and reuses a slot on replacement',

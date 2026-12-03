@@ -327,6 +327,19 @@ struct PreviewTCGCardsClient: TCGCardsClient {
         }
     }
 
+    func replaceTags(id: UUID, selections: [CardTagSelection]) async -> Result<CardWithPrice, UpdateCardErrors> {
+        if case .notFound = outcome { return .failure(.notFound) }
+        if case .validationErrors(let issues) = outcome { return .failure(.badRequest(validations: issues)) }
+        if case .serverUnavailable = outcome { return .failure(.unavailable) }
+
+        return state.cards.withLock { cards in
+            guard let index = cards.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
+            let card = cards[index].replacingTags(resolvedTags(selections))
+            cards[index] = card
+            return .success(CardWithPrice(card: card, price: nil, imageURL: nil))
+        }
+    }
+
     static func price(for card: Card) -> OwnedCardPrice {
         let pricedCard = PreviewTCGPricingClient.samplePricedCards.first { $0.game == card.game }
         return OwnedCardPrice(

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import SwiftUI
+import TCGDesignSystem
 
 struct CardTagColor: Equatable {
     static let presets: [Self] = [
@@ -57,18 +58,26 @@ struct CardTagColor: Equatable {
 struct CardTagChip: View {
     let name: String
     private let color: CardTagColor
+    private let size: TCGChip.Size
 
     init(name: String, colorHex: String) {
+        self.init(name: name, colorHex: colorHex, size: .regular)
+    }
+
+    init(name: String, colorHex: String, size: TCGChip.Size) {
         self.name = name
         color = CardTagColor(hex: colorHex) ?? .presets[0]
+        self.size = size
     }
 
     var body: some View {
-        Text(verbatim: name)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(color.prefersBlackText ? Color.black : Color.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color(cgColor: color.cgColor), in: Capsule())
+        TCGChip(
+            Text(verbatim: name),
+            size: size,
+            appearance: .colored(
+                background: Color(cgColor: color.cgColor),
+                foreground: color.prefersBlackText ? .black : .white
+            )
+        )
     }
 }
