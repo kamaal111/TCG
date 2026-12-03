@@ -748,6 +748,30 @@ public final class TCGCards {
         )
     }
 
+    func saveCardTags(id: UUID, selections: [CardTagSelection]) async -> Result<CardWithPrice, TCGCardsOperationError> {
+        let account = self.account
+        let result = await client.cards.replaceTags(id: id, selections: selections).mapError(mapUpdateError)
+        logMutation(.tags, result: result)
+        if case .success(let details) = result, self.account == account {
+            setCards(
+                cards.map { row in
+                    guard row.card.id == id else { return row }
+                    let hasMatchingPrice =
+                        row.card.purchases == details.card.purchases
+                        && row.card.displayCurrency == details.card.displayCurrency
+                    return CardWithPrice(
+                        card: details.card,
+                        price: hasMatchingPrice ? row.price : nil,
+                        imageURL: details.imageURL ?? row.imageURL,
+                        contentHash: details.contentHash
+                    )
+                }
+            )
+            scheduleMutationRefresh()
+        }
+        return result
+    }
+
     func moveCard(_ card: Card, to collectionID: UUID) async -> Result<CardWithPrice, TCGCardsOperationError> {
         let payload = UpdateCardPayload(
             notes: card.notes,
@@ -862,7 +886,7 @@ public final class TCGCards {
     }
 
     private enum Mutation: String {
-        case create, update, move
+        case create, update, move, tags
     }
 
     private func logMutation<Value>(_ operation: Mutation, result: Result<Value, TCGCardsOperationError>) {

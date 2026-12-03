@@ -983,6 +983,62 @@ paths:
       summary: Get an owned card
       tags:
         - Cards
+  /app-api/cards/{cardId}/tags:
+    put:
+      operationId: replaceCardTags
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            description: Unique card entry identifier
+            example: 550e8400-e29b-41d4-a716-446655440000
+          required: true
+          description: Unique card entry identifier
+          name: cardId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tags:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CardTagSelection'
+                  maxItems: 20
+              required:
+                - tags
+      responses:
+        '200':
+          description: Updated owned card with its tags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedCardDetails'
+        '400':
+          description: Invalid tag selections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Authenticated session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Owned card not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardNotFoundErrorResponse'
+      security:
+        - bearerAuth: []
+      summary: Replace the tags on an owned card
+      tags:
+        - Cards
   /app-api/cards/offline/manifest:
     get:
       description: >-

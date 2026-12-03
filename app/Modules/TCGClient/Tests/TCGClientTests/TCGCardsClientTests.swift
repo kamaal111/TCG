@@ -16,6 +16,30 @@ import Testing
 @Suite("TCGClient Cards Tests")
 struct TCGCardsClientTests {
     @Test
+    func `Replaces tags without sending ownership details`() async throws {
+        let id = ClientTestIDs.responseCard
+        let tag = CardTag(id: id, name: "Japan trip", colorHex: "#FDE68A")
+        var response = try #require(JSONSerialization.jsonObject(with: cardDetailsJSON) as? [String: Any])
+        response["tags"] = [["id": id.uuidString, "name": tag.name, "color_hex": tag.colorHex]]
+        let transport = CardsRequestTransport(
+            status: .ok,
+            body: try JSONSerialization.data(withJSONObject: response),
+            fails: false
+        )
+        let saved = try await makeClient(transport: transport).cards.replaceTags(id: id, selections: [.existing(id)])
+            .get()
+        let request = try #require(await transport.request)
+        let body = try #require(request.body)
+        let wire = try #require(JSONSerialization.jsonObject(with: body) as? [String: [[String: String]]])
+
+        #expect(request.method == .put)
+        #expect(request.path == "/app-api/cards/\(id.uuidString.lowercased())/tags")
+        #expect(request.operationID == "replaceCardTags")
+        #expect(wire == ["tags": [["id": id.uuidString.lowercased()]]])
+        #expect(saved.card.tags == [tag])
+    }
+
+    @Test
     func `Lists tag pages with the generated operation`() async throws {
         let id = ClientTestIDs.responseCard
         let body = Data(

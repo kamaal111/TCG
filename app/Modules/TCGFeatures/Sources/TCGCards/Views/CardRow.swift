@@ -32,6 +32,7 @@ struct CardRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Details for \(cardWithPrice.card.name)", bundle: .module))
+            .accessibilityValue(Text(verbatim: cardWithPrice.card.tags.map(\.name).formatted(.list(type: .and))))
         }
     }
 
@@ -48,11 +49,16 @@ struct CardRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(cardWithPrice.card.name).font(.headline)
                 Text("\(cardWithPrice.card.setName) • \(cardWithPrice.card.cardNumber)").foregroundStyle(.secondary)
-                Text(cardWithPrice.card.game.title)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(.tint.opacity(0.12), in: Capsule())
+                if cardWithPrice.card.tags.isEmpty {
+                    gameChip
+                } else {
+                    CardRowChipLayout {
+                        gameChip
+                        ForEach(cardWithPrice.card.tags) { tag in
+                            CardTagChip(name: tag.name, colorHex: tag.colorHex, size: .compact)
+                        }
+                    }
+                }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 6) {
@@ -95,5 +101,46 @@ struct CardRow: View {
 
     private var amountOfCards: Int {
         cardWithPrice.card.totalQuantity
+    }
+
+    private var gameChip: some View {
+        TCGChip(Text(cardWithPrice.card.game.title), size: .compact, appearance: .tint)
+    }
+}
+
+private struct CardRowChipLayout: Layout {
+    private let spacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = frames(for: subviews, availableWidth: proposal.width)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(for: subviews, availableWidth: bounds.width)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func frames(for subviews: Subviews, availableWidth: CGFloat?) -> [CGRect] {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        return subviews.map { subview in
+            let size = subview.sizeThatFits(ProposedViewSize(width: availableWidth, height: nil))
+            if let availableWidth, x > 0, x + size.width > availableWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            let frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            return frame
+        }
     }
 }

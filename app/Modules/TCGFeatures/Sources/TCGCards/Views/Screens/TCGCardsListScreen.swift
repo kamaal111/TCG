@@ -50,6 +50,7 @@ public struct TCGCardsListScreen: View {
                 switch route {
                 case .detail(let card): TCGCardDetailScreen(model: .init(card: card))
                 case .edit(let card): TCGCardFormScreen(model: .init(editing: card))
+                case .tags(let card): TCGCardTagsScreen(card: card)
                 }
             }
             .sheet(isPresented: $showsTagFilter) {
@@ -223,6 +224,16 @@ public struct TCGCardsListScreen: View {
                         Text("Edit", bundle: .module)
                     } icon: {
                         Image(systemName: "pencil")
+                    }
+                }
+                .disabled(model.isMutatingCard)
+                Button {
+                    model.presentedForm = .tags(cardWithPrice.card)
+                } label: {
+                    Label {
+                        Text("Tag", bundle: .module)
+                    } icon: {
+                        Image(systemName: "tag")
                     }
                 }
                 .disabled(model.isMutatingCard)

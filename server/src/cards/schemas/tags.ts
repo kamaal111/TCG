@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { UuidSchema } from '../../schemas/common.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { base64UrlCursorPattern, decodeCursor, paginationCursor } from '../../utils/pagination.ts';
+import { MAX_CARD_TAGS } from '../constants.ts';
 
 const MAX_TAG_NAME_LENGTH = 60;
 
@@ -41,6 +42,8 @@ export const CardTagSelectionSchema = z
   .meta({ $id: 'CardTagSelection' });
 
 export type CardTagSelection = z.infer<typeof CardTagSelectionSchema>;
+
+export const CardTagSelectionsSchema = z.array(CardTagSelectionSchema).max(MAX_CARD_TAGS);
 
 export type NewCardTag = z.infer<typeof NewCardTagSchema>;
 

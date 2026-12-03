@@ -169,16 +169,19 @@ final class TCGCardsListScreenModel {
     enum CardFormRoute: Identifiable {
         case detail(CardWithPrice)
         case edit(CardWithPrice)
+        case tags(Card)
 
         enum ID: Hashable {
             case detail(UUID)
             case edit(UUID)
+            case tags(UUID)
         }
 
         var id: ID {
             switch self {
             case .detail(let card): .detail(card.card.id)
             case .edit(let card): .edit(card.card.id)
+            case .tags(let card): .tags(card.id)
             }
         }
     }

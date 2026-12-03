@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { IMPORT_CARD_EXAMPLE } from './examples.ts';
 import { CardPurchaseInputSchema, CardCoreFieldsSchema, CardPurchaseSchema } from './fields.ts';
-import { CardTagSelectionSchema, NewCardTagSchema } from './tags.ts';
+import { CardTagSelectionsSchema, NewCardTagSchema } from './tags.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { MAX_CARD_TAGS } from '../constants.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../types.ts';
@@ -12,7 +12,7 @@ const MAX_CONDITIONS = CARD_CONDITIONS.length;
 
 const CardOwnershipSchema = z.strictObject({
   collection_id: UuidSchema.nullish(),
-  tags: z.array(CardTagSelectionSchema).max(MAX_CARD_TAGS).optional(),
+  tags: CardTagSelectionsSchema.optional(),
   notes: z
     .string()
     .trim()
