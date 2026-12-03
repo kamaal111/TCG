@@ -31,6 +31,19 @@ export class CardNotFound extends NotFound {
   }
 }
 
+export class CardTagNotFound extends NotFound {
+  constructor(c: ExceptionContext) {
+    super(c, { message: 'Tag not found', code: 'CARD_TAG_NOT_FOUND' });
+  }
+}
+
+export class DuplicateCardTagName extends InvalidValidation {
+  constructor() {
+    const issue = { code: 'duplicate_tag_name', path: ['name'], message: 'A tag with this name already exists' };
+    super(undefined, [issue]);
+  }
+}
+
 export class OfflineCollectionConflict extends Conflict {
   constructor() {
     super({ code: 'OFFLINE_COLLECTION_CHANGED', message: 'The offline collection changed. Refresh and try again.' });

@@ -83,6 +83,53 @@ struct TCGCardsClientTests {
     }
 
     @Test
+    func `Updates a reusable tag with the generated operation`() async throws {
+        let id = ClientTestIDs.responseCard
+        let values = NewCardTag(name: "Japan 2026", colorHex: "#172554")
+        let tag = CardTag(id: id, name: values.name, colorHex: values.colorHex)
+        let transport = CardsRequestTransport(status: .ok, body: try JSONEncoder().encode(tag), fails: false)
+        let saved = try await makeClient(transport: transport).cards.updateTag(id: id, with: values).get()
+        let request = try #require(await transport.request)
+        let body = try #require(request.body)
+
+        #expect(request.method == .put)
+        #expect(request.path == "/app-api/cards/tags/\(id.uuidString.lowercased())")
+        #expect(request.operationID == "updateCardTag")
+        #expect(try JSONDecoder().decode(NewCardTag.self, from: body) == values)
+        #expect(saved == tag)
+    }
+
+    @Test(
+        arguments: [
+            (HTTPResponse.Status.unauthorized, "SESSION_NOT_FOUND", UpdateCardTagError.unauthorized),
+            (.notFound, "CARD_TAG_NOT_FOUND", .notFound),
+            (.serviceUnavailable, "UNAVAILABLE", .unavailable),
+        ]
+    )
+    func `Maps tag update status errors`(
+        status: HTTPResponse.Status,
+        code: String,
+        expected: UpdateCardTagError
+    ) async {
+        let transport = CardsRequestTransport(status: status, body: errorJSON(code: code), fails: false)
+        let result = await makeClient(transport: transport).cards.updateTag(
+            id: ClientTestIDs.responseCard,
+            with: .init(name: "Japan 2026", colorHex: "#172554")
+        )
+        #expect(throws: expected) { try result.get() }
+    }
+
+    @Test
+    func `Maps tag update validation issues`() async {
+        let transport = CardsRequestTransport(status: .badRequest, body: validationJSON, fails: false)
+        let result = await makeClient(transport: transport).cards.updateTag(
+            id: ClientTestIDs.responseCard,
+            with: .init(name: "", colorHex: "#172554")
+        )
+        #expect(throws: UpdateCardTagError.badRequest([validationIssue])) { try result.get() }
+    }
+
+    @Test
     func `Writes mixed tag selections and retains tags through card decoding and price refresh`() async throws {
         let id = ClientTestIDs.responseCard
         let trip = CardTag(id: id, name: "Japan trip", colorHex: "#FDE68A")

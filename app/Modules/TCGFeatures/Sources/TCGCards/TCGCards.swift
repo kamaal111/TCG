@@ -38,6 +38,7 @@ public final class TCGCards {
     private var priceTasks: [UUID: Task<Void, Never>] = [:]
     private var loadingPriceTasks: Set<UUID> = []
     private var accountGeneration = UUID()
+    private var accountSession = UUID()
     private var mutationRefresh: Task<Void, Never>?
     private var account: String?
     private var offlineSeed: [CardWithPrice] = []
@@ -53,6 +54,7 @@ public final class TCGCards {
     private var downloadedSelection: CardCollectionSummary?
     private var downloadedTags: [CardTag] = []
     private var tagPages: [TagPageKey: (page: CardTagsPage, checkedAt: Date)] = [:]
+    private var editedTags: [UUID: CardTag] = [:]
     var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
     private var collectionState = CollectionState(illustrators: [])
@@ -111,10 +113,12 @@ public final class TCGCards {
         self.account = account
         mutationRefresh?.cancel()
         accountGeneration = UUID()
+        accountSession = UUID()
         pricing.clear()
         listReads.clear()
         detailReads.clear()
         tagPages.removeAll()
+        editedTags.removeAll()
         offlineSeed = []
         deletedCardIDs = []
         clearCollectionSelection()
@@ -653,6 +657,25 @@ public final class TCGCards {
     private struct TagPageKey: Hashable {
         let query: String
         let cursor: String?
+    }
+
+    func currentTag(_ tag: CardTag) -> CardTag {
+        editedTags[tag.id] ?? tag
+    }
+
+    func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
+        guard !isReadOnly else { return .failure(.unavailable) }
+        let session = accountSession
+        let result = await client.cards.updateTag(id: id, with: values)
+        guard session == accountSession else { return .failure(.unauthorized) }
+        if case .success(let tag) = result {
+            editedTags[id] = tag
+            setCards(cards.map { $0.replacingTag(tag) })
+            offlineSeed = offlineSeed.map { $0.replacingTag(tag) }
+            snapshot.replaceTag(tag)
+            scheduleMutationRefresh()
+        }
+        return result
     }
 
     private func readListPage(_ query: ListCardsQuery) async -> Result<CardCollectionPage, ListCardsErrors> {

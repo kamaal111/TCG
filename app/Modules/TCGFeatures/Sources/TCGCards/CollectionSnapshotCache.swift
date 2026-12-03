@@ -120,6 +120,12 @@ final class CollectionSnapshotCache {
         write()
     }
 
+    func replaceTag(_ tag: CardTag) {
+        for index in snapshot.pages.indices {
+            snapshot.pages[index].cards = snapshot.pages[index].cards.map { $0.replacingTag(tag) }
+        }
+    }
+
     func price(for key: CollectionPricing.Key, on day: Date) -> OwnedCardPriceUpdate? {
         guard key.day == day else { return nil }
 

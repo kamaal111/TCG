@@ -110,6 +110,7 @@ describe('OpenAPI specification integration', () => {
       '/app-api/cards/import',
       '/app-api/cards',
       '/app-api/cards/tags',
+      '/app-api/cards/tags/{tagId}',
       '/app-api/cards/{cardId}',
       '/app-api/cards/{cardId}/tags',
       '/app-api/cards/offline/manifest',

@@ -8,12 +8,119 @@ import { BackupSchema } from '../../collections/schemas/responses.ts';
 import { appRelations } from '../../db/schema/index.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
+import { ManifestSchema } from '../schemas/offline-collection.ts';
 import { CardSchema, CardsListResponseSchema, OwnedCardDetailsSchema } from '../schemas/responses.ts';
-import { CardTagsResponseSchema } from '../schemas/tags.ts';
+import { CardTagSchema, CardTagsResponseSchema } from '../schemas/tags.ts';
 
 const cardsPath = '/app-api/cards';
 const tagsPath = '/app-api/cards/tags';
 const tagDraft = { name: 'Japan trip', color_hex: '#FDE68A' };
+
+integrationTest(
+  'updates a shared tag without changing card assignments',
+  async ({ app, user, authenticatedHeaders: headers }) => {
+    const first = await createTestCard(app, user.sessionToken, { ...validCardPayload, tags: [tagDraft] });
+    const tag = first.tags?.[0];
+    assert(tag != null);
+    const second = await createTestCard(app, user.sessionToken, { ...validCardPayload, tags: [{ id: tag.id }] });
+    const manifestPath = `${cardsPath}/offline/manifest`;
+    const original = ManifestSchema.parse(await (await app.request(manifestPath, { headers })).json());
+
+    const saved = await app.request(`${tagsPath}/${tag.id}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ name: ' Japan 2026 ', color_hex: '#1725ab' }),
+    });
+
+    expect(saved.status).toBe(200);
+    const updated = CardTagSchema.parse(await saved.json());
+    expect(updated).toEqual({ id: tag.id, name: 'Japan 2026', color_hex: '#1725AB' });
+
+    const cards = await app.request(`${cardsPath}?tag_id=${tag.id}`, { headers });
+    const entries = CardsListResponseSchema.parse(await cards.json()).entries;
+    expect(new Set(entries.map(card => card.id))).toEqual(new Set([first.id, second.id]));
+    expect(entries.map(card => card.tags)).toEqual([[updated], [updated]]);
+
+    const found = await app.request(`${tagsPath}?query=2026`, { headers });
+    expect(CardTagsResponseSchema.parse(await found.json()).entries).toEqual([updated]);
+    const latest = ManifestSchema.parse(await (await app.request(manifestPath, { headers })).json());
+
+    for (const id of [first.id, second.id]) {
+      const hash = latest.entries.find(entry => entry.id === id)?.content_hash;
+      expect(hash).toEqual(expect.any(String));
+      expect(hash).not.toBe(original.entries.find(entry => entry.id === id)?.content_hash);
+    }
+  },
+);
+
+integrationTest(
+  'allows editing an unassigned tag but rejects an occupied name',
+  async ({ app, user, authenticatedHeaders: headers }) => {
+    const otherTag = { name: 'Travel', color_hex: '#172554' };
+    const card = await createTestCard(app, user.sessionToken, { ...validCardPayload, tags: [tagDraft, otherTag] });
+    const tag = card.tags?.find(candidate => candidate.name === tagDraft.name);
+    assert(tag != null);
+
+    const cleared = await app.request(`${cardsPath}/${card.id}/tags`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ tags: [] }),
+    });
+
+    expect(cleared.status).toBe(200);
+
+    const update = (name: string) => {
+      return app.request(`${tagsPath}/${tag.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ name, color_hex: tag.color_hex }),
+      });
+    };
+
+    const caseOnly = await update('JAPAN TRIP');
+    expect(caseOnly.status).toBe(200);
+    const updated = { ...tag, name: 'JAPAN TRIP' };
+    expect(CardTagSchema.parse(await caseOnly.json())).toEqual(updated);
+    const duplicate = await update(' travel ');
+    expect(duplicate.status).toBe(400);
+    expect(await duplicate.json()).toMatchObject({
+      code: 'INVALID_PAYLOAD',
+      context: { validations: [{ code: 'duplicate_tag_name', path: ['name'] }] },
+    });
+    const list = await app.request(tagsPath, { headers });
+    expect(CardTagsResponseSchema.parse(await list.json()).entries).toMatchObject([updated, otherTag]);
+  },
+);
+
+integrationTest(
+  'validates tag updates and hides foreign tags',
+  async ({ app, user, createUser, authenticatedHeaders: headers }) => {
+    const card = await createTestCard(app, user.sessionToken, { ...validCardPayload, tags: [tagDraft] });
+    const tag = card.tags?.[0];
+    assert(tag != null);
+    const other = await createUser({});
+    const path = `${tagsPath}/${tag.id}`;
+
+    const update = (url: string, requestHeaders: HeadersInit, body: typeof tagDraft) => {
+      return app.request(url, { method: 'PUT', headers: requestHeaders, body: JSON.stringify(body) });
+    };
+
+    const invalidFields = await update(path, headers, { name: ' ', color_hex: 'blue' });
+    expect(invalidFields.status).toBe(400);
+    expect((await update(`${tagsPath}/bad-id`, headers, tagDraft)).status).toBe(400);
+    const anonymous = await update(path, { 'Content-Type': 'application/json' }, tagDraft);
+    expect(anonymous.status).toBe(401);
+    expect(await anonymous.json()).toMatchObject({ code: 'SESSION_NOT_FOUND' });
+
+    const foreign = await update(path, sessionHeaders(other.sessionToken), tagDraft);
+    const missing = await update(`${tagsPath}/${crypto.randomUUID()}`, headers, tagDraft);
+
+    for (const response of [foreign, missing]) {
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ code: 'CARD_TAG_NOT_FOUND', message: 'Tag not found' });
+    }
+  },
+);
 
 integrationTest('replaces only tags and rejects writes from a different account', async ({ app, user, createUser }) => {
   const owned = await createTestCard(app, user.sessionToken, { ...validCardPayload, notes: 'Keep these notes' });

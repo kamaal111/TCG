@@ -70,6 +70,7 @@ struct TCGAppSettings: View {
             if auth.isLoggedIn {
                 TCGSettingsScreen(
                     showsSignOut: true,
+                    tagManagementCards: cards,
                     onExport: { await cards.exportCards() },
                     onDownloadTemplate: { cards.downloadCardsTemplate() },
                     onImport: { importFile = .init(url: $0) }
@@ -80,7 +81,13 @@ struct TCGAppSettings: View {
                     offline.remove()
                 }
             } else {
-                TCGSettingsScreen(showsSignOut: false, onExport: nil, onDownloadTemplate: nil, onImport: nil)
+                TCGSettingsScreen(
+                    showsSignOut: false,
+                    tagManagementCards: nil,
+                    onExport: nil,
+                    onDownloadTemplate: nil,
+                    onImport: nil
+                )
             }
         }
         .environment(\.tcgCollections, auth.isLoggedIn ? collections : nil)

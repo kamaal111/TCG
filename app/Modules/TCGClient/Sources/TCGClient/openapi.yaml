@@ -883,6 +883,54 @@ paths:
       summary: List reusable owned-card tags
       tags:
         - Cards
+  /app-api/cards/tags/{tagId}:
+    put:
+      operationId: updateCardTag
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            description: UUID identifier, normalized to lowercase
+            example: 550e8400-e29b-41d4-a716-446655440000
+          required: true
+          description: UUID identifier, normalized to lowercase
+          name: tagId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCardTag'
+      responses:
+        '200':
+          description: Updated tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTag'
+        '400':
+          description: Invalid tag ID, name, or color
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Authenticated session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Tag not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+      summary: Update the name and color of a reusable owned-card tag
+      tags:
+        - Cards
   /app-api/cards/{cardId}:
     put:
       description: >-

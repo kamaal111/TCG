@@ -258,6 +258,7 @@ let package = Package(
         .testTarget(
             name: "TCGSettingsTests",
             dependencies: [
+                "TCGCards",
                 "TCGCurrency",
                 "TCGClient",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),

@@ -4,6 +4,7 @@ import { and, eq, exists, gt, like, or } from 'drizzle-orm';
 
 import type { Transaction } from './collection-transactions.ts';
 import { MAX_CARD_TAGS } from '../../cards/constants.ts';
+import { DuplicateCardTagName } from '../../cards/exceptions.ts';
 import {
   tagNameKey,
   type CardTag,
@@ -11,6 +12,7 @@ import {
   type CardTagSelection,
   type NewCardTag,
 } from '../../cards/schemas/tags.ts';
+import { isPostgresUniqueViolation } from '../../db/errors.ts';
 import type { Database } from '../../db/index.ts';
 import { card, cardTag, cardTagAssignment } from '../../db/schema/cards.ts';
 import { serializePage } from '../../schemas/pagination.ts';
@@ -75,6 +77,24 @@ export class PostgresCardTagRepository {
       page.map(({ nameKey: _nameKey, ...tag }) => tag),
       nextCursor,
     );
+  }
+
+  async update(tagId: string, values: NewCardTag) {
+    try {
+      const [tag] = await this.db
+        .update(cardTag)
+        .set({ name: values.name, nameKey: tagNameKey(values.name), colorHex: values.color_hex })
+        .where(and(eq(cardTag.userId, this.identity.requireUserId()), eq(cardTag.id, tagId)))
+        .returning(tagFields);
+
+      return tag;
+    } catch (error) {
+      if (error instanceof Error && isPostgresUniqueViolation(error, 'card_tag_user_name_idx')) {
+        throw new DuplicateCardTagName();
+      }
+
+      throw error;
+    }
   }
 
   async readForCards(tx: Transaction, cardIds: string[]) {

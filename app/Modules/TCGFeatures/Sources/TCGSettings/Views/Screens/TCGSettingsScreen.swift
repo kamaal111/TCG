@@ -37,15 +37,18 @@ public struct TCGSettingsScreen: View {
     private let importAction: (@MainActor (URL) -> Void)?
     private let version: AppVersion
     private let showsSignOut: Bool
+    private let tagManagementCards: TCGCards?
 
     public init(
         showsSignOut: Bool,
+        tagManagementCards: TCGCards?,
         onExport: (@MainActor () async -> Result<URL, CardsExportError>)?,
         onDownloadTemplate: (@MainActor () -> Result<URL, CardsExportError>)?,
         onImport: (@MainActor (URL) -> Void)?
     ) {
         version = .main
         self.showsSignOut = showsSignOut
+        self.tagManagementCards = tagManagementCards
         exportAction = onExport
         templateAction = onDownloadTemplate
         importAction = onImport
@@ -53,12 +56,14 @@ public struct TCGSettingsScreen: View {
 
     init(
         version: AppVersion,
+        tagManagementCards: TCGCards?,
         onExport: (@MainActor () async -> Result<URL, CardsExportError>)?,
         onDownloadTemplate: (@MainActor () -> Result<URL, CardsExportError>)?,
         onImport: (@MainActor (URL) -> Void)?
     ) {
         self.version = version
         showsSignOut = true
+        self.tagManagementCards = tagManagementCards
         exportAction = onExport
         templateAction = onDownloadTemplate
         importAction = onImport
@@ -72,6 +77,7 @@ public struct TCGSettingsScreen: View {
             offlineCollection: offlineSettings?.content,
             currency: currencyState,
             showsCollectionTransfer: collections != nil,
+            tagManagementCards: auth.isLoggedIn ? tagManagementCards : nil,
             cardTransfer: cardTransfer,
             versionText: version.displayText,
             sessionEnd: showsSignOut ? .init(isDisabled: isSigningOut || isWorking, action: signOut) : nil

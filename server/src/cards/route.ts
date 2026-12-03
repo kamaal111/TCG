@@ -15,6 +15,7 @@ import listCardsRoute from './routes/list-cards.ts';
 import prepareOfflineCardsRoute from './routes/prepare-offline-cards.ts';
 import priceCardsRoute from './routes/price-cards.ts';
 import replaceCardTagsRoute from './routes/replace-card-tags.ts';
+import updateCardTagRoute from './routes/update-card-tag.ts';
 import updateCardRoute from './routes/update-card.ts';
 
 const cardsRoute = openAPIRouterFactory<HonoEnvironment>();
@@ -27,6 +28,7 @@ cardsRoute.openapiRoutes([
   createCardRoute,
   listCardsRoute,
   listCardTagsRoute,
+  updateCardTagRoute,
   updateCardRoute,
   replaceCardTagsRoute,
   deleteCardRoute,

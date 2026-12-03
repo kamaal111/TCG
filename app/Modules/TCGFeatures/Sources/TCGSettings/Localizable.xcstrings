@@ -190,6 +190,9 @@
     "Log Details" : {
 
     },
+    "Manage Tags" : {
+
+    },
     "Message" : {
 
     },
@@ -308,6 +311,9 @@
 
     },
     "Still waiting for card artwork" : {
+
+    },
+    "Tags" : {
 
     },
     "The CSV couldn’t be saved. Check the destination’s available space and try again." : {

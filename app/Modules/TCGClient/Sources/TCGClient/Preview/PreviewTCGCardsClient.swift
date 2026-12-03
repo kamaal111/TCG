@@ -173,6 +173,22 @@ struct PreviewTCGCardsClient: TCGCardsClient {
         return .success(.init(entries: page, nextCursor: end < matches.count ? String(end) : nil))
     }
 
+    func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
+        if case .serverUnavailable = outcome { return .failure(.unavailable) }
+        if case .validationErrors(let issues) = outcome { return .failure(.badRequest(issues)) }
+        if case .notFound = outcome { return .failure(.notFound) }
+
+        return state.cards.withLock { cards in
+            state.tags.withLock { tags in
+                guard tags[id] != nil else { return .failure(.notFound) }
+                let tag = CardTag(id: id, name: values.name, colorHex: values.colorHex)
+                tags[id] = tag
+                cards = cards.map { $0.replacingTag(tag) }
+                return .success(tag)
+            }
+        }
+    }
+
     private func resolvedTags(_ selections: [CardTagSelection]) -> [CardTag] {
         state.tags.withLock { tags in
             selections.compactMap { selection in

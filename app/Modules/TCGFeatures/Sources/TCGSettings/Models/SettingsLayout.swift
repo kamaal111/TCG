@@ -10,7 +10,7 @@ import TCGCurrency
 enum SettingsLayout {
     struct Section: Identifiable {
         enum ID: Hashable {
-            case privacy, artworkCache, offlineCollection, currency, collections, data, about, signOut
+            case privacy, artworkCache, offlineCollection, currency, collections, tags, data, about, signOut
         }
 
         enum Content {
@@ -32,7 +32,7 @@ enum SettingsLayout {
     struct Row: Identifiable {
         enum ID: Hashable {
             case hidePrices, artworkCache, preferredCurrency, collectionTransfer
-            case exportCards, importCards, transferProgress, appLogs, version, signOut
+            case tags, exportCards, importCards, transferProgress, appLogs, version, signOut
         }
 
         enum Content {
@@ -53,6 +53,7 @@ enum SettingsLayout {
 
     enum Sheet {
         case appLogs(KamaalAuth)
+        case tags(TCGCards)
         case importCards(CardTransfer)
     }
 
@@ -75,6 +76,7 @@ enum SettingsLayout {
         offlineCollection: Offline?,
         currency: TCGCurrency?,
         showsCollectionTransfer: Bool,
+        tagManagementCards: TCGCards?,
         cardTransfer: CardTransfer?,
         versionText: String?,
         sessionEnd: SessionEnd?
@@ -92,6 +94,7 @@ enum SettingsLayout {
             offlineCollection.map { _ in Section(id: .offlineCollection, content: .embedded) },
             currency.map(currencySection),
             showsCollectionTransfer ? collectionTransferSection : nil,
+            tagManagementCards.map(tagSection),
             cardTransfer.map(dataSection),
             aboutSection(auth: auth, versionText: versionText),
             sessionEnd.map(signOutSection),
@@ -168,6 +171,19 @@ enum SettingsLayout {
                     ),
                     rows: rows,
                     isDisabled: transfer.isWorking
+                )
+            )
+        )
+    }
+
+    private static func tagSection(_ cards: TCGCards) -> Section {
+        Section(
+            id: .tags,
+            content: .group(
+                .init(
+                    header: Text("Tags", bundle: .module),
+                    footer: nil,
+                    rows: [Row(id: .tags, content: .sheet(Text("Manage Tags", bundle: .module), .tags(cards)))]
                 )
             )
         )
@@ -263,6 +279,8 @@ enum SettingsLayout {
         switch sheet {
         case .appLogs(let auth):
             if auth.isLoggedIn { TCGAppLogsScreen() }
+        case .tags(let cards):
+            TCGManageCardTagsScreen().tcgCards(cards)
         case .importCards(let transfer):
             let close = { isPresented.wrappedValue = false }
             TCGCSVImportIntroduction(
