@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CardPurchaseSchema, CardCoreFieldsSchema } from './fields.ts';
+import { CardTagSchema } from './tags.ts';
 import { OwnedCardPriceSchema } from '../../card-pricing/schemas/responses.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
 import { ApiCommonDatetime, ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
@@ -18,6 +19,7 @@ export const CardSchema = CardCoreFieldsSchema.extend({
     example: '550e8400-e29b-41d4-a716-446655440000',
   }),
   notes: z.string().max(2000).nullable().meta({ description: 'Optional notes', example: 'Alternate art' }),
+  tags: z.array(CardTagSchema).optional(),
   purchases: z.array(CardPurchaseSchema),
   purchase_price_change_percent: z.number().nullable(),
   display_currency: CurrencySchema.optional(),

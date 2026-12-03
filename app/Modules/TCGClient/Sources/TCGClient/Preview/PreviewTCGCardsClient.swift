@@ -46,7 +46,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 allocationAdjustments: card.allocationAdjustments,
                 illustrator: card.illustrator,
                 englishSearchAlias: card.englishSearchAlias,
-                rarity: card.rarity
+                rarity: card.rarity,
+                tags: card.tags
             )
             return .success(())
         }
@@ -107,6 +108,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             var count = 0
             var updated = 0
             for (input, printing) in resolved {
+                let existingIndex = cards.firstIndex { $0.id == input.id }
+                let existing = existingIndex.map { cards[$0] }
                 let imported = Card(
                     id: input.id,
                     game: printing.game,
@@ -129,13 +132,14 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                     },
                     purchasePriceChangePercent: nil,
                     displayCurrency: nil,
-                    collectionID: cards.first(where: { $0.id == input.id })?.collectionID,
+                    collectionID: existing?.collectionID,
                     allocationAdjustments: nil,
                     illustrator: printing.illustrator,
                     englishSearchAlias: nil,
-                    rarity: nil
+                    rarity: nil,
+                    tags: existing?.tags ?? []
                 )
-                if let index = cards.firstIndex(where: { $0.id == input.id }) {
+                if let index = existingIndex {
                     if cards[index] != imported {
                         cards[index] = imported
                         updated += 1
@@ -153,6 +157,39 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                     allocationAdjustments: nil
                 )
             )
+        }
+    }
+
+    func listTags(query: String?, cursor: String?) async -> Result<CardTagsPage, ListCardTagsError> {
+        if case .serverUnavailable = outcome { return .failure(.unavailable) }
+        let offset = cursor.flatMap(Int.init) ?? 0
+        let matches = state.tags.withLock { tags in
+            tags.values
+                .filter { tag in query.map { tag.name.localizedStandardContains($0) } ?? true }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+        let page = Array(matches.dropFirst(max(0, offset)).prefix(50))
+        let end = offset + page.count
+        return .success(.init(entries: page, nextCursor: end < matches.count ? String(end) : nil))
+    }
+
+    private func resolvedTags(_ selections: [CardTagSelection]) -> [CardTag] {
+        state.tags.withLock { tags in
+            selections.compactMap { selection in
+                switch selection {
+                case .existing(let id):
+                    return tags[id]
+                case .new(let draft):
+                    if let existing = tags.values.first(where: {
+                        $0.name.caseInsensitiveCompare(draft.name) == .orderedSame
+                    }) {
+                        return existing
+                    }
+                    let tag = CardTag(id: UUID(), name: draft.name, colorHex: draft.colorHex)
+                    tags[tag.id] = tag
+                    return tag
+                }
+            }
         }
     }
 
@@ -181,6 +218,7 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             }
         }
         let filtered = cards.filter { entry in
+            if let tagID = query.filters.tagID, !entry.card.tags.contains(where: { $0.id == tagID }) { return false }
             let containsQuery =
                 query.illustrators.isEmpty
                 || (entry.card.game == .pokemon
@@ -208,13 +246,14 @@ struct PreviewTCGCardsClient: TCGCardsClient {
         return .success(
             .init(
                 cards: Array(matchingCards[offset..<end]),
-                availableSetNames: Set(cards.map(\.card.setName)),
+                availableSetNames: query.includesFilterOptions ? Set(cards.map(\.card.setName)) : [],
                 nextCursor: end < matchingCards.count ? String(end) : nil,
-                availableIllustrators: Set(
-                    cards.compactMap { entry in
-                        entry.card.game == .pokemon ? entry.card.illustrator : nil
-                    }
-                ),
+                availableIllustrators: query.includesFilterOptions
+                    ? Set(
+                        cards.compactMap { entry in
+                            entry.card.game == .pokemon ? entry.card.illustrator : nil
+                        }
+                    ) : [],
                 availableRarities: []
             )
         )
@@ -243,7 +282,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             allocationAdjustments: nil,
             illustrator: printing.illustrator,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: resolvedTags(payload.tags ?? [])
         )
         state.cards.withLock { $0.append(card) }
         return .success(
@@ -279,7 +319,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 allocationAdjustments: nil,
                 illustrator: previous.illustrator,
                 englishSearchAlias: previous.englishSearchAlias,
-                rarity: previous.rarity
+                rarity: previous.rarity,
+                tags: payload.tags.map(resolvedTags) ?? previous.tags
             )
             cards[index] = card
             return .success(CardWithPrice(card: card, price: Self.price(for: card), imageURL: nil))
@@ -353,7 +394,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         ),
         Card(
             id: UUID(uuid: (0, 0, 0, 0, 0, 0, 64, 0, 128, 0, 0, 0, 0, 0, 0, 2)),
@@ -381,7 +423,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             allocationAdjustments: nil,
             illustrator: "Mitsuhiro Arita",
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         ),
     ]
 
@@ -398,8 +441,10 @@ struct PreviewTCGCardsClient: TCGCardsClient {
 
 private final class PreviewTCGCardsState: Sendable {
     let cards: Mutex<[Card]>
+    let tags: Mutex<[UUID: CardTag]>
 
     init(cards: [Card]) {
         self.cards = Mutex(cards)
+        tags = Mutex(Dictionary(cards.flatMap(\.tags).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }))
     }
 }

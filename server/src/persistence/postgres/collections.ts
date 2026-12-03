@@ -4,6 +4,7 @@ import { caseOn, cast } from 'drizzle-extensions/postgres';
 import { and, desc, eq, inArray, isNull, or, sum, count } from 'drizzle-orm';
 import type { z } from 'zod';
 
+import { PostgresCardTagRepository, matchesBackupTags } from './card-tags.ts';
 import type { PostgresCardRepository } from './cards.ts';
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { exportCollectionBackup } from './collection-export.ts';
@@ -41,6 +42,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
   private readonly diagnostics: RepositoryDiagnostics;
   private readonly policy: CollectionPolicy;
   private readonly cardRepository: PostgresCardRepository;
+  private readonly tagRepository: PostgresCardTagRepository;
 
   constructor({ db, identity, diagnostics, policy, cardRepository }: CollectionRepositoryOptions) {
     this.db = db;
@@ -48,6 +50,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
     this.diagnostics = diagnostics;
     this.policy = policy;
     this.cardRepository = cardRepository;
+    this.tagRepository = new PostgresCardTagRepository(db, identity);
   }
 
   private async transaction<T>(action: (tx: Transaction) => Promise<T>, admitted: boolean) {
@@ -340,12 +343,15 @@ export class PostgresCollectionRepository implements CollectionRepository {
               with: { purchaseBatches: true, metadata: { columns: { illustrator: true } } },
             });
 
-      return { cards };
+      return { cards: await this.tagRepository.withTags(tx, cards) };
     });
   }
 
   exportTo(writer: BackupWriter, ids?: string[]) {
-    return this.transaction(tx => exportCollectionBackup({ tx, identity: this.identity, writer, ids }), true);
+    return this.transaction(
+      tx => exportCollectionBackup({ tx, identity: this.identity, tagRepository: this.tagRepository, writer, ids }),
+      true,
+    );
   }
 
   preview(backup: CollectionBackup) {
@@ -423,6 +429,11 @@ export class PostgresCollectionRepository implements CollectionRepository {
 
       const purchasesByCard = Map.groupBy(purchases, p => p.cardId);
 
+      const tagsByCard = await this.tagRepository.readForCards(
+        tx,
+        matchedIds.filter(id => incomingByOwnedId.get(id)?.some(input => input.tags !== undefined)),
+      );
+
       let newCollections = 0;
       let updatedCollections = 0;
       let newCards = 0;
@@ -450,7 +461,10 @@ export class PostgresCollectionRepository implements CollectionRepository {
         if (owned == null) {
           newCards += 1;
         } else {
-          if (!importMatches(owned, purchasesByCard.get(owned.id) ?? [], source)) {
+          if (
+            !importMatches(owned, purchasesByCard.get(owned.id) ?? [], source) ||
+            !matchesBackupTags(tagsByCard.get(owned.id) ?? [], source.tags)
+          ) {
             updatedCards += 1;
           }
 

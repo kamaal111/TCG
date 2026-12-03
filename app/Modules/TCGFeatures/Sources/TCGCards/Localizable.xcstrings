@@ -89,6 +89,9 @@
     "Add" : {
 
     },
+    "Add Tag" : {
+
+    },
     "Add an empty page to start arranging cards." : {
 
     },
@@ -126,6 +129,9 @@
 
     },
     "All cards" : {
+
+    },
+    "All tags" : {
 
     },
     "Apply layout" : {
@@ -196,6 +202,9 @@
 
     },
     "Change page dimensions?" : {
+
+    },
+    "Check your selected tags. If a name already exists, choose the saved tag." : {
 
     },
     "Choose %@" : {
@@ -279,10 +288,16 @@
     "Couldn’t load price" : {
 
     },
+    "Couldn’t load tags." : {
+
+    },
     "Create collection" : {
 
     },
     "Currency" : {
+
+    },
+    "Custom color" : {
 
     },
     "Delete" : {
@@ -384,6 +399,9 @@
     "Enter a real date as YYYY-MM-DD with a purchase price, or leave this field blank." : {
 
     },
+    "Enter a six-digit hex color." : {
+
+    },
     "Enter a supported currency code, such as EUR, USD or JPY, or leave it blank when the price is blank." : {
 
     },
@@ -420,6 +438,9 @@
     "Export collections" : {
 
     },
+    "Filter by tag" : {
+
+    },
     "Find a printing in Search or Wishlist to add your first card." : {
 
     },
@@ -430,6 +451,9 @@
 
     },
     "Generate Card ID" : {
+
+    },
+    "Hex color" : {
 
     },
     "Illustrator" : {
@@ -481,6 +505,9 @@
     "List" : {
 
     },
+    "Load More" : {
+
+    },
     "Load more cards" : {
 
     },
@@ -511,6 +538,9 @@
     "Name" : {
 
     },
+    "New Tag" : {
+
+    },
     "New collection" : {
 
     },
@@ -536,6 +566,9 @@
 
     },
     "No purchase price" : {
+
+    },
+    "No tags found" : {
 
     },
     "No unplaced copies available. Clear another slot or add cards to this collection." : {
@@ -639,6 +672,9 @@
     "Remove purchase batch" : {
 
     },
+    "Remove tag %@" : {
+
+    },
     "Rename collection" : {
 
     },
@@ -725,6 +761,9 @@
     "Search cards" : {
 
     },
+    "Search tags" : {
+
+    },
     "Select all" : {
 
     },
@@ -741,6 +780,12 @@
 
     },
     "Some column names appear more than once. Keep one of each column, using the CSV template as a guide." : {
+
+    },
+    "Tag name" : {
+
+    },
+    "Tags" : {
 
     },
     "The CSV file could not be saved. Try exporting again." : {
@@ -795,6 +840,9 @@
 
     },
     "Total unavailable" : {
+
+    },
+    "Try Again" : {
 
     },
     "Try again" : {

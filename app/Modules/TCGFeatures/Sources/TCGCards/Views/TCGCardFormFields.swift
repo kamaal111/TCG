@@ -11,6 +11,7 @@ struct TCGCardFormFields: View {
     @Environment(\.tcgCurrency) private var currencyState
     @Environment(TCGCards.self) private var cards
     @State private var purchaseDefaultRefreshID = 0
+    @State private var showsTagPicker = false
 
     @Bindable var model: TCGCardFormScreenModel
     var submitTitle: String? = nil
@@ -72,6 +73,8 @@ struct TCGCardFormFields: View {
                 }
             }
 
+            if model.canChooseCollection { tagField }
+
             TCGFormField(label: "Notes", error: model.fieldErrors[.notes]) {
                 TextField("Optional notes", text: $model.values.notes, axis: .vertical)
                     .lineLimit(3...6)
@@ -98,6 +101,70 @@ struct TCGCardFormFields: View {
         }
         .onChange(of: currencyState?.preferenceLoaded) { _, _ in purchaseDefaultRefreshID += 1 }
         .onChange(of: currencyState?.rates) { _, _ in purchaseDefaultRefreshID += 1 }
+    }
+
+    private var tagField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Tags", bundle: .module).font(.headline)
+                Spacer()
+                Button {
+                    showsTagPicker = true
+                } label: {
+                    Label {
+                        Text("Add Tag", bundle: .module)
+                    } icon: {
+                        Image(systemName: "plus")
+                    }
+                }
+                .disabled(model.values.tags.count >= 20 && model.fieldErrors[.tags] == nil)
+            }
+            ForEach(model.values.tags) { tag in
+                HStack {
+                    CardTagChip(name: tag.name, colorHex: tag.colorHex)
+                    Spacer()
+                    Button {
+                        model.values.tags.removeAll { $0.id == tag.id }
+                    } label: {
+                        Image(systemName: "xmark.circle")
+                            .accessibilityLabel(Text("Remove tag \(tag.name)", bundle: .module))
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+            if model.fieldErrors[.tags] != nil {
+                Text("Check your selected tags. If a name already exists, choose the saved tag.", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .sheet(isPresented: $showsTagPicker) {
+            let conflict = model.fieldErrors[.tags] != nil
+            CardTagPicker(
+                title: Text("Tags", bundle: .module),
+                allowsClearing: false,
+                selectedID: nil,
+                initialSearch: conflict ? firstDraftName ?? "" : "",
+                needsFreshPage: conflict,
+                onSelect: { tag in if let tag { selectTag(.existing(tag)) } },
+                onCreate: { selectTag(.draft($0)) }
+            )
+        }
+    }
+
+    private var firstDraftName: String? {
+        model.values.tags.first {
+            if case .draft = $0 { return true }
+            return false
+        }?.name
+    }
+
+    private func selectTag(_ tag: CardFormTag) {
+        if let index = model.values.tags.firstIndex(where: { $0.id == tag.id }) {
+            if case .existing = tag { model.values.tags[index] = tag }
+        } else if model.values.tags.count < 20 {
+            model.values.tags.append(tag)
+        }
     }
 
     private var catalogIdentity: some View {

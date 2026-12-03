@@ -55,7 +55,8 @@ public final class CardListFilterState {
             illustrators: illustrators,
             query: query,
             rarity: rarity,
-            sort: sort
+            sort: sort,
+            tagID: nil
         )
     }
 

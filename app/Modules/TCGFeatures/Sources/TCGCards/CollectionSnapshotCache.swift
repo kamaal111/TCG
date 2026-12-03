@@ -12,6 +12,7 @@ final class CollectionSnapshotCache {
         var sets: [String] = []
         var illustrators: [String] = []
         var rarities: [String]?
+        var tagID: UUID?
         var query: String?
         var sort: CardListSort?
         var revision: Int?

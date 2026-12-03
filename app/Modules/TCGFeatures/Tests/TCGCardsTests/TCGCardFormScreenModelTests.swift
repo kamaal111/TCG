@@ -18,6 +18,26 @@ import Testing
 @MainActor
 struct TCGCardFormScreenModelTests {
     @Test
+    func `Tracks unsaved tag assignments and chooses readable text for light and dark colors`() throws {
+        let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
+        let draft = NewCardTag(name: "Japan trip", colorHex: "#FDE68A")
+        model.values.tags = [.draft(draft)]
+        #expect(model.hasUnsavedChanges)
+        #expect(model.values.payload(includesTags: true).tags == [.new(draft)])
+        model.values.tags = []
+        #expect(!model.hasUnsavedChanges)
+        #expect(model.values.payload(includesTags: true).tags == [])
+
+        let light = try #require(CardTagColor(hex: "fde68a"))
+        let dark = try #require(CardTagColor(hex: "#172554"))
+        #expect(light.hex == "#FDE68A")
+        #expect(light.prefersBlackText)
+        #expect(!dark.prefersBlackText)
+        #expect(CardTagColor(color: dark.cgColor) == dark)
+        #expect(CardTagColor(hex: "#12XZ90") == nil)
+    }
+
+    @Test
     func `Uses matched and estimated condition values for new purchases and clears provenance after an edit`() {
         let card = PricedCard(
             id: "condition-pricing",
@@ -45,13 +65,15 @@ struct TCGCardFormScreenModelTests {
         )
         var values = CardFormValues(pricedCard: card)
         values.batches = [values.newBatch(condition: .excellent), values.newBatch(condition: .good)]
-        #expect(values.payload.purchases.map(\.purchasePrice) == [20, 16])
-        #expect(values.payload.purchases.map(\.automaticPriceDate) == ["1970-01-01", "1970-01-01"])
+        #expect(values.payload(includesTags: false).purchases.map(\.purchasePrice) == [20, 16])
+        #expect(
+            values.payload(includesTags: false).purchases.map(\.automaticPriceDate) == ["1970-01-01", "1970-01-01"]
+        )
 
         values.batches[1].priceText = "13"
         values.batches[1].priceWasEdited = true
-        #expect(values.payload.purchases.map(\.purchasePrice) == [20, 13])
-        #expect(values.payload.purchases.map(\.automaticPriceDate) == ["1970-01-01", nil])
+        #expect(values.payload(includesTags: false).purchases.map(\.purchasePrice) == [20, 13])
+        #expect(values.payload(includesTags: false).purchases.map(\.automaticPriceDate) == ["1970-01-01", nil])
     }
 
     @Test
@@ -65,8 +87,8 @@ struct TCGCardFormScreenModelTests {
         #expect(batch.priceText == "42600")
         #expect(batch.currency == .jpy)
         #expect(price * Decimal(batch.quantity) == 85200)
-        #expect(model.values.payload.purchases.first?.purchasePrice == 42600)
-        #expect(model.values.payload.purchases.first?.currency == .jpy)
+        #expect(model.values.payload(includesTags: false).purchases.first?.purchasePrice == 42600)
+        #expect(model.values.payload(includesTags: false).purchases.first?.currency == .jpy)
         #expect(TCGCardsValidator.issues(for: model.values).isEmpty)
     }
 
@@ -119,7 +141,7 @@ struct TCGCardFormScreenModelTests {
         model.selectPurchaseCurrency(id: id, currency: .jpy)
         #expect(model.values.batches[0].currency == .jpy)
         #expect(model.values.batches[0].priceText.isEmpty)
-        let purchase = try #require(model.values.payload.purchases.first)
+        let purchase = try #require(model.values.payload(includesTags: false).purchases.first)
         #expect(purchase.purchasePrice == nil)
         #expect(purchase.currency == nil)
         model.configureCurrency(preferred: .usd, rates: currencySelectionRates)
@@ -264,8 +286,10 @@ struct TCGCardFormScreenModelTests {
         model.addBatch(condition: .played)
         let expectedPrice = try #require(Decimal(string: expectedText))
         #expect(model.values.batches.map(\.priceText) == [expectedText, expectedText])
-        #expect(model.values.payload.purchases.map(\.purchasePrice) == [expectedPrice, expectedPrice])
-        #expect(model.values.payload.purchases.map(\.currency) == [.eur, .eur])
+        #expect(
+            model.values.payload(includesTags: false).purchases.map(\.purchasePrice) == [expectedPrice, expectedPrice]
+        )
+        #expect(model.values.payload(includesTags: false).purchases.map(\.currency) == [.eur, .eur])
         #expect(TCGCardsValidator.issues(for: model.values).isEmpty)
     }
 
@@ -295,7 +319,12 @@ struct TCGCardFormScreenModelTests {
         )
         let transport = PurchaseSaveTransport()
         let saved = try await makeClient(transport: transport).cards
-            .create(with: .init(pricedCardID: CardsTestIDs.addPrintingID, ownership: model.values.payload))
+            .create(
+                with: .init(
+                    pricedCardID: CardsTestIDs.addPrintingID,
+                    ownership: model.values.payload(includesTags: false)
+                )
+            )
             .get()
         let body = try #require(await transport.requestBody)
         let sent = try JSONDecoder().decode(Components.Schemas.CreateCard.self, from: body)
@@ -577,7 +606,7 @@ struct TCGCardFormScreenModelTests {
         let average = try #require(card.marketEstimate?.amount)
         #expect(batch.price == Decimal(string: String(format: "%.6f", average)))
         #expect(batch.currency == card.marketEstimate?.currency)
-        #expect(model.values.payload.purchases.first?.quantity == 1)
+        #expect(model.values.payload(includesTags: false).purchases.first?.quantity == 1)
     }
 
     @Test
@@ -588,7 +617,7 @@ struct TCGCardFormScreenModelTests {
             .init(condition: .nearMint, quantity: 3, priceText: "4", currency: .fallback),
         ]
         #expect(model.values.quantities == [.nearMint: 5])
-        #expect(model.values.payload.purchases.map(\.purchasePrice) == [Decimal(2), Decimal(4)])
+        #expect(model.values.payload(includesTags: false).purchases.map(\.purchasePrice) == [Decimal(2), Decimal(4)])
         #expect(TCGCardsValidator.issues(for: model.values).isEmpty)
         #expect(model.hasUnsavedChanges)
     }

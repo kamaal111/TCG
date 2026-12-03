@@ -18,6 +18,7 @@ public struct TCGCardsListScreen: View {
     @Environment(TCGCards.self) private var cardCollection
 
     @State private var model: TCGCardsListScreenModel
+    @State private var showsTagFilter = false
 
     private let binder: CardBinderCollection?
     private let extraControls: CollectionListControls?
@@ -50,6 +51,17 @@ public struct TCGCardsListScreen: View {
                 case .detail(let card): TCGCardDetailScreen(model: .init(card: card))
                 case .edit(let card): TCGCardFormScreen(model: .init(editing: card))
                 }
+            }
+            .sheet(isPresented: $showsTagFilter) {
+                CardTagPicker(
+                    title: Text("Filter by tag", bundle: .module),
+                    allowsClearing: true,
+                    selectedID: model.selectedTag?.id,
+                    initialSearch: "",
+                    needsFreshPage: false,
+                    onSelect: { model.selectedTag = $0 },
+                    onCreate: nil
+                )
             }
             .alert(
                 Text("Delete card?", bundle: .module),
@@ -132,7 +144,11 @@ public struct TCGCardsListScreen: View {
                 sortOptions: CardListSort.collectionOptions,
                 availableSets: cardCollection.availableSetNames,
                 availableIllustrators: cardCollection.availableIllustrators,
-                availableRarities: cardCollection.availableRarities
+                availableRarities: cardCollection.availableRarities,
+                tagName: model.selectedTag?.name,
+                tagControl: binder == nil
+                    ? .action(id: "tag", title: Text("Filter by tag", bundle: .module)) { showsTagFilter = true }
+                    : nil
             )
         } content: { items in
             listResults(items)

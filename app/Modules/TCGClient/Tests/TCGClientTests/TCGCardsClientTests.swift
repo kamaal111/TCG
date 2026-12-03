@@ -16,6 +16,80 @@ import Testing
 @Suite("TCGClient Cards Tests")
 struct TCGCardsClientTests {
     @Test
+    func `Lists tag pages with the generated operation`() async throws {
+        let id = ClientTestIDs.responseCard
+        let body = Data(
+            """
+            {"entries":[{"id":"\(id.uuidString)","name":"Japan trip","color_hex":"#FDE68A"}],"next_cursor":"page-two"}
+            """.utf8
+        )
+        let transport = CardsRequestTransport(status: .ok, body: body, fails: false)
+        let page = try await makeClient(transport: transport).cards.listTags(query: "Japan", cursor: "page-one").get()
+        let request = try #require(await transport.request)
+        let path = try #require(request.path)
+        let url = try #require(URLComponents(string: "https://example.com\(path)"))
+
+        #expect(request.method == .get)
+        #expect(request.operationID == "listCardTags")
+        #expect(url.path == "/app-api/cards/tags")
+        #expect(url.queryItems?.contains(URLQueryItem(name: "query", value: "Japan")) == true)
+        #expect(url.queryItems?.contains(URLQueryItem(name: "cursor", value: "page-one")) == true)
+        #expect(
+            page
+                == CardTagsPage(
+                    entries: [.init(id: id, name: "Japan trip", colorHex: "#FDE68A")],
+                    nextCursor: "page-two"
+                )
+        )
+    }
+
+    @Test
+    func `Maps tag list validation and authentication errors`() async {
+        let invalid = CardsRequestTransport(status: .badRequest, body: validationJSON, fails: false)
+        let badRequest = await makeClient(transport: invalid).cards.listTags(query: nil, cursor: "invalid")
+        #expect(throws: ListCardTagsError.badRequest([validationIssue])) { try badRequest.get() }
+
+        let unauthenticated = CardsRequestTransport(
+            status: .unauthorized,
+            body: errorJSON(code: "SESSION_NOT_FOUND"),
+            fails: false
+        )
+        let unauthorized = await makeClient(transport: unauthenticated).cards.listTags(query: nil, cursor: nil)
+        #expect(throws: ListCardTagsError.unauthorized) { try unauthorized.get() }
+    }
+
+    @Test
+    func `Writes mixed tag selections and retains tags through card decoding and price refresh`() async throws {
+        let id = ClientTestIDs.responseCard
+        let trip = CardTag(id: id, name: "Japan trip", colorHex: "#FDE68A")
+        let tags: [CardTagSelection] = [.existing(id), .new(.init(name: "Travel", colorHex: "#172554"))]
+        var response = try #require(JSONSerialization.jsonObject(with: cardJSON) as? [String: Any])
+        response["tags"] = [["id": id.uuidString, "name": trip.name, "color_hex": trip.colorHex]]
+        let transport = CardsRequestTransport(
+            status: .ok,
+            body: try JSONSerialization.data(withJSONObject: response),
+            fails: false
+        )
+        let written = UpdateCardPayload(notes: nil, purchases: payload.purchases, collectionID: nil, tags: tags)
+        let card = try await makeClient(transport: transport).cards.update(id: id, with: written).get().card
+        let request = try #require(await transport.request)
+        let body = try #require(request.body)
+
+        let wire = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let sentTags = try #require(wire["tags"] as? [[String: String]])
+        #expect(
+            sentTags == [
+                ["id": id.uuidString.lowercased()],
+                ["name": "Travel", "color_hex": "#172554"],
+            ]
+        )
+        #expect(card.tags == [trip])
+        #expect(card.replacingDisplay(with: nil).tags == [trip])
+        #expect(try JSONDecoder().decode(Card.self, from: JSONEncoder().encode(card)).tags == [trip])
+        #expect(expectedCard.tags.isEmpty)
+    }
+
+    @Test
     func `Decodes an English alias on collection pages and still decodes legacy stored cards`() async throws {
         let body = Data(
             """
@@ -38,6 +112,7 @@ struct TCGCardsClientTests {
         saved.removeValue(forKey: "english_search_alias")
         let legacy = try JSONDecoder().decode(Card.self, from: JSONSerialization.data(withJSONObject: saved))
         #expect(legacy.englishSearchAlias == nil)
+        #expect(legacy.tags.isEmpty)
         #expect(legacy.matchesSearch("ダーテング"))
         #expect(legacy.matchesSearch("Cyber Judge"))
         #expect(legacy.matchesSearch("072/071"))
@@ -134,7 +209,8 @@ struct TCGCardsClientTests {
                         displayPrice: nil
                     )
                 ],
-                collectionID: nil
+                collectionID: nil,
+                tags: nil
             )
         )
         let client = makeClient(transport: transport)
@@ -209,7 +285,8 @@ struct TCGCardsClientTests {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
         let input = ImportCardsPayload(cards: [.init(card: source, pricedCardID: ClientTestIDs.responseCard)])
         let result = try await makeClient(transport: transport).cards.importCards(input).get()
@@ -379,7 +456,7 @@ struct TCGCardsClientTests {
     }
 
     @Test
-    func `Searches owned cards through the generated query parameter`() async throws {
+    func `Combines tag filtering, search, and sorting in the generated list request`() async throws {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let page = try await makeClient(transport: transport).cards.listPage(
             .init(
@@ -389,7 +466,8 @@ struct TCGCardsClientTests {
                     illustrators: [],
                     query: "Luffy %_",
                     rarity: nil,
-                    sort: .priceDescending
+                    sort: .priceDescending,
+                    tagID: ClientTestIDs.responseCard
                 ),
                 cursor: nil,
                 collectionID: nil
@@ -402,6 +480,7 @@ struct TCGCardsClientTests {
         #expect(
             components.queryItems == [
                 URLQueryItem(name: "sort", value: "price_desc"),
+                URLQueryItem(name: "tag_id", value: ClientTestIDs.responseCard.uuidString.lowercased()),
                 URLQueryItem(name: "query", value: "Luffy %_"),
             ]
         )
@@ -839,7 +918,8 @@ struct TCGCardsClientTests {
                     displayPrice: nil
                 )
             ],
-            collectionID: nil
+            collectionID: nil,
+            tags: nil
         )
     }
 
@@ -1168,7 +1248,8 @@ private let payload = UpdateCardPayload(
             displayPrice: nil
         )
     ],
-    collectionID: nil
+    collectionID: nil,
+    tags: nil
 )
 
 private let expectedCard = Card(
@@ -1197,7 +1278,8 @@ private let expectedCard = Card(
     allocationAdjustments: nil,
     illustrator: nil,
     englishSearchAlias: nil,
-    rarity: nil
+    rarity: nil,
+    tags: []
 )
 
 private let expectedPrice = OwnedCardPrice(

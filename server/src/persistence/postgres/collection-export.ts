@@ -1,6 +1,7 @@
 import { alwaysTrue, cast, coalesce, compareRows } from 'drizzle-extensions/postgres';
 import { and, eq, gt, gte, inArray, isNull, ne, or } from 'drizzle-orm';
 
+import type { PostgresCardTagRepository } from './card-tags.ts';
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { ensureUnfiled, type Transaction } from './collection-transactions.ts';
 import { serializeCard, serializePurchase } from '../../cards/utils/cards.ts';
@@ -13,11 +14,12 @@ import type { AuthenticatedIdentity } from '../contracts.ts';
 interface ExportOptions {
   tx: Transaction;
   identity: AuthenticatedIdentity;
+  tagRepository: Pick<PostgresCardTagRepository, 'readForCards'>;
   writer: BackupWriter;
   ids: string[] | undefined;
 }
 
-export async function exportCollectionBackup({ tx, identity, writer, ids }: ExportOptions) {
+export async function exportCollectionBackup({ tx, identity, tagRepository, writer, ids }: ExportOptions) {
   const userId = identity.requireUserId();
   const unfiled = await ensureUnfiled(tx, identity);
   const selection = and(eq(cardCollection.userId, userId), ids != null ? inArray(cardCollection.id, ids) : undefined);
@@ -134,6 +136,11 @@ export async function exportCollectionBackup({ tx, identity, writer, ids }: Expo
       ordered.map(entry => entry.card.id),
     );
 
+    const tags = await tagRepository.readForCards(
+      tx,
+      ordered.map(entry => entry.card.id),
+    );
+
     let nextPurchase = await purchases.next();
 
     for (const entry of ordered) {
@@ -143,6 +150,7 @@ export async function exportCollectionBackup({ tx, identity, writer, ids }: Expo
         cardSeparator +
           JSON.stringify({
             ...core,
+            tags: (tags.get(entry.card.id) ?? []).map(({ name, color_hex }) => ({ name, color_hex })),
             id: entry.card.importSourceId ?? entry.card.id,
             collection_id: entry.sourceCollectionId,
           }).slice(0, -1) +

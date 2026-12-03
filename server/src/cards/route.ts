@@ -10,6 +10,7 @@ import getCardRoute from './routes/get-card.ts';
 import getOfflineManifestRoute from './routes/get-offline-manifest.ts';
 import getOfflineRecordsRoute from './routes/get-offline-records.ts';
 import importCardsRoute from './routes/import-cards.ts';
+import listCardTagsRoute from './routes/list-card-tags.ts';
 import listCardsRoute from './routes/list-cards.ts';
 import prepareOfflineCardsRoute from './routes/prepare-offline-cards.ts';
 import priceCardsRoute from './routes/price-cards.ts';
@@ -24,6 +25,7 @@ cardsRoute.openapiRoutes([
   importCardsRoute,
   createCardRoute,
   listCardsRoute,
+  listCardTagsRoute,
   updateCardRoute,
   deleteCardRoute,
   getOfflineManifestRoute,

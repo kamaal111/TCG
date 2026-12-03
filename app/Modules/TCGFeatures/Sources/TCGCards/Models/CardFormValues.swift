@@ -18,6 +18,7 @@ struct CardFormValues: Equatable {
     let cardNumber: String
     var notes: String
     var batches: [PurchaseBatchFormValue] = []
+    var tags: [CardFormTag] = []
     var preferredCurrency: Currency?
     var exchangeRates: ExchangeRates?
     var conditionValues: [ConditionEstimate]?
@@ -89,6 +90,7 @@ struct CardFormValues: Equatable {
         setName = card.setName
         cardNumber = card.cardNumber
         notes = card.notes ?? ""
+        tags = card.tags.map(CardFormTag.existing)
         illustrator = card.illustrator
         englishSearchAlias = card.englishSearchAlias
         batches = card.purchases.map { PurchaseBatchFormValue(batch: $0) }
@@ -120,11 +122,12 @@ struct CardFormValues: Equatable {
         Decimal(string: String(format: "%.6f", amount), locale: TCGLocales.decimal)
     }
 
-    var payload: UpdateCardPayload {
+    func payload(includesTags: Bool) -> UpdateCardPayload {
         UpdateCardPayload(
             notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
             purchases: batches.filter { $0.quantity > 0 }.map(\.purchase),
-            collectionID: collectionID
+            collectionID: collectionID,
+            tags: includesTags ? tags.map(\.selection) : nil
         )
     }
 
@@ -132,6 +135,7 @@ struct CardFormValues: Equatable {
         lhs.collectionID == rhs.collectionID && lhs.game == rhs.game && lhs.name == rhs.name
             && lhs.setName == rhs.setName
             && lhs.cardNumber == rhs.cardNumber && lhs.notes == rhs.notes && lhs.batches == rhs.batches
+            && lhs.tags == rhs.tags
     }
 
     private var trimmedNotes: String { notes.trimmingByWhitespacesAndNewLines }

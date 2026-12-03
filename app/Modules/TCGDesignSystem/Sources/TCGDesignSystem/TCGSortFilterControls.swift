@@ -12,6 +12,16 @@ public struct TCGSortFilterControls: View {
         fileprivate let isVisible: Bool
         fileprivate let options: @MainActor () -> [Option]
         fileprivate let clear: ClearSelection?
+        fileprivate let action: (@MainActor () -> Void)?
+
+        @MainActor
+        public static func action(
+            id: String,
+            title: Text,
+            perform: @escaping @MainActor () -> Void
+        ) -> Self {
+            Self(id: id, title: title, isVisible: true, options: { [] }, clear: nil, action: perform)
+        }
 
         @MainActor
         public static func single<Value: Hashable>(
@@ -88,7 +98,8 @@ public struct TCGSortFilterControls: View {
                         )
                     }
                 },
-                clear: clear
+                clear: clear,
+                action: nil
             )
         }
 
@@ -124,7 +135,13 @@ public struct TCGSortFilterControls: View {
     public var body: some View {
         if !controls.isEmpty {
             Menu {
-                ForEach(controls) { submenu(for: $0) }
+                ForEach(controls) { control in
+                    if let action = control.action {
+                        Button(action: action) { control.title }
+                    } else {
+                        submenu(for: control)
+                    }
+                }
             } label: {
                 menuLabel
             }

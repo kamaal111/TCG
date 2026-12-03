@@ -32,7 +32,15 @@ struct TCGCardDetailScreenModelTests {
     func `Editing ownership keeps the card in its catalog set and filtered list`() async throws {
         let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
         try await feature.load(
-            filters: .init(game: .pokemon, setNames: ["Base Set"], illustrators: [], query: nil, rarity: nil)
+            filters: .init(
+                game: .pokemon,
+                setNames: ["Base Set"],
+                illustrators: [],
+                query: nil,
+                rarity: nil,
+                sort: nil,
+                tagID: nil
+            )
         )
         .get()
         let model = TCGCardDetailScreenModel(card: try #require(feature.cards.first))

@@ -22,6 +22,7 @@ struct BinderCardPaginationTests {
         await context.transport.waitForRequests(3)
         let paths = await context.transport.paths
         #expect(paths[0].contains("collection_id="))
+        #expect(paths.allSatisfy { $0.contains("include_filter_options=false") })
         #expect(!paths[0].contains("query=") && !paths[0].contains("sort="))
         #expect(paths[1].contains("cursor=next"))
         #expect(!paths[2].contains("cursor="))
@@ -151,7 +152,8 @@ struct BinderCardPaginationTests {
             allocationAdjustments: nil,
             illustrator: source.illustrator,
             englishSearchAlias: source.englishSearchAlias,
-            rarity: source.rarity
+            rarity: source.rarity,
+            tags: []
         )
         return CardWithPrice(
             card: card,

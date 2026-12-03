@@ -87,3 +87,9 @@ public enum OwnedCardReadError: Error, Equatable, Sendable {
     case badRequest([TCGClientValidationIssue])
     case unavailable
 }
+
+public enum ListCardTagsError: Error, Equatable, Sendable {
+    case badRequest([TCGClientValidationIssue])
+    case unauthorized
+    case unavailable
+}

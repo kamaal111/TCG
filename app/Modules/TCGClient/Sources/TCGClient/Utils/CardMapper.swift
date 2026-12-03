@@ -9,10 +9,28 @@ enum CardMapper {
             illustrator: query.filters.illustratorParameters,
             rarity: query.filters.rarity?.queryParameters,
             collectionId: query.collectionID.map(UUIDCoding.encode),
+            tagId: query.filters.tagID.map(UUIDCoding.encode),
+            includeFilterOptions: query.includesFilterOptions ? nil : false,
             query: query.query,
             game: query.game.map(Self.makeListGame),
             setName: query.filters.setNameParameters
         )
+    }
+
+    static func makeTagPage(_ page: Components.Schemas.CardTagsResponse) -> Result<CardTagsPage, UUIDCodingError> {
+        ResultMapping.map(page.entries, transform: makeTag)
+            .map { CardTagsPage(entries: $0, nextCursor: page.nextCursor) }
+    }
+
+    private static func makeTag(_ tag: Components.Schemas.CardTag) -> Result<CardTag, UUIDCodingError> {
+        UUIDCoding.decode(tag.id).map { CardTag(id: $0, name: tag.name, colorHex: tag.colorHex) }
+    }
+
+    private static func makeTagSelection(_ tag: CardTagSelection) -> Components.Schemas.CardTagSelection {
+        switch tag {
+        case .existing(let id): .init(value1: .init(id: UUIDCoding.encode(id)))
+        case .new(let tag): .init(value2: .init(name: tag.name, colorHex: tag.colorHex))
+        }
     }
 
     static func makeCollectionPage(
@@ -93,6 +111,7 @@ enum CardMapper {
     static func makeGeneratedImportCard(_ card: ImportCardPayload) -> Components.Schemas.ImportCard {
         .init(
             collectionId: card.collectionID.map(UUIDCoding.encode),
+            tags: card.tags?.map { .init(name: $0.name, colorHex: $0.colorHex) },
             notes: card.notes,
             purchases: card.purchases.map(Self.makeImportPurchase),
             id: UUIDCoding.encode(card.id),
@@ -140,6 +159,7 @@ enum CardMapper {
     static func makeCreateRequest(_ payload: CreateCardPayload) -> Components.Schemas.CreateCard {
         .init(
             collectionId: payload.collectionID.map(UUIDCoding.encode),
+            tags: payload.tags?.map(makeTagSelection),
             notes: payload.notes,
             purchases: payload.purchases.map(Self.makeGeneratedBatch),
             pricedCardId: UUIDCoding.encode(payload.pricedCardID)
@@ -149,6 +169,7 @@ enum CardMapper {
     static func makeUpdateRequest(_ payload: UpdateCardPayload) -> Components.Schemas.UpdateCard {
         .init(
             collectionId: payload.collectionID.map(UUIDCoding.encode),
+            tags: payload.tags?.map(makeTagSelection),
             notes: payload.notes,
             purchases: payload.purchases.map(Self.makeGeneratedBatch)
         )
@@ -215,26 +236,30 @@ enum CardMapper {
             .flatMap { id in
                 UUIDCoding.decode(card.collectionId)
                     .flatMap { collectionID in
-                        ResultMapping.map(card.purchases, transform: Self.makeBatch)
-                            .map { purchases in
-                                Card(
-                                    id: id,
-                                    game: makeGame(card.game),
-                                    name: card.name,
-                                    setName: card.setName,
-                                    cardNumber: card.cardNumber,
-                                    notes: card.notes,
-                                    createdAt: card.createdAt,
-                                    updatedAt: card.updatedAt,
-                                    purchases: purchases,
-                                    purchasePriceChangePercent: card.purchasePriceChangePercent,
-                                    displayCurrency: card.displayCurrency.map(PricedCardMapper.makeCurrency),
-                                    collectionID: collectionID,
-                                    allocationAdjustments: card.allocationAdjustments,
-                                    illustrator: card.illustrator,
-                                    englishSearchAlias: card.englishSearchAlias,
-                                    rarity: card.rarity
-                                )
+                        ResultMapping.map(card.tags ?? [], transform: makeTag)
+                            .flatMap { tags in
+                                ResultMapping.map(card.purchases, transform: Self.makeBatch)
+                                    .map { purchases in
+                                        Card(
+                                            id: id,
+                                            game: makeGame(card.game),
+                                            name: card.name,
+                                            setName: card.setName,
+                                            cardNumber: card.cardNumber,
+                                            notes: card.notes,
+                                            createdAt: card.createdAt,
+                                            updatedAt: card.updatedAt,
+                                            purchases: purchases,
+                                            purchasePriceChangePercent: card.purchasePriceChangePercent,
+                                            displayCurrency: card.displayCurrency.map(PricedCardMapper.makeCurrency),
+                                            collectionID: collectionID,
+                                            allocationAdjustments: card.allocationAdjustments,
+                                            illustrator: card.illustrator,
+                                            englishSearchAlias: card.englishSearchAlias,
+                                            rarity: card.rarity,
+                                            tags: tags
+                                        )
+                                    }
                             }
                     }
             }

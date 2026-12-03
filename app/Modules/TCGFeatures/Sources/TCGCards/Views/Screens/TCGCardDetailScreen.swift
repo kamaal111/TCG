@@ -203,6 +203,12 @@ struct TCGCardDetailScreen: View {
                     }
                 }
             }
+            if !displayedCard.card.tags.isEmpty {
+                Text("Tags", bundle: .module).font(.headline)
+                ForEach(displayedCard.card.tags) { tag in
+                    CardTagChip(name: tag.name, colorHex: tag.colorHex)
+                }
+            }
             if let notes = displayedCard.card.notes, !notes.isEmpty {
                 Text("Notes", bundle: .module).font(.headline)
                 Text(notes)

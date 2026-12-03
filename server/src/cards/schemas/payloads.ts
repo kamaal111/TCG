@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 import { IMPORT_CARD_EXAMPLE } from './examples.ts';
 import { CardPurchaseInputSchema, CardCoreFieldsSchema, CardPurchaseSchema } from './fields.ts';
+import { CardTagSelectionSchema, NewCardTagSchema } from './tags.ts';
 import { UuidSchema } from '../../schemas/common.ts';
+import { MAX_CARD_TAGS } from '../constants.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../types.ts';
 import { purchaseQuantities } from '../utils/quantities.ts';
 
@@ -10,6 +12,7 @@ const MAX_CONDITIONS = CARD_CONDITIONS.length;
 
 const CardOwnershipSchema = z.strictObject({
   collection_id: UuidSchema.nullish(),
+  tags: z.array(CardTagSelectionSchema).max(MAX_CARD_TAGS).optional(),
   notes: z
     .string()
     .trim()
@@ -106,6 +109,7 @@ const ImportedCardPurchaseSchema = CardPurchaseSchema.omit({ display_price: true
   .meta({ $id: 'ImportedCardPurchase', title: 'Imported Card Purchase' });
 
 const ImportedCardFieldsSchema = CardOwnershipSchema.extend({
+  tags: z.array(NewCardTagSchema).max(MAX_CARD_TAGS).optional(),
   id: UuidSchema.meta({
     description: 'Source card identifier used to create or replace cards owned by the importing account',
     example: '550e8400-e29b-41d4-a716-446655440000',
@@ -139,7 +143,7 @@ export const ImportCardSchema = z
     example: IMPORT_CARD_EXAMPLE,
   });
 
-const CSVImportCardSchema = ImportedCardFieldsSchema.omit({ collection_id: true })
+const CSVImportCardSchema = ImportedCardFieldsSchema.omit({ collection_id: true, tags: true })
   .extend({ priced_card_id: SelectedPrintingSchema })
   .superRefine(validatePurchases)
   .meta({ $id: 'CSVImportCard', title: 'CSV Import Card' });

@@ -152,7 +152,7 @@ final class TCGCardsImportReviewModel {
         guard let index = cards.firstIndex(where: { $0.id == id }) else { return }
         guard let original = CardsCSV.makeCard(cards[index], now: Date()) else { return }
         clearServerIssues(rows: cards[index].rows)
-        let payload = values.payload
+        let payload = values.payload(includesTags: false)
         let purchases = payload.purchases.map { purchase in
             let prior = original.purchases.first { $0.id == purchase.id }
             let date =
@@ -184,7 +184,8 @@ final class TCGCardsImportReviewModel {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: original.tags
         )
         let oldRows = cards[index].rows
         let includedRows = oldRows.filter(\.isIncluded)

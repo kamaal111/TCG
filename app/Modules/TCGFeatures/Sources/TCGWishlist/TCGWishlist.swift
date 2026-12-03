@@ -60,7 +60,8 @@ public final class TCGWishlist {
                 illustrators: illustrators ?? [],
                 query: query,
                 rarity: rarity,
-                sort: sort
+                sort: sort,
+                tagID: nil
             )
         }
     }
@@ -144,7 +145,8 @@ public final class TCGWishlist {
             illustrators: filters.illustrators,
             query: filters.query,
             rarity: nil,
-            sort: filters.sort
+            sort: filters.sort,
+            tagID: nil
         )
         guard let cached = snapshot(for: base) else { return [] }
         return cached.entries.filter { rarity.matches($0.rarity) }

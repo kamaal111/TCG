@@ -8,7 +8,7 @@ import { createTestCard, ownershipPayload, validCardPayload } from './utils.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
-import { card } from '../../db/schema/cards.ts';
+import { card, cardTag } from '../../db/schema/cards.ts';
 import { appRelations } from '../../db/schema/index.ts';
 import { PostgresOfflineCollectionRepository } from '../../persistence/postgres/offline-collection.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
@@ -18,6 +18,51 @@ import { ManifestSchema, RecordsSchema } from '../schemas/offline-collection.ts'
 const path = '/app-api/cards/offline';
 
 describe('Offline collection integration', () => {
+  integrationTest(
+    'invalidates browsing cache reuse when a tag changes',
+    async ({ app, db, user, authenticatedHeaders }) => {
+      const owned = await createTestCard(app, user.sessionToken, {
+        ...validCardPayload,
+        tags: [{ name: 'Japan trip', color_hex: '#FDE68A' }],
+      });
+
+      const tag = owned.tags?.[0];
+      assert(tag != null);
+      const first = await app.request(`${path}/manifest`, { headers: authenticatedHeaders });
+      expect(first.status).toBe(200);
+      const initial = ManifestSchema.parse(await first.json());
+      const cachedHash = initial.entries.find(entry => entry.id === owned.id)?.content_hash;
+      expect(cachedHash).toEqual(expect.any(String));
+
+      await db.update(cardTag).set({ colorHex: '#172554' }).where(eq(cardTag.id, tag.id));
+
+      const latest = await app.request(`${path}/manifest`, { headers: authenticatedHeaders });
+      expect(latest.status).toBe(200);
+      const manifest = ManifestSchema.parse(await latest.json());
+      const currentHash = manifest.entries.find(entry => entry.id === owned.id)?.content_hash;
+      expect(currentHash).toEqual(expect.any(String));
+      expect(currentHash).not.toBe(cachedHash);
+
+      const detail = await app.request(`/app-api/cards/${owned.id}`, { headers: authenticatedHeaders });
+      expect(detail.status).toBe(200);
+      expect(await detail.json()).toMatchObject({
+        content_hash: currentHash,
+        tags: [{ ...tag, color_hex: '#172554' }],
+      });
+
+      const records = await app.request(`${path}/records`, {
+        method: 'POST',
+        headers: authenticatedHeaders,
+        body: JSON.stringify({ entries: manifest.entries }),
+      });
+
+      expect(records.status).toBe(200);
+      expect(RecordsSchema.parse(await records.json()).cards).toMatchObject([
+        { id: owned.id, tags: [{ ...tag, color_hex: '#172554' }] },
+      ]);
+    },
+  );
+
   integrationTest(
     'downloads a cached alias for an unopened page and updates the incremental manifest',
     async ({ app, db, user, authenticatedHeaders, pricingClient }) => {
@@ -270,7 +315,11 @@ describe('Offline collection integration', () => {
   integrationTest(
     'reads a full snapshot in two selects and a card-only batch in one statement',
     async ({ app, db, user }) => {
-      const owned = await createTestCard(app, user.sessionToken, validCardPayload);
+      const owned = await createTestCard(app, user.sessionToken, {
+        ...validCardPayload,
+        tags: [{ name: 'Japan trip', color_hex: '#FDE68A' }],
+      });
+
       const logQuery = vi.fn<(query: string, parameters: unknown[]) => void>();
       const loggedDB = drizzle({ client: db.$client, relations: appRelations, logger: { logQuery } });
       const repository = new PostgresOfflineCollectionRepository(loggedDB, { requireUserId: () => user.userId });
@@ -284,6 +333,7 @@ describe('Offline collection integration', () => {
       const batch = await repository.read({ cards: [owned.id], collections: [] });
 
       expect(batch.cards.map(({ owned }) => owned.id)).toEqual([owned.id]);
+      expect(batch.cards[0]?.owned.tags).toEqual(owned.tags);
       expect(batch.collections).toEqual([]);
       expect(logQuery).toHaveBeenCalledTimes(1);
     },

@@ -415,7 +415,7 @@ struct TCGCollectionsTests {
         let collection = try #require(context.collections.selected)
         var values = CardFormValues(card: card.card)
         values.collectionID = collection.id
-        _ = try await context.cards.updateCard(id: card.card.id, values: values).get()
+        _ = try await context.cards.updateCard(id: card.card.id, values: values, includesTags: false).get()
         #expect(context.cards.cards.map(\.card.id) == [card.card.id])
         await context.collections.select(.allCards, using: context.cards, loadsList: true)
         #expect(Set(context.cards.cards.map(\.card.id)) == allIDs)

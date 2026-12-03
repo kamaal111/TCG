@@ -19,6 +19,7 @@ import {
 import { user } from './better-auth.ts';
 import { currencyConstraint } from './currency.ts';
 import type { Currency } from '../../card-pricing/types.ts';
+import { MAX_CARD_TAGS } from '../../cards/constants.ts';
 import { CARD_GAMES, CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../../cards/types.ts';
 import { MAX_BINDER_DIMENSION } from '../../collections/constants.ts';
 
@@ -109,6 +110,47 @@ export const card = pgTable(
         'card_pricing_identity_pair_check',
         sql`(${table.pricingCardId} is null and ${table.pricingSource} is null) or (${table.pricingCardId} is not null and ${table.pricingSource} is not null)`,
       ),
+    ];
+  },
+);
+
+export const cardTag = pgTable(
+  'card_tag',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    colorHex: text('color_hex').notNull(),
+  },
+  t => {
+    return [
+      uniqueIndex('card_tag_user_name_idx').on(t.userId, t.nameKey),
+      uniqueIndex('card_tag_id_user_idx').on(t.id, t.userId),
+      check('card_tag_name_check', sql`char_length(${t.name}) between 1 and 60`),
+      check('card_tag_color_check', sql`${t.colorHex} ~ '^#[0-9A-F]{6}$'`),
+    ];
+  },
+);
+
+export const cardTagAssignment = pgTable(
+  'card_tag_assignment',
+  {
+    userId: text('user_id').notNull(),
+    cardId: uuid('card_id').notNull(),
+    tagId: uuid('tag_id').notNull(),
+    slot: integer('slot').notNull(),
+  },
+  t => {
+    return [
+      primaryKey({ columns: [t.cardId, t.userId, t.tagId] }),
+      uniqueIndex('card_tag_assignment_card_slot_idx').on(t.cardId, t.userId, t.slot),
+      check('card_tag_assignment_slot_check', sql`${t.slot} between 1 and ${sql.raw(String(MAX_CARD_TAGS))}`),
+      index('card_tag_assignment_tag_user_card_idx').on(t.tagId, t.userId, t.cardId),
+      foreignKey({ columns: [t.cardId, t.userId], foreignColumns: [card.id, card.userId] }).onDelete('cascade'),
+      foreignKey({ columns: [t.tagId, t.userId], foreignColumns: [cardTag.id, cardTag.userId] }).onDelete('cascade'),
     ];
   },
 );

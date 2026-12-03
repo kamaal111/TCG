@@ -107,7 +107,8 @@ struct BinderSlotEditorModelTests {
                 allocationAdjustments: nil,
                 illustrator: nil,
                 englishSearchAlias: nil,
-                rarity: nil
+                rarity: nil,
+                tags: []
             )
         }
         let client = TCGClient.preview(cardsOutcome: .success(cards: entries))
@@ -118,7 +119,7 @@ struct BinderSlotEditorModelTests {
         let collection = try #require(collections.selected)
         var values = CardFormValues(card: entries[0])
         values.collectionID = collection.id
-        _ = try await cards.updateCard(id: entries[0].id, values: values).get()
+        _ = try await cards.updateCard(id: entries[0].id, values: values, includesTags: false).get()
         let model = BinderSlotEditorModel(
             collection: collection,
             position: .init(pageID: CardsTestIDs.secondary, row: 1, column: 1),

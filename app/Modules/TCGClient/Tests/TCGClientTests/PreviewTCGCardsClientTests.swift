@@ -13,6 +13,27 @@ import Testing
 @Suite("Preview TCGCards Client Tests")
 struct PreviewTCGCardsClientTests {
     @Test
+    func `Preview CSV import preserves a card’s existing tags`() async throws {
+        let client = TCGClient.preview(cardsOutcome: .empty)
+        let draft = NewCardTag(name: "Japan trip", colorHex: "#FDE68A")
+        let ownership = UpdateCardPayload(
+            notes: nil,
+            purchases: previewPayload.purchases,
+            collectionID: nil,
+            tags: [.new(draft)]
+        )
+        let printingID = previewCreatePayload.pricedCardID
+        let card = try await client.cards.create(with: .init(pricedCardID: printingID, ownership: ownership)).get().card
+        let tag = try #require(card.tags.first)
+        let imported = try await client.cards.importCards(.init(cards: [.init(card: card, pricedCardID: printingID)]))
+            .get()
+        let stored = try await client.cards.details(id: card.id).get()
+
+        #expect(imported.importedCount == 0)
+        #expect(stored.card.tags == [tag])
+    }
+
+    @Test
     func `Preview pages preserve complete set choices`() async throws {
         let source = PreviewTCGCardsClient.sampleCards[0]
         let cards = (0..<51).map { index in
@@ -312,5 +333,6 @@ private let previewPayload = UpdateCardPayload(
             displayPrice: nil
         )
     ],
-    collectionID: nil
+    collectionID: nil,
+    tags: nil
 )
