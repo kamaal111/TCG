@@ -1,5 +1,6 @@
 import { InvalidValidation } from '@tcg/http/exceptions';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { coalesce, descNullsLast, jsonText, trim } from 'drizzle-extensions/postgres';
+import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
@@ -55,15 +56,17 @@ export class PostgresWishlistRepository implements WishlistRepository {
       throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
     }
 
-    const savedGame = sql<string>`${wishlist.card}->>'game'`;
-    const savedName = sql<string>`${wishlist.card}->>'name'`;
-    const savedSet = sql<string | null>`${wishlist.card}->>'set_name'`;
-    const savedRarity = sql<string | null>`btrim(${wishlist.card}->>'rarity')`;
-    const credit = sql<string | null>`coalesce(${cardMetadata.illustrator}, ${wishlist.card}->>'illustrator')`;
+    const savedGame = jsonText(wishlist.card, 'game');
+    const savedName = jsonText(wishlist.card, 'name');
+    const savedSet = jsonText(wishlist.card, 'set_name');
+    const savedRarity = trim(jsonText(wishlist.card, 'rarity'));
+    const credit = coalesce<string | null>(cardMetadata.illustrator, jsonText(wishlist.card, 'illustrator'));
 
-    const englishSearchAlias = sql<string | null>`coalesce(
-      ${cardMetadata.englishSearchAlias}, ${this.metadata.cachedEnglishSearchAlias(savedPrice)}, ${wishlist.card}->>'english_search_alias'
-    )`;
+    const englishSearchAlias = coalesce<string | null>(
+      cardMetadata.englishSearchAlias,
+      this.metadata.cachedEnglishSearchAlias(savedPrice),
+      jsonText(wishlist.card, 'english_search_alias'),
+    );
 
     const filters = cardListPredicates(
       {
@@ -73,14 +76,14 @@ export class PostgresWishlistRepository implements WishlistRepository {
         rarity: savedRarity,
         name: savedName,
         englishSearchAlias,
-        cardNumber: sql`${wishlist.card}->>'card_number'`,
+        cardNumber: jsonText(wishlist.card, 'card_number'),
       },
       { game, query, setNames: set_name ?? [], illustrators: illustrator ?? [], rarities: rarity },
     );
 
     const ownership = and(eq(wishlist.userId, this.identity.requireUserId()), filters.game);
 
-    const savedPriceId = eq(savedPrice.id, sql`${wishlist.card}->>'id'`);
+    const savedPriceId = eq(savedPrice.id, jsonText(wishlist.card, 'id'));
 
     const metadataIdentity = and(
       eq(savedGame, CARD_GAME_MAP.POKEMON),
@@ -101,18 +104,18 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return this.db.transaction(
       async tx => {
         const sets = await tx
-          .selectDistinct({ name: savedSet })
+          .selectDistinct({ name: savedSet.as('name') })
           .from(wishlist)
           .where(and(ownership, filters.setChoice))
-          .orderBy(savedSet);
+          .orderBy(({ name }) => name);
 
         const illustrators = await tx
-          .selectDistinct({ name: credit })
+          .selectDistinct({ name: credit.as('name') })
           .from(wishlist)
           .leftJoin(savedPrice, savedPriceId)
           .leftJoin(cardMetadata, metadataIdentity)
           .where(and(ownership, filters.illustratorChoice(savedGame)))
-          .orderBy(credit);
+          .orderBy(({ name }) => name);
 
         const rarities = await tx
           .selectDistinct({ name: savedRarity })
@@ -162,7 +165,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
 
         const rows = await source
           .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
-          .orderBy(...(sorted?.ordering ?? [desc(wishlist.savedAt), desc(wishlist.printingKey)]))
+          .orderBy(...(sorted?.ordering ?? [descNullsLast(wishlist.savedAt), descNullsLast(wishlist.printingKey)]))
           .limit(PAGE_SIZE + 1);
 
         const { page, nextCursor } = cursorPage(rows, PAGE_SIZE, row => {

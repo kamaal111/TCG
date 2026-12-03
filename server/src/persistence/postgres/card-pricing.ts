@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  anyOf,
+  coalesce,
+  excluded,
+  isDistinctFrom,
+  isNotDistinctFrom,
+  jsonText,
+  lower,
+  regexpReplaceAll,
+  stringPosition,
+  trim,
+  upper,
+} from 'drizzle-extensions/postgres';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 
 import { cachedMarketAmount } from './search-sort.ts';
 import { ONE_PIECE_VARIANT_SEPARATOR } from '../../card-pricing/constants.ts';
@@ -94,7 +107,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
     return this.db
       .select()
       .from(cardPrice)
-      .where(and(eq(cardPrice.pricingSource, pricingSource), sql`${cardPrice.id} = any(${sql.param(ids)}::text[])`));
+      .where(and(eq(cardPrice.pricingSource, pricingSource), anyOf(cardPrice.id, ids, 'text')));
   }
 
   async findCachedPrinting(
@@ -110,11 +123,20 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
           eq(cardPrice.pricingSource, pricingSource),
           eq(cardPrice.game, game),
           game === CARD_GAME_MAP.ONE_PIECE
-            ? sql`strpos(${cardPrice.pricingCardId}, ${ONE_PIECE_VARIANT_SEPARATOR}) = 0`
+            ? eq(stringPosition(cardPrice.pricingCardId, ONE_PIECE_VARIANT_SEPARATOR), 0)
             : undefined,
-          sql`upper(btrim(regexp_replace(${cardPrice.cardNumber}, '[[:space:]]+', ' ', 'g'))) = ${normalizeCardNumber(printing.cardNumber)}`,
-          sql`lower(btrim(regexp_replace(${cardPrice.name}, '[[:space:]]+', ' ', 'g'))) = ${normalizeName(printing.name).toLowerCase()}`,
-          sql`lower(btrim(regexp_replace(${cardPrice.prices}->>'setName', '[[:space:]]+', ' ', 'g'))) = ${normalizeName(printing.setName).toLowerCase()}`,
+          eq(
+            upper(trim(regexpReplaceAll(cardPrice.cardNumber, '[[:space:]]+', ' '))),
+            normalizeCardNumber(printing.cardNumber),
+          ),
+          eq(
+            lower(trim(regexpReplaceAll(cardPrice.name, '[[:space:]]+', ' '))),
+            normalizeName(printing.name).toLowerCase(),
+          ),
+          eq(
+            lower(trim(regexpReplaceAll(jsonText(cardPrice.prices, 'setName'), '[[:space:]]+', ' '))),
+            normalizeName(printing.setName).toLowerCase(),
+          ),
         ),
       )
       .limit(2);
@@ -183,11 +205,11 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
         .onConflictDoUpdate({
           target: [cardPrice.pricingSource, cardPrice.game, cardPrice.pricingCardId, cardPrice.pricedOn],
           set: {
-            cardNumber: sql`excluded.card_number`,
-            name: sql`excluded.name`,
-            prices: sql`excluded.prices`,
-            raw: sql`excluded.raw`,
-            pricingSource: sql`excluded.pricing_source`,
+            cardNumber: excluded(cardPrice.cardNumber),
+            name: excluded(cardPrice.name),
+            prices: excluded(cardPrice.prices),
+            raw: excluded(cardPrice.raw),
+            pricingSource: excluded(cardPrice.pricingSource),
             fetchedAt: new Date(),
           },
         })
@@ -219,9 +241,13 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
       }
 
       if (metadata.size > 0) {
-        const illustrator = sql`coalesce(excluded.illustrator, ${cardMetadata.illustrator})`;
-        const rarity = sql`coalesce(excluded.rarity, ${cardMetadata.rarity})`;
-        const alias = sql`coalesce(excluded.english_search_alias, ${cardMetadata.englishSearchAlias})`;
+        const illustrator = coalesce<string | null>(excluded(cardMetadata.illustrator), cardMetadata.illustrator);
+        const rarity = coalesce<string | null>(excluded(cardMetadata.rarity), cardMetadata.rarity);
+
+        const alias = coalesce<string | null>(
+          excluded(cardMetadata.englishSearchAlias),
+          cardMetadata.englishSearchAlias,
+        );
 
         await tx
           .insert(cardMetadata)
@@ -229,9 +255,11 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
           .onConflictDoUpdate({
             target: [cardMetadata.pricingSource, cardMetadata.game, cardMetadata.pricingCardId],
             set: { illustrator, rarity, englishSearchAlias: alias },
-            setWhere: sql`${cardMetadata.illustrator} is distinct from ${illustrator}
-              or ${cardMetadata.rarity} is distinct from ${rarity}
-              or ${cardMetadata.englishSearchAlias} is distinct from ${alias}`,
+            setWhere: or(
+              isDistinctFrom(cardMetadata.illustrator, illustrator),
+              isDistinctFrom(cardMetadata.rarity, rarity),
+              isDistinctFrom(cardMetadata.englishSearchAlias, alias),
+            ),
           });
       }
 
@@ -311,8 +339,8 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
           eq(card.name, owned.name),
           eq(card.setName, owned.setName),
           eq(card.cardNumber, owned.cardNumber),
-          sql`${card.pricingCardId} is not distinct from ${owned.pricingCardId}`,
-          sql`${card.pricingSource} is not distinct from ${owned.pricingSource}`,
+          isNotDistinctFrom(card.pricingCardId, owned.pricingCardId),
+          isNotDistinctFrom(card.pricingSource, owned.pricingSource),
         ),
       );
   }

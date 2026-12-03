@@ -1,5 +1,5 @@
 import { getProcessLogger } from '@tcg/http/logging';
-import { sql } from 'drizzle-orm';
+import { advisoryTransactionLock, setLocalConfig } from 'drizzle-extensions/postgres';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { ResultAsync } from 'neverthrow';
 import { Pool } from 'pg';
@@ -52,15 +52,15 @@ export class PostgresPricingCoordinator implements PricingCoordinator {
           throw new PricingCoordinationFailure('timeout', undefined);
         }
 
-        await tx.execute(sql`select set_config('lock_timeout', ${`${remainingMs}ms`}, true)`);
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${identity.key}, 0))`);
+        await tx.execute(setLocalConfig({ name: 'lock_timeout', value: `${remainingMs}ms` }));
+        await tx.execute(advisoryTransactionLock(identity.key));
 
         if (performance.now() >= deadline) {
           throw new PricingCoordinationFailure('timeout', undefined);
         }
 
         acquired = true;
-        await tx.execute(sql`select set_config('lock_timeout', '0', true)`);
+        await tx.execute(setLocalConfig({ name: 'lock_timeout', value: '0' }));
 
         return operation();
       });

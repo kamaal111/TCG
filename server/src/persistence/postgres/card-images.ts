@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { coalesce, decrementToZero, increment } from 'drizzle-extensions/postgres';
+import { and, asc, eq, inArray, lt, lte, or } from 'drizzle-orm';
 
 import type { CardImageRepository } from '../../card-images/repository.ts';
 import type { CardImageRow, ClaimedCardImageRow } from '../../card-images/types.ts';
@@ -34,7 +35,7 @@ function nextAttemptDelayMs(attemptCount: number, policy: ImagePolicy): number {
 }
 
 function claimOrder() {
-  return sql`coalesce(${cardImage.nextAttemptAt}, ${cardImage.createdAt})`;
+  return coalesce<Date>(cardImage.nextAttemptAt, cardImage.createdAt);
 }
 
 function claimValues(leaseOwner: string, now: Date, policy: ImagePolicy) {
@@ -45,7 +46,7 @@ function claimValues(leaseOwner: string, now: Date, policy: ImagePolicy) {
     lastAttemptedAt: now,
     nextAttemptAt: null,
     updatedAt: now,
-    attemptCount: sql`${cardImage.attemptCount} + 1`,
+    attemptCount: increment(cardImage.attemptCount),
   };
 }
 
@@ -125,7 +126,7 @@ export class PostgresCardImageRepository implements CardImageRepository {
         status: CARD_IMAGE_STATUSES.PENDING,
         leaseOwner: null,
         leaseExpiresAt: null,
-        attemptCount: sql`greatest(${cardImage.attemptCount} - 1, 0)`,
+        attemptCount: decrementToZero(cardImage.attemptCount),
       })
       .where(and(eq(cardImage.imageKey, imageKey), eq(cardImage.leaseOwner, leaseOwner)))
       .returning({ imageKey: cardImage.imageKey });

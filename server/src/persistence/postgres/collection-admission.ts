@@ -1,7 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { setLocalConfig, tryAdvisoryTransactionLock } from 'drizzle-extensions/postgres';
 import { z } from 'zod';
 
-import type { Transaction } from './collection-transactions.ts';
+import { collectionAccountLockKey, type Transaction } from './collection-transactions.ts';
 import {
   CollectionAccountBusy,
   CollectionCapacityBusy,
@@ -18,14 +18,16 @@ export async function admitCollectionOperation(
   identity: AuthenticatedIdentity,
   policy: CollectionPolicy,
 ) {
-  await tx.execute(sql`select set_config('statement_timeout', ${String(policy.COLLECTION_STATEMENT_TIMEOUT_MS)}, true),
-    set_config('lock_timeout', ${String(policy.COLLECTION_LOCK_TIMEOUT_MS)}, true),
-    set_config('transaction_timeout', ${String(policy.COLLECTION_OPERATION_TIMEOUT_MS)}, true)`);
+  await tx.execute(
+    setLocalConfig(
+      { name: 'statement_timeout', value: String(policy.COLLECTION_STATEMENT_TIMEOUT_MS) },
+      { name: 'lock_timeout', value: String(policy.COLLECTION_LOCK_TIMEOUT_MS) },
+      { name: 'transaction_timeout', value: String(policy.COLLECTION_OPERATION_TIMEOUT_MS) },
+    ),
+  );
 
   const account = LockResultSchema.parse(
-    await tx.execute(
-      sql`select pg_try_advisory_xact_lock(hashtextextended(${'cards.import:' + identity.requireUserId()}, 0)) as acquired`,
-    ),
+    await tx.execute(tryAdvisoryTransactionLock(collectionAccountLockKey(identity))),
   );
 
   if (!account.rows[0].acquired) {
@@ -33,11 +35,7 @@ export async function admitCollectionOperation(
   }
 
   for (let slot = 0; slot < policy.COLLECTION_CONCURRENCY; slot += 1) {
-    const permit = LockResultSchema.parse(
-      await tx.execute(
-        sql`select pg_try_advisory_xact_lock(hashtextextended(${'collections.capacity:' + slot}, 0)) as acquired`,
-      ),
-    );
+    const permit = LockResultSchema.parse(await tx.execute(tryAdvisoryTransactionLock('collections.capacity:' + slot)));
 
     if (permit.rows[0].acquired) {
       return;

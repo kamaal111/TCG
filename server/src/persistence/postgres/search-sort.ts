@@ -1,4 +1,21 @@
-import { and, asc, desc, eq, gt, isNull, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  caseWhen,
+  cast,
+  collate,
+  compareRows,
+  divideNumeric,
+  jsonFirstMatch,
+  jsonText,
+  jsonType,
+  jsonValue,
+  lower,
+  multiplyNumeric,
+  nullValue,
+  roundNumeric,
+  toChar,
+} from 'drizzle-extensions/postgres';
+import { and, asc, desc, eq, gt, isNull, lt, or, type SQLWrapper } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
@@ -7,20 +24,26 @@ import type { ForexDisplayContext } from '../../forex/display.ts';
 import { isDescendingSort, isPriceSort, type CardSearchSort, type SearchSort } from '../../schemas/search-sort.ts';
 
 export function cachedMarketAmount(prices: SQLWrapper, display: ForexDisplayContext) {
-  const conditionPrices = sql`(${prices}->'conditionPrices')`;
+  const conditionPrices = jsonValue(prices, 'conditionPrices');
 
   // Older cache entries store their near-mint quote in the top-level market field.
-  const market = sql`(case when jsonb_typeof(${conditionPrices}) = 'array'
-    then jsonb_path_query_first(${conditionPrices}, '$[*] ? (@.condition == "near_mint")')
-    else ${prices}->'market' end)`;
+  const market = caseWhen(
+    [
+      {
+        when: eq(jsonType(conditionPrices), 'array'),
+        result: jsonFirstMatch(conditionPrices, '$[*] ? (@.condition == "near_mint")'),
+      },
+    ],
+    jsonValue(prices, 'market'),
+  );
 
   const { rates, target } = sortExchangeRates(display);
-  const amount = sql`${market}->'market'`;
-  const source = sql`(${rates}::jsonb->>(${market}->>'currency'))::numeric`;
+  const amount = jsonValue(market, 'market');
+  const source = cast<string>(jsonText(cast(rates, 'jsonb'), jsonText(market, 'currency')), 'numeric');
+  const roundedAmount = roundNumeric(cast<string>(amount, 'numeric'), 6);
+  const converted = divideNumeric(multiplyNumeric(roundedAmount, cast<string>(target, 'numeric')), source);
 
-  return sql<string | null>`case when jsonb_typeof(${amount}) = 'number'
-    then round(round((${amount})::numeric, 6) * ${target}::numeric / ${source}, 6)
-    end`;
+  return caseWhen<string | null>([{ when: eq(jsonType(amount), 'number'), result: roundNumeric(converted, 6) }], null);
 }
 
 function sortExchangeRates({ currency, snapshot }: ForexDisplayContext) {
@@ -72,16 +95,16 @@ export function cardSearchSortKey(
   display: ForexDisplayContext | undefined,
 ) {
   if (sort == null) {
-    return { key: sql<null>`${null}`, quote: undefined };
+    return { key: nullValue(), quote: undefined };
   }
 
   if (isPriceSort(sort)) {
     const quote = display != null ? latestCachedMarket(db, identity, display) : undefined;
 
-    return { key: quote?.amount ?? sql<null>`${null}`, quote };
+    return { key: quote?.amount ?? nullValue(), quote };
   }
 
-  return { key: sql<string>`lower(${name}) collate "C"`, quote: undefined };
+  return { key: collate(lower(name), 'C'), quote: undefined };
 }
 
 export function searchOrder(
@@ -114,12 +137,12 @@ export function searchOrder(
   };
 }
 
-export function cursorTimestamp(timestamp: SQLWrapper) {
+export function cursorTimestamp(timestamp: AnyPgColumn<{ notNull: true }>) {
   // PostgreSQL timestamps retain microseconds that JavaScript Dates would discard.
-  return sql<string>`to_char(${timestamp}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+  return toChar(timestamp, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
 }
 
 export function descendingPageAfter(timestamp: SQLWrapper, id: SQLWrapper, cursor: { timestamp: string; id: string }) {
   // PostgreSQL can seek directly into the composite timestamp and ID index.
-  return lt(sql`(${timestamp}, ${id})`, sql`(${cursor.timestamp}::timestamp, ${cursor.id})`);
+  return compareRows([timestamp, id], '<', [cast<string>(cursor.timestamp, 'timestamp'), cursor.id]);
 }

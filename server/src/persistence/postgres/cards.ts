@@ -4,7 +4,17 @@ import crypto from 'node:crypto';
 import { omit } from '@kamaalio/kamaal/objects';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import type { CardImportProgress } from '@tcg/http/progress';
-import { and, desc, eq, getColumns, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import {
+  anyOf,
+  cast,
+  descNullsLast,
+  excluded,
+  expression,
+  jsonbToTextRecordset,
+  now,
+  qualifiedColumn,
+} from 'drizzle-extensions/postgres';
+import { and, eq, exists, getColumns, gt, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
@@ -90,8 +100,12 @@ export class PostgresCardRepository implements CardRepository {
         and(
           eq(card.userId, this.userId),
           eq(card.game, game),
-          sql`EXISTS (SELECT 1 FROM ${cardConditionQuantity}
-          WHERE ${cardConditionQuantity.cardId} = ${card.id} AND ${cardConditionQuantity.quantity} > 0)`,
+          exists(
+            this.db
+              .select({ id: cardConditionQuantity.id })
+              .from(cardConditionQuantity)
+              .where(and(eq(cardConditionQuantity.cardId, card.id), gt(cardConditionQuantity.quantity, 0))),
+          ),
         ),
       );
   }
@@ -216,7 +230,7 @@ export class PostgresCardRepository implements CardRepository {
 
         const rows = await source
           .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
-          .orderBy(...(sorted?.ordering ?? [desc(card.createdAt), desc(card.id)]))
+          .orderBy(...(sorted?.ordering ?? [descNullsLast(card.createdAt), descNullsLast(card.id)]))
           .limit(limit + 1);
 
         const { page, nextCursor } = cursorPage(rows, limit, row => {
@@ -423,7 +437,7 @@ export class PostgresCardRepository implements CardRepository {
 
         progress.stage = 'lock_acquisition';
         const lockStarted = performance.now();
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'cards.import:' + this.userId}, 0))`);
+        await lockCollections(tx, this.identity);
         progress.lastCompletedStage = 'lock_acquired';
         logger.info(
           { event: 'cards.import.lock_acquired', outcome: 'success', duration_ms: performance.now() - lockStarted },
@@ -439,7 +453,7 @@ export class PostgresCardRepository implements CardRepository {
           .where(
             and(
               eq(card.userId, this.userId),
-              sql`(${card.id} = any(${sql.param(sourceIds)}::uuid[]) or ${card.importSourceId} = any(${sql.param(sourceIds)}::uuid[]))`,
+              or(anyOf(card.id, sourceIds, 'uuid'), anyOf(card.importSourceId, sourceIds, 'uuid')),
             ),
           )
           .orderBy(card.id)
@@ -812,23 +826,33 @@ export class PostgresCardRepository implements CardRepository {
       return;
     }
 
+    const inputAlias = 'input';
+
     const input = this.db.$with('purchase_price_input').as(
       this.db
         .select({
-          cardId: sql<string>`input.card_id::uuid`.as('card_id'),
-          game: sql<string>`input.game`.as('game'),
-          name: sql<string>`input.name`.as('name'),
-          cardNumber: sql<string>`input.card_number`.as('card_number'),
-          batchId: sql<string>`input.batch_id::uuid`.as('batch_id'),
-          condition: sql<string>`input.condition`.as('condition'),
-          amount: sql<string>`input.amount`.as('amount'),
-          currency: sql<string>`input.currency`.as('currency'),
-          pricedOn: sql<string>`input.priced_on`.as('priced_on'),
+          cardId: cast<string>(qualifiedColumn<string>(inputAlias, 'card_id'), 'uuid').as('card_id'),
+          game: qualifiedColumn<string>(inputAlias, 'game').as('game'),
+          name: qualifiedColumn<string>(inputAlias, 'name').as('name'),
+          cardNumber: qualifiedColumn<string>(inputAlias, 'card_number').as('card_number'),
+          batchId: cast<string>(qualifiedColumn<string>(inputAlias, 'batch_id'), 'uuid').as('batch_id'),
+          condition: qualifiedColumn<string>(inputAlias, 'condition').as('condition'),
+          amount: qualifiedColumn<string>(inputAlias, 'amount').as('amount'),
+          currency: qualifiedColumn<string>(inputAlias, 'currency').as('currency'),
+          pricedOn: qualifiedColumn<string>(inputAlias, 'priced_on').as('priced_on'),
         })
         .from(
-          sql`jsonb_to_recordset(${JSON.stringify(candidates)}::jsonb)
-            as input(card_id text, game text, name text, card_number text, batch_id text,
-                     condition text, amount text, currency text, priced_on text)`,
+          jsonbToTextRecordset(candidates, inputAlias, [
+            'card_id',
+            'game',
+            'name',
+            'card_number',
+            'batch_id',
+            'condition',
+            'amount',
+            'currency',
+            'priced_on',
+          ]),
         ),
     );
 
@@ -847,7 +871,7 @@ export class PostgresCardRepository implements CardRepository {
           card,
           and(
             eq(card.id, input.cardId),
-            eq(sql`${card.game}::text`, input.game),
+            eq(cast<string>(card.game, 'text'), input.game),
             eq(card.name, input.name),
             eq(card.cardNumber, input.cardNumber),
           ),
@@ -861,17 +885,17 @@ export class PostgresCardRepository implements CardRepository {
       .with(input, eligible)
       .update(cardPurchaseBatch)
       .set({
-        purchasePrice: sql`${eligible.amount}::numeric`,
-        currency: sql`${eligible.currency}`,
-        automaticPriceDate: sql`${eligible.pricedOn}::date`,
-        updatedAt: sql`now()`,
+        purchasePrice: cast<string>(eligible.amount, 'numeric'),
+        currency: expression<string>(eligible.currency),
+        automaticPriceDate: cast<string>(eligible.pricedOn, 'date'),
+        updatedAt: now(),
       })
       .from(eligible)
       .where(
         and(
           eq(cardPurchaseBatch.cardId, eligible.cardId),
           eq(cardPurchaseBatch.id, eligible.batchId),
-          eq(sql`${cardPurchaseBatch.condition}::text`, eligible.condition),
+          eq(cast<string>(cardPurchaseBatch.condition, 'text'), eligible.condition),
           isNull(cardPurchaseBatch.purchasePrice),
         ),
       )
@@ -961,11 +985,11 @@ function upsertPurchases(tx: Transaction, purchases: PurchaseWrite[]) {
     .onConflictDoUpdate({
       target: cardPurchaseBatch.id,
       set: {
-        condition: sql`excluded.condition`,
-        quantity: sql`excluded.quantity`,
-        purchasePrice: sql`excluded.purchase_price`,
-        currency: sql`excluded.currency`,
-        automaticPriceDate: sql`excluded.automatic_price_date`,
+        condition: excluded(cardPurchaseBatch.condition),
+        quantity: excluded(cardPurchaseBatch.quantity),
+        purchasePrice: excluded(cardPurchaseBatch.purchasePrice),
+        currency: excluded(cardPurchaseBatch.currency),
+        automaticPriceDate: excluded(cardPurchaseBatch.automaticPriceDate),
         updatedAt: new Date(),
       },
     });

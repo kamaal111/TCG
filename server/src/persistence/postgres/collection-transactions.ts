@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { advisoryTransactionLock, caseOn, cast, compareRows, increment } from 'drizzle-extensions/postgres';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { CollectionNotFound } from '../../collections/exceptions.ts';
@@ -10,10 +11,12 @@ import type { AuthenticatedIdentity } from '../contracts.ts';
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
+export function collectionAccountLockKey(identity: AuthenticatedIdentity): string {
+  return `cards.import:${identity.requireUserId()}`;
+}
+
 export async function lockCollections(tx: Transaction, identity: AuthenticatedIdentity) {
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${'cards.import:' + identity.requireUserId()}, 0))`,
-  );
+  await tx.execute(advisoryTransactionLock(collectionAccountLockKey(identity)));
 }
 
 export async function ensureUnfiled(tx: Transaction, identity: AuthenticatedIdentity) {
@@ -79,7 +82,7 @@ export async function bumpCollections(
   const ids = [...new Set(collectionIds.filter(id => id !== null))];
   await tx
     .update(cardCollection)
-    .set({ revision: sql`${cardCollection.revision} + 1` })
+    .set({ revision: increment(cardCollection.revision) })
     .where(
       and(
         eq(cardCollection.userId, identity.requireUserId()),
@@ -136,7 +139,11 @@ export async function reconcilePlacements(
           inArray(card.id, [...remainingByCard.keys()]),
           eq(card.userId, identity.requireUserId()),
           cursor != null
-            ? sql`(${binderSlot.cardId}, ${binderPage.position}, ${binderSlot.row}, ${binderSlot.column}, ${binderSlot.id}) > (${cursor.cardId}, ${cursor.position}, ${cursor.row}, ${cursor.column}, ${cursor.id})`
+            ? compareRows(
+                [binderSlot.cardId, binderPage.position, binderSlot.row, binderSlot.column, binderSlot.id],
+                '>',
+                [cursor.cardId, cursor.position, cursor.row, cursor.column, cursor.id],
+              )
             : undefined,
         ),
       )
@@ -170,10 +177,14 @@ export async function reconcilePlacements(
     }
 
     if (adjusted.length > 0) {
-      const cases = adjusted.map(slot => sql`when ${slot.id}::uuid then ${slot.quantity}::integer`);
+      const cases = adjusted.map(slot => ({
+        when: cast<string>(slot.id, 'uuid'),
+        result: cast<number>(slot.quantity, 'integer'),
+      }));
+
       await tx
         .update(binderSlot)
-        .set({ quantity: sql`case ${binderSlot.id} ${sql.join(cases, sql` `)} else ${binderSlot.quantity} end` })
+        .set({ quantity: caseOn<number>(binderSlot.id, cases, binderSlot.quantity) })
         .where(
           inArray(
             binderSlot.id,
