@@ -155,6 +155,9 @@
     "Card number" : {
 
     },
+    "Card unavailable offline" : {
+
+    },
     "Cards imported: %lld" : {
 
     },
@@ -771,6 +774,9 @@
 
     },
     "This card is no longer in your collection." : {
+
+    },
+    "This collection’s cards haven’t been saved on this device." : {
 
     },
     "This differs from another purchase of the same card. Make the card fields match, or give it a different card ID." : {

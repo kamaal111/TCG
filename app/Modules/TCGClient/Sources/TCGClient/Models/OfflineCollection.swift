@@ -8,6 +8,8 @@ public struct OfflineCollectionEntry: Codable, Hashable, Sendable {
     public let kind: Kind
     public let id: UUID
     public let hash: String
+    public let contentHash: String?
+    public let layoutRevision: Int?
 
     init(_ entry: Components.Schemas.OfflineCollectionEntry) throws {
         guard let kind = Kind(rawValue: entry.kind.rawValue) else {
@@ -16,6 +18,8 @@ public struct OfflineCollectionEntry: Codable, Hashable, Sendable {
         self.kind = kind
         id = try Self.decodeID(entry.id)
         hash = entry.hash
+        contentHash = entry.contentHash
+        layoutRevision = entry.layoutRevision
     }
 
     static func decodeID(_ value: String) throws -> UUID {

@@ -55,9 +55,25 @@ public final class TCGCollections {
     }
 
     func useDownload(cards: [CardWithPrice], collections: [CardBinderCollection]) {
-        downloadedCollections = Dictionary(collections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        downloadedCards = Dictionary(cards.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
-        self.collections = collections.map(\.summary)
+        var saved = SavedCollection()
+        saved.include(cards: cards, layouts: collections)
+        useDownload(saved)
+    }
+
+    func useDownload(_ saved: SavedCollection) {
+        downloadedCollections = Dictionary(uniqueKeysWithValues: saved.layouts.map { ($0.id, $0) })
+        downloadedCards = Dictionary(uniqueKeysWithValues: saved.cards.map { ($0.card.id, $0) })
+        collections = saved.summaries
+    }
+
+    var selectedSummary: CardCollectionSummary? {
+        collections.first { $0.id == selectedID }
+    }
+
+    func hasSavedCards(in summary: CardCollectionSummary) -> Bool {
+        let id = summary.isUnfiled ? nil : summary.id
+        return downloadedCards.values.contains { $0.card.collectionID == id }
+
     }
 
     func view(for collectionID: UUID) -> CollectionViewMode {
@@ -256,6 +272,16 @@ public final class TCGCollections {
 
     private func applySelection(_ summary: CardCollectionSummary?, using cards: TCGCards, loadsList: Bool) async {
         presentationCards = cards
+        if let downloadedCollections {
+            selected = summary.flatMap { downloadedCollections[$0.id] }
+            cards.isShowingBinder = selected.map { view(for: $0.id) == .binder } ?? false
+            await cards.selectDownloadedCollection(
+                summary,
+                layout: selected,
+                loadsList: loadsList && !cards.isShowingBinder
+            )
+            return
+        }
         guard let summary else {
             cards.isShowingBinder = false
             selected = nil
@@ -265,11 +291,6 @@ public final class TCGCollections {
         }
         let id = summary.id
         cards.isShowingBinder = view(for: id) == .binder
-        if let downloadedCollections {
-            selected = downloadedCollections[id]
-            await cards.selectCollection(selected, loadsList: loadsList && !cards.isShowingBinder)
-            return
-        }
         let cached = selected?.id == id ? selected : layouts[id]
         if let cached, cached.revision == summary.revision {
             selected = cached

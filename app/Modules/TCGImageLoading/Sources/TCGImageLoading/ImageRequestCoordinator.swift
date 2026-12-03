@@ -470,6 +470,17 @@ actor ImageRequestCoordinator {
         return expiration(of: destination)
     }
 
+    func cachedData(for key: String) -> Data? {
+        let persistent = file(for: key, policy: .persistent)
+        if let data = try? files.read(persistent), LoadedImage.decode(data) != nil { return data }
+
+        let temporary = file(for: key, policy: .temporary)
+        guard freshExpiration(of: temporary, at: now()) != nil,
+            let data = try? files.read(temporary), LoadedImage.decode(data) != nil
+        else { return nil }
+        return data
+    }
+
     private func decodeFile(_ url: URL) -> LoadedImage? {
         guard let data = try? files.read(url) else { return nil }
         return LoadedImage.decode(data)

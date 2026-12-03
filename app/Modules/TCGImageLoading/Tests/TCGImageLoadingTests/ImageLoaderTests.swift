@@ -20,6 +20,10 @@ struct ImageLoaderTests {
 
         #expect(await makeLoader(now: Date.init, retryDelay: { _, _ in }).image(for: url) != nil)
         #expect(await makeLoader(now: Date.init, retryDelay: { _, _ in }).image(for: url, policy: .temporary) != nil)
+        let local = makeLoader(now: Date.init, retryDelay: { _, _ in })
+        let missing = try #require(URL(string: "https://images.example.com/missing.png"))
+        #expect(await local.cachedData(for: url) == Self.png)
+        #expect(await local.cachedData(for: missing) == nil)
         #expect(requests.value == 1)
     }
 

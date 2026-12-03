@@ -49,6 +49,7 @@ public final class TCGCards {
     private let client: TCGClient
     private let logger: KamaalLogger
     private var downloadedCards: [CardWithPrice]?
+    private(set) var downloadedSelection: CardCollectionSummary?
     var isReadOnly: Bool { downloadedCards != nil }
     private var collectionState = CollectionState(illustrators: [])
     private var displayIdentity: TCGCurrency.DisplayIdentity?
@@ -94,6 +95,10 @@ public final class TCGCards {
         -> (cards: [CardWithPrice], collections: [CardBinderCollection])?
     {
         await CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot).startupRows(for: account)
+    }
+
+    public static func savedCollection(for account: String) async -> SavedCollection? {
+        await CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot).savedCollection(for: account)
     }
 
     func useAccount(_ account: String?) {
@@ -146,7 +151,8 @@ public final class TCGCards {
         return .init(
             card: entry.card.replacingDisplay(with: nil),
             price: nil,
-            imageURL: entry.imageURL
+            imageURL: entry.imageURL,
+            contentHash: entry.contentHash
         )
     }
 
@@ -204,7 +210,8 @@ public final class TCGCards {
         return .init(
             card: details.card.replacingDisplay(with: cached.card),
             price: cached.price,
-            imageURL: details.imageURL ?? cached.imageURL
+            imageURL: details.imageURL ?? cached.imageURL,
+            contentHash: details.contentHash
         )
     }
 
@@ -257,6 +264,17 @@ public final class TCGCards {
         downloadedCards = cards
         invalidateDisplayPrices()
         setCards(cards)
+    }
+
+    func selectDownloadedCollection(
+        _ summary: CardCollectionSummary?,
+        layout: CardBinderCollection?,
+        loadsList: Bool
+    ) async {
+        downloadedSelection = summary
+        selectedCollection = layout
+        collectionState.status = .idle
+        if loadsList { _ = await load(filters: .unfiltered) }
     }
 
     func restoreCollection(_ collection: CardBinderCollection?) {
@@ -425,8 +443,8 @@ public final class TCGCards {
 
         if let downloadedCards {
             let scoped = downloadedCards.filter { entry in
-                if let selectedCollection {
-                    let collectionID = selectedCollection.isUnfiled ? nil : selectedCollection.id
+                if let downloadedSelection {
+                    let collectionID = downloadedSelection.isUnfiled ? nil : downloadedSelection.id
                     guard entry.card.collectionID == collectionID else { return false }
                 }
                 return request.game == nil || entry.card.game == request.game

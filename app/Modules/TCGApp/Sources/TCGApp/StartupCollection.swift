@@ -2,6 +2,7 @@ import Foundation
 import KamaalLogger
 import LocalAuthentication
 import Observation
+import TCGCards
 import TCGClient
 import TCGUtils
 
@@ -14,9 +15,25 @@ final class StartupCollection {
         }
 
         let account: String
-        let cards: [CardWithPrice]
-        let collections: [CardBinderCollection]
+        let saved: SavedCollection
         let source: Source
+        let isPartial: Bool
+
+        var cards: [CardWithPrice] { saved.cards }
+        var collections: [CardBinderCollection] { saved.layouts }
+
+        init(account: String, cards: [CardWithPrice], collections: [CardBinderCollection], source: Source) {
+            var saved = SavedCollection()
+            saved.include(cards: cards, layouts: collections)
+            self.init(account: account, saved: saved, source: source, isPartial: source == .cache)
+        }
+
+        init(account: String, saved: SavedCollection, source: Source, isPartial: Bool) {
+            self.account = account
+            self.saved = saved
+            self.source = source
+            self.isPartial = isPartial
+        }
     }
 
     private let logger: KamaalLogger
@@ -44,6 +61,18 @@ final class StartupCollection {
         didOffer = true
         self.account = account
         return true
+    }
+
+    func prepareOffline(for account: String) {
+        guard self.account != account else { return }
+        dismiss()
+        self.account = account
+    }
+
+    func show(_ preview: Preview) {
+        guard account == preview.account else { return }
+        cancelUnlock()
+        self.preview = preview
     }
 
     func unlock(

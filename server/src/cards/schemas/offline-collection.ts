@@ -31,6 +31,8 @@ const EntrySchema = z
       description: 'Identifier of the record within its kind.',
       example: cardEntry.id,
     }),
+    content_hash: z.hash('sha256').optional(),
+    layout_revision: z.number().int().nonnegative().optional(),
     hash: z
       .string()
       .regex(/^[a-f0-9]{64}$/)

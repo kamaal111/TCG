@@ -91,7 +91,7 @@ export const CardWithPriceSchema = z.intersection(CardSchema, z.object({ price: 
 });
 
 export const OwnedCardDetailsSchema = z
-  .intersection(CardSchema, z.object({ artwork_url: z.url().optional() }))
+  .intersection(CardSchema, z.object({ artwork_url: z.url().optional(), content_hash: z.hash('sha256').optional() }))
   .meta({ $id: 'OwnedCardDetails' });
 
 const OwnedCardPriceUpdateSchema = CardSchema.pick({

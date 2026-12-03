@@ -35,6 +35,8 @@ struct OfflineCollectionHost<Content: View>: View {
     @Binding private var didPromptForStartupUnlock: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var connection: OfflineConnection?
+    @State private var hasRestorableSession = false
+    @State private var didRejectSession = false
 
     init(
         auth: KamaalAuth,
@@ -52,8 +54,8 @@ struct OfflineCollectionHost<Content: View>: View {
         Group {
             switch OfflineCollectionRoute(
                 isConnected: connection?.isConnected,
-                hasDownload: offline.hasDownload,
-                isOpen: offline.opened != nil
+                hasDownload: offline.hasLocalDownload || offlineCacheAccount != nil,
+                isOpen: offline.opened != nil || offlinePreview != nil
             ) {
             case .checkingConnection:
                 TCGCollectionLoadingView()
@@ -62,7 +64,23 @@ struct OfflineCollectionHost<Content: View>: View {
             case .unlock:
                 VStack(spacing: 12) {
                     Text("Offline collection", bundle: .module).font(.headline)
-                    OfflineCollectionOpenButton(download: offline)
+                    if let account = offlineCacheAccount {
+                        Button {
+                            Task {
+                                startup.prepareOffline(for: account)
+                                await unlockStartupCollection()
+                            }
+                        } label: {
+                            Text("Open offline collection", bundle: .module)
+                        }
+                        .disabled(startup.isUnlocking)
+                        if startup.needsUnlockHelp {
+                            Text("Couldn’t unlock the offline collection.", bundle: .module)
+                                .foregroundStyle(.red)
+                        }
+                    } else {
+                        OfflineCollectionOpenButton(download: offline)
+                    }
                 }
                 .padding()
             case .noDownload:
@@ -79,7 +97,14 @@ struct OfflineCollectionHost<Content: View>: View {
                     )
                 }
             case .downloaded:
-                if let snapshot = offline.opened {
+                if let preview = offlinePreview {
+                    OfflineCollectionBrowser(
+                        download: offline,
+                        saved: preview.saved,
+                        isPartial: preview.isPartial,
+                        canClose: false
+                    )
+                } else if let snapshot = offline.opened {
                     OfflineCollectionBrowser(
                         download: offline,
                         snapshot: snapshot,
@@ -90,6 +115,17 @@ struct OfflineCollectionHost<Content: View>: View {
         }
         .task { await trackOfflineNetwork() }
         .task { await trackStartupSession() }
+        .task(id: freshOfflineCacheAccount) {
+            guard let account = freshOfflineCacheAccount else { return }
+
+            startup.prepareOffline(for: account)
+            offline.openWithFreshToken()
+            if let preview = await loadSavedCollection(for: account, download: offline.opened),
+                !Task.isCancelled, freshOfflineCacheAccount == account
+            {
+                startup.show(preview)
+            }
+        }
         .task(id: canScheduleStartupUnlock) {
             guard canScheduleStartupUnlock else { return }
             guard (try? await Task.sleep(for: .seconds(1))) != nil, !Task.isCancelled else { return }
@@ -98,17 +134,19 @@ struct OfflineCollectionHost<Content: View>: View {
                 TCGCards.hasStartupCache(for: account)
                     || offline.hasStartupDownload(for: account)
             else { return }
-            guard startup.offer(for: account), !didPromptForStartupUnlock else { return }
+            if !startup.offer(for: account) { startup.prepareOffline(for: account) }
+            guard !didPromptForStartupUnlock else { return }
 
             didPromptForStartupUnlock = true
             Task { await unlockStartupCollection() }
         }
         .onDisappear { startup.dismiss() }
         .onChange(of: auth.initiallyValidatingToken) { _, validating in
-            if !validating { startup.cancelUnlock() }
+            if !validating, !canOfferStartupUnlock, offlineCacheAccount == nil { startup.cancelUnlock() }
         }
         .onReceive(NotificationCenter.default.publisher(for: TCGClient.sessionRejected).receive(on: RunLoop.main)) {
             _ in
+            didRejectSession = true
             startup.dismiss()
             offline.remove()
         }
@@ -130,18 +168,48 @@ struct OfflineCollectionHost<Content: View>: View {
         }
     }
 
+    private var offlinePreview: StartupCollection.Preview? {
+        guard let preview = startup.preview, offlineCacheAccount == preview.account else { return nil }
+        return preview
+    }
+
+    private var freshOfflineCacheAccount: String? {
+        guard let account = offlineCacheAccount, auth.session?.email == account, client.hasFreshAuthToken else {
+            return nil
+        }
+        return account
+    }
+
+    private var offlineCacheAccount: String? {
+        guard connection?.isConnected == false, scenePhase == .active, !didRejectSession,
+            let account = client.startupCacheAccount,
+            auth.session?.email == nil || auth.session?.email == account,
+            TCGCards.hasStartupCache(for: account)
+        else { return nil }
+
+        return account
+    }
+
     private var canScheduleStartupUnlock: Bool {
-        canOfferStartupUnlock && scenePhase == .active && !startup.didOffer
+        canOfferStartupUnlock && scenePhase == .active
     }
 
     private var canOfferStartupUnlock: Bool {
-        connection?.isConnected == true && scenePhase != .background && auth.initiallyValidatingToken
-            && startup.isCollectionsTabSelected
+        connection?.isConnected == true && scenePhase != .background && !auth.isLoggedIn && !didRejectSession
+            && (auth.initiallyValidatingToken || hasRestorableSession) && startup.isCollectionsTabSelected
     }
 
     private func trackStartupSession() async {
         for await state in auth.sessionStates() {
-            if case .unauthenticated = state {
+            switch state {
+            case .validatingCredentials:
+                hasRestorableSession = true
+            case .authenticated:
+                hasRestorableSession = false
+                didRejectSession = false
+                startup.cancelUnlock()
+            case .unauthenticated:
+                hasRestorableSession = false
                 Self.logger.info(
                     "startup.session.resolved",
                     fields: [.init("state", "signed_out", privacy: .public)]
@@ -153,7 +221,7 @@ struct OfflineCollectionHost<Content: View>: View {
 
     private func unlockStartupCollection() async {
         await startup.unlock(load: loadStartupCollection) { account in
-            canOfferStartupUnlock && client.startupCacheAccount == account
+            canRevealSavedCollection(for: account)
         }
     }
 
@@ -164,17 +232,33 @@ struct OfflineCollectionHost<Content: View>: View {
         guard try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) else {
             return nil
         }
-        guard !Task.isCancelled, canOfferStartupUnlock, client.startupCacheAccount == account else { return nil }
-
-        if let cached = await TCGCards.startupCache(for: account) {
-            return .init(account: account, cards: cached.cards, collections: cached.collections, source: .cache)
-        }
-        guard !Task.isCancelled, canOfferStartupUnlock, client.startupCacheAccount == account else { return nil }
-
+        guard !Task.isCancelled, canRevealSavedCollection(for: account) else { return nil }
         context.interactionNotAllowed = true
-        guard let download = try await offline.startupDownload(for: account, using: context) else { return nil }
+        let download = try? await offline.startupDownload(for: account, using: context)
+        guard !Task.isCancelled, canRevealSavedCollection(for: account) else { return nil }
 
-        return .init(account: account, cards: download.cards, collections: download.collections, source: .download)
+        return await loadSavedCollection(for: account, download: download)
+    }
+
+    private func canRevealSavedCollection(for account: String) -> Bool {
+        guard !didRejectSession, client.startupCacheAccount == account else { return false }
+        return canOfferStartupUnlock || offlineCacheAccount == account
+    }
+
+    private func loadSavedCollection(for account: String, download: OfflineCollectionSnapshot?) async
+        -> StartupCollection.Preview?
+    {
+        var saved = await TCGCards.savedCollection(for: account) ?? SavedCollection()
+        let matchingDownload = offline.hasStartupDownload(for: account) ? download : nil
+        if let matchingDownload { saved.include(cards: matchingDownload.cards, layouts: matchingDownload.collections) }
+        guard !saved.isEmpty || matchingDownload != nil else { return nil }
+
+        return .init(
+            account: account,
+            saved: saved,
+            source: matchingDownload == nil ? .cache : .download,
+            isPartial: matchingDownload == nil || offline.hasPendingDownload
+        )
     }
 
     private func refreshOfflineDownload() {
@@ -188,7 +272,10 @@ struct OfflineCollectionHost<Content: View>: View {
                 let path = update.isConnected ? (update.isWiFi ? "wifi_or_wired" : "other") : "unavailable"
                 Self.logger.info("network.path.changed", fields: [.init("path", path, privacy: .public)])
             }
-            if connection?.isConnected == false, update.isConnected { offline.close() }
+            if connection?.isConnected == false, update.isConnected {
+                startup.dismiss()
+                offline.close()
+            }
             connection = update
             if !update.isConnected {
                 startup.dismiss()

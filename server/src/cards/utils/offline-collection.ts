@@ -1,7 +1,7 @@
 import { sha256Hex } from '@tcg/crypto/sha256';
 import type { z } from 'zod';
 
-import { serializeCardWithPrice } from './cards.ts';
+import { ownedCardContentHash, serializeCardWithPrice } from './cards.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from '../../card-pricing/utils/pricing.ts';
 import type { Collection } from '../../collections/schemas/responses.ts';
@@ -36,15 +36,23 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
     return serializeCardWithPrice(owned, serializeOwnedCardPrice(owned.id, cached), presentation);
   });
 
-  return { cards, collections: snapshot.collections };
+  const cardContentHashes = new Map(snapshot.cards.map(({ owned }) => [owned.id, ownedCardContentHash(owned)]));
+
+  return { cards, collections: snapshot.collections, cardContentHashes };
 }
 
 export function offlineEntriesFor(records: Awaited<ReturnType<typeof readOfflineRecords>>) {
   return [
-    ...records.cards.map(card => ({ kind: 'card' as const, id: card.id, hash: hashOfflineRecord(card) })),
+    ...records.cards.map(card => ({
+      kind: 'card' as const,
+      id: card.id,
+      hash: hashOfflineRecord(card),
+      content_hash: records.cardContentHashes.get(card.id),
+    })),
     ...records.collections.map(collection => ({
       kind: 'collection' as const,
       id: collection.id,
+      layout_revision: collection.revision,
       hash: hashOfflineRecord(collection),
     })),
   ].sort((left, right) => left.kind.localeCompare(right.kind) || left.id.localeCompare(right.id));

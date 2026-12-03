@@ -4,10 +4,11 @@ import KamaalAuth
 import KamaalLogger
 import LocalAuthentication
 import OpenAPIRuntime
-import TCGClient
+import TCGCards
 import Testing
 
 @testable import TCGApp
+@testable import TCGClient
 
 @MainActor
 struct OfflineCollectionTests {
@@ -162,6 +163,71 @@ struct OfflineCollectionTests {
         #expect(await holder.logs.last?.message == "offline.sync.completed")
     }
 
+    @Test func `An interrupted first download opens after restart and resumes from its last batch`() async throws {
+        let ids = (1...106).map { String(format: "00000000-0000-4000-8000-%012d", $0) }
+        let transport = RecordBatchTransport(ids: ids, interruptSecondBatch: true, cards: true)
+        let fixture = try makeSyncFixture(transport: transport, holder: LogHolder(max: nil))
+        defer { try? fixture.store.remove() }
+        fixture.download.setAccount("owner@example.com")
+        fixture.download.removeDownload()
+
+        fixture.download.sync()
+        await waitForSync(fixture.download)
+
+        #expect(fixture.download.failed)
+        #expect(!fixture.download.hasDownload)
+        let checkpoint = try fixture.store.read(.pending)
+        try #require(checkpoint?.cards.count == 100)
+        let restored = OfflineCollection(
+            client: .default(),
+            defaults: try #require(UserDefaults(suiteName: UUID().uuidString)),
+            store: fixture.store,
+            grant: fixture.grant,
+            hasFreshAuthToken: { false }
+        )
+        let attempt = Task { await restored.open(reason: "Unlock") }
+        let unlock = try #require(await fixture.grant.nextUnlock())
+        unlock.resume(returning: fixture.identity)
+        await attempt.value
+        #expect(restored.opened?.cards.count == 100)
+
+        fixture.download.sync()
+        await waitForSync(fixture.download)
+        #expect(await transport.batches.map(\.count) == [100, 6, 6])
+        let savedDownload = try fixture.store.read(.downloaded)
+        let completed = try #require(savedDownload)
+        #expect(completed.cards.count == 106)
+        #expect(try fixture.store.read(.pending) == nil)
+
+        let interrupted = try #require(restored.opened)
+        let downloadedIDs = Set(interrupted.cards.map(\.card.id))
+        let fromBrowsing = completed.cards.filter { !downloadedIDs.contains($0.card.id) }.prefix(4)
+        var saved = SavedCollection()
+        saved.include(cards: Array(fromBrowsing) + interrupted.cards.prefix(1), layouts: [])
+        saved.include(cards: interrupted.cards, layouts: interrupted.collections)
+        #expect(saved.cards.count == 104)
+    }
+
+    @Test func `Sync reuses a complete browsing record with the manifest fingerprint`() async throws {
+        let card = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let hash = String(repeating: "a", count: 64)
+        let transport = RecordBatchTransport(
+            ids: [card.id.uuidString.lowercased()],
+            interruptSecondBatch: false,
+            cards: true
+        )
+        var saved = SavedCollection()
+        saved.include(cards: [.init(card: card, price: nil, imageURL: nil, contentHash: hash)], layouts: [])
+        let fixture = try makeSyncFixture(transport: transport, holder: LogHolder(max: nil), cache: saved)
+        defer { try? fixture.store.remove() }
+
+        fixture.download.sync()
+        await waitForSync(fixture.download)
+
+        #expect(await transport.batches.isEmpty)
+        #expect(try fixture.store.read(.downloaded)?.cards == saved.cards)
+    }
+
     private func waitForSync(_ download: OfflineCollection) async {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(2))
@@ -171,6 +237,12 @@ struct OfflineCollectionTests {
     }
 
     private func makeSyncFixture(transport: any ClientTransport, holder: LogHolder) throws -> (
+        download: OfflineCollection, store: OfflineCollectionStore, grant: ControlledOfflineAccess, identity: String
+    ) {
+        try makeSyncFixture(transport: transport, holder: holder, cache: nil)
+    }
+
+    private func makeSyncFixture(transport: any ClientTransport, holder: LogHolder, cache: SavedCollection?) throws -> (
         download: OfflineCollection, store: OfflineCollectionStore, grant: ControlledOfflineAccess, identity: String
     ) {
         let credentials = Credentials(
@@ -189,7 +261,8 @@ struct OfflineCollectionTests {
         return try makeFixture(
             hasFreshAuthToken: true,
             client: client,
-            logger: KamaalLogger(from: OfflineCollection.self, holder: holder)
+            logger: KamaalLogger(from: OfflineCollection.self, holder: holder),
+            cache: cache
         )
     }
 
@@ -199,13 +272,16 @@ struct OfflineCollectionTests {
         try makeFixture(
             hasFreshAuthToken: hasFreshAuthToken,
             client: .default(),
-            logger: KamaalLogger(from: OfflineCollection.self)
+            logger: KamaalLogger(from: OfflineCollection.self),
+            cache: nil
         )
     }
 
-    private func makeFixture(hasFreshAuthToken: Bool, client: TCGClient, logger: KamaalLogger) throws -> (
-        download: OfflineCollection, store: OfflineCollectionStore, grant: ControlledOfflineAccess, identity: String
-    ) {
+    private func makeFixture(hasFreshAuthToken: Bool, client: TCGClient, logger: KamaalLogger, cache: SavedCollection?)
+        throws -> (
+            download: OfflineCollection, store: OfflineCollectionStore, grant: ControlledOfflineAccess, identity: String
+        )
+    {
         let identifier = UUID().uuidString
         let store = OfflineCollectionStore(root: FileManager.default.temporaryDirectory.appending(path: identifier))
         let defaults = try #require(UserDefaults(suiteName: identifier))
@@ -227,7 +303,8 @@ struct OfflineCollectionTests {
             store: store,
             grant: grant,
             hasFreshAuthToken: { hasFreshAuthToken },
-            logger: logger
+            logger: logger,
+            loadBrowsingCache: { _ in cache }
         )
         return (download, store, grant, snapshot.grantIdentity)
     }
@@ -282,10 +359,18 @@ private actor RecordBatchTransport: ClientTransport {
 
     private let ids: [String]
     private(set) var batches: [[String]] = []
-    private var sentManifest = false
+    private var needsManifest = true
+    private let interruptSecondBatch: Bool
+    private let cards: Bool
 
     init(ids: [String]) {
+        self.init(ids: ids, interruptSecondBatch: false, cards: false)
+    }
+
+    init(ids: [String], interruptSecondBatch: Bool, cards: Bool) {
         self.ids = ids
+        self.interruptSecondBatch = interruptSecondBatch
+        self.cards = cards
     }
 
     func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (
@@ -295,14 +380,15 @@ private actor RecordBatchTransport: ClientTransport {
         let headers: HTTPFields = [.contentType: "application/json", .eTag: etag]
         switch request.path {
         case "/app-api/cards/offline/manifest":
-            guard !sentManifest else { return (HTTPResponse(status: .notModified, headerFields: headers), nil) }
-            sentManifest = true
+            guard needsManifest else { return (HTTPResponse(status: .notModified, headerFields: headers), nil) }
+            needsManifest = false
+            let kind = cards ? "card" : "collection"
             let hash = String(repeating: "a", count: 64)
             let entries =
                 ids
                 .map { id in
                     """
-                    {"kind":"collection","id":"\(id)","hash":"\(hash)"}
+                    {"kind":"\(kind)","id":"\(id)","hash":"\(hash)","content_hash":"\(hash)"}
                     """
                 }
                 .joined(separator: ",")
@@ -315,6 +401,24 @@ private actor RecordBatchTransport: ClientTransport {
             let request = try JSONDecoder().decode(RecordsRequest.self, from: data)
             let batch = request.entries.map(\.id)
             batches.append(batch)
+            if interruptSecondBatch, batches.count == 2 {
+                needsManifest = true
+                throw URLError(.notConnectedToInternet)
+            }
+            if cards {
+                let rows = batch.map { id in
+                    """
+                    {"id":"\(id)","game":"one_piece","name":"Saved card","set_name":"Romance Dawn",
+                    "card_number":"OP01-001","notes":null,"purchases":[],"purchase_price_change_percent":null,
+                    "created_at":"2026-07-20T10:30:00.000Z","updated_at":"2026-07-20T10:30:00.000Z",
+                    "price":{"card_id":"\(id)","status":"no_price"}}
+                    """
+                }
+                return (
+                    HTTPResponse(status: .ok, headerFields: headers),
+                    HTTPBody("{\"cards\":[\(rows.joined(separator: ","))],\"collections\":[]}")
+                )
+            }
             let collections =
                 batch
                 .map { id in
