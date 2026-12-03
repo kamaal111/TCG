@@ -94,7 +94,7 @@ public struct TCGCardsListScreen: View {
     }
 
     private var collectionTitle: String {
-        guard let collection = cardCollection.downloadedSelection ?? cardCollection.selectedCollection?.summary else {
+        guard let collection = cardCollection.selectedCollectionSummary else {
             return String(localized: "All cards", bundle: .module)
         }
         return collection.isUnfiled ? String(localized: "Unfiled", bundle: .module) : collection.name

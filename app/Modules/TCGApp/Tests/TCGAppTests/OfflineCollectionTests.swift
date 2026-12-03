@@ -202,9 +202,9 @@ struct OfflineCollectionTests {
         let interrupted = try #require(restored.opened)
         let downloadedIDs = Set(interrupted.cards.map(\.card.id))
         let fromBrowsing = completed.cards.filter { !downloadedIDs.contains($0.card.id) }.prefix(4)
-        var saved = SavedCollection()
-        saved.include(cards: Array(fromBrowsing) + interrupted.cards.prefix(1), layouts: [])
-        saved.include(cards: interrupted.cards, layouts: interrupted.collections)
+        let cached = SavedCollection(cards: Array(fromBrowsing) + interrupted.cards.prefix(1), layouts: [])
+        let saved = cached.including(cards: interrupted.cards, layouts: interrupted.collections)
+        #expect(cached.cards.count == 5)
         #expect(saved.cards.count == 104)
     }
 
@@ -216,8 +216,10 @@ struct OfflineCollectionTests {
             interruptSecondBatch: false,
             cards: true
         )
-        var saved = SavedCollection()
-        saved.include(cards: [.init(card: card, price: nil, imageURL: nil, contentHash: hash)], layouts: [])
+        let saved = SavedCollection(
+            cards: [.init(card: card, price: nil, imageURL: nil, contentHash: hash)],
+            layouts: []
+        )
         let fixture = try makeSyncFixture(transport: transport, holder: LogHolder(max: nil), cache: saved)
         defer { try? fixture.store.remove() }
 

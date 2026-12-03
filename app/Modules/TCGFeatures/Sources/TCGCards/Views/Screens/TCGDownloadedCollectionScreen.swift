@@ -6,9 +6,7 @@ public struct TCGDownloadedCollectionScreen: View {
     @State private var collections: TCGCollections
 
     public init(cards: [CardWithPrice], collections: [CardBinderCollection]) {
-        var saved = SavedCollection()
-        saved.include(cards: cards, layouts: collections)
-        self.init(saved: saved)
+        self.init(saved: SavedCollection(cards: cards, layouts: collections))
     }
 
     public init(saved: SavedCollection) {
