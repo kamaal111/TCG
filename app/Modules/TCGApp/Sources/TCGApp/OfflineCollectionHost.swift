@@ -248,9 +248,9 @@ struct OfflineCollectionHost<Content: View>: View {
     private func loadSavedCollection(for account: String, download: OfflineCollectionSnapshot?) async
         -> StartupCollection.Preview?
     {
-        var saved = await TCGCards.savedCollection(for: account) ?? SavedCollection()
+        let cached = await TCGCards.savedCollection(for: account) ?? SavedCollection(cards: [], layouts: [])
         let matchingDownload = offline.hasStartupDownload(for: account) ? download : nil
-        if let matchingDownload { saved.include(cards: matchingDownload.cards, layouts: matchingDownload.collections) }
+        let saved = matchingDownload.map { cached.including(cards: $0.cards, layouts: $0.collections) } ?? cached
         guard !saved.isEmpty || matchingDownload != nil else { return nil }
 
         return .init(

@@ -106,6 +106,7 @@ struct TCGCollectionsTests {
         #expect(cards.cards == [row])
         await collections.select(.named(summaryOnly.id), using: cards, loadsList: true)
         #expect(collections.selectedSummary == summaryOnly)
+        #expect(cards.selectedCollectionSummary == summaryOnly)
         #expect(!collections.hasSavedCards(in: summaryOnly))
         #expect(cards.cards.isEmpty)
     }
@@ -124,8 +125,8 @@ struct TCGCollectionsTests {
         cache.removeCard(card.id)
         cache.removeCollection(layout.id)
 
-        var saved = try #require(await cache.savedCollection(for: account))
-        saved.include(cards: [row], layouts: [layout])
+        let cached = try #require(await cache.savedCollection(for: account))
+        let saved = cached.including(cards: [row], layouts: [layout])
 
         #expect(saved.isEmpty)
         #expect(saved.layouts.isEmpty)

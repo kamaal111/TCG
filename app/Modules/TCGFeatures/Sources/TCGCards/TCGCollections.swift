@@ -55,9 +55,7 @@ public final class TCGCollections {
     }
 
     func useDownload(cards: [CardWithPrice], collections: [CardBinderCollection]) {
-        var saved = SavedCollection()
-        saved.include(cards: cards, layouts: collections)
-        useDownload(saved)
+        useDownload(SavedCollection(cards: cards, layouts: collections))
     }
 
     func useDownload(_ saved: SavedCollection) {

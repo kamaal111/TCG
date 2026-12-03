@@ -101,8 +101,7 @@ struct OfflineCollectionBrowser: View {
     }
 
     init(download: OfflineCollection, snapshot: OfflineCollectionSnapshot, canClose: Bool) {
-        var saved = SavedCollection()
-        saved.include(cards: snapshot.cards, layouts: snapshot.collections)
+        let saved = SavedCollection(cards: snapshot.cards, layouts: snapshot.collections)
         self.init(download: download, saved: saved, isPartial: download.hasPendingDownload, canClose: canClose)
     }
 

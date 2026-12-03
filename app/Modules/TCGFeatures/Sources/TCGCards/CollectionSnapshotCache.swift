@@ -168,18 +168,13 @@ final class CollectionSnapshotCache {
     func savedCollection(for account: String) async -> SavedCollection? {
         guard let saved = await store.read(account: account) else { return nil }
 
-        var local = SavedCollection(
-            cards: [],
+        return SavedCollection(
+            cards: saved.pages.flatMap(\.cards) + (saved.verifiedCards?.values.map(\.row) ?? []),
             summaries: saved.summaries,
             layouts: (saved.layouts?.values.map { $0 } ?? []) + (saved.selected.map { [$0] } ?? []),
             deletedCards: saved.deletedCards ?? [],
             deletedCollections: saved.deletedCollections ?? []
         )
-        local.include(
-            cards: saved.pages.flatMap(\.cards) + (saved.verifiedCards?.values.map(\.row) ?? []),
-            layouts: []
-        )
-        return local
     }
 
     func save(_ cards: [CardWithPrice], for scope: Scope) {

@@ -49,7 +49,8 @@ public final class TCGCards {
     private let client: TCGClient
     private let logger: KamaalLogger
     private var downloadedCards: [CardWithPrice]?
-    private(set) var downloadedSelection: CardCollectionSummary?
+    private var downloadedSelection: CardCollectionSummary?
+    var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
     private var collectionState = CollectionState(illustrators: [])
     private var displayIdentity: TCGCurrency.DisplayIdentity?

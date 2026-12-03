@@ -23,8 +23,7 @@ final class StartupCollection {
         var collections: [CardBinderCollection] { saved.layouts }
 
         init(account: String, cards: [CardWithPrice], collections: [CardBinderCollection], source: Source) {
-            var saved = SavedCollection()
-            saved.include(cards: cards, layouts: collections)
+            let saved = SavedCollection(cards: cards, layouts: collections)
             self.init(account: account, saved: saved, source: source, isPartial: source == .cache)
         }
 
