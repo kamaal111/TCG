@@ -355,12 +355,14 @@ struct TCGWishlistScreenModelTests {
     }
 
     @Test
-    func `A forced refresh keeps cached rows when it fails and retries page one`() async {
+    func `A forced refresh keeps both cached pages when page two fails and retries page one`() async {
         let cache = WishlistCacheFixture()
         defer { try? FileManager.default.removeItem(at: cache.root) }
         let client = WishlistTestClient(
             responses: [
-                Self.page(entries: [WishlistTestClient.luffy], nextCursor: nil),
+                Self.page(entries: [WishlistTestClient.luffy], nextCursor: "page-two"),
+                Self.page(entries: [WishlistTestClient.pikachu], nextCursor: nil),
+                Self.page(entries: [WishlistTestClient.pikachu], nextCursor: "replacement-page-two"),
                 .failure(.unavailable),
                 Self.empty,
             ],
@@ -370,13 +372,14 @@ struct TCGWishlistScreenModelTests {
         let wishlist = cache.wishlist(client: client)
         let model = TCGWishlistScreenModel(preferences: nil)
         await model.search(using: wishlist, currency: nil)
+        await model.loadNextPage(using: wishlist)
         await model.refresh(using: wishlist, currency: nil)
-        #expect(model.entries == [WishlistTestClient.luffy])
+        #expect(model.entries == [WishlistTestClient.luffy, WishlistTestClient.pikachu])
         #expect(model.error == .unavailable)
         await model.retry(using: wishlist)
         #expect(model.entries.isEmpty)
         #expect(model.error == nil)
-        #expect(await client.requests.count == 3)
+        #expect(await client.requests.map(\.cursor) == [nil, "page-two", nil, "replacement-page-two", nil])
     }
 
     @Test

@@ -154,21 +154,30 @@ final class SetChecklistScreenModel {
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         sets.logger.info("sets.page.started", fields: fields)
-        let result = await sets.checklist(
-            for: destination,
-            query: request.query,
-            filter: request.filter,
-            sort: request.sort,
-            rarity: request.rarity,
-            cursor: cursor,
-            force: force
+        let result = await page.read(
+            replacing: cursor == nil,
+            rows: \.cards.entries,
+            nextCursor: \.cards.nextCursor,
+            isCurrent: { self.activeRequest == request && self.hasCurrentInputs(request) && self.page.isCurrent(id) },
+            fetch: { cursor in
+                await self.sets.checklist(
+                    for: self.destination,
+                    query: request.query,
+                    filter: request.filter,
+                    sort: request.sort,
+                    rarity: request.rarity,
+                    cursor: cursor,
+                    force: force
+                )
+            }
         )
         guard activeRequest == request, hasCurrentInputs(request) else {
             SetPageOutcome.discarded.log(to: sets.logger, fields: fields)
             return
         }
-        let outcome = page.finish(id, result: result.map { $0.map(\.cards) }, replacing: cursor == nil)
-        if case .applied = outcome, case .success(let data) = result {
+        let outcome = page.finish(id, result: result, replacing: cursor == nil)
+        if case .applied = outcome, case .success(let loaded?) = result {
+            let data = loaded.firstPage
             summary = data.value.set
             if let choices = data.value.availableRarities { availableRarities = choices }
         }

@@ -161,12 +161,21 @@ final class TCGSetsScreenModel {
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         sets.logger.info("sets.page.started", fields: fields)
-        let result = await sets.list(
-            game: request.game,
-            query: request.query,
-            inProgress: section == .inProgress,
-            cursor: cursor,
-            force: force
+        let currentPage = page(for: section)
+        let result = await currentPage.read(
+            replacing: cursor == nil,
+            rows: \.entries,
+            nextCursor: \.nextCursor,
+            isCurrent: { self.activeRequest == request && self.pages[section]?.isCurrent(id) == true },
+            fetch: { cursor in
+                await sets.list(
+                    game: request.game,
+                    query: request.query,
+                    inProgress: section == .inProgress,
+                    cursor: cursor,
+                    force: force
+                )
+            }
         )
         let outcome = pages[section]?.finish(id, result: result, replacing: cursor == nil) ?? .discarded
         outcome.log(to: sets.logger, fields: fields)

@@ -47,7 +47,10 @@ struct TCGSetsScreenModelTests {
         let request = page.begin()
         #expect(page.showsInitialLoading)
 
-        _ = page.finish(request, result: .failure(.unavailable), replacing: true)
+        let failure: SetPageState<CatalogSetSummary>.Read<CatalogSetPage<CatalogSetSummary>> = .failure(
+            .service(.unavailable)
+        )
+        _ = page.finish(request, result: failure, replacing: true)
         #expect(!page.showsInitialLoading)
         #expect(page.failed)
 
@@ -341,12 +344,14 @@ struct TCGSetsScreenModelTests {
         fixture.now += 3_600
         await reopenedList.search(reopenedRequest, using: reopened)
         await reopenedChecklist.search(checklistRequest)
-        #expect(await fixture.client.listCalls == 5)
-        #expect(await fixture.client.checklistCalls == 3)
+        #expect(reopenedList.page(for: .all).entries.map(\.id) == ["me2pt5", "me3"])
+        #expect(reopenedChecklist.page.entries.map(\.number) == ["1", "2"])
+        #expect(await fixture.client.listCalls == 6)
+        #expect(await fixture.client.checklistCalls == 4)
     }
 
     @Test
-    func `Pull to refresh discards cached continuations and preserves the new first page on revisit`() async {
+    func `Pull to refresh replaces both loaded pages and retains them on revisit`() async {
         let fixture = SetsCacheFixture()
         defer { fixture.cleanUp() }
         await fixture.client.setContinuationFailures([])
@@ -360,9 +365,9 @@ struct TCGSetsScreenModelTests {
         #expect(await fixture.client.listCalls == 3)
 
         await list.refresh(request, using: sets)
-        #expect(list.page(for: .all).entries.map(\.id) == ["me2pt5"])
-        #expect(await fixture.client.listCalls == 5)
-        await list.loadMore(.all, for: request, using: sets)
+        #expect(list.page(for: .all).entries.map(\.id) == ["me2pt5", "me3"])
+        #expect(await fixture.client.listCalls == 6)
+        await list.search(request, using: sets)
         #expect(await fixture.client.listCalls == 6)
     }
 

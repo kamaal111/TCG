@@ -38,13 +38,17 @@ public struct TCGCollectionListData<Item, PageID: Hashable> {
 
     public var hasMoreItems: Bool { pagination?.hasContinuation == true }
 
-    public init(items: [Item], pagination: TCGCollectionPagination<PageID>?) {
-        self.items = items
+    public init<ID: Hashable>(
+        session: TCGCollectionListSession<Item, ID>,
+        pagination: TCGCollectionPagination<PageID>
+    ) {
+        items = session.rows
         self.pagination = pagination
     }
 
     public init(items: [Item]) {
-        self.init(items: items, pagination: nil)
+        self.items = items
+        pagination = nil
     }
 }
 

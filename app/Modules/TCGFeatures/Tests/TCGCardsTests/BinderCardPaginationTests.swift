@@ -35,6 +35,27 @@ struct BinderCardPaginationTests {
         #expect(!context.model.hasMoreCards)
     }
 
+    @Test func `Reloading the same picker retains both pages until refresh completes`() async throws {
+        let context = try await makeContext()
+        let initial = Task { await context.model.load(using: context.cards, collections: context.collections) }
+        await context.transport.waitForRequests(1)
+        try await context.transport.complete(0, cards: [Self.entries[0]], cursor: "next")
+        await initial.value
+        let next = Task { await context.model.loadNextPage(retry: false, using: context.cards) }
+        await context.transport.waitForRequests(2)
+        try await context.transport.complete(1, cards: [Self.entries[1]], cursor: nil)
+        await next.value
+
+        let reload = Task { await context.model.load(using: context.cards, collections: context.collections) }
+        await context.transport.waitForRequests(3)
+        try await context.transport.complete(2, cards: [Self.entries[1]], cursor: "replacement")
+        await context.transport.waitForRequests(4)
+        #expect(context.model.availableCards == Self.entries)
+        try await context.transport.complete(3, cards: [Self.entries[0]], cursor: nil)
+        await reload.value
+        #expect(context.model.availableCards == Array(Self.entries.reversed()))
+    }
+
     @Test func `Picker exposes a cursor only when the next page is available`() async throws {
         let context = try await makeContext()
         let initial = Task { await context.model.load(using: context.cards, collections: context.collections) }

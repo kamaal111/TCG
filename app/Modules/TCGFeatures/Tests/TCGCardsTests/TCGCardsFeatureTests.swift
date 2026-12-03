@@ -1439,7 +1439,7 @@ struct TCGCardsFeatureTests {
     }
 
     @Test
-    func `Refresh preserves loaded depth and publishes the first replacement page immediately`() async throws {
+    func `Refresh retains the existing pages until all replacement pages are ready`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
         let feature = try await loadCards(transport, response: .paginated).get()
         let next = Task { await feature.loadNextPage() }
@@ -1461,7 +1461,8 @@ struct TCGCardsFeatureTests {
         await transport.waitForRequest("/app-api/cards?cursor=new-page-two&include_filter_options=false")
         #expect(
             feature.cards.map(\.card.id) == [
-                CardsTestIDs.staleCard
+                CardsTestIDs.firstPageCard,
+                CardsTestIDs.secondPageCard,
             ]
         )
         await transport.completePage(
@@ -1508,6 +1509,131 @@ struct TCGCardsFeatureTests {
         await transport.completePage(path, id: id, cursor: nil)
     }
 
+    @Test(arguments: [true, false])
+    func `Saving tags keeps both pages visible during reconciliation`(refreshSucceeds: Bool) async throws {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let feature = try await loadCards(transport, response: .paginated).get()
+        let first = CardsTestIDs.firstPageCard
+        let second = CardsTestIDs.secondPageCard
+        let next = Task { await feature.loadNextPage() }
+        let secondPage = "/app-api/cards?cursor=page-two&include_filter_options=false"
+        await transport.waitForRequest(secondPage)
+        await transport.completePage(secondPage, id: second, cursor: "page-three")
+        try await next.value.get()
+
+        let tag = CardTag(id: UUID(), name: "Trade", colorHex: "#FDE68A")
+        let tagsJSON = String(decoding: try JSONEncoder().encode([tag]), as: UTF8.self)
+        let collections = TCGCollections(client: makePendingClient(transport), defaults: nil)
+        let summaries = "/app-api/collections"
+        let loadSummaries = Task { await collections.reload(using: feature, force: true, loadsList: false) }
+        await transport.waitForRequest(summaries)
+        await transport.completeCollections(id: CardsTestIDs.secondary)
+        await loadSummaries.value
+
+        let (refresh, completion) = AsyncStream<Void>.makeStream()
+        var refreshEvents = refresh.makeAsyncIterator()
+        let refreshSummaries = try #require(feature.onCollectionMutation)
+        feature.onCollectionMutation = {
+            await refreshSummaries()
+            completion.finish()
+        }
+
+        let mutationPath = "/app-api/cards/\(second.uuidString.lowercased())/tags"
+        let save = Task { await feature.saveCardTags(id: second, selections: [.existing(tag.id)]) }
+        await transport.waitForRequest(mutationPath)
+        await transport.completeUpdate(mutationPath, id: second, tagsJSON: tagsJSON)
+        #expect(try await save.value.get().card.tags == [tag])
+        await transport.waitForRequest("/app-api/cards")
+        await transport.completePage("/app-api/cards", id: first, cursor: "new-page-two")
+        let refreshedSecondPage = "/app-api/cards?cursor=new-page-two&include_filter_options=false"
+        await transport.waitForRequest(refreshedSecondPage)
+
+        #expect(feature.cards.map(\.card.id) == [first, second])
+        #expect(feature.cards.last?.card.tags == [tag])
+        #expect(feature.nextScrollPage == nil)
+
+        if refreshSucceeds {
+            await transport.completeTaggedPage(
+                refreshedSecondPage,
+                id: second,
+                cursor: "new-page-three",
+                tagsJSON: tagsJSON
+            )
+        } else {
+            await transport.complete(refreshedSecondPage, status: .serviceUnavailable)
+        }
+        await transport.waitForRequest(summaries)
+        await transport.completeCollections(id: CardsTestIDs.secondary)
+        _ = await refreshEvents.next()
+        #expect(feature.cards.map(\.card.id) == [first, second])
+        #expect(feature.cards.last?.card.tags == [tag])
+        #expect(feature.nextScrollPage?.cursor == (refreshSucceeds ? "new-page-three" : nil))
+        #expect(feature.displayRefreshError == (refreshSucceeds ? nil : .serverUnavailable))
+
+        if !refreshSucceeds {
+            let retry = Task { await feature.refresh(force: true) }
+            await transport.waitForRequest("/app-api/cards")
+            await transport.completePage("/app-api/cards", id: first, cursor: "new-page-two")
+            await transport.waitForRequest(refreshedSecondPage)
+            #expect(feature.cards.map(\.card.id) == [first, second])
+            #expect(feature.cards.last?.card.tags == [tag])
+            await transport.completeTaggedPage(
+                refreshedSecondPage,
+                id: second,
+                cursor: "new-page-three",
+                tagsJSON: tagsJSON
+            )
+            await retry.value
+            #expect(feature.nextScrollPage?.cursor == "new-page-three")
+            #expect(feature.displayRefreshError == nil)
+        }
+    }
+
+    @Test
+    func `Removing the active tag removes the card before reconciliation completes`() async throws {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let feature = makePendingFeature(
+            transport,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now }
+        )
+        let tag = CardTag(id: UUID(), name: "Trade", colorHex: "#FDE68A")
+        let tagsJSON = String(decoding: try JSONEncoder().encode([tag]), as: UTF8.self)
+        let filters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: nil,
+            rarity: nil,
+            sort: nil,
+            tagID: tag.id
+        )
+        let path = "/app-api/cards?tag_id=\(tag.id.uuidString.lowercased())"
+        let card = CardsTestIDs.firstPageCard
+        let initialLoad = Task { await feature.load(filters: filters) }
+        await transport.waitForRequest(path)
+        await transport.completeTaggedPage(path, id: card, cursor: nil, tagsJSON: tagsJSON)
+        try await initialLoad.value.get()
+        #expect(feature.cards.map(\.card.id) == [card])
+
+        let (refresh, completion) = AsyncStream<Void>.makeStream()
+        var refreshEvents = refresh.makeAsyncIterator()
+        feature.onCollectionMutation = { completion.finish() }
+        let mutationPath = "/app-api/cards/\(card.uuidString.lowercased())/tags"
+        let save = Task { await feature.saveCardTags(id: card, selections: []) }
+        await transport.waitForRequest(mutationPath)
+        await transport.completeUpdate(mutationPath, id: card)
+        _ = try await save.value.get()
+        await transport.waitForRequest(path)
+        #expect(feature.cards.isEmpty)
+
+        await transport.complete(path, setName: "Base Set")
+        _ = await refreshEvents.next()
+        #expect(feature.cards.isEmpty)
+        #expect(feature.hasLoadedCurrentCollection)
+        #expect(feature.matchesListFilters(filters))
+    }
+
     @Test
     func `Scrolling and refresh deduplicate cards while retaining page depth`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
@@ -1544,7 +1670,7 @@ struct TCGCardsFeatureTests {
             cursor: "new-page-two"
         )
         await transport.waitForRequest("/app-api/cards?cursor=new-page-two&include_filter_options=false")
-        #expect(feature.cards.map(\.card.id) == [CardsTestIDs.updatedCard])
+        #expect(feature.cards.map(\.card.id) == [CardsTestIDs.loadedCard])
         await transport.completePage(
             "/app-api/cards?cursor=new-page-two&include_filter_options=false",
             id: CardsTestIDs.updatedCard,
@@ -1734,11 +1860,15 @@ private actor PendingCollectionTransport: ClientTransport {
     }
 
     func completeUpdate(_ path: String, id: UUID) {
+        completeUpdate(path, id: id, tagsJSON: "[]")
+    }
+
+    func completeUpdate(_ path: String, id: UUID, tagsJSON: String) {
         completeJSON(
             path,
             body: """
                 {"id":"\(id)","game":"pokemon","name":"Pikachu","set_name":"Base Set","card_number":"58/102",
-                 "notes":"Saved","purchases":[],"purchase_price_change_percent":null,
+                 "notes":"Saved","purchases":[],"purchase_price_change_percent":null,"tags":\(tagsJSON),
                  "created_at":"2026-07-20T10:30:00.000Z","updated_at":"2026-07-20T10:31:00.000Z",
                  "price":{"card_id":"\(id)","status":"no_price"}}
                 """
@@ -1785,14 +1915,25 @@ private actor PendingCollectionTransport: ClientTransport {
     }
 
     func completePage(_ path: String, id: UUID, cursor: String?) {
-        completePage(path, id: id, cursor: cursor, game: .pokemon, cardNumber: "58/102")
+        completeTaggedPage(path, id: id, cursor: cursor, tagsJSON: "[]")
+    }
+
+    func completeTaggedPage(_ path: String, id: UUID, cursor: String?, tagsJSON: String) {
+        completePage(path, id: id, cursor: cursor, game: .pokemon, cardNumber: "58/102", tagsJSON: tagsJSON)
     }
 
     func completeOnePiecePage(_ path: String, id: UUID, cursor: String?) {
-        completePage(path, id: id, cursor: cursor, game: .onePiece, cardNumber: "OP09-069")
+        completePage(path, id: id, cursor: cursor, game: .onePiece, cardNumber: "OP09-069", tagsJSON: "[]")
     }
 
-    private func completePage(_ path: String, id: UUID, cursor: String?, game: ClientCardGame, cardNumber: String) {
+    private func completePage(
+        _ path: String,
+        id: UUID,
+        cursor: String?,
+        game: ClientCardGame,
+        cardNumber: String,
+        tagsJSON: String
+    ) {
         let continuation = takeRequest(path)
         let setNames = path.contains("include_filter_options=false") ? "[]" : #"["Base Set", "Crown Zenith"]"#
         let nextCursor = cursor.map { "\"\($0)\"" } ?? "null"
@@ -1801,7 +1942,7 @@ private actor PendingCollectionTransport: ClientTransport {
               "entries": [{
                 "id": "\(id)", "game": "\(game.rawValue)", "name": "\(game == .pokemon ? "Pikachu" : "Nami")",
                 "set_name": "\(game == .pokemon ? "Base Set" : "Emperors in the New World")", "card_number": "\(cardNumber)", "notes": null,
-                "purchases": [], "purchase_price_change_percent": null,
+                "purchases": [], "purchase_price_change_percent": null, "tags": \(tagsJSON),
                 "created_at": "2026-07-20T10:30:00.000Z", "updated_at": "2026-07-20T10:30:00.000Z",
                 "price": {"card_id": "\(id)", "status": "no_price"}
               }],

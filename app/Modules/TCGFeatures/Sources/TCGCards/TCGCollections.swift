@@ -197,7 +197,7 @@ public final class TCGCollections {
             if cards.isShowingBinder {
                 await self.refresh(using: cards, force: true)
             } else {
-                await self.reload(using: cards, force: true, loadsList: true)
+                await self.reload(using: cards, force: true, loadsList: false)
             }
         }
         if !force, cards.snapshot.summariesAreFresh(at: cards.now()) {

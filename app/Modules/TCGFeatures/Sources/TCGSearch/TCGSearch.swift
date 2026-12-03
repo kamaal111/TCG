@@ -61,6 +61,7 @@ public final class TCGSearch {
     private var activePageID: UUID?
     private var displayIdentity: TCGCurrency.DisplayIdentity?
     private var lastSearch: SearchIdentity?
+    private var pageCount = 0
 
     convenience init(client: TCGClient, history: TCGSearchHistoryStore) {
         self.init(client: client, history: history, logger: TCGLogging.logger(from: TCGSearch.self))
@@ -120,6 +121,7 @@ public final class TCGSearch {
         ]
         logger.info("pricing.search.started", fields: context)
         lastSearch = SearchIdentity(request)
+        let depth = request.cursor == nil && completedSearch == lastSearch ? max(1, pageCount) : 1
         activePageID = nil
         if completedSearch != lastSearch {
             nextCursor = nil
@@ -134,7 +136,23 @@ public final class TCGSearch {
             }
         }
 
-        let result = await client.pricing.search(request)
+        let initial = TCGCollectionListSession<PricedCard, String>(
+            rows: [],
+            pagination: .init(
+                nextCursor: request.cursor,
+                visitedCursors: [],
+                pageCount: request.cursor == nil ? depth : 0
+            ),
+            identity: \.id
+        )
+        let result = await initial.read(
+            request.cursor == nil ? .refresh : .nextPage,
+            rows: \.matches,
+            nextCursor: \.nextCursor,
+            invalidCursor: SearchPricingErrors.unavailable,
+            isCurrent: { self.activeSearchID == searchID },
+            fetch: { await self.client.pricing.search(request.forPage(cursor: $0)) }
+        )
         guard !Task.isCancelled, activeSearchID == searchID else {
             logger.info(
                 "Cancelled a superseded card pricing search",
@@ -145,13 +163,15 @@ public final class TCGSearch {
 
         return
             result
-            .map { result in
-                if let choices = result.availableRarities {
+            .map { loaded in
+                guard let loaded else { return false }
+                if let choices = loaded.firstPage.availableRarities {
                     let languages = ClientCardLanguage.normalized(request.languages, for: request.game)
                     rarityChoices[.init(game: request.game, languages: languages)] = choices
                 }
-                results = result.matches
-                nextCursor = result.nextCursor
+                results = loaded.pages.rows
+                nextCursor = loaded.pages.pagination.nextCursor
+                pageCount = loaded.pages.pagination.pageCount
                 didFailToLoadNextPage = false
                 hasSearched = true
                 completedSearch = SearchIdentity(request)
@@ -159,7 +179,7 @@ public final class TCGSearch {
                 if request.cursor == nil {
                     logger.info(
                         "pricing.search.completed",
-                        fields: context + [.init("result_count", object: result.matches.count, privacy: .public)]
+                        fields: context + [.init("result_count", object: results.count, privacy: .public)]
                     )
                 }
                 return true
@@ -239,6 +259,7 @@ public final class TCGSearch {
             let appended = page.matches.filter { seenIDs.insert($0.id).inserted }
             results.append(contentsOf: appended)
             nextCursor = page.nextCursor
+            pageCount += 1
             logger.info(
                 "pricing.search.completed",
                 fields: fields + [.init("result_count", object: appended.count, privacy: .public)]
@@ -265,6 +286,7 @@ public final class TCGSearch {
         cancel()
         displayRefreshError = nil
         results = []
+        pageCount = 0
         hasSearched = false
         nextCursor = nil
         didFailToLoadNextPage = false

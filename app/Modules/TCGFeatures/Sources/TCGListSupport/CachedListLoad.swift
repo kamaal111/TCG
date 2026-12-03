@@ -24,27 +24,4 @@ package enum CachedListLoad {
             entries.remove(at: last)
         }
     }
-
-    @MainActor
-    package static func load<Pages, Failure: Error>(
-        _ initial: Pages,
-        through depth: Int,
-        pagination: (Pages) -> CursorPagination,
-        fetch: @MainActor (inout Pages) async -> Result<Bool, Failure>,
-        publish: @MainActor (Pages, _ isFinal: Bool) -> Void
-    ) async -> Result<Void, Failure> {
-        var pages = initial
-        repeat {
-            switch await fetch(&pages) {
-            case .failure(let error): return .failure(error)
-            case .success(false): return .success(())
-            case .success(true):
-                let state = pagination(pages)
-                let isFinal = state.nextCursor == nil || state.pageCount >= depth
-                publish(pages, isFinal)
-                if isFinal { return .success(()) }
-            }
-        } while !Task.isCancelled
-        return .success(())
-    }
 }

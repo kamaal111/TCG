@@ -4,6 +4,7 @@ import Observation
 import SwiftUI
 import TCGCache
 import TCGClient
+import TCGDesignSystem
 import TCGListSupport
 import TCGUtils
 
@@ -21,7 +22,7 @@ public final class TCGWishlist {
         package let availableIllustrators: Set<String>?
         package let availableRarities: Set<String>?
         package var entries: [PricedCard]
-        package let pagination: CursorPagination
+        package let pagination: TCGCollectionCursor
         package var checkedAt: Date?
         package let currency: Currency?
         package var version: UUID
@@ -32,7 +33,7 @@ public final class TCGWishlist {
             availableIllustrators: Set<String>?,
             availableRarities: Set<String>?,
             entries: [PricedCard],
-            pagination: CursorPagination,
+            pagination: TCGCollectionCursor,
             checkedAt: Date?,
             currency: Currency?,
             version: UUID

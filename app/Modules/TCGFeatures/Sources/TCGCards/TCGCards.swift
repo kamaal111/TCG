@@ -394,7 +394,7 @@ public final class TCGCards {
         isLoadingNextPage = true
         nextPageError = nil
 
-        var pages = CardCollectionPages(
+        let pages = CardCollectionPages(
             cards: cards,
             pagination: .init(
                 nextCursor: collectionState.nextCursor,
@@ -403,7 +403,7 @@ public final class TCGCards {
             )
         )
         let existingIDs = Set(cards.map(\.card.id))
-        let result = await loadPage(into: &pages, generation: generation)
+        let result = await loadPage(after: pages, generation: generation)
 
         guard generation == collectionState.generation else { return .success(()) }
 
@@ -413,11 +413,10 @@ public final class TCGCards {
         case .failure(let error):
             nextPageError = error
             return .failure(error)
-        case .success(let didLoadPage):
-            guard didLoadPage else { return .success(()) }
-
+        case .success(nil): return .success(())
+        case .success(let pages?):
             let newIDs = Set(pages.cards.map(\.card.id)).subtracting(existingIDs)
-            publish(pages, isFinal: true, checkedAt: nil, priceIDs: newIDs, retry: false)
+            publish(pages, checkedAt: nil, priceIDs: newIDs, retry: false)
             return .success(())
         }
     }
@@ -523,27 +522,18 @@ public final class TCGCards {
             return .success(())
         }
 
-        var retainedSource = "cache"
-        let result = await CachedListLoad.load(
+        let result = await TCGCollectionListLoader.load(
             CardCollectionPages(cards: [], pagination: .init(nextCursor: nil, visitedCursors: [], pageCount: 0)),
             through: request.pageCount,
             pagination: \.pagination,
-            fetch: { pages in await self.loadPage(into: &pages, generation: generation) },
-            publish: { pages, isFinal in
-                guard generation == self.collectionState.generation, !Task.isCancelled else { return }
-                retainedSource = "network"
-                self.publish(
-                    pages,
-                    isFinal: isFinal,
-                    checkedAt: pages.pageCount == 1 ? self.now() : nil,
-                    priceIDs: nil,
-                    retry: force
-                )
-            }
+            fetch: { pages in await self.loadPage(after: pages, generation: generation) }
         )
         guard generation == collectionState.generation else {
             logger.info("collection.load.cancelled", fields: fields)
             return .success(())
+        }
+        if case .success(let pages?) = result, !Task.isCancelled {
+            publish(pages, checkedAt: pages.pageCount == 1 ? now() : nil, priceIDs: nil, retry: force)
         }
         if collectionState.status == .loading { collectionState.status = .idle }
         if !Task.isCancelled {
@@ -560,7 +550,7 @@ public final class TCGCards {
                 logger.warning(
                     "collection.load.retained",
                     fields: fields + [
-                        .init("source", retainedSource, privacy: .public),
+                        .init("source", "cache", privacy: .public),
                         .init("result_count", object: cards.count, privacy: .public),
                     ]
                 )
@@ -572,14 +562,14 @@ public final class TCGCards {
         } else {
             logger.info("collection.load.cancelled", fields: fields)
         }
-        return result
+        return result.map { _ in () }
     }
 
-    private func loadPage(into pages: inout CardCollectionPages, generation: Int) async -> Result<
-        Bool, TCGCardsOperationError
+    private func loadPage(after pages: CardCollectionPages, generation: Int) async -> Result<
+        CardCollectionPages?, TCGCardsOperationError
     > {
-        guard generation == collectionState.generation else { return .success(false) }
-        guard !Task.isCancelled else { return .success(false) }
+        guard generation == collectionState.generation else { return .success(nil) }
+        guard !Task.isCancelled else { return .success(nil) }
 
         let includesFilterOptions = pages.nextCursor == nil
         let result = await readListPage(
@@ -599,18 +589,19 @@ public final class TCGCards {
             )
         )
 
-        guard generation == collectionState.generation else { return .success(false) }
-        guard !Task.isCancelled else { return .success(false) }
+        guard generation == collectionState.generation else { return .success(nil) }
+        guard !Task.isCancelled else { return .success(nil) }
 
         switch result {
         case .failure(.collectionNotFound):
             if let id = selectedCollection?.id { await onCollectionNotFound?(id) }
-            return .success(false)
+            return .success(nil)
         case .failure:
             logger.error("Couldn't load the card collection.")
             return .failure(.serverUnavailable)
         case .success(let page):
-            guard pages.append(page) else {
+            var updated = pages
+            guard updated.append(page) else {
                 logger.error("The collection page returned an invalid pagination cursor.")
                 return .failure(.serverUnavailable)
             }
@@ -622,7 +613,7 @@ public final class TCGCards {
             }
 
             snapshot.verify(page.cards, at: now(), updating: scope)
-            return .success(true)
+            return .success(updated)
         }
     }
 
@@ -684,7 +675,6 @@ public final class TCGCards {
 
     private func publish(
         _ pages: CardCollectionPages,
-        isFinal: Bool,
         checkedAt: Date?,
         priceIDs: Set<UUID>?,
         retry: Bool
@@ -719,7 +709,7 @@ public final class TCGCards {
         collectionState.nextCursor = pages.nextCursor
         collectionState.visitedCursors = pages.visitedCursors
         collectionState.pageCount = pages.pageCount
-        collectionState.status = isFinal ? .loaded : .loading
+        collectionState.status = .loaded
     }
 
     func catalogSearch(game: ClientCardGame, name: String, cardNumber: String, cursor: String?) async -> Result<
