@@ -1,0 +1,102 @@
+server/src/cards/exceptions.ts
+  s_b02a46ad602951::t_63f5c3b185e3db 34-41,44-46
+  s_b02a46ad602951::t_a339ba19f6924d 42-43
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_b02a46ad602951::t_6a97c71a796740 149
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/SettingsLayout.swift
+  s_b02a46ad602951::t_6a97c71a796740 13,35,56,79,97,179-191,282-283
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_b02a46ad602951::t_6a97c71a796740 41,57,116,121,662-679
+  s_a1fd01b427d0b2::t_13376517e2deb5 680
+server/src/cards/repository.ts
+  s_b02a46ad602951::t_63f5c3b185e3db 4,30
+app/Modules/TCGFeatures/Package.swift
+  s_b02a46ad602951::t_a940e9a700fbf2 261
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_b02a46ad602951::t_9f6efbbf4c294f 886-932
+  s_b02a46ad602951::t_c9d944611d29b5 885
+server/src/cards/tests/card-tags.integration.test.ts
+  s_b02a46ad602951::t_3ad364012f25f6 34,47,63,69,72-73,78-79,104-107,110-111,114-116
+  s_b02a46ad602951::t_f2a3f998ee0702 11,13,19-33,35-46,48-52,54-62,64-68,70,74-77,80-91,93-102,108-109,112-113,118-121,123
+  s_a1fd01b427d0b2::t_3ef38f7fc9c0bc 53,71,92,103,117,122,124
+server/src/cards/route.ts
+  s_b02a46ad602951::t_63f5c3b185e3db 18,31
+server/src/persistence/postgres/card-tags.ts
+  s_b02a46ad602951::t_3ad364012f25f6 92
+  s_b02a46ad602951::t_63f5c3b185e3db 7,15,82-91,93-97
+  s_a1fd01b427d0b2::t_f1dc0da56eaa94 98-99
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCardsClient.swift
+  s_b02a46ad602951::t_bf416d53e076dc 176-191
+server/src/cards/routes/update-card-tag.ts
+  s_b02a46ad602951::t_63f5c3b185e3db 1-58
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_b02a46ad602951::t_dc721e20039eea 14
+  s_b02a46ad602951::t_a0ec74813737cc 122,144,164,191
+  s_b02a46ad602951::t_a940e9a700fbf2 29,35
+app/Modules/TCGClient/Sources/TCGClient/Utils/CardMapper.swift
+  s_b02a46ad602951::t_bf416d53e076dc 25,29-32,36
+server/src/db/errors.ts
+  s_b02a46ad602951::t_3ad364012f25f6 22-23
+  s_b02a46ad602951::t_63f5c3b185e3db 24-31
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_b02a46ad602951::t_32e2daad5440af 1126-1200,1726-1729,1733-1734
+  s_b02a46ad602951::t_635f8f325c94da 1730-1732
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardTagPicker.swift
+  s_b02a46ad602951::t_3ad364012f25f6 150,170-177
+  s_b02a46ad602951::t_a339ba19f6924d 6-11,23-24,31,52-66,72-73,91-95,101-105,110,147-149,153,157,160,178,181,186-187,190-191,194-195,208,218-222,225-228,230-239,246-275,280,316-319,321,324,326,330,332-355
+  s_a1fd01b427d0b2::t_258e0acfa93583 179
+server/src/open-api.integration.test.ts
+  s_b02a46ad602951::t_a4b642436cf245 113
+app/Modules/TCGApp/Sources/TCGApp/TCGAppSettings.swift
+  s_b02a46ad602951::t_ae8939bc430d37 73,84-90
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_b02a46ad602951::t_ae8939bc430d37 40,44,51,59,66,80
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_b02a46ad602951::t_6a97c71a796740 123-128
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_b02a46ad602951::t_f0c03d7a977a12 88-90,209-211,299-301,380-382,790-792,853-854
+  s_b02a46ad602951::t_08d88f102eeae2 855
+app/Modules/TCGClient/Sources/TCGClient/Models/CardWithPrice.swift
+  s_b02a46ad602951::t_bf416d53e076dc 36-41
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_b02a46ad602951::t_d5b5d0d10916e3 85-128,130
+  s_b02a46ad602951::t_242a0444c4ee1f 129,131
+app/Modules/TCGClient/Sources/TCGClient/Errors/Cards/CardErrors.swift
+  s_b02a46ad602951::t_bf416d53e076dc 96-102
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_b02a46ad602951::t_bf416d53e076dc 25,282-304,306-307
+  s_b02a46ad602951::t_3ad364012f25f6 27
+  s_a1fd01b427d0b2::t_42e48f0b878784 26,305,308-309
+server/src/persistence/postgres/cards.ts
+  s_b02a46ad602951::t_63f5c3b185e3db 99-101
+  s_b02a46ad602951::t_a4b642436cf245 46,98
+app/Modules/TCGClient/Sources/TCGClient/Models/Card.swift
+  s_b02a46ad602951::t_bf416d53e076dc 134-140
+app/Modules/TCGFeatures/Sources/TCGSettings/Localizable.xcstrings
+  s_b02a46ad602951::t_f0c03d7a977a12 313-314
+  s_b02a46ad602951::t_3e406350224a79 312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b66818702003f57066352f9275cfa29847a32076",
+  "prompts": {},
+  "sessions": {
+    "s_a1fd01b427d0b2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b9b-2372-7990-97b6-2e6db684e0da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_b02a46ad602951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c20-b992-70d0-9896-7bafdf5f52c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
