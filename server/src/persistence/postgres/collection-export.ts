@@ -1,4 +1,5 @@
-import { and, eq, gt, gte, inArray, ne, or, sql } from 'drizzle-orm';
+import { alwaysTrue, cast, coalesce, compareRows } from 'drizzle-extensions/postgres';
+import { and, eq, gt, gte, inArray, isNull, ne, or } from 'drizzle-orm';
 
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { ensureUnfiled, type Transaction } from './collection-transactions.ts';
@@ -93,8 +94,8 @@ export async function exportCollectionBackup({ tx, identity, writer, ids }: Expo
     const batch = await tx
       .select({
         card,
-        cursorTimestamp: sql<string>`${card.createdAt}::text`,
-        sourceCollectionId: sql<string>`coalesce(${cardCollection.importSourceId}, ${cardCollection.id})`,
+        cursorTimestamp: cast<string>(card.createdAt, 'text'),
+        sourceCollectionId: coalesce<string>(cardCollection.importSourceId, cardCollection.id),
       })
       .from(card)
       .innerJoin(
@@ -103,7 +104,7 @@ export async function exportCollectionBackup({ tx, identity, writer, ids }: Expo
           eq(cardCollection.userId, card.userId),
           or(
             eq(card.collectionId, cardCollection.id),
-            and(sql`${card.collectionId} is null`, eq(cardCollection.id, unfiled.id)),
+            and(isNull(card.collectionId), eq(cardCollection.id, unfiled.id)),
           ),
         ),
       )
@@ -112,7 +113,7 @@ export async function exportCollectionBackup({ tx, identity, writer, ids }: Expo
           eq(card.userId, userId),
           selection,
           cardCursor != null
-            ? sql`(${card.createdAt}, ${card.id}) > (${cardCursor.timestamp}, ${cardCursor.id})`
+            ? compareRows([card.createdAt, card.id], '>', [cardCursor.timestamp, cardCursor.id])
             : undefined,
         ),
       )
@@ -179,7 +180,7 @@ async function* exportPages(tx: Transaction, ids: string[]) {
         and(
           inArray(binderPage.collectionId, ids),
           cursor != null
-            ? sql`(${binderPage.collectionId}, ${binderPage.position}) > (${cursor.collectionId}, ${cursor.position})`
+            ? compareRows([binderPage.collectionId, binderPage.position], '>', [cursor.collectionId, cursor.position])
             : undefined,
         ),
       )
@@ -234,7 +235,7 @@ async function* exportSlots(tx: Transaction, ids: string[]) {
             ? or(
                 ne(pages.collectionId, cursor.collectionId),
                 ne(pages.position, cursor.position),
-                sql`(${binderSlot.row}, ${binderSlot.column}) > (${cursor.row}, ${cursor.column})`,
+                compareRows([binderSlot.row, binderSlot.column], '>', [cursor.row, cursor.column]),
               )
             : undefined,
         ),
@@ -251,10 +252,10 @@ async function* exportSlots(tx: Transaction, ids: string[]) {
         row: pageSlots.row,
         column: pageSlots.column,
         quantity: pageSlots.quantity,
-        card_id: sql<string>`coalesce(${card.importSourceId}, ${card.id})`,
+        card_id: coalesce<string>(card.importSourceId, card.id),
       })
       .from(pages)
-      .innerJoinLateral(pageSlots, sql`true`)
+      .innerJoinLateral(pageSlots, alwaysTrue())
       .innerJoin(card, eq(card.id, pageSlots.cardId))
       // Preserve the constant collection sort key outside the ordered subquery.
       .where(inArray(pages.collectionId, ids))
@@ -283,7 +284,7 @@ async function* exportPurchases(tx: Transaction, ids: string[]) {
         and(
           inArray(cardPurchaseBatch.cardId, ids),
           cursor != null
-            ? sql`(${cardPurchaseBatch.cardId}, ${cardPurchaseBatch.id}) > (${cursor.cardId}, ${cursor.id})`
+            ? compareRows([cardPurchaseBatch.cardId, cardPurchaseBatch.id], '>', [cursor.cardId, cursor.id])
             : undefined,
         ),
       )

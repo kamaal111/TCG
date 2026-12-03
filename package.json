@@ -40,6 +40,7 @@
     "@devcontainers/cli": "catalog:",
     "@kamaal111/kamaal-quality-config": "catalog:",
     "@standard-schema/spec": "catalog:",
+    "@tcg/oxlint-plugin": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@vitest/coverage-v8": "catalog:",

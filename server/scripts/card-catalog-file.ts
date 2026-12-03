@@ -8,15 +8,40 @@ import { InternalServerError } from '@tcg/http/exceptions';
 import type { SetProviderRecords } from './set-catalog-refresh.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { CARD_GAME_MAP } from '../src/card-pricing/types.ts';
-import {
-  SQLiteCardCatalog,
-  initializeCatalogSchema,
-  initializeIllustratorIndex,
-  upgradeCatalogSchema,
-} from '../src/persistence/sqlite/card-catalog.ts';
+import { CARD_CATALOG_SCHEMA_VERSION, SQLiteCardCatalog } from '../src/persistence/sqlite/card-catalog.ts';
 import { SetExpansionSchema, type SetInventory } from '../src/sets/catalog.ts';
 
 const ExpansionKeySchema = SetExpansionSchema.pick({ game: true, id: true });
+
+async function initializeCatalogSchema(db: sqlite.DatabaseSync): Promise<void> {
+  db.exec(await fs.readFile(new URL('../src/persistence/sqlite/card-catalog.sql', import.meta.url), 'utf8'));
+  await upgradeCatalogSchema(db);
+  initializeIllustratorIndex(db);
+}
+
+function initializeIllustratorIndex(db: sqlite.DatabaseSync): void {
+  db.exec(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS catalog_illustrator_fts USING fts5(tokens, tokenize='ascii', prefix='2 3')",
+  );
+}
+
+async function upgradeCatalogSchema(db: sqlite.DatabaseSync): Promise<void> {
+  const version = db.prepare('PRAGMA user_version').get()?.user_version;
+
+  if (version === CARD_CATALOG_SCHEMA_VERSION.CURRENT) {
+    return;
+  }
+
+  if (version === 0 || version === CARD_CATALOG_SCHEMA_VERSION.LEGACY) {
+    db.exec(await fs.readFile(new URL('../src/persistence/sqlite/set-catalog.sql', import.meta.url), 'utf8'));
+  } else if (version !== CARD_CATALOG_SCHEMA_VERSION.CHECKLIST) {
+    throw new InternalServerError(undefined, { diagnosticMessage: 'Unsupported SQLite card catalog schema' });
+  }
+
+  db.exec(`ALTER TABLE expansion ADD COLUMN provider_record TEXT
+    CHECK (provider_record IS NULL OR json_type(provider_record) = 'object')`);
+  db.exec(`PRAGMA user_version = ${CARD_CATALOG_SCHEMA_VERSION.CURRENT}`);
+}
 
 function writeProviderRecords(db: sqlite.DatabaseSync, providerRecords: SetProviderRecords) {
   const update = db.prepare('UPDATE expansion SET provider_record = ? WHERE game = ? AND id = ?');
@@ -59,7 +84,7 @@ export async function writeCatalog(
     using db = new sqlite.DatabaseSync(target);
 
     if (parent == null) {
-      initializeCatalogSchema(db);
+      await initializeCatalogSchema(db);
     }
 
     db.exec(`BEGIN;
@@ -74,7 +99,7 @@ export async function writeCatalog(
     `);
 
     if (sets != null) {
-      upgradeCatalogSchema(db);
+      await upgradeCatalogSchema(db);
     }
 
     let rebuiltIllustratorIndex = parent == null;

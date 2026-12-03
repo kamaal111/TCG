@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
-import { and, eq, inArray, isNull, or, sql, sum, count } from 'drizzle-orm';
+import { caseOn, cast } from 'drizzle-extensions/postgres';
+import { and, desc, eq, inArray, isNull, or, sum, count } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { PostgresCardRepository } from './cards.ts';
@@ -122,7 +123,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
         })
         .from(cardCollection)
         .where(eq(cardCollection.userId, this.identity.requireUserId()))
-        .orderBy(sql`${cardCollection.isUnfiled} desc`, cardCollection.name, cardCollection.id);
+        .orderBy(desc(cardCollection.isUnfiled), cardCollection.name, cardCollection.id);
     });
   }
 
@@ -180,7 +181,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
               and(
                 eq(card.userId, this.identity.requireUserId()),
                 inArray(card.id, ids),
-                owned.isUnfiled ? sql`${card.collectionId} is null` : eq(card.collectionId, id),
+                owned.isUnfiled ? isNull(card.collectionId) : eq(card.collectionId, id),
               ),
             )
             .groupBy(card.id);
@@ -581,13 +582,13 @@ export class PostgresCollectionRepository implements CollectionRepository {
         const names = backup.collections.map(source => {
           const id = mapping.get(source.id);
 
-          return sql`when ${id}::uuid then ${source.is_unfiled ? 'Unfiled' : source.name}`;
+          return { when: cast<string>(id ?? null, 'uuid'), result: source.is_unfiled ? 'Unfiled' : source.name };
         });
 
         if (names.length > 0) {
           await tx
             .update(cardCollection)
-            .set({ name: sql`case ${cardCollection.id} ${sql.join(names, sql` `)} else ${cardCollection.name} end` })
+            .set({ name: caseOn<string>(cardCollection.id, names, cardCollection.name) })
             .where(
               and(
                 eq(cardCollection.userId, this.identity.requireUserId()),

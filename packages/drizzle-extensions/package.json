@@ -1,0 +1,42 @@
+{
+  "name": "drizzle-extensions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed PostgreSQL and SQLite expressions for Drizzle ORM",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    "./postgres": "./src/postgres.ts",
+    "./sqlite": "./src/sqlite.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./postgres": {
+        "types": "./dist/postgres.d.ts",
+        "import": "./dist/postgres.js"
+      },
+      "./sqlite": {
+        "types": "./dist/sqlite.d.ts",
+        "import": "./dist/sqlite.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm run build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "catalog:"
+  }
+}

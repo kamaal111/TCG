@@ -23,6 +23,7 @@ catalog:
   '@kamaalio/kamaal': '~0.13.1'
   '@kamaalio/kamaal-auth-core': '~0.1.2'
   '@kamaalio/kamaal-auth-hono': '~0.1.2'
+  '@oxlint/plugins': '^1.93.0'
   '@standard-schema/spec': '^1.1.0'
   '@testing-library/react': ^16.3.3
   '@types/node': '^26.6.6'

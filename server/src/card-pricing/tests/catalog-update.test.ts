@@ -165,6 +165,7 @@ it('upgrades a version-one copy without changing the parent or its search result
   };
 
   expect(await fs.readFile(parent)).toEqual(before);
+  expect(previous.setExpansions(CARD_GAME_MAP.ONE_PIECE)).toEqual([]);
   expect(previous.setInventory(CARD_GAME_MAP.ONE_PIECE)).toBeUndefined();
   expect(upgraded.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings).toMatchObject(inventory.printings);
   expect(upgraded.search(query)).toEqual(previous.search(query));
@@ -203,7 +204,9 @@ it('backfills full expansion records from two requests and preserves the v2 pare
 
   {
     using db = new sqlite.DatabaseSync(previous);
-    db.exec('ALTER TABLE expansion DROP COLUMN provider_record; PRAGMA user_version = 2');
+    db.exec(
+      'ALTER TABLE expansion DROP COLUMN provider_record; DROP TABLE IF EXISTS printing_rarity; PRAGMA user_version = 2',
+    );
   }
 
   const before = await fs.readFile(previous);
@@ -239,6 +242,8 @@ it('backfills full expansion records from two requests and preserves the v2 pare
   expect(await fs.readFile(previous)).toEqual(before);
   expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.expansions).toMatchObject([{ id: 'base' }]);
   expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.expansions[0]?.providerRecord).toBeUndefined();
+  expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.printings).toMatchObject([{ pricingId: 'base-1' }]);
+  expect(parent.setInventory(CARD_GAME_MAP.POKEMON)?.printings[0]?.rarity).toBeUndefined();
   expect(backfilled.setInventory(CARD_GAME_MAP.ONE_PIECE)).toMatchObject({
     expansions: [{ id: 'op01', providerRecord: onePieceRecord }],
     printings: [setInventory.printings[0]],

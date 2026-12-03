@@ -32,13 +32,23 @@ const vitestGlobalImports = {
 export default defineConfig({
   extends: [kamaalOxlintConfig],
   ignorePatterns: ['**/dist/**', '**/node_modules/**', '**/*.swift'],
-  jsPlugins: [{ name: 'tcg', specifier: './scripts/oxlint-no-default-parameters.mjs' }],
+  jsPlugins: ['@tcg/oxlint-plugin'],
   rules: {
     'tcg/no-default-parameters': 'error',
     'no-restricted-imports': [importSeverity, { ...sharedImportRestrictions, paths: [vitestGlobalImports] }],
     'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['integrationTest'] }],
   },
   overrides: [
+    {
+      files: ['server/src/persistence/**/*.ts'],
+      excludeFiles: ['server/src/persistence/**/tests/**', 'server/src/persistence/**/*.test.ts'],
+      rules: { 'tcg/no-inline-drizzle-sql': 'error' },
+    },
+    {
+      files: ['server/src/persistence/sqlite/**/*.ts'],
+      excludeFiles: ['server/src/persistence/sqlite/**/tests/**', 'server/src/persistence/sqlite/**/*.test.ts'],
+      rules: { 'tcg/no-native-sqlite': 'error' },
+    },
     {
       files: ['server/src/**'],
       rules: {

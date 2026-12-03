@@ -1,5 +1,7 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
-import { and, eq, ilike, inArray, isNotNull, ne, or, sql, type SQLWrapper } from 'drizzle-orm';
+import { lower, orderedDistinctArray, upper } from 'drizzle-extensions/postgres';
+import { and, eq, ilike, inArray, isNotNull, ne, or, type SQLWrapper } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
@@ -39,7 +41,7 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
           const alias = parseCardNumberAlias(game, query);
 
           return alias?.prefix === ''
-            ? and(eq(columns.game, game), eq(sql`upper(${columns.cardNumber})`, alias.number))
+            ? and(eq(columns.game, game), eq(upper(columns.cardNumber), alias.number))
             : undefined;
         });
 
@@ -51,7 +53,7 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
     matches: and(
       rarities.length > 0 ? inArray(columns.rarity, rarities) : undefined,
       filters.setNames.length > 0 ? inArray(columns.setName, [...new Set(filters.setNames)]) : undefined,
-      illustrators.length > 0 ? and(pokemon, inArray(sql`lower(${columns.illustrator})`, illustrators)) : undefined,
+      illustrators.length > 0 ? and(pokemon, inArray(lower(columns.illustrator), illustrators)) : undefined,
       pattern !== undefined
         ? or(
             ilike(columns.name, pattern),
@@ -80,8 +82,8 @@ export function cardListChoices(
   };
 }
 
-export function aggregateCardListChoices(column: SQLWrapper, include: SQLWrapper | undefined) {
-  return sql<string[] | null>`array_agg(distinct ${column} order by ${column}) filter (where ${include ?? sql`true`})`;
+export function aggregateCardListChoices(column: PgColumn, include: SQLWrapper | undefined) {
+  return orderedDistinctArray<string>(column, include);
 }
 
 function choiceNames(rows: CardListChoiceRow[]): string[] {

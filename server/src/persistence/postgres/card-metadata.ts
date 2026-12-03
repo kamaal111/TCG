@@ -1,4 +1,16 @@
-import { and, desc, eq, inArray, isNotNull, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  caseWhen,
+  coalesce,
+  excluded,
+  jsonPath,
+  jsonPathText,
+  jsonType,
+  now,
+  nullIf,
+  regexpReplaceAll,
+  scalarSubquery,
+} from 'drizzle-extensions/postgres';
+import { and, desc, eq, inArray, isNotNull, isNull, type SQLWrapper } from 'drizzle-orm';
 
 import { CARD_GAME_MAP, isScrydexPricingSource, SCRYDEX_PRICING_SOURCES } from '../../card-pricing/types.ts';
 import type { CardWithPurchases } from '../../cards/types.ts';
@@ -9,12 +21,20 @@ import type { AuthenticatedIdentity } from '../contracts.ts';
 
 type PrintingIdentity = Record<'pricingSource' | 'game' | 'pricingCardId', SQLWrapper>;
 
-const translationPath = sql`'{translation,en,name}'`;
+const translationPath = ['translation', 'en', 'name'] as const;
 
-const cachedEnglishName = sql<string | null>`case
-  when jsonb_typeof(${cardPrice.raw} #> ${translationPath}) = 'string'
-  then nullif(regexp_replace(${cardPrice.raw} #>> ${translationPath}, '^[[:space:]]+|[[:space:]]+$', '', 'g'), '')
-end`;
+const cachedEnglishName = caseWhen<string | null>(
+  [
+    {
+      when: eq(jsonType(jsonPath(cardPrice.raw, translationPath)), 'string'),
+      result: nullIf<string>(
+        regexpReplaceAll(jsonPathText(cardPrice.raw, translationPath), '^[[:space:]]+|[[:space:]]+$', ''),
+        '',
+      ),
+    },
+  ],
+  null,
+);
 
 export class PostgresCardMetadataRepository {
   private readonly db: Database;
@@ -26,7 +46,7 @@ export class PostgresCardMetadataRepository {
   }
 
   cachedEnglishSearchAlias(printing: PrintingIdentity) {
-    return sql<string | null>`(${this.latestCachedEnglishName(printing)})`;
+    return scalarSubquery<string | null>(this.latestCachedEnglishName(printing));
   }
 
   private latestCachedEnglishName(printing: PrintingIdentity) {
@@ -90,8 +110,14 @@ export class PostgresCardMetadataRepository {
       .onConflictDoUpdate({
         target: [cardMetadata.pricingSource, cardMetadata.game, cardMetadata.pricingCardId],
         set: {
-          englishSearchAlias: sql`coalesce(${cardMetadata.englishSearchAlias}, excluded.english_search_alias)`,
-          updatedAt: sql`case when ${cardMetadata.englishSearchAlias} is null then now() else ${cardMetadata.updatedAt} end`,
+          englishSearchAlias: coalesce<string | null>(
+            cardMetadata.englishSearchAlias,
+            excluded(cardMetadata.englishSearchAlias),
+          ),
+          updatedAt: caseWhen<Date>(
+            [{ when: isNull(cardMetadata.englishSearchAlias), result: now() }],
+            cardMetadata.updatedAt,
+          ),
         },
       })
       .returning({

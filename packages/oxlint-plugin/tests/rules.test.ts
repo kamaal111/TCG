@@ -1,0 +1,56 @@
+import { RuleTester } from 'oxlint/plugins-dev';
+
+import plugin from '../src/index.ts';
+
+RuleTester.describe = describe;
+
+RuleTester.it = it;
+
+const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } });
+
+tester.run('no-inline-drizzle-sql', plugin.rules['no-inline-drizzle-sql'], {
+  valid: [
+    "import { eq, type SQL } from 'drizzle-orm';",
+    "import type * as drizzle from 'drizzle-orm';",
+    "export { eq, type SQL } from 'drizzle-orm';",
+    "export { ftsMatch } from 'drizzle-extensions/sqlite';",
+  ],
+  invalid: [
+    { code: "import { sql as fragment } from 'drizzle-orm';", errors: [{ messageId: 'inlineSql' }] },
+    { code: "import * as drizzle from 'drizzle-orm/sql';", errors: [{ messageId: 'inlineSql' }] },
+    { code: "export { sql as fragment } from 'drizzle-orm';", errors: [{ messageId: 'inlineSql' }] },
+    { code: "export * from 'drizzle-orm/sql';", errors: [{ messageId: 'exportAll' }] },
+  ],
+});
+
+tester.run('no-native-sqlite', plugin.rules['no-native-sqlite'], {
+  valid: ['database.select().from(items).all();', 'database[method]("select 1");'],
+  invalid: [
+    { code: 'database.prepare("select 1");', errors: [{ messageId: 'nativeSqlite' }] },
+    { code: 'database["exec"]("select 1");', errors: [{ messageId: 'nativeSqlite' }] },
+  ],
+});
+
+tester.run('no-default-parameters', plugin.rules['no-default-parameters'], {
+  valid: [
+    'export function repeat(count: number | undefined) { return count; }',
+    'export function repeat(count?: number) { return count; }',
+    'export function repeat(values: number[]) { const [count = 2] = values; return count; }',
+  ],
+  invalid: [
+    { code: 'export function repeat(count = 2) { return count; }', errors: [{ messageId: 'explicitArgument' }] },
+    { code: 'export const repeat = (count = 2) => count;', errors: [{ messageId: 'explicitArgument' }] },
+    {
+      code: 'export const actions = { repeat(count = 2) { return count; } };',
+      errors: [{ messageId: 'explicitArgument' }],
+    },
+    {
+      code: 'export class Repeater { constructor(readonly count = 2) {} }',
+      errors: [{ messageId: 'explicitArgument' }],
+    },
+    {
+      code: 'export function repeat({ counts: [count = 2] }: { counts: number[] }) { return count; }',
+      errors: [{ messageId: 'explicitArgument' }],
+    },
+  ],
+});
