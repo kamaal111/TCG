@@ -1,6 +1,7 @@
 import type { CardsPaginationQuery, CardGame } from './schemas/params.ts';
 import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
+import type { CardTag, CardTagsQuery } from './schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
@@ -8,7 +9,10 @@ import type { CardSearchSort } from '../schemas/search-sort.ts';
 
 export type { CardWithPurchases } from './types.ts';
 
-export type ResolvedCSVCard = Omit<ImportCard, 'game' | 'name' | 'set_name' | 'card_number' | 'collection_id'> & {
+export type ResolvedCSVCard = Omit<
+  ImportCard,
+  'game' | 'name' | 'set_name' | 'card_number' | 'collection_id' | 'tags'
+> & {
   printing: CatalogPrinting;
   sourceIndex: number;
 };
@@ -22,6 +26,7 @@ export interface SetOwnershipCard {
 
 /** Each mutation is atomic; collection pages and set choices share a snapshot. */
 export interface CardRepository {
+  listTags(query: CardTagsQuery): Promise<{ entries: CardTag[]; next_cursor: string | null }>;
   listSetOwnership(game: CardGame): Promise<SetOwnershipCard[]>;
   listCollection(
     options: CardsPaginationQuery & {
@@ -31,6 +36,8 @@ export interface CardRepository {
       rarities?: string[];
       collection_id?: string;
       query?: string;
+      tag_id?: string;
+      include_filter_options?: boolean;
       backfillEnglishAliases?: boolean;
       sort?: CardSearchSort;
       sortDisplay?: ForexDisplayContext;

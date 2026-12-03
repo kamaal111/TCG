@@ -4,9 +4,6 @@ import TCGListSupport
 
 struct CardCollectionPages {
     private var pages: CursorPages<CardWithPrice, UUID>
-    private(set) var availableSetNames: Set<String> = []
-    private(set) var availableIllustrators: Set<String> = []
-    private(set) var availableRarities: Set<String> = []
 
     var cards: [CardWithPrice] { pages.rows }
     var pagination: CursorPagination { pages.pagination }
@@ -19,11 +16,6 @@ struct CardCollectionPages {
     }
 
     mutating func append(_ page: CardCollectionPage) -> Bool {
-        guard pages.append(page.cards, nextCursor: page.nextCursor) else { return false }
-
-        availableSetNames = page.availableSetNames
-        availableIllustrators = page.availableIllustrators
-        availableRarities = page.availableRarities
-        return true
+        pages.append(page.cards, nextCursor: page.nextCursor)
     }
 }

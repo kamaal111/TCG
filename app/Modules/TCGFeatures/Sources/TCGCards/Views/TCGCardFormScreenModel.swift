@@ -179,9 +179,16 @@ final class TCGCardFormScreenModel {
                 toast = String(localized: "Choose the printing again from Search or Wishlist.", bundle: .module)
                 return false
             }
-            result = await cards.addCard(.init(pricedCardID: pricedCardID, ownership: values.payload))
+            result = await cards.addCard(
+                .init(pricedCardID: pricedCardID, ownership: values.payload(includesTags: !values.tags.isEmpty))
+            )
         case .edit(let card):
-            result = await cards.updateCard(id: card.id, values: values).map { savedCard = $0 }
+            result = await cards.saveCardEdits(
+                id: card.id,
+                values: values,
+                includesTags: values.tags != initialValues.tags
+            )
+            .map { savedCard = $0 }
         }
         switch result {
         case .success:

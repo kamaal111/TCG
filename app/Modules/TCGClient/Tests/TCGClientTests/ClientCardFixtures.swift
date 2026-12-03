@@ -21,7 +21,8 @@ enum ClientCardFixtures {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
     }
 }

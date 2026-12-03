@@ -1,4 +1,5 @@
 import type { CardListPageInfo } from './list-page.ts';
+import type { CardTag } from './schemas/tags.ts';
 import type { Currency } from '../forex/currencies.ts';
 
 export const CARD_GAMES = ['one_piece', 'pokemon'] as const;
@@ -70,7 +71,7 @@ export interface ConditionQuantity {
   quantity: number;
 }
 
-export type CardWithPurchases = OwnedCard & { purchaseBatches: PurchaseBatch[] };
+export type CardWithPurchases = OwnedCard & { purchaseBatches: PurchaseBatch[]; tags?: CardTag[] };
 
 export interface CardCollection extends CardListPageInfo {
   cards: CardWithPurchases[];

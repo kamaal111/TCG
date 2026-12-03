@@ -153,7 +153,7 @@ final class BinderSlotEditorModel {
     }
 
     private func pageQuery(collectionID: UUID, cursor: String?) -> ListCardsQuery {
-        .init(filters: .unfiltered, cursor: cursor, collectionID: collectionID)
+        .init(filters: .unfiltered, cursor: cursor, collectionID: collectionID, includesFilterOptions: false)
     }
 
     func showCards(unfiled: Bool, using cards: TCGCards, collections: TCGCollections) async {

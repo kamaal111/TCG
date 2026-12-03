@@ -10,6 +10,7 @@ const CursorValueSchema = z.strictObject({
   ...sortCursorFields,
   createdAt: z.iso.datetime({ precision: 6 }),
   id: UuidSchema,
+  tagId: UuidSchema.optional(),
   rarityScope: z
     .string()
     .regex(/^[a-f0-9]{64}$/)

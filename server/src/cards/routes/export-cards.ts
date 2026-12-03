@@ -54,6 +54,7 @@ const exportCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>
       ...c.req.valid('query'),
       setNames: [],
       illustrators: [],
+      include_filter_options: false,
     });
 
     const response = serializePage(

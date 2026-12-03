@@ -52,12 +52,14 @@ export class PostgresOfflineCollectionRepository implements OfflineCollectionRep
           orderBy: { createdAt: 'asc', id: 'asc' },
         },
         cachedPrices: { orderBy: { pricedOn: 'desc' }, limit: 1 },
+        tags: { columns: { id: true, name: true, colorHex: true }, orderBy: { nameKey: 'asc' } },
       },
     });
 
-    return cards.map(({ metadata, cachedPrices, cachedAlias, ...owned }) => ({
+    return cards.map(({ metadata, cachedPrices, cachedAlias, tags, ...owned }) => ({
       owned: {
         ...owned,
+        tags: tags.map(({ id, name, colorHex }) => ({ id, name, color_hex: colorHex })),
         illustrator: metadata?.illustrator,
         rarity: metadata?.rarity,
         englishSearchAlias: metadata?.englishSearchAlias ?? cachedAlias,

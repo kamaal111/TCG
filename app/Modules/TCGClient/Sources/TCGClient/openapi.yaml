@@ -697,6 +697,26 @@ paths:
           in: query
         - schema:
             type: string
+            format: uuid
+            description: UUID identifier, normalized to lowercase
+            example: 550e8400-e29b-41d4-a716-446655440000
+          required: false
+          description: UUID identifier, normalized to lowercase
+          name: tag_id
+          in: query
+        - schema:
+            type: boolean
+            description: >-
+              Set to false to skip computing filter options and return empty
+              option arrays. Defaults to true.
+          required: false
+          description: >-
+            Set to false to skip computing filter options and return empty
+            option arrays. Defaults to true.
+          name: include_filter_options
+          in: query
+        - schema:
+            type: string
             minLength: 1
             maxLength: 200
             description: >-
@@ -811,6 +831,56 @@ paths:
       security:
         - bearerAuth: []
       summary: Delete owned cards
+      tags:
+        - Cards
+  /app-api/cards/tags:
+    get:
+      operationId: listCardTags
+      parameters:
+        - schema:
+            type: string
+            maxLength: 120
+          required: false
+          name: query
+          in: query
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          required: false
+          name: limit
+          in: query
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]+$
+            minLength: 1
+            maxLength: 2048
+          required: false
+          name: cursor
+          in: query
+      responses:
+        '200':
+          description: One page of tags owned by the authenticated account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTagsResponse'
+        '400':
+          description: Invalid tag search or pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Authenticated session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+      summary: List reusable owned-card tags
       tags:
         - Cards
   /app-api/cards/{cardId}:
@@ -2917,6 +2987,24 @@ components:
             purchase_price_change_percent: null
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
+    CardTag:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color_hex:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+        id:
+          type: string
+          format: uuid
+          description: UUID identifier, normalized to lowercase
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - name
+        - color_hex
+        - id
     NullableCurrency:
       type:
         - 'null'
@@ -3082,6 +3170,10 @@ components:
           maxLength: 2000
           description: Optional notes
           example: Alternate art
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTag'
         purchases:
           type: array
           items:
@@ -3819,6 +3911,11 @@ components:
           format: uuid
           description: UUID identifier, normalized to lowercase
           example: 550e8400-e29b-41d4-a716-446655440000
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTagSelection'
+          maxItems: 20
         notes:
           type: string
           maxLength: 2000
@@ -3852,6 +3949,30 @@ components:
             quantity: 2
             purchase_price: null
             currency: null
+    NewCardTag:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color_hex:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+      required:
+        - name
+        - color_hex
+    CardTagSelection:
+      anyOf:
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: UUID identifier, normalized to lowercase
+              example: 550e8400-e29b-41d4-a716-446655440000
+          required:
+            - id
+        - $ref: '#/components/schemas/NewCardTag'
     CardPurchaseInput:
       type: object
       properties:
@@ -3965,6 +4086,22 @@ components:
             content_hash:
               type: string
               format: sha256_hex
+    CardTagsResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTag'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+          description: Opaque cursor for the next page; null when this is the final page
+          example: null
+      required:
+        - entries
+        - next_cursor
     CardNotFoundErrorResponse:
       type: object
       properties:
@@ -3991,6 +4128,11 @@ components:
           format: uuid
           description: UUID identifier, normalized to lowercase
           example: 550e8400-e29b-41d4-a716-446655440000
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTagSelection'
+          maxItems: 20
         notes:
           type: string
           maxLength: 2000
@@ -4507,6 +4649,11 @@ components:
           format: uuid
           description: UUID identifier, normalized to lowercase
           example: 550e8400-e29b-41d4-a716-446655440000
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewCardTag'
+          maxItems: 20
         notes:
           type:
             - 'null'

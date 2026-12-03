@@ -21,6 +21,8 @@ public protocol TCGCardsClient: Sendable {
     func importCards(_ payload: ImportCardsPayload) async -> Result<ImportCardsResult, CardBackupErrors>
 
     /// Matches any selected set name exactly; an empty selection includes all sets.
+    func listTags(query: String?, cursor: String?) async -> Result<CardTagsPage, ListCardTagsError>
+
     func listPage(_ query: ListCardsQuery) async -> Result<
         CardCollectionPage, ListCardsErrors
     >
@@ -249,6 +251,27 @@ struct TCGCardsClientImpl: TCGCardsClient {
             DecodingError.dataCorrupted(let context):
             context.codingPath.map(\.stringValue).joined(separator: ".")
         default: ""
+        }
+    }
+
+    func listTags(query: String?, cursor: String?) async -> Result<CardTagsPage, ListCardTagsError> {
+        let response: Operations.ListCardTags.Output
+        do {
+            response = try await client.listCardTags(query: .init(query: query, cursor: cursor))
+        } catch {
+            return .failure(.unavailable)
+        }
+
+        switch response {
+        case .ok(let response):
+            guard let page = try? response.body.json else { return .failure(.unavailable) }
+            return CardMapper.makeTagPage(page).mapError { _ in .unavailable }
+        case .badRequest(let response):
+            return .failure(.badRequest(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
+        case .unauthorized:
+            return .failure(.unauthorized)
+        case .undocumented:
+            return .failure(.unavailable)
         }
     }
 

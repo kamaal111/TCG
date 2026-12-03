@@ -17,6 +17,7 @@ enum TCGCardsValidationField: String, Hashable, Sendable {
     case quantities
     case purchases
     case notes
+    case tags
     case printing = "priced_card_id"
     case collection = "collection_id"
 }

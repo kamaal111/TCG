@@ -26,7 +26,20 @@ final class TCGCardsListScreenModel {
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     @ObservationIgnored private var loadedFilters: CardListFilters?
 
-    var filters: CardListFilters { filterState.filters }
+    var selectedTag: CardTag?
+
+    var filters: CardListFilters {
+        let filters = filterState.filters
+        return .init(
+            game: filters.game,
+            setNames: filters.setNames,
+            illustrators: filters.illustrators,
+            query: filters.query,
+            rarity: filters.rarity,
+            sort: filters.sort,
+            tagID: selectedTag?.id
+        )
+    }
 
     init(preferences: UserDefaults?) {
         filterState = CardListFilterState(preferences: preferences, preferenceScope: .allCards)

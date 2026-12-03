@@ -10,7 +10,15 @@ public protocol TCGWishlistClient: Sendable {
 
 extension TCGWishlistClient {
     public func list(cursor: String?, query: String?) async -> Result<WishlistPage, WishlistError> {
-        let filters = CardListFilters(game: nil, setNames: [], illustrators: [], query: query, rarity: nil)
+        let filters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: query,
+            rarity: nil,
+            sort: nil,
+            tagID: nil
+        )
         return await list(.init(filters: filters, cursor: cursor))
     }
 

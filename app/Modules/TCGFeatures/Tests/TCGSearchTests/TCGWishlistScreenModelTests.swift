@@ -33,11 +33,27 @@ struct TCGWishlistScreenModelTests {
         #expect(
             await client.requests == [
                 .init(
-                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Luffy",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
                 .init(
-                    filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    filters: .init(
+                        game: .pokemon,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Luffy",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
             ]
@@ -68,7 +84,15 @@ struct TCGWishlistScreenModelTests {
         #expect(
             await client.requests == [
                 .init(
-                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu", rarity: nil),
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Pikachu",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
                 .init(filters: .unfiltered, cursor: nil),
@@ -104,7 +128,9 @@ struct TCGWishlistScreenModelTests {
             setNames: ["Awakening of the New Era"],
             illustrators: [],
             query: "Luffy",
-            rarity: nil
+            rarity: nil,
+            sort: nil,
+            tagID: nil
         )
         #expect(
             await client.requests == [
@@ -249,15 +275,39 @@ struct TCGWishlistScreenModelTests {
         #expect(
             await client.requests == [
                 .init(
-                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Luffy",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
                 .init(
-                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Pikachu", rarity: nil),
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Pikachu",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
                 .init(
-                    filters: .init(game: .pokemon, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    filters: .init(
+                        game: .pokemon,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Luffy",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
             ]
@@ -487,7 +537,15 @@ struct TCGWishlistScreenModelTests {
             await slowClient.requests == [
                 .init(filters: .unfiltered, cursor: nil),
                 .init(
-                    filters: .init(game: nil, setNames: [], illustrators: [], query: "Luffy", rarity: nil),
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: "Luffy",
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil
                 ),
             ]

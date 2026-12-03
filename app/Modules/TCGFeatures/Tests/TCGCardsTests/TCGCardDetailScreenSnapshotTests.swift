@@ -41,7 +41,8 @@ struct TCGCardDetailScreenSnapshotTests {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
         let model = TCGCardDetailScreenModel(
             card: .init(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil)
@@ -88,7 +89,8 @@ struct TCGCardDetailScreenSnapshotTests {
             allocationAdjustments: nil,
             illustrator: "Mitsuhiro Arita",
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
         let model = TCGCardDetailScreenModel(
             card: .init(
@@ -154,7 +156,8 @@ struct TCGCardDetailScreenSnapshotTests {
             allocationAdjustments: nil,
             illustrator: nil,
             englishSearchAlias: nil,
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
         let model = TCGCardDetailScreenModel(
             card: .init(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil)
@@ -370,7 +373,8 @@ struct TCGCardDetailScreenSnapshotTests {
             allocationAdjustments: nil,
             illustrator: illustrator,
             englishSearchAlias: "Shiftry",
-            rarity: nil
+            rarity: nil,
+            tags: []
         )
         return TCGCardDetailScreenModel(
             card: .init(

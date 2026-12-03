@@ -322,7 +322,7 @@ struct TCGCardsListScreenModelTests {
         model.filterState.setNames = ["Base Set"]
         await model.load(using: feature)
         let id = try #require(UUID(uuidString: PreviewTCGPricingClient.samplePricedCards[1].id))
-        try await feature.addCard(.init(pricedCardID: id, ownership: validValues.payload)).get()
+        try await feature.addCard(.init(pricedCardID: id, ownership: validValues.payload(includesTags: false))).get()
 
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.secondary])
         #expect(feature.availableSetNames == ["Base Set", "Crown Zenith"])

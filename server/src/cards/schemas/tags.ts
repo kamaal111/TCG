@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+import { UuidSchema } from '../../schemas/common.ts';
+import { paginatedResponseSchema } from '../../schemas/pagination.ts';
+import { base64UrlCursorPattern, decodeCursor, paginationCursor } from '../../utils/pagination.ts';
+
+const MAX_TAG_NAME_LENGTH = 60;
+
+export function tagNameKey(name: string) {
+  return name.trim().normalize('NFC').toLowerCase().normalize('NFC');
+}
+
+const TagNameSchema = z
+  .string()
+  .trim()
+  .normalize()
+  .nonempty()
+  .refine(
+    name => Array.from(name).length <= MAX_TAG_NAME_LENGTH && !name.includes('\0'),
+    'Tag name must be at most 60 characters and contain no null characters',
+  );
+
+const TagColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/)
+  .toUpperCase();
+
+export const NewCardTagSchema = z
+  .strictObject({
+    name: TagNameSchema,
+    color_hex: TagColorSchema,
+  })
+  .meta({ $id: 'NewCardTag' });
+
+export const CardTagSchema = NewCardTagSchema.extend({ id: UuidSchema }).meta({ $id: 'CardTag' });
+
+export type CardTag = z.infer<typeof CardTagSchema>;
+
+export const CardTagSelectionSchema = z
+  .union([z.strictObject({ id: UuidSchema }), NewCardTagSchema])
+  .meta({ $id: 'CardTagSelection' });
+
+export type CardTagSelection = z.infer<typeof CardTagSelectionSchema>;
+
+export type NewCardTag = z.infer<typeof NewCardTagSchema>;
+
+const CursorString = z.string().refine(value => !value.includes('\0'));
+const TagCursorSchema = z.strictObject({ name: CursorString, query: CursorString });
+
+export const CardTagsQuerySchema = z.object({
+  query: z
+    .string()
+    .trim()
+    .max(120)
+    .refine(value => !value.includes('\0'))
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: paginationCursor(z.string().nonempty().max(2048).regex(base64UrlCursorPattern), value => {
+    return decodeCursor(value, TagCursorSchema);
+  })
+    .optional()
+    .meta({ type: 'string' }),
+});
+
+export type CardTagsQuery = z.infer<typeof CardTagsQuerySchema>;
+
+export const CardTagsResponseSchema = paginatedResponseSchema(CardTagSchema).meta({ $id: 'CardTagsResponse' });

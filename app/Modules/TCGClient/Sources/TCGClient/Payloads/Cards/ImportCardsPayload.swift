@@ -44,6 +44,7 @@ public struct ImportCardPayload: Codable, Equatable, Sendable {
     public let createdAt: Date
     public let updatedAt: Date
     public let purchases: [ImportPurchasePayload]
+    public let tags: [NewCardTag]?
 
     public init(card: Card) {
         self.init(
@@ -56,7 +57,8 @@ public struct ImportCardPayload: Codable, Equatable, Sendable {
             notes: card.notes,
             createdAt: card.createdAt,
             updatedAt: card.updatedAt,
-            purchases: card.purchases.map(ImportPurchasePayload.init)
+            purchases: card.purchases.map(ImportPurchasePayload.init),
+            tags: card.tags.map { NewCardTag(name: $0.name, colorHex: $0.colorHex) }
         )
     }
 
@@ -70,7 +72,8 @@ public struct ImportCardPayload: Codable, Equatable, Sendable {
         notes: String?,
         createdAt: Date,
         updatedAt: Date,
-        purchases: [ImportPurchasePayload]
+        purchases: [ImportPurchasePayload],
+        tags: [NewCardTag]?
     ) {
         self.id = id
         self.collectionID = collectionID
@@ -82,11 +85,12 @@ public struct ImportCardPayload: Codable, Equatable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.purchases = purchases
+        self.tags = tags
     }
 
     private enum CodingKeys: String, CodingKey {
         case collectionID = "collection_id"
-        case id, game, name, notes, purchases
+        case id, game, name, notes, purchases, tags
         case setName = "set_name"
         case cardNumber = "card_number"
         case createdAt = "created_at"

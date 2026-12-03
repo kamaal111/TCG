@@ -5,18 +5,20 @@ public struct CreateCardPayload: Codable, Equatable, Sendable {
     public let collectionID: UUID?
     public let notes: String?
     public let purchases: [CardPurchase]
+    public let tags: [CardTagSelection]?
 
     public init(pricedCardID: UUID, ownership: UpdateCardPayload) {
         self.pricedCardID = pricedCardID
         collectionID = ownership.collectionID
         notes = ownership.notes
         purchases = ownership.purchases
+        tags = ownership.tags
     }
 
     private enum CodingKeys: String, CodingKey {
         case pricedCardID = "priced_card_id"
         case collectionID = "collection_id"
-        case notes, purchases
+        case notes, purchases, tags
     }
 }
 
@@ -24,15 +26,22 @@ public struct UpdateCardPayload: Codable, Equatable, Sendable {
     public let collectionID: UUID?
     public let notes: String?
     public let purchases: [CardPurchase]
+    public let tags: [CardTagSelection]?
 
-    public init(notes: String?, purchases: [CardPurchase], collectionID: UUID?) {
+    public init(
+        notes: String?,
+        purchases: [CardPurchase],
+        collectionID: UUID?,
+        tags: [CardTagSelection]?
+    ) {
         self.collectionID = collectionID
         self.notes = notes
         self.purchases = purchases
+        self.tags = tags
     }
 
     private enum CodingKeys: String, CodingKey {
         case collectionID = "collection_id"
-        case notes, purchases
+        case notes, purchases, tags
     }
 }

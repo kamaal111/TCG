@@ -160,7 +160,10 @@ enum CollectionMapper {
                                     notes: card.value1.notes,
                                     createdAt: card.value1.createdAt,
                                     updatedAt: card.value1.updatedAt,
-                                    purchases: purchases
+                                    purchases: purchases,
+                                    tags: card.value1.tags?.map {
+                                        NewCardTag(name: $0.name, colorHex: $0.colorHex)
+                                    }
                                 )
                             }
                     }

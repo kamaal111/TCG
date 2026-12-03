@@ -17,6 +17,18 @@ import Testing
 @MainActor
 struct TCGCardFormScreenSnapshotTests {
     @Test
+    func `Renders light and dark tag chips on an owned card form`() async {
+        let model = TCGCardFormScreenModel(mode: .edit(PreviewTCGCardsClient.sampleCards[0]), initialValues: nil)
+        model.values.batches = []
+        model.values.tags = [
+            .draft(.init(name: "Japan trip", colorHex: "#FDE68A")),
+            .draft(.init(name: "Travel", colorHex: "#172554")),
+        ]
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        { makeScreen(model: model) }
+    }
+
+    @Test
     func `Keeps purchase inputs and totals visible when browsing prices are hidden`() async {
         let privacy = TCGPricePrivacy(defaults: nil)
         privacy.hidePrices = true

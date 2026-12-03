@@ -36,6 +36,14 @@ export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
   illustrator: CardListFiltersSchema.shape.illustrator,
   rarity: CardListFiltersSchema.shape.rarity,
   collection_id: UuidSchema.optional(),
+  tag_id: UuidSchema.optional(),
+  include_filter_options: z
+    .stringbool({ truthy: ['true'], falsy: ['false'] })
+    .optional()
+    .meta({
+      type: 'boolean',
+      description: 'Set to false to skip computing filter options and return empty option arrays. Defaults to true.',
+    }),
   query: CardCoreFieldsSchema.shape.name.trim().optional().meta({
     description:
       'Case-insensitive literal substring in card name, English search alias, set name, card number, or illustrator name. Omit to list all cards.',

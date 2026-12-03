@@ -128,7 +128,17 @@ struct TCGCardsFeatureTests {
 
         let searchPath = "/app-api/cards?query=Shiftry"
         let search = Task {
-            await feature.load(filters: .init(game: nil, setNames: [], illustrators: [], query: "Shiftry", rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: "Shiftry",
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest(searchPath)
         await transport.completeShiftryPage(searchPath)
@@ -166,7 +176,15 @@ struct TCGCardsFeatureTests {
         feature.useAccount("shorthand@example.test")
         let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: false)
-        let filters = CardListFilters(game: nil, setNames: [], illustrators: [], query: "9 69", rarity: nil)
+        let filters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: "9 69",
+            rarity: nil,
+            sort: nil,
+            tagID: nil
+        )
         let path = "/app-api/cards?query=9%2069"
 
         let first = Task { await feature.load(filters: filters) }
@@ -181,7 +199,7 @@ struct TCGCardsFeatureTests {
         #expect(feature.cards.map(\.card.id) == [matched.card.id])
 
         let next = Task { await feature.loadNextPage() }
-        let nextPath = "/app-api/cards?cursor=next&query=9%2069"
+        let nextPath = "/app-api/cards?cursor=next&include_filter_options=false&query=9%2069"
         await transport.waitForRequest(nextPath)
         await transport.completeOnePiecePage(nextPath, id: CardsTestIDs.secondPageCard, cursor: nil)
         try await next.value.get()
@@ -193,7 +211,15 @@ struct TCGCardsFeatureTests {
         #expect(reopened.cards.map(\.card.id) == feature.cards.map(\.card.id))
         #expect(await transport.requestCount == 2)
 
-        let otherFilters = CardListFilters(game: nil, setNames: [], illustrators: [], query: "Unrelated", rarity: nil)
+        let otherFilters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: "Unrelated",
+            rarity: nil,
+            sort: nil,
+            tagID: nil
+        )
         let other = Task { await reopened.load(filters: otherFilters) }
         let otherPath = "/app-api/cards?query=Unrelated"
         await transport.waitForRequest(otherPath)
@@ -204,7 +230,15 @@ struct TCGCardsFeatureTests {
         reopened.useDownloadedCards([matched])
         try await reopened.load(filters: filters).get()
         #expect(reopened.cards.isEmpty)
-        let printed = CardListFilters(game: nil, setNames: [], illustrators: [], query: "OP09-069", rarity: nil)
+        let printed = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: "OP09-069",
+            rarity: nil,
+            sort: nil,
+            tagID: nil
+        )
         try await reopened.load(filters: printed).get()
         #expect(reopened.cards.map(\.card.id) == [matched.card.id])
     }
@@ -495,8 +529,12 @@ struct TCGCardsFeatureTests {
         await transport.completePage(list, id: CardsTestIDs.firstPageCard, cursor: "page-two")
         try await first.value.get()
         let second = Task { await initial.loadNextPage() }
-        await transport.waitForRequest("\(list)?cursor=page-two")
-        await transport.completePage("\(list)?cursor=page-two", id: CardsTestIDs.secondPageCard, cursor: "page-three")
+        await transport.waitForRequest("\(list)?cursor=page-two&include_filter_options=false")
+        await transport.completePage(
+            "\(list)?cursor=page-two&include_filter_options=false",
+            id: CardsTestIDs.secondPageCard,
+            cursor: "page-three"
+        )
         try await second.value.get()
 
         clock.now = clock.now.addingTimeInterval(5 * 60)
@@ -510,8 +548,12 @@ struct TCGCardsFeatureTests {
         #expect(reopened.cards.map(\.card.id) == [CardsTestIDs.firstPageCard, CardsTestIDs.secondPageCard])
         #expect(await transport.requestCount == 2)
         let third = Task { await reopened.loadNextPage() }
-        await transport.waitForRequest("\(list)?cursor=page-three")
-        await transport.completePage("\(list)?cursor=page-three", id: CardsTestIDs.loadedCard, cursor: nil)
+        await transport.waitForRequest("\(list)?cursor=page-three&include_filter_options=false")
+        await transport.completePage(
+            "\(list)?cursor=page-three&include_filter_options=false",
+            id: CardsTestIDs.loadedCard,
+            cursor: nil
+        )
         try await third.value.get()
         #expect(
             reopened.cards.map(\.card.id) == [
@@ -540,8 +582,8 @@ struct TCGCardsFeatureTests {
         await transport.waitForRequest(prices)
 
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("\(list)?cursor=next")
-        await transport.completePage("\(list)?cursor=next", id: secondID, cursor: nil)
+        await transport.waitForRequest("\(list)?cursor=next&include_filter_options=false")
+        await transport.completePage("\(list)?cursor=next&include_filter_options=false", id: secondID, cursor: nil)
         try await next.value.get()
         await transport.waitForRequests(prices, count: 2)
         #expect(await transport.priceIDs == [[firstID], [secondID]])
@@ -689,7 +731,9 @@ struct TCGCardsFeatureTests {
                     setNames: changeGame ? [] : ["Base Set"],
                     illustrators: [],
                     query: nil,
-                    rarity: nil
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
                 )
             )
         }
@@ -735,7 +779,15 @@ struct TCGCardsFeatureTests {
         )
         let initialLoad = Task {
             await feature.load(
-                filters: .init(game: .pokemon, setNames: ["Base Set"], illustrators: [], query: nil, rarity: nil)
+                filters: .init(
+                    game: .pokemon,
+                    setNames: ["Base Set"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
             )
         }
         let listPath = "/app-api/cards?game=pokemon&set_name=Base%20Set"
@@ -973,11 +1025,31 @@ struct TCGCardsFeatureTests {
             now: { .now }
         )
         let oldLoad = Task {
-            await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: .pokemon,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest("/app-api/cards?game=pokemon")
         let newLoad = Task {
-            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: .onePiece,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
 
@@ -1001,11 +1073,31 @@ struct TCGCardsFeatureTests {
             now: { .now }
         )
         let oldLoad = Task {
-            await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: .pokemon,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest("/app-api/cards?game=pokemon")
         let newLoad = Task {
-            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: .onePiece,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
 
@@ -1043,8 +1135,18 @@ struct TCGCardsFeatureTests {
     func `Load requests cards and prices for the selected game`() async throws {
         let feature = makeFeature(.success(cards: PreviewTCGCardsClient.sampleCards))
 
-        try await feature.load(filters: .init(game: .pokemon, setNames: [], illustrators: [], query: nil, rarity: nil))
-            .get()
+        try await feature.load(
+            filters: .init(
+                game: .pokemon,
+                setNames: [],
+                illustrators: [],
+                query: nil,
+                rarity: nil,
+                sort: nil,
+                tagID: nil
+            )
+        )
+        .get()
 
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.secondary])
         #expect(feature.cards.map(\.price?.cardId) == [CardsTestIDs.secondary])
@@ -1053,11 +1155,14 @@ struct TCGCardsFeatureTests {
     @Test
     func `Add update and delete mutate the collection`() async throws {
         let feature = makeFeature(.empty)
-        try await feature.addCard(.init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload)).get()
+        try await feature.addCard(
+            .init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload(includesTags: false))
+        )
+        .get()
         let cardWithPrice = try #require(feature.cards.first)
         var updated = validValues
         updated.notes = "Updated"
-        _ = try await feature.updateCard(id: cardWithPrice.card.id, values: updated).get()
+        _ = try await feature.updateCard(id: cardWithPrice.card.id, values: updated, includesTags: false).get()
         #expect(feature.cards.first?.card.notes == "Updated")
         try await feature.deleteCard(id: cardWithPrice.card.id).get()
         #expect(feature.cards.isEmpty)
@@ -1067,7 +1172,10 @@ struct TCGCardsFeatureTests {
     func `Adding a card fetches and merges only that card's price`() async throws {
         let feature = makeFeature(.empty)
 
-        try await feature.addCard(.init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload)).get()
+        try await feature.addCard(
+            .init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload(includesTags: false))
+        )
+        .get()
         let card = try #require(feature.cards.first)
 
         #expect(feature.cards.map(\.card.id) == [card.card.id])
@@ -1090,7 +1198,8 @@ struct TCGCardsFeatureTests {
         updated.notes = "Updated"
         _ = try await feature.updateCard(
             id: CardsTestIDs.primary,
-            values: updated
+            values: updated,
+            includesTags: false
         )
         .get()
 
@@ -1126,7 +1235,8 @@ struct TCGCardsFeatureTests {
         await #expect(throws: TCGCardsOperationError.notFound) {
             try await feature.updateCard(
                 id: CardsTestIDs.primary,
-                values: validValues
+                values: validValues,
+                includesTags: false
             )
             .get()
         }
@@ -1145,12 +1255,12 @@ struct TCGCardsFeatureTests {
         #expect(await transport.requestCount == 1)
 
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         #expect(feature.isLoadingNextPage)
         try await feature.loadNextPage().get()
         #expect(await transport.requestCount == 2)
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.secondPageCard,
             cursor: nil
         )
@@ -1172,8 +1282,11 @@ struct TCGCardsFeatureTests {
         let feature = try await loadCards(transport, response: .paginated).get()
 
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
-        await transport.complete("/app-api/cards?cursor=page-two", status: .serviceUnavailable)
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
+        await transport.complete(
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
+            status: .serviceUnavailable
+        )
         await #expect(throws: TCGCardsOperationError.serverUnavailable) { try await next.value.get() }
         #expect(feature.nextPageError == .serverUnavailable)
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.firstPageCard])
@@ -1181,9 +1294,9 @@ struct TCGCardsFeatureTests {
         #expect(!feature.isLoadingNextPage)
 
         let retry = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.secondPageCard,
             cursor: nil
         )
@@ -1202,15 +1315,25 @@ struct TCGCardsFeatureTests {
         let transport = PendingCollectionTransport(holdPrices: false)
         let feature = try await loadCards(transport, response: .paginated).get()
         let oldPage = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         let filtered = Task {
-            await feature.load(filters: .init(game: .onePiece, setNames: [], illustrators: [], query: nil, rarity: nil))
+            await feature.load(
+                filters: .init(
+                    game: .onePiece,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                )
+            )
         }
         await transport.waitForRequest("/app-api/cards?game=one_piece")
         await transport.complete("/app-api/cards?game=one_piece", setName: "Romance Dawn")
         try await filtered.value.get()
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.newFilterCard,
             cursor: "stale-cursor"
         )
@@ -1226,10 +1349,10 @@ struct TCGCardsFeatureTests {
         let transport = PendingCollectionTransport(holdPrices: false)
         let feature = try await loadCards(transport, response: .paginated).get()
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         next.cancel()
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.oldFilterCard,
             cursor: nil
         )
@@ -1245,9 +1368,9 @@ struct TCGCardsFeatureTests {
         let transport = PendingCollectionTransport(holdPrices: false)
         let feature = try await loadCards(transport, response: .paginated).get()
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.secondPageCard,
             cursor: "page-three"
         )
@@ -1260,14 +1383,14 @@ struct TCGCardsFeatureTests {
             id: CardsTestIDs.staleCard,
             cursor: "new-page-two"
         )
-        await transport.waitForRequest("/app-api/cards?cursor=new-page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=new-page-two&include_filter_options=false")
         #expect(
             feature.cards.map(\.card.id) == [
                 CardsTestIDs.staleCard
             ]
         )
         await transport.completePage(
-            "/app-api/cards?cursor=new-page-two",
+            "/app-api/cards?cursor=new-page-two&include_filter_options=false",
             id: CardsTestIDs.freshCard,
             cursor: "new-page-three"
         )
@@ -1280,6 +1403,34 @@ struct TCGCardsFeatureTests {
         )
         #expect(feature.hasMoreCards)
         #expect(await transport.requestCount == 4)
+    }
+
+    @Test
+    func `Saving an edit publishes the response while list reconciliation is pending`() async throws {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let feature = makePendingFeature(
+            transport,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now }
+        )
+        let path = "/app-api/cards"
+        let id = CardsTestIDs.loadedCard
+        let initialLoad = Task { await feature.load(filters: .unfiltered) }
+        await transport.waitForRequest(path)
+        await transport.completePage(path, id: id, cursor: nil)
+        try await initialLoad.value.get()
+
+        let mutationPath = "\(path)/\(id.uuidString.lowercased())"
+        let save = Task {
+            await feature.saveCardEdits(id: id, values: validValues, includesTags: true)
+        }
+        await transport.waitForRequest(mutationPath)
+        await transport.completeUpdate(mutationPath, id: id)
+        await transport.waitForRequest(path)
+
+        #expect(try await save.value.get().card.notes == "Saved")
+        #expect(feature.cards.first?.card.notes == "Saved")
+        await transport.completePage(path, id: id, cursor: nil)
     }
 
     @Test
@@ -1300,9 +1451,9 @@ struct TCGCardsFeatureTests {
         try await initial.value.get()
 
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=page-two&include_filter_options=false")
         await transport.completePage(
-            "/app-api/cards?cursor=page-two",
+            "/app-api/cards?cursor=page-two&include_filter_options=false",
             id: CardsTestIDs.loadedCard,
             cursor: nil
         )
@@ -1317,10 +1468,10 @@ struct TCGCardsFeatureTests {
             id: CardsTestIDs.updatedCard,
             cursor: "new-page-two"
         )
-        await transport.waitForRequest("/app-api/cards?cursor=new-page-two")
+        await transport.waitForRequest("/app-api/cards?cursor=new-page-two&include_filter_options=false")
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.updatedCard])
         await transport.completePage(
-            "/app-api/cards?cursor=new-page-two",
+            "/app-api/cards?cursor=new-page-two&include_filter_options=false",
             id: CardsTestIDs.updatedCard,
             cursor: nil
         )
@@ -1348,9 +1499,9 @@ struct TCGCardsFeatureTests {
         )
         try await initial.value.get()
         let next = Task { await feature.loadNextPage() }
-        await transport.waitForRequest("/app-api/cards?cursor=same")
+        await transport.waitForRequest("/app-api/cards?cursor=same&include_filter_options=false")
         await transport.completePage(
-            "/app-api/cards?cursor=same",
+            "/app-api/cards?cursor=same&include_filter_options=false",
             id: CardsTestIDs.secondPageCard,
             cursor: "same"
         )
@@ -1498,6 +1649,18 @@ private actor PendingCollectionTransport: ClientTransport {
         takeRequest(path).resume(returning: (HTTPResponse(status: .notFound), HTTPBody(body)))
     }
 
+    func completeUpdate(_ path: String, id: UUID) {
+        completeJSON(
+            path,
+            body: """
+                {"id":"\(id)","game":"pokemon","name":"Pikachu","set_name":"Base Set","card_number":"58/102",
+                 "notes":"Saved","purchases":[],"purchase_price_change_percent":null,
+                 "created_at":"2026-07-20T10:30:00.000Z","updated_at":"2026-07-20T10:31:00.000Z",
+                 "price":{"card_id":"\(id)","status":"no_price"}}
+                """
+        )
+    }
+
     func completeCollections(id: UUID) {
         let json = """
             {"collections":[{"id":"\(id)","name":"Favorites","is_unfiled":false,"revision":1}]}
@@ -1547,6 +1710,7 @@ private actor PendingCollectionTransport: ClientTransport {
 
     private func completePage(_ path: String, id: UUID, cursor: String?, game: ClientCardGame, cardNumber: String) {
         let continuation = takeRequest(path)
+        let setNames = path.contains("include_filter_options=false") ? "[]" : #"["Base Set", "Crown Zenith"]"#
         let nextCursor = cursor.map { "\"\($0)\"" } ?? "null"
         let body = """
             {
@@ -1557,7 +1721,7 @@ private actor PendingCollectionTransport: ClientTransport {
                 "created_at": "2026-07-20T10:30:00.000Z", "updated_at": "2026-07-20T10:30:00.000Z",
                 "price": {"card_id": "\(id)", "status": "no_price"}
               }],
-              "available_illustrators": [], "available_set_names": ["Base Set", "Crown Zenith"],
+              "available_illustrators": [], "available_set_names": \(setNames),
               "next_cursor": \(nextCursor)
             }
             """

@@ -54,7 +54,7 @@ enum CollectionTestFixtures {
         for card in cards {
             var values = CardFormValues(card: card.card)
             values.collectionID = collection.id
-            _ = try await context.cards.updateCard(id: card.card.id, values: values).get()
+            _ = try await context.cards.updateCard(id: card.card.id, values: values, includesTags: false).get()
         }
         return context
     }

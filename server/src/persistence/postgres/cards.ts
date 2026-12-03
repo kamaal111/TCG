@@ -18,6 +18,7 @@ import { and, eq, exists, getColumns, gt, inArray, isNotNull, isNull, notInArray
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
+import { PostgresCardTagRepository, selectCardTags } from './card-tags.ts';
 import { placeCardInBinder } from './collection-placement.ts';
 import {
   bumpCollections,
@@ -42,6 +43,7 @@ import {
 import type { CardRepository, ResolvedCSVCard } from '../../cards/repository.ts';
 import type { ImportCard, UpdateCard } from '../../cards/schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schemas/responses.ts';
+import type { CardTag } from '../../cards/schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from '../../cards/types.ts';
 import { encodeCardCursor } from '../../cards/utils/pagination.ts';
 import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
@@ -71,6 +73,7 @@ export const DEFAULT_CARD_POLICY = {
 export class PostgresCardRepository implements CardRepository {
   private readonly db: Database;
   private readonly metadata: PostgresCardMetadataRepository;
+  private readonly tagRepository: PostgresCardTagRepository;
   private readonly identity: AuthenticatedIdentity;
   private readonly diagnostics: RepositoryDiagnostics;
   private readonly config: CardPolicy;
@@ -78,6 +81,7 @@ export class PostgresCardRepository implements CardRepository {
   constructor(db: Database, identity: AuthenticatedIdentity, diagnostics: RepositoryDiagnostics, config: CardPolicy) {
     this.db = db;
     this.metadata = new PostgresCardMetadataRepository(db, identity);
+    this.tagRepository = new PostgresCardTagRepository(db, identity);
     this.identity = identity;
     this.diagnostics = diagnostics;
     this.config = config;
@@ -85,6 +89,10 @@ export class PostgresCardRepository implements CardRepository {
 
   private get userId() {
     return this.identity.requireUserId();
+  }
+
+  listTags(query: Parameters<CardRepository['listTags']>[0]) {
+    return this.tagRepository.list(query);
   }
 
   async listSetOwnership(game: typeof card.$inferSelect.game) {
@@ -129,7 +137,7 @@ export class PostgresCardRepository implements CardRepository {
     validateSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(options.rarities ?? []);
 
-    if (cursor != null && cursor.rarityScope !== rarityScope) {
+    if (cursor != null && (cursor.rarityScope !== rarityScope || cursor.tagId !== options.tag_id)) {
       throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
     }
 
@@ -164,41 +172,11 @@ export class PostgresCardRepository implements CardRepository {
           selectedCollection !== undefined ? membershipFilter(selectedCollection) : undefined,
         );
 
-        const sets = await tx
-          .selectDistinct({ name: card.setName })
-          .from(card)
-          .where(and(ownership, filters.setChoice))
-          .orderBy(card.setName);
-
         const metadataIdentity = and(
           eq(cardMetadata.game, card.game),
           eq(cardMetadata.pricingSource, card.pricingSource),
           eq(cardMetadata.pricingCardId, card.pricingCardId),
         );
-
-        const ownedIdentities = tx
-          .selectDistinct({ game: card.game, pricingSource: card.pricingSource, pricingCardId: card.pricingCardId })
-          .from(card)
-          .where(and(ownership, isNotNull(card.pricingCardId)))
-          .as('owned_identities');
-
-        const [metadataChoices] = await tx
-          .select({
-            illustrators: aggregateCardListChoices(
-              cardMetadata.illustrator,
-              filters.illustratorChoice(cardMetadata.game),
-            ),
-            rarities: aggregateCardListChoices(cardMetadata.rarity, filters.rarityChoice),
-          })
-          .from(ownedIdentities)
-          .innerJoin(
-            cardMetadata,
-            and(
-              eq(cardMetadata.game, ownedIdentities.game),
-              eq(cardMetadata.pricingSource, ownedIdentities.pricingSource),
-              eq(cardMetadata.pricingCardId, ownedIdentities.pricingCardId),
-            ),
-          );
 
         const { key, quote } = cardSearchSortKey(
           tx,
@@ -229,7 +207,14 @@ export class PostgresCardRepository implements CardRepository {
           quote != null ? pageQuery.leftJoinLateral(quote, eq(quote.pricingCardID, card.pricingCardId)) : pageQuery;
 
         const rows = await source
-          .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
+          .where(
+            and(
+              ownership,
+              filters.matches,
+              options.tag_id != null ? this.tagRepository.assignmentPredicate(tx, options.tag_id) : undefined,
+              sorted?.after ?? defaultAfter,
+            ),
+          )
           .orderBy(...(sorted?.ordering ?? [descNullsLast(card.createdAt), descNullsLast(card.id)]))
           .limit(limit + 1);
 
@@ -238,6 +223,7 @@ export class PostgresCardRepository implements CardRepository {
             createdAt: row.cursorCreatedAt,
             id: row.id,
             rarityScope,
+            tagId: options.tag_id,
             sortScope,
             sortValue: row.sortValue ?? undefined,
           });
@@ -280,13 +266,14 @@ export class PostgresCardRepository implements CardRepository {
           }
         }
 
+        const choices =
+          options.include_filter_options === false
+            ? cardListChoices([], [], [])
+            : await this.listFilterChoices(tx, ownership, filters);
+
         return {
-          cards,
-          ...cardListChoices(
-            sets,
-            metadataChoices?.illustrators?.map(name => ({ name })) ?? [],
-            metadataChoices?.rarities?.map(name => ({ name })) ?? [],
-          ),
+          cards: await this.tagRepository.withTags(tx, cards),
+          ...choices,
           nextCursor,
         };
       },
@@ -298,6 +285,45 @@ export class PostgresCardRepository implements CardRepository {
       : result;
   }
 
+  private async listFilterChoices(
+    tx: Transaction,
+    ownership: ReturnType<typeof and>,
+    filters: ReturnType<typeof cardListPredicates>,
+  ) {
+    const sets = await tx
+      .selectDistinct({ name: card.setName })
+      .from(card)
+      .where(and(ownership, filters.setChoice))
+      .orderBy(card.setName);
+
+    const ownedIdentities = tx
+      .selectDistinct({ game: card.game, pricingSource: card.pricingSource, pricingCardId: card.pricingCardId })
+      .from(card)
+      .where(and(ownership, isNotNull(card.pricingCardId)))
+      .as('owned_identities');
+
+    const [metadataChoices] = await tx
+      .select({
+        illustrators: aggregateCardListChoices(cardMetadata.illustrator, filters.illustratorChoice(cardMetadata.game)),
+        rarities: aggregateCardListChoices(cardMetadata.rarity, filters.rarityChoice),
+      })
+      .from(ownedIdentities)
+      .innerJoin(
+        cardMetadata,
+        and(
+          eq(cardMetadata.game, ownedIdentities.game),
+          eq(cardMetadata.pricingSource, ownedIdentities.pricingSource),
+          eq(cardMetadata.pricingCardId, ownedIdentities.pricingCardId),
+        ),
+      );
+
+    return cardListChoices(
+      sets,
+      metadataChoices?.illustrators?.map(name => ({ name })) ?? [],
+      metadataChoices?.rarities?.map(name => ({ name })) ?? [],
+    );
+  }
+
   /**
    * Gets a card when it is owned by the current session user.
    *
@@ -305,13 +331,23 @@ export class PostgresCardRepository implements CardRepository {
    * @returns The card with its purchases, or undefined when absent.
    */
   async get(cardId: string): Promise<CardWithPurchases | undefined> {
-    const [found] = await this.getMany([cardId]);
+    return this.db.transaction(
+      async tx => {
+        const cards = await this.readCards(tx, [cardId]);
+        const [found] = await this.tagRepository.withTags(tx, cards);
 
-    return found;
+        return found;
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
   }
 
-  async getMany(cardIds: string[]): Promise<CardWithPurchases[]> {
-    const cards = await this.db.query.card.findMany({
+  getMany(cardIds: string[]): Promise<CardWithPurchases[]> {
+    return this.readCards(this.db, cardIds);
+  }
+
+  private async readCards(db: Pick<Database, 'query'>, cardIds: string[]) {
+    const cards = await db.query.card.findMany({
       where: { id: { in: cardIds }, userId: this.userId },
       with: {
         purchaseBatches: { orderBy: { createdAt: 'asc', id: 'asc' } },
@@ -381,7 +417,13 @@ export class PostgresCardRepository implements CardRepository {
       });
       await bumpCollections(tx, this.identity, [collectionId]);
 
-      return { ...createdCard, illustrator, purchaseBatches };
+      const selection = values.tags ?? [];
+
+      const tags = selection.length === 0 ? [] : await this.tagRepository.resolveForEdit(tx, selection);
+
+      await this.tagRepository.writeChanges(tx, [{ cardId: createdCard.id, before: [], after: tags }]);
+
+      return { ...createdCard, illustrator, purchaseBatches, tags };
     });
   }
 
@@ -516,6 +558,28 @@ export class PostgresCardRepository implements CardRepository {
                   );
 
           const purchasesByCard = Map.groupBy(previousPurchases, purchase => purchase.cardId);
+
+          const taggedSources = chunk.flatMap(input => {
+            return 'printing' in input || input.tags === undefined ? [] : [{ id: input.id, tags: input.tags }];
+          });
+
+          const taggedIds = new Set(taggedSources.map(({ id }) => id));
+
+          const resolvedTags = await this.tagRepository.resolveSelections(
+            tx,
+            taggedSources.flatMap(({ tags }) => tags),
+          );
+
+          const previousTags = await this.tagRepository.readForCards(
+            tx,
+            owned.flatMap(row => {
+              return taggedIds.has(row.id) || (row.importSourceId != null && taggedIds.has(row.importSourceId))
+                ? [row.id]
+                : [];
+            }),
+          );
+
+          const tagChanges: { cardId: string; before: CardTag[]; after: CardTag[] }[] = [];
           const candidates = chunk.filter(input => !ownedById.has(input.id) && !ownedBySource.has(input.id));
           progress.lastCompletedStage = 'ownership_resolved';
           logger.info(
@@ -564,15 +628,41 @@ export class PostgresCardRepository implements CardRepository {
             const existing = ownedById.get(input.id) ?? ownedBySource.get(input.id);
             const target = existing ?? createdBySource.get(input.id);
             assert(target, 'Imported card must have an owned target');
-            const previous = purchasesByCard.get(target.id) ?? [];
-            const previousIds = new Set(previous.map(purchase => purchase.id));
 
-            if (existing != null && (processedOwnedIds.has(target.id) || importMatches(existing, previous, input))) {
+            if (processedOwnedIds.has(target.id)) {
+              batchSkippedCount += 1;
+              continue;
+            }
+
+            const previous = purchasesByCard.get(target.id) ?? [];
+            const selection = 'printing' in input ? undefined : input.tags;
+            const beforeTags = previousTags.get(target.id) ?? [];
+            const afterTags = selection === undefined ? beforeTags : selectCardTags(resolvedTags, selection, 'restore');
+
+            const tagsMatch =
+              beforeTags.length === afterTags.length &&
+              beforeTags.every((tag, index) => tag.id === afterTags[index]?.id);
+
+            const detailsMatch = existing != null && importMatches(existing, previous, input);
+
+            if (tagsMatch && detailsMatch) {
               batchSkippedCount += 1;
               continue;
             }
 
             processedOwnedIds.add(target.id);
+
+            if (!tagsMatch) {
+              tagChanges.push({ cardId: target.id, before: beforeTags, after: afterTags });
+            }
+
+            if (detailsMatch) {
+              changedCollections.add(existing.collectionId);
+              batchUpdatedCount += 1;
+              continue;
+            }
+
+            const previousIds = new Set(previous.map(purchase => purchase.id));
 
             if (existing != null) {
               const importedFields = cardFields(input);
@@ -617,6 +707,7 @@ export class PostgresCardRepository implements CardRepository {
             quantities.push(...conditionQuantityRows(target.id, input.purchases));
           }
 
+          await this.tagRepository.writeChanges(tx, tagChanges);
           adjustments += await reconcilePlacements(tx, this.identity, reconciliations);
           await bumpCollections(tx, this.identity, [...changedCollections]);
 
@@ -707,6 +798,10 @@ export class PostgresCardRepository implements CardRepository {
         return undefined;
       }
 
+      const previousTags = (await this.tagRepository.readForCards(tx, [cardId])).get(cardId) ?? [];
+
+      const tags = values.tags === undefined ? previousTags : await this.tagRepository.resolveForEdit(tx, values.tags);
+
       const collectionId =
         values.collection_id === undefined
           ? ownedCard.collectionId
@@ -781,8 +876,13 @@ export class PostgresCardRepository implements CardRepository {
 
       await bumpCollections(tx, this.identity, [collectionId]);
 
+      if (values.tags !== undefined) {
+        await this.tagRepository.writeChanges(tx, [{ cardId, before: previousTags, after: tags }]);
+      }
+
       return {
         ...updatedCard,
+        tags,
         purchaseBatches,
         allocationAdjustments: allocationAdjustments > 0 ? allocationAdjustments : undefined,
       };

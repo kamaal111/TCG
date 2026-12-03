@@ -38,6 +38,7 @@ public final class TCGCards {
     private var priceTasks: [UUID: Task<Void, Never>] = [:]
     private var loadingPriceTasks: Set<UUID> = []
     private var accountGeneration = UUID()
+    private var mutationRefresh: Task<Void, Never>?
     private var account: String?
     private var offlineSeed: [CardWithPrice] = []
     var onCollectionNotFound: (@MainActor (UUID) async -> Void)?
@@ -50,6 +51,8 @@ public final class TCGCards {
     private let logger: KamaalLogger
     private var downloadedCards: [CardWithPrice]?
     private var downloadedSelection: CardCollectionSummary?
+    private var downloadedTags: [CardTag] = []
+    private var tagPages: [TagPageKey: (page: CardTagsPage, checkedAt: Date)] = [:]
     var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
     private var collectionState = CollectionState(illustrators: [])
@@ -106,10 +109,12 @@ public final class TCGCards {
         guard self.account != account else { return }
 
         self.account = account
+        mutationRefresh?.cancel()
         accountGeneration = UUID()
         pricing.clear()
         listReads.clear()
         detailReads.clear()
+        tagPages.removeAll()
         offlineSeed = []
         deletedCardIDs = []
         clearCollectionSelection()
@@ -139,6 +144,7 @@ public final class TCGCards {
             sets: collectionState.setNames.sorted(),
             illustrators: collectionState.illustrators.map { $0.lowercased() }.sorted(),
             rarities: collectionState.rarity.queryParameters,
+            tagID: collectionState.tagID,
             query: query,
             sort: collectionState.sort,
             revision: query?.isEmpty == false ? CollectionSnapshotCache.Scope.currentSearchRevision : nil
@@ -263,6 +269,11 @@ public final class TCGCards {
 
     func useDownloadedCards(_ cards: [CardWithPrice]) {
         downloadedCards = cards
+        var tags: [UUID: CardTag] = [:]
+        for entry in cards {
+            for tag in entry.card.tags { tags[tag.id] = tag }
+        }
+        downloadedTags = tags.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         invalidateDisplayPrices()
         setCards(cards)
     }
@@ -348,6 +359,7 @@ public final class TCGCards {
             && filters.query == collectionState.query && filters.illustrators == collectionState.illustrators
             && filters.sort == collectionState.sort
             && (filters.rarity ?? .init(labels: [])) == collectionState.rarity
+            && filters.tagID == collectionState.tagID
     }
 
     func load(filters: CardListFilters) async -> Result<Void, TCGCardsOperationError> {
@@ -362,7 +374,8 @@ public final class TCGCards {
                 pageCount: pageCount,
                 illustrators: filters.illustrators,
                 rarity: rarity,
-                sort: filters.sort
+                sort: filters.sort,
+                tagID: filters.tagID
             ),
             force: false
         )
@@ -422,6 +435,7 @@ public final class TCGCards {
             setNames: request.setNames,
             illustrators: request.illustrators,
             rarity: request.rarity,
+            tagID: request.tagID,
             query: request.query,
             sort: request.sort,
             generation: collectionState.generation + 1,
@@ -563,6 +577,7 @@ public final class TCGCards {
         guard generation == collectionState.generation else { return .success(false) }
         guard !Task.isCancelled else { return .success(false) }
 
+        let includesFilterOptions = pages.nextCursor == nil
         let result = await readListPage(
             .init(
                 filters: .init(
@@ -571,10 +586,12 @@ public final class TCGCards {
                     illustrators: collectionState.illustrators,
                     query: collectionState.query,
                     rarity: collectionState.rarity,
-                    sort: collectionState.sort
+                    sort: collectionState.sort,
+                    tagID: collectionState.tagID
                 ),
                 cursor: pages.nextCursor,
-                collectionID: selectedCollection?.id
+                collectionID: selectedCollection?.id,
+                includesFilterOptions: includesFilterOptions
             )
         )
 
@@ -594,9 +611,48 @@ public final class TCGCards {
                 return .failure(.serverUnavailable)
             }
 
+            if includesFilterOptions {
+                availableSetNames = page.availableSetNames
+                availableIllustrators = page.availableIllustrators
+                availableRarities = page.availableRarities
+            }
+
             snapshot.verify(page.cards, at: now(), updating: scope)
             return .success(true)
         }
+    }
+
+    func listTags(query: String, cursor: String?, force: Bool) async -> Result<CardTagsPage, ListCardTagsError> {
+        if isReadOnly {
+            let entries =
+                query.isEmpty
+                ? downloadedTags
+                : downloadedTags.filter {
+                    $0.name.localizedStandardContains(query)
+                }
+            return .success(.init(entries: entries, nextCursor: nil))
+        }
+
+        let key = TagPageKey(query: query, cursor: cursor)
+        if !force, let cached = tagPages[key], CacheFreshness.isFresh(cached.checkedAt, at: now(), lifetime: 30) {
+            return .success(cached.page)
+        }
+
+        let generation = accountGeneration
+        let result = await client.cards.listTags(query: query.isEmpty ? nil : query, cursor: cursor)
+        guard generation == accountGeneration, !Task.isCancelled else { return .failure(.unavailable) }
+        if case .success(let page) = result {
+            if tagPages.count >= 16, let oldest = tagPages.min(by: { $0.value.checkedAt < $1.value.checkedAt }) {
+                tagPages.removeValue(forKey: oldest.key)
+            }
+            tagPages[key] = (page, now())
+        }
+        return result
+    }
+
+    private struct TagPageKey: Hashable {
+        let query: String
+        let cursor: String?
     }
 
     private func readListPage(_ query: ListCardsQuery) async -> Result<CardCollectionPage, ListCardsErrors> {
@@ -628,18 +684,15 @@ public final class TCGCards {
                 nextCursor: pages.nextCursor,
                 visitedCursors: pages.visitedCursors,
                 pageCount: pages.pageCount,
-                sets: pages.availableSetNames,
-                illustrators: pages.availableIllustrators,
-                rarities: pages.availableRarities,
+                sets: availableSetNames,
+                illustrators: availableIllustrators,
+                rarities: availableRarities,
                 requiresPricing: requiresPricing
             )
         )
         if requiresPricing {
             refreshVisiblePrices(ids: priceIDs, retry: retry)
         }
-        availableSetNames = pages.availableSetNames
-        availableIllustrators = pages.availableIllustrators
-        availableRarities = pages.availableRarities
         collectionState.nextCursor = pages.nextCursor
         collectionState.visitedCursors = pages.visitedCursors
         collectionState.pageCount = pages.pageCount
@@ -661,40 +714,61 @@ public final class TCGCards {
 
     func addCard(_ payload: CreateCardPayload) async -> Result<Void, TCGCardsOperationError> {
         let identity = displayIdentity
+        let account = self.account
         let result = await client.cards.create(with: payload)
-            .map { card in if displayIdentity == identity { insertCard(card) } }
+            .map { card in if self.account == account, displayIdentity == identity { insertCard(card) } }
             .mapError(mapCreateError)
         logMutation(.create, result: result)
-        if case .success = result {
+        if case .success = result, self.account == account {
             invalidateCollectionReads()
-            await refresh(force: true)
-            await onCollectionMutation?()
+            await refreshAfterMutation()
         }
         return result
     }
 
-    func updateCard(id: UUID, values: CardFormValues) async -> Result<CardWithPrice, TCGCardsOperationError> {
-        await updateCard(id: id, payload: values.payload, operation: .update)
+    func updateCard(id: UUID, values: CardFormValues, includesTags: Bool) async -> Result<
+        CardWithPrice, TCGCardsOperationError
+    > {
+        await updateCard(
+            id: id,
+            payload: values.payload(includesTags: includesTags),
+            operation: .update,
+            refreshInBackground: false
+        )
+    }
+
+    func saveCardEdits(id: UUID, values: CardFormValues, includesTags: Bool) async -> Result<
+        CardWithPrice, TCGCardsOperationError
+    > {
+        await updateCard(
+            id: id,
+            payload: values.payload(includesTags: includesTags),
+            operation: .update,
+            refreshInBackground: true
+        )
     }
 
     func moveCard(_ card: Card, to collectionID: UUID) async -> Result<CardWithPrice, TCGCardsOperationError> {
         let payload = UpdateCardPayload(
             notes: card.notes,
             purchases: card.purchases,
-            collectionID: collectionID
+            collectionID: collectionID,
+            tags: nil
         )
-        return await updateCard(id: card.id, payload: payload, operation: .move)
+        return await updateCard(id: card.id, payload: payload, operation: .move, refreshInBackground: false)
     }
 
     private func updateCard(
         id: UUID,
         payload: UpdateCardPayload,
-        operation: Mutation
+        operation: Mutation,
+        refreshInBackground: Bool
     ) async -> Result<CardWithPrice, TCGCardsOperationError> {
         let identity = displayIdentity
+        let account = self.account
         let result = await client.cards.update(id: id, with: payload)
             .map { card in
-                if displayIdentity == identity {
+                if self.account == account, displayIdentity == identity {
                     replaceCard(card, id: id)
                     allocationAdjustments = card.card.allocationAdjustments ?? 0
                 }
@@ -702,12 +776,31 @@ public final class TCGCards {
             }
             .mapError(mapUpdateError)
         logMutation(operation, result: result)
-        if case .success = result {
-            invalidateCollectionReads()
-            await refresh(force: true)
-            await onCollectionMutation?()
+        if case .success = result, self.account == account {
+            if refreshInBackground {
+                scheduleMutationRefresh()
+            } else {
+                invalidateCollectionReads()
+                await refreshAfterMutation()
+            }
         }
         return result
+    }
+
+    private func scheduleMutationRefresh() {
+        let loadedScope = hasLoadedCurrentCollection ? scope : nil
+        invalidateCollectionReads()
+        if let loadedScope { snapshot.save(cards, for: loadedScope) }
+        mutationRefresh = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            await refreshAfterMutation()
+        }
+    }
+
+    private func refreshAfterMutation() async {
+        await refresh(force: true)
+        guard !Task.isCancelled else { return }
+        await onCollectionMutation?()
     }
 
     func deleteCard(id: UUID) async -> Result<Void, TCGCardsOperationError> {
@@ -855,6 +948,7 @@ public final class TCGCards {
     }
 
     func invalidateCollectionReads() {
+        mutationRefresh?.cancel()
         collectionRevision += 1
         snapshot.invalidateReads()
         accountGeneration = UUID()
@@ -863,6 +957,7 @@ public final class TCGCards {
         clearVisiblePricing()
         listReads.clear()
         detailReads.clear()
+        tagPages.removeAll()
     }
 
     func refresh(force: Bool) async {
@@ -884,7 +979,8 @@ public final class TCGCards {
                 pageCount: max(1, collectionState.pageCount),
                 illustrators: collectionState.illustrators,
                 rarity: collectionState.rarity,
-                sort: collectionState.sort
+                sort: collectionState.sort,
+                tagID: collectionState.tagID
             ),
             force: force
         )
@@ -893,6 +989,9 @@ public final class TCGCards {
     private func setCards(_ cards: [CardWithPrice]) {
         self.cards = cards.filter { entry in
             guard !deletedCardIDs.contains(entry.card.id) else { return false }
+            if let tagID = collectionState.tagID, !entry.card.tags.contains(where: { $0.id == tagID }) {
+                return false
+            }
 
             if let selectedCollection {
                 let collectionID = selectedCollection.isUnfiled ? nil : selectedCollection.id
@@ -950,6 +1049,7 @@ public final class TCGCards {
         var setNames: Set<String> = []
         var illustrators: Set<String>
         var rarity = CardFilterSelection(labels: [])
+        var tagID: UUID?
         var query: String?
         var serverSearchMatchIDs: Set<UUID> = []
         var sort: CardListSort?
@@ -974,6 +1074,7 @@ public final class TCGCards {
         let illustrators: Set<String>
         let rarity: CardFilterSelection
         let sort: CardListSort?
+        let tagID: UUID?
     }
 
     private func mapCreateError(_ error: CreateCardErrors) -> TCGCardsOperationError {
