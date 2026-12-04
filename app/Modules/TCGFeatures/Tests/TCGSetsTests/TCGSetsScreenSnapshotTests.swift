@@ -39,7 +39,8 @@ struct TCGSetsScreenSnapshotTests {
         let model = TCGSetsScreenModel(debounce: .zero)
         let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
         await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
-        #expect(model.page(for: .all).entries.map(\.id) == ["me3", "me2pt5"])
+        #expect(model.page(for: .inProgress).entries.map(\.id) == ["me2pt5", "svp"])
+        #expect(model.page(for: .all).entries.map(\.id) == ["me3"])
         await assertScreenSnapshot(
             testName: #function,
             fileID: #fileID,
@@ -126,7 +127,14 @@ private struct SetsSnapshotClient: TCGSetsClient {
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
         if inProgress {
-            return .success(.init(entries: [ascendedHeroes], nextCursor: nil))
+            let promos = CatalogSetSummary(
+                set: .init(id: "svp", name: "Scarlet & Violet Promos"),
+                logo: nil,
+                symbol: nil,
+                language: "en",
+                progress: .init(collected: 5, total: 5)
+            )
+            return .success(.init(entries: [ascendedHeroes, promos], nextCursor: nil))
         }
         let perfectOrder = CatalogSetSummary(
             set: .init(id: "me3", name: "Perfect Order"),
@@ -135,7 +143,7 @@ private struct SetsSnapshotClient: TCGSetsClient {
             language: "en",
             progress: .init(collected: 0, total: 124)
         )
-        return .success(.init(entries: [perfectOrder, ascendedHeroes], nextCursor: nil))
+        return .success(.init(entries: [perfectOrder], nextCursor: nil))
     }
 
     func checklist(

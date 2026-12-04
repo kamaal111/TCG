@@ -11,9 +11,6 @@
         }
       }
     },
-    "All sets" : {
-
-    },
     "Card name or number" : {
 
     },
@@ -29,13 +26,13 @@
     "Done" : {
 
     },
-    "In progress" : {
-
-    },
     "Loading checklist…" : {
 
     },
     "Loading sets…" : {
+
+    },
+    "My sets" : {
 
     },
     "No cards in this view" : {
@@ -45,6 +42,9 @@
 
     },
     "No sets found" : {
+
+    },
+    "Other sets" : {
 
     },
     "Retry" : {

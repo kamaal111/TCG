@@ -10,6 +10,36 @@ struct TCGSetsScreenModelTests {
     private let destination = CatalogSetDestination(game: .pokemon, set: .init(id: "me2pt5", name: "Ascended Heroes"))
 
     @Test
+    func `Shows the empty state only when neither set section has results`() async {
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        let sets = TCGSets(client: client)
+        let model = TCGSetsScreenModel(debounce: .zero)
+        #expect(!model.showsNoSets)
+        #expect(model.showsOtherSets)
+
+        model.query = "My match"
+        await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
+        #expect(model.showsMySets)
+        #expect(!model.showsOtherSets)
+        #expect(!model.showsNoSets)
+
+        model.query = "No match"
+        await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
+        #expect(!model.showsMySets)
+        #expect(model.showsOtherSets)
+        #expect(model.showsNoSets)
+    }
+
+    @Test
+    func `Legacy set-list cache keys decode separately from current keys`() throws {
+        let legacy = Data(#"{"list":{"game":"pokemon","query":"Ascended","inProgress":false}}"#.utf8)
+        let decoded = try JSONDecoder().decode(TCGSets.Scope.self, from: legacy)
+
+        #expect(decoded == .list(game: .pokemon, query: "Ascended", inProgress: false, groupingVersion: nil))
+        #expect(decoded != .list(game: .pokemon, query: "Ascended", inProgress: false))
+    }
+
+    @Test
     func `Keeps the first-load indicator through the request and a retry`() {
         var page = SetPageState<CatalogSetSummary>()
         #expect(page.showsInitialLoading)
@@ -488,6 +518,9 @@ private actor SetsModelTestClient: TCGSetsClient {
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
         listCalls += 1
         lastQuery = query
+        if query == "No match" || (query == "My match" && !inProgress) {
+            return .success(.init(entries: [], nextCursor: nil))
+        }
         let ascended = summary(id: "me2pt5", name: "Ascended Heroes", collected: 1)
         if inProgress {
             if !showsInProgress { return .success(.init(entries: [], nextCursor: nil)) }

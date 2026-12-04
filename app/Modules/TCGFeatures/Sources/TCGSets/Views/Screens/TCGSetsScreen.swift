@@ -99,10 +99,12 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 controls: [.game(selection: gameBinding)]
             )
         } content: {
-            if model.showsInProgress {
+            if model.showsMySets {
                 section(.inProgress)
             }
-            section(.all)
+            if model.showsOtherSets {
+                section(.all)
+            }
         }
     }
 
@@ -142,7 +144,7 @@ public struct TCGSetsScreen<AddForm: View>: View {
                     .buttonStyle(.plain)
                 #endif
             }
-            if section == .all && page.showsEmpty && page.hasLoaded {
+            if section == .all && model.showsNoSets {
                 Text("No sets found", bundle: .module)
                     .foregroundStyle(.secondary)
             }
@@ -153,8 +155,8 @@ public struct TCGSetsScreen<AddForm: View>: View {
 
     private func sectionTitle(_ section: TCGSetsScreenModel.Section) -> Text {
         switch section {
-        case .inProgress: Text("In progress", bundle: .module)
-        case .all: Text("All sets", bundle: .module)
+        case .inProgress: Text("My sets", bundle: .module)
+        case .all: Text("Other sets", bundle: .module)
         }
     }
 

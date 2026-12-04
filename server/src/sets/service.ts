@@ -115,17 +115,11 @@ export class SetsService {
       totals.set(setId, (totals.get(setId) ?? 0) + 1);
     }
 
-    const scope = JSON.stringify(['sets', catalog.version, game, query, section, ...(individual ? [view] : [])]);
+    const scope = JSON.stringify(['sets-v2', catalog.version, game, query, section, ...(individual ? [view] : [])]);
+    const wantsCollected = section === SET_LIST_SECTION_MAP.IN_PROGRESS;
 
-    const { entries, nextCursor } = setPage(this.c, scope, cursor, checklists.ordered, checklist => {
-      const { expansion, slots, printingCount } = checklist;
-      const total = individual ? printingCount : slots.length;
-
-      const collected = totals.get(expansion.id) ?? 0;
-
-      return (
-        matchesSet(expansion, query) && (section === SET_LIST_SECTION_MAP.ALL || (collected > 0 && collected < total))
-      );
+    const { entries, nextCursor } = setPage(this.c, scope, cursor, checklists.ordered, ({ expansion }) => {
+      return wantsCollected === totals.has(expansion.id) && matchesSet(expansion, query);
     });
 
     const summaries = entries.map(({ expansion, slots, printingCount }) => {
