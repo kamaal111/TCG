@@ -1,0 +1,86 @@
+app/Modules/TCGFeatures/Sources/TCGSnapshotTesting/ScreenSnapshotAssertion.swift
+  s_1144f07c585471::t_e9c4516fc50713 73-74,169,171-172,176-177,185
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistScreen.swift
+  s_1144f07c585471::t_00637c5ace6668 57-61
+  s_1144f07c585471::t_f2935b6944ec4e 40
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/TCGSetsScreen.swift
+  s_1144f07c585471::t_f99bf90019abd0 94
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_1144f07c585471::t_691e858649dd9b 63
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsPaginationViewportTests.swift
+  s_1144f07c585471::t_70840716a12e93 22-24,40-42
+  s_1144f07c585471::t_8bfc8c112f24f8 5
+  s_1144f07c585471::t_86b2c29817a952 1-4,6-21,25-39,43-86
+app/Modules/TCGFeatures/Package.swift
+  s_1144f07c585471::t_92c082c525f2d0 186
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGScrollPaginationTrigger.swift
+  s_1144f07c585471::t_2dde412c2ab0d1 19-27,29
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPaginationViewportTests.swift
+  s_1144f07c585471::t_d3bc2ce86cd4d8 3
+  s_1144f07c585471::t_925445f5dd18f6 6
+  s_1144f07c585471::t_e240ccf7fb56a6 32-35,46-49
+  s_1144f07c585471::t_d6f6b122fc540b 1-2,4-5,7-31,36-45,50-103
+app/Modules/TCGDesignSystem/Sources/TCGScrollTesting/PaginationScrollHost.swift
+  s_1144f07c585471::t_cbe29f251bf60e 1-8,10-36,41-42,49-88,93,96-117
+  s_1144f07c585471::t_2aff6eec8dce78 9
+  s_1144f07c585471::t_d361aff2aa9436 37-40,43-48,89-92,94-95
+justfile
+  s_1144f07c585471::t_655b62f1e64487 462
+  s_1144f07c585471::t_7aa568767c9376 463-465
+app/Modules/TCGFeatures/Sources/TCGSnapshotTesting/PaginationViewportAssertion.swift
+  s_1144f07c585471::t_f0af2c06dd2a7a 1-84
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_1144f07c585471::t_aa58bf0a2b6df5 137
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_1144f07c585471::t_86ed36ae21d077 283,286-306,308-309,311,313,317-318,328-332,334-339,349-350
+  s_1144f07c585471::t_973bb7170ec40c 312,314-316,319-321,323,327
+  s_1144f07c585471::t_6eafa2789f58b2 68,80,90,105,118,133,145,157,167,178,187,202,211
+  s_1144f07c585471::t_89a87afb7a91d8 322,325-326
+app/Modules/TCGDesignSystem/Package.swift
+  s_1144f07c585471::t_7cdf745cf45a62 11-12,38-44,49
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_1144f07c585471::t_f2b107ce1caa92 152
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/BinderCardPicker.swift
+  s_1144f07c585471::t_c614d505adb3af 60
+scripts/run-ios-snapshots-recipes.test.ts
+  s_1144f07c585471::t_a70d1989659ae8 83-85
+  s_1144f07c585471::t_e4f6bc37eb0a1c 82
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/TCGCollectionPaginationScrollTests.swift
+  s_1144f07c585471::t_0df4e395d8e6ba 22-23,26-27,29,32,39-40,43,67-68,70-71,73,75-76,82-84
+  s_1144f07c585471::t_c09af5bb4028fb 8
+  s_1144f07c585471::t_2ca1a5eaf3ec48 30,33-34,36-38,41,54,56-58,89,92-93
+  s_1144f07c585471::t_8f1422b7d59ed2 99
+  s_1144f07c585471::t_d3e99bbbda0e73 10-16,18,35,49,63,102,110-111,155-156,167,171-172,180,182,198-203
+  s_1144f07c585471::t_c47da3e03b48c2 17
+  s_1144f07c585471::t_cbe29f251bf60e 2,19,50,64,80
+  s_1144f07c585471::t_f56fc8591f96dc 81,96
+  s_1144f07c585471::t_ccb14b7b15906a 101
+  s_1144f07c585471::t_944b1839c70675 20,51,207
+  s_1144f07c585471::t_08882d7f837eca 160,173-179,183-189
+  s_1144f07c585471::t_06835dd8fda104 1,3-4,7,9,21,24-25,28,31,42,44-48,52-53,55,59-60,90-91,94-95,97-98,100,103-106,108-109,112-121,124-140,145,147-154,157-159,161-166,168-170,181,190-197,204-206,208
+  s_1144f07c585471::t_b6e3b5d49a999e 61-62,65-66,69,72,74,77-79,85-88,107,123,141-144,146
+  s_1144f07c585471::t_986384255d6b67 5-6
+  s_1144f07c585471::t_3fe15e539497b6 122
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsPaginationViewportTests.swift
+  s_1144f07c585471::t_89ba688771bdaf 1-2,5-25,37-51,59,61-95,97-111,113-133
+  s_1144f07c585471::t_8a1887e933e692 4
+  s_1144f07c585471::t_dd080793b58ed2 3
+  s_1144f07c585471::t_38157ee902e9e2 34
+  s_1144f07c585471::t_8765e4dc88ad22 26-33,35-36,52-58,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af12ef146c92801ec5e3cbd6acf71db3f3782f75",
+  "prompts": {},
+  "sessions": {
+    "s_1144f07c585471": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a241e8-9f8f-7e02-8b14-0b0a589e0fdc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
