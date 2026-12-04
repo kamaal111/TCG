@@ -1,0 +1,47 @@
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/TCGCollectionPaginationScrollTests.swift
+  s_1144f07c585471::t_2ca1a5eaf3ec48 31-33,37,39,42-43,45-50,53,65,67-69,100,103-104
+  s_1144f07c585471::t_944b1839c70675 25,62,261,295
+  s_1144f07c585471::t_b6e3b5d49a999e 72-73,75-92,96-99,124,140,158-161,163
+  s_1144f07c585471::t_d3e99bbbda0e73 15-23,44,60,74,95,118,127-128,172-173,183,187-191,193,205,213-218,232,242-243,274,282-283
+  s_1144f07c585471::t_f56fc8591f96dc 93,107
+  s_1144f07c585471::t_986384255d6b67 4-5,7,9,225,227-231,233-237,240,244,247-248,262-264,268,270-273,275-280,294,298-300
+  s_1144f07c585471::t_06835dd8fda104 1-3,6,8,10-12,14,24,26,28-30,34-36,38,40-41,52,55-59,61,63-64,66,70-71,101-102,105-106,108-109,111-114,116,119-123,125-126,129-138,141-157,162,164-171,174-182,184-186,192,194-201,203-204,206-208,210-212,219-223,241,249,265-266,281,297,301-303
+  s_1144f07c585471::t_eaeba10b564cab 238-239,245-246
+  s_1144f07c585471::t_3fe15e539497b6 139
+  s_1144f07c585471::t_c09af5bb4028fb 13
+  s_1144f07c585471::t_50363215708dd7 27
+  s_1144f07c585471::t_fc28df74b8561f 224,267
+  s_1144f07c585471::t_feb1862c94d3c2 94,209,250-259,284-293
+  s_1144f07c585471::t_8f1422b7d59ed2 115
+  s_1144f07c585471::t_ccb14b7b15906a 51,54,110,117
+  s_1144f07c585471::t_45bd8f821ec249 202
+  s_1144f07c585471::t_69e8490e75a49a 226,260,269,296
+justfile
+  s_1144f07c585471::t_655b62f1e64487 462
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_1144f07c585471::t_973bb7170ec40c 307,309-311,314-316,318,322
+  s_1144f07c585471::t_89a87afb7a91d8 317,320-321
+  s_1144f07c585471::t_86ed36ae21d077 75,219-225,278,281-298,300-304,306,308,312-313,323-327,329-334,344-345
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistScreen.swift
+  s_1144f07c585471::t_00637c5ace6668 53-57,64
+scripts/run-ios-snapshots-recipes.test.ts
+  s_1144f07c585471::t_e4f6bc37eb0a1c 82
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGScrollPaginationTrigger.swift
+  s_1144f07c585471::t_2dde412c2ab0d1 19-27,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "82599188f2d3948c8970bf4a055409d1825651ab",
+  "prompts": {},
+  "sessions": {
+    "s_1144f07c585471": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a241e8-9f8f-7e02-8b14-0b0a589e0fdc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
