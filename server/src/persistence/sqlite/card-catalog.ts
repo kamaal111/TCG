@@ -23,6 +23,7 @@ import { CatalogPrintingSchema, type CardCatalog, type CatalogSearch } from '../
 import type { CardLanguage } from '../../card-pricing/languages.ts';
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
+import { VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
 
@@ -343,16 +344,17 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
   variantPrintings(game: CardGame, pricingIds: readonly string[]) {
     const printing = catalogPrintingTable;
     const gameMatches = eq(printing.game, game);
+    const groupField = printing[VARIANT_GROUP_FIELD[game]];
 
-    const printedNumbers = this.db
-      .selectDistinct({ number: printing.printedNumber })
+    const groupValues = this.db
+      .selectDistinct({ value: groupField })
       .from(printing)
       .where(and(gameMatches, inArray(printing.pricingId, pricingIds)));
 
     return this.db
       .selectDistinct({ pricingId: printing.pricingId, providerId: printing.providerId })
       .from(printing)
-      .where(and(gameMatches, inArray(printing.printedNumber, printedNumbers)))
+      .where(and(gameMatches, inArray(groupField, groupValues)))
       .orderBy(printing.pricingId)
       .all();
   }

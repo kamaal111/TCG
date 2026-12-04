@@ -31,6 +31,7 @@ enum PricedCardMapper {
         PricedCard(
             id: card.id,
             printingKey: card.printingKey,
+            variantGroupKey: card.variantGroupKey,
             isWishlisted: card.isWishlisted,
             catalogSets: card.catalogSets?.map { CatalogSetReference(id: $0.id, name: $0.name) },
             game: makeGame(card.game),

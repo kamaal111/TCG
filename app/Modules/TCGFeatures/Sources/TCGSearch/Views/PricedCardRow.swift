@@ -65,8 +65,8 @@ struct PricedCardRow: View {
                 Text(card.name).font(.headline)
                 Text("\(card.rarity ?? card.game.title) • \(card.cardNumber)", bundle: .module)
                     .foregroundStyle(.secondary)
-                if card.game == .onePiece {
-                    variantCount
+                if group.variants.count > 1 {
+                    Text("\(group.variants.count) variants", bundle: .module)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -96,13 +96,6 @@ struct PricedCardRow: View {
             }
         }
         .contentShape(Rectangle())
-    }
-
-    private var variantCount: Text {
-        if group.variants.count == 1 {
-            return Text("1 variant", bundle: .module)
-        }
-        return Text("\(group.variants.count) variants", bundle: .module)
     }
 
     private var pricesAreCurrent: Bool {

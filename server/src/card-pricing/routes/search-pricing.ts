@@ -104,10 +104,7 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
 
     const pricedEntries = await displayPricingResults(c, result.matches, display.value);
 
-    const entries =
-      game === CARD_GAME_MAP.ONE_PIECE
-        ? displayVariantPriceRanges(pricedEntries, result.rangeMatches, display.value)
-        : pricedEntries;
+    const entries = displayVariantPriceRanges(pricedEntries, result.rangeMatches, display.value);
 
     const availableRarities =
       cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR

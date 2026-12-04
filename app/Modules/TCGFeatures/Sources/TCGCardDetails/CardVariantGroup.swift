@@ -3,6 +3,7 @@ import TCGClient
 
 package struct CardVariantGroup: Identifiable {
     private enum Key: Hashable {
+        case variantGroup(String)
         case printedNumber(String)
         case pricedCard(String)
     }
@@ -55,6 +56,7 @@ package struct CardVariantGroup: Identifiable {
     }
 
     private static func key(for card: PricedCard) -> Key {
+        if let key = card.variantGroupKey { return .variantGroup(key) }
         guard card.game == .onePiece else { return .pricedCard(card.id) }
         return .printedNumber(card.cardNumber.split(whereSeparator: \.isWhitespace).joined(separator: " ").uppercased())
     }

@@ -3,6 +3,7 @@ import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { base64UrlCursorPattern, decodeCursor, encodeCursor } from '../../utils/pagination.ts';
+import { CARD_GAME_MAP } from '../types.ts';
 
 const SEARCH_PAGINATION_VERSION = 1;
 export const CATALOG_SEARCH_CURSOR_VERSION = 2;
@@ -27,7 +28,9 @@ const PricingSearchCursorSchema = z.discriminatedUnion('version', [SearchCursorS
 type SearchCursor = z.infer<typeof SearchCursorSchema>;
 
 export function searchPageKey(key: string, offset: number): string {
-  return `page-v${SEARCH_PAGINATION_VERSION}|${offset}|${key}`;
+  const cacheVersion = key.startsWith(`${CARD_GAME_MAP.POKEMON}|`) ? 2 : 1;
+
+  return `page-v${cacheVersion}|${offset}|${key}`;
 }
 
 export function searchCursorIdentity(key: string): string {

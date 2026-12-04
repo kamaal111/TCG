@@ -3854,6 +3854,10 @@ components:
         printing_key:
           type: string
           pattern: ^[0-9a-f]{64}$
+        variant_group_key:
+          type: string
+          minLength: 1
+          description: Shared identity of related printings in search results
         catalog_sets:
           type: array
           items:

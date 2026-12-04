@@ -677,6 +677,7 @@ actor WishlistTestClient: TCGWishlistClient {
     static let luffy = PricedCard(
         id: "550e8400-e29b-41d4-a716-446655440000",
         printingKey: String(repeating: "a", count: 64),
+        variantGroupKey: nil,
         isWishlisted: nil,
         catalogSets: nil,
         game: .onePiece,
@@ -699,6 +700,7 @@ actor WishlistTestClient: TCGWishlistClient {
     static let pikachu = PricedCard(
         id: "550e8400-e29b-41d4-a716-446655440001",
         printingKey: String(repeating: "b", count: 64),
+        variantGroupKey: nil,
         isWishlisted: nil,
         catalogSets: nil,
         game: .pokemon,

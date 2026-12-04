@@ -38,6 +38,15 @@ struct TCGSearchScreenSnapshotTests {
     }
 
     @Test
+    func `Hides the variant count for a single printing`() async throws {
+        let group = try #require(SearchVariantFixtures.groups(count: 1).first)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        {
+            makeGroupedRow(group)
+        }
+    }
+
+    @Test
     func `Renders a grouped One Piece result with four artwork tiles`() async throws {
         let group = try #require(priceRangeGroup)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -154,6 +163,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "wishlist-shiftry",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: true,
             catalogSets: nil,
             game: .pokemon,
@@ -264,6 +274,7 @@ struct TCGSearchScreenSnapshotTests {
             let card = PricedCard(
                 id: "550e8400-e29b-41d4-a716-446655440000",
                 printingKey: String(repeating: "a", count: 64),
+                variantGroupKey: nil,
                 isWishlisted: saved,
                 catalogSets: nil,
                 game: .onePiece,
@@ -353,6 +364,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: source.id,
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: source.game,
@@ -680,6 +692,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "missing-price",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .onePiece,
@@ -759,6 +772,7 @@ struct TCGSearchScreenSnapshotTests {
         PricedCard(
             id: "details",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,
@@ -847,6 +861,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "graded-only",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,
@@ -896,6 +911,7 @@ struct TCGSearchScreenSnapshotTests {
         PricedCard(
             id: "catalog-condition-prices",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,

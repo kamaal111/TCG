@@ -1,6 +1,7 @@
 import { compareSets, setCollectorNumber, type SetExpansion, type SetInventory, type SetPrinting } from './catalog.ts';
-import { PRICING_SOURCES, type CardGame } from '../card-pricing/types.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../card-pricing/types.ts';
 import { printingKey } from '../card-pricing/utils/printing-key.ts';
+import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 import type { SetOwnershipCard } from '../cards/repository.ts';
 
 const byNumber = new Intl.Collator('en', { numeric: true });
@@ -51,6 +52,7 @@ class SetChecklists {
   readonly ordered: readonly Checklist[];
   readonly byId: ReadonlyMap<string, Checklist>;
   private readonly byPricingId = new Map<string, ChecklistPrinting[]>();
+  private readonly pokemonSlotsByProviderId = new Map<string, Set<Slot>>();
   private readonly byAliasAndNumber = new Map<string, Set<Slot>>();
   private readonly byPrintingKey = new Map<string, readonly ChecklistPrinting[]>();
 
@@ -76,6 +78,16 @@ class SetChecklists {
           matches.push({ slot, printing });
           this.byPricingId.set(printing.pricingId, matches);
           this.byPrintingKey.set(setPrintingKey(printing), matches);
+
+          if (printing.game === CARD_GAME_MAP.POKEMON) {
+            const { providerId, variantName } = splitScrydexPricingId(printing.pricingId);
+
+            if (variantName != null) {
+              const providerSlots = this.pokemonSlotsByProviderId.get(providerId) ?? new Set<Slot>();
+              providerSlots.add(slot);
+              this.pokemonSlotsByProviderId.set(providerId, providerSlots);
+            }
+          }
         }
 
         for (const alias of aliases) {
@@ -98,9 +110,18 @@ class SetChecklists {
     for (const card of cards) {
       if (card.pricingCardId != null) {
         if (card.pricingSource === PRICING_SOURCES.SCRYDEX_REAL) {
-          for (const { slot, printing } of this.byPricingId.get(card.pricingCardId) ?? []) {
+          const matches = this.byPricingId.get(card.pricingCardId);
+
+          for (const { slot, printing } of matches ?? []) {
             slots.add(slot);
             printings.add(printing);
+          }
+
+          if (matches == null && game === CARD_GAME_MAP.POKEMON) {
+            // A legacy bare ID can identify a collector slot without identifying a finish.
+            for (const slot of this.pokemonSlotsByProviderId.get(card.pricingCardId) ?? []) {
+              slots.add(slot);
+            }
           }
         }
       } else {

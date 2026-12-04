@@ -11,7 +11,6 @@ import { frontCardImage } from './images.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
 import type { PricingSearchResult } from '../client.ts';
-import { ONE_PIECE_VARIANT_SEPARATOR } from '../constants.ts';
 import type {
   CardGame,
   Currency,
@@ -23,6 +22,7 @@ import type {
 } from '../types.ts';
 import { CARD_GAME_MAP, QUOTED_CONDITIONS } from '../types.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
+import { scrydexPricingId } from '../utils/variant-identity.ts';
 
 const RequiredCardSchema = z.object({
   id: z.coerce.string().nonempty(),
@@ -59,7 +59,7 @@ type RawVariant = NonNullable<ScrydexRawCard['variants']>[number];
 export function normalizeScrydexCard(game: CardGame, raw: ScrydexRawCard): ScrydexNormalizationResult | null {
   const baseVariant =
     game === CARD_GAME_MAP.ONE_PIECE
-      ? (findVariant(raw, 'normal') ?? findVariant(raw, 'foil'))
+      ? (findScrydexVariant(raw, 'normal') ?? findScrydexVariant(raw, 'foil'))
       : raw.variants?.find(variant => {
           const name = stringValue(variant.name)?.toLowerCase();
 
@@ -121,10 +121,6 @@ function normalizeScrydexSearchCard(game: CardGame, raw: ScrydexRawCard): Scryde
     return [];
   }
 
-  if (game !== CARD_GAME_MAP.ONE_PIECE) {
-    return [base];
-  }
-
   const printings = [base];
   const names = new Set([base.card.pricing.variantName?.toLowerCase()]);
 
@@ -147,14 +143,6 @@ function normalizeScrydexSearchCard(game: CardGame, raw: ScrydexRawCard): Scryde
   return printings;
 }
 
-export function splitScrydexPricingId(game: CardGame, id: string): { providerId: string; variantName?: string } {
-  const separator = game === CARD_GAME_MAP.ONE_PIECE ? id.indexOf(ONE_PIECE_VARIANT_SEPARATOR) : -1;
-
-  return separator < 0
-    ? { providerId: id }
-    : { providerId: id.slice(0, separator), variantName: id.slice(separator + ONE_PIECE_VARIANT_SEPARATOR.length) };
-}
-
 export function normalizeScrydexLookup(
   game: CardGame,
   raw: ScrydexRawCard,
@@ -164,12 +152,12 @@ export function normalizeScrydexLookup(
     return normalizeScrydexCard(game, raw);
   }
 
-  const variant = findVariant(raw, variantName);
+  const variant = findScrydexVariant(raw, variantName);
 
   return variant != null ? normalizePrinting(game, raw, variant, variantName) : null;
 }
 
-function findVariant(raw: ScrydexRawCard, name: string): RawVariant | undefined {
+export function findScrydexVariant(raw: ScrydexRawCard, name: string): RawVariant | undefined {
   return raw.variants?.find(variant => stringValue(variant.name)?.toLowerCase() === name);
 }
 
@@ -201,7 +189,8 @@ function normalizePrinting(
   });
 
   const market = conditionPrices.find(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT);
-  const image = imageURL(variant?.images) ?? (variantKey == null ? imageURL(raw.images) : undefined);
+  const useCardImage = variantKey == null || game === CARD_GAME_MAP.POKEMON;
+  const image = imageURL(variant?.images) ?? (useCardImage ? imageURL(raw.images) : undefined);
   const rarity = stringValue(raw.rarity);
   const pricing: NormalizedPricingCard['pricing'] = {};
 
@@ -209,7 +198,7 @@ function normalizePrinting(
     game === CARD_GAME_MAP.POKEMON ? raw.artist : (variant?.artist ?? (variantKey == null ? raw.artist : undefined)),
   );
 
-  const variantName = game === CARD_GAME_MAP.ONE_PIECE ? stringValue(variant?.name) : undefined;
+  const variantName = stringValue(variant?.name);
 
   if (variantName != null) {
     pricing.variantName = variantName;
@@ -242,7 +231,7 @@ function normalizePrinting(
 
   return {
     card: {
-      id: variantKey == null ? parsed.data.id : parsed.data.id + ONE_PIECE_VARIANT_SEPARATOR + variantKey,
+      id: scrydexPricingId(parsed.data.id, variantKey),
       name: parsed.data.name,
       cardNumber,
       pricing,

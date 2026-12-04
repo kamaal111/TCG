@@ -15,13 +15,14 @@ import {
   type PricedCardResponse,
   PricedCardSchema,
 } from '../schemas/responses.ts';
-import { normalizeScrydexLookup, splitScrydexPricingId } from '../scrydex/normalize.ts';
+import { normalizeScrydexLookup } from '../scrydex/normalize.ts';
 import {
   type CardGame,
   isScrydexPricingSource,
   type NormalizedConditionPrice,
   type NormalizedPricing,
 } from '../types.ts';
+import { splitScrydexPricingId } from './variant-identity.ts';
 
 export function serializePricedCard(game: CardGame, row: CardPriceRow, baseURL: string): PricedCardResponse {
   const recovered =
@@ -108,7 +109,7 @@ function recoverScrydexPricing(row: CardPriceRow): NormalizedPricing | undefined
     return undefined;
   }
 
-  const { providerId, variantName } = splitScrydexPricingId(row.game, row.pricingCardId);
+  const { providerId, variantName } = splitScrydexPricingId(row.pricingCardId);
   const recovered = normalizeScrydexLookup(row.game, raw.data, variantName)?.card;
 
   return recovered?.id === row.pricingCardId && String(raw.data.id) === providerId ? recovered.pricing : undefined;

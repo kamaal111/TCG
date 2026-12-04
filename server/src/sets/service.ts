@@ -16,7 +16,6 @@ import {
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
-import { splitScrydexPricingId } from '../card-pricing/scrydex/normalize.ts';
 import type { CardGame } from '../card-pricing/types.ts';
 import type { HonoContext } from '../context.ts';
 import { decimalMicroUnits } from '../forex/conversion.ts';
@@ -38,6 +37,7 @@ import {
   type SearchSort,
 } from '../schemas/search-sort.ts';
 import { setPage } from './utils/pagination.ts';
+import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 
 interface ChecklistOrderInput {
   c: HonoContext;
@@ -337,14 +337,14 @@ function variantLabel(slot: Slot, printing: SetPrinting) {
     return {};
   }
 
-  const { providerId, variantName } = splitScrydexPricingId(printing.game, printing.pricingId);
+  const { providerId, variantName } = splitScrydexPricingId(printing.pricingId);
 
   if (variantName != null) {
     return { variant_name: variantName };
   }
 
   const hasNamedSibling = slot.printings.some(candidate => {
-    const sibling = splitScrydexPricingId(candidate.game, candidate.pricingId);
+    const sibling = splitScrydexPricingId(candidate.pricingId);
 
     return sibling.providerId === providerId && sibling.variantName != null;
   });

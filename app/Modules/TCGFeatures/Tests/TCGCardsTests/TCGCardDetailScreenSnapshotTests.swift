@@ -267,6 +267,7 @@ struct TCGCardDetailScreenSnapshotTests {
         let priced = PricedCard(
             id: "owned-conditions",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: card.game,
@@ -310,6 +311,7 @@ struct TCGCardDetailScreenSnapshotTests {
         let priced = PricedCard(
             id: "graded-only",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: card.game,

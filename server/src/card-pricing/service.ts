@@ -13,7 +13,6 @@ import {
   type PricingProviderOperation,
   type PricingSearchResult,
 } from './client.ts';
-import { ONE_PIECE_VARIANT_SEPARATOR } from './constants.ts';
 import { PRICING_LOCK_KEY_TYPE_MAP } from './coordinator.ts';
 import { CardPriceException, PricingCatalogUnavailable, PricingProviderUnavailable } from './exceptions.ts';
 import { normalizeCardLanguages } from './languages.ts';
@@ -47,6 +46,7 @@ import { searchPageKey } from './utils/pagination.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from './utils/pricing.ts';
 import { printingKey } from './utils/printing-key.ts';
 import { buildSearchQuery, normalizeCardNumber, normalizeName, queryKey, todayUTC } from './utils/query.ts';
+import { splitScrydexPricingId, variantGroupKey } from './utils/variant-identity.ts';
 import type { WishlistEntry } from '../wishlist/repository.ts';
 
 const PRICING_LOOKUP_CONCURRENCY = 4;
@@ -209,8 +209,7 @@ export class CardPricingService {
       return { matches: [], rangeMatches: [], generation, nextOffset: page.nextOffset };
     }
 
-    const pricingPrintings =
-      game === CARD_GAME_MAP.ONE_PIECE ? catalog.variantPrintings(game, pageIds) : page.printings;
+    const pricingPrintings = catalog.variantPrintings(game, pageIds);
 
     const ids = pricingPrintings.map(printing => printing.pricingId);
     const pricedOn = todayUTC();
@@ -293,7 +292,7 @@ export class CardPricingService {
       return printing.setName == null ? card : { ...card, set_name: printing.setName };
     });
 
-    const rangeMatches = game === CARD_GAME_MAP.ONE_PIECE ? [...pricedCards.values()] : [];
+    const rangeMatches = [...pricedCards.values()];
 
     return { matches, rangeMatches, generation, nextOffset: page.nextOffset };
   }
@@ -476,10 +475,7 @@ export class CardPricingService {
     const eligibleMatches = candidates.flatMap(candidate => {
       const row = rowsById.get(candidate.id);
 
-      if (
-        row == null ||
-        (card.game === CARD_GAME_MAP.ONE_PIECE && row.pricingCardId.includes(ONE_PIECE_VARIANT_SEPARATOR))
-      ) {
+      if (row == null || splitScrydexPricingId(row.pricingCardId).variantName != null) {
         return [];
       }
 
@@ -652,7 +648,10 @@ export class CardPricingService {
     const baseURL = this.c.get('config').PUBLIC_BASE_URL;
 
     return (row: CardPriceRow): PricedCardResponse => {
-      const card = serializePricedCard(game, row, baseURL);
+      const card = {
+        ...serializePricedCard(game, row, baseURL),
+        variant_group_key: variantGroupKey(game, row.pricingCardId, row.cardNumber),
+      };
 
       if (memberships == null) {
         return card;

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
+import { catalogSetPrinting } from '../../../scripts/set-catalog-refresh.ts';
 import { catalogPrintings } from '../../card-pricing/catalog-metadata.ts';
 import { PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
@@ -15,6 +16,69 @@ import { integrationTest } from '../../tests/fixtures.ts';
 import { encodeCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
 import { ChecklistResponseSchema, SetListResponseSchema } from '../schemas/responses.ts';
+
+integrationTest(
+  'counts a legacy Pokémon provider ID as an owned collector slot without choosing a finish',
+  async ({ createApp, db, user, authenticatedHeaders }) => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-legacy-pokemon-printing-'));
+    const file = path.join(directory, 'catalog.sqlite');
+    const game = 'pokemon';
+    const expansion = { id: 'xy2_ja', name: 'Wild Blaze' };
+
+    const raw = {
+      id: 'xy2_ja-1',
+      number: '1',
+      name: 'Caterpie',
+      language_code: 'JA',
+      expansion,
+      variants: [{ name: 'firstEdition' }, { name: 'unlimited' }],
+    };
+
+    try {
+      const rows = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, raw, new Map());
+
+      const onePieceRows = catalogPrintings(
+        'one_piece',
+        PRICING_SOURCES.SCRYDEX_REAL,
+        { id: 'OP01-016', name: 'Nami', number: '16', language_code: 'EN' },
+        new Map(),
+      );
+
+      await writeCatalog(file, [...rows, ...onePieceRows], undefined, {
+        expansions: [{ ...expansion, game, aliases: [] }],
+        printings: rows.map(row => catalogSetPrinting(raw, row)),
+      });
+      using catalog = new SQLiteCardCatalog(file);
+      const app = createApp({ cardCatalog: catalog });
+      const id = crypto.randomUUID();
+      await db.insert(card).values({
+        id,
+        userId: user.userId,
+        game,
+        name: raw.name,
+        setName: expansion.name,
+        cardNumber: raw.number,
+        pricingCardId: raw.id,
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+      });
+      await db.insert(cardConditionQuantity).values({ cardId: id, condition: 'near_mint', quantity: 1 });
+
+      const route = '/app-api/sets/pokemon/xy2_ja/cards';
+      const slots = await app.request(route, { headers: authenticatedHeaders });
+      expect(slots.status).toBe(200);
+      expect(ChecklistResponseSchema.parse(await slots.json()).entries).toMatchObject([{ number: '1', owned: true }]);
+
+      const printings = await app.request(`${route}?view=printings`, { headers: authenticatedHeaders });
+      expect(printings.status).toBe(200);
+      expect(ChecklistResponseSchema.parse(await printings.json()).entries).toMatchObject([
+        { variant_name: 'firstedition', owned: false },
+        { variant_name: 'unlimited', owned: false },
+      ]);
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  },
+);
 
 integrationTest(
   'sorts filtered checklist printings before paging and keeps collector-number order available',

@@ -297,6 +297,7 @@ public struct ConditionEstimate: Codable, Hashable, Sendable {
 public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     public let id: String
     public let printingKey: String?
+    public let variantGroupKey: String?
     public var isWishlisted: Bool?
     public let catalogSets: [CatalogSetReference]?
     public let game: ClientCardGame
@@ -318,6 +319,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: String,
         printingKey: String?,
+        variantGroupKey: String?,
         isWishlisted: Bool?,
         catalogSets: [CatalogSetReference]?,
         game: ClientCardGame,
@@ -338,6 +340,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     ) {
         self.id = id
         self.printingKey = printingKey
+        self.variantGroupKey = variantGroupKey
         self.isWishlisted = isWishlisted
         self.catalogSets = catalogSets
         self.game = game
@@ -362,6 +365,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
         case marketEstimate = "market"
         case conditionEstimates = "condition_values"
         case printingKey = "printing_key"
+        case variantGroupKey = "variant_group_key"
         case isWishlisted = "is_wishlisted"
         case catalogSets = "catalog_sets"
         case setName = "set_name"

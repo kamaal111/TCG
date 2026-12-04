@@ -9,8 +9,9 @@ import {
   type PricingSearchResult,
 } from '../client.ts';
 import { type CardGame, type PricingCardRecord, type PricingSearchOptions, PRICING_SOURCES } from '../types.ts';
-import { normalizeScrydexLookup, normalizeScrydexSearch, splitScrydexPricingId } from './normalize.ts';
+import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
 import { buildScrydexIdBatches, buildScrydexQuery } from './query.ts';
+import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
 const CATALOG_BATCH_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -100,7 +101,7 @@ export class RealScrydexClient implements PricingClient {
   }
 
   async getCardById(game: CardGame, id: string): Promise<PricingClientResult<PricingCardRecord | null>> {
-    const { providerId, variantName } = splitScrydexPricingId(game, id);
+    const { providerId, variantName } = splitScrydexPricingId(id);
     const result = await this.client.getCardById(game, providerId);
 
     if (result.isErr()) {

@@ -2,7 +2,6 @@ import { compactMap } from '@kamaalio/kamaal/arrays';
 
 import type { HonoContext } from '../context.ts';
 import type { PricedCardResponse } from './schemas/responses.ts';
-import { CARD_GAME_MAP } from './types.ts';
 import type { Currency } from '../forex/currencies.ts';
 import {
   displayPriceHeadline,
@@ -10,7 +9,6 @@ import {
   formatDisplayPrice,
   type ForexDisplayContext,
 } from '../forex/display.ts';
-import { normalizeCardNumber } from './utils/query.ts';
 
 export async function displayPricingResults(
   c: HonoContext,
@@ -34,25 +32,25 @@ export function displayVariantPriceRanges(
   const ranges = new Map<string, Map<Currency, { minimum: number; maximum: number }>>();
 
   for (const variant of completeVariants) {
-    if (variant.game !== CARD_GAME_MAP.ONE_PIECE || variant.headline == null) {
+    if (variant.variant_group_key == null || variant.headline == null) {
       continue;
     }
 
     const headline = displayPriceHeadline(variant.headline, display);
-    const number = normalizeCardNumber(variant.card_number);
-    const byCurrency = ranges.get(number) ?? new Map();
+    const key = variant.variant_group_key;
+    const byCurrency = ranges.get(key) ?? new Map();
     const range = byCurrency.get(headline.currency);
     const amount = headline.amount;
     byCurrency.set(headline.currency, {
       minimum: Math.min(range?.minimum ?? amount, amount),
       maximum: Math.max(range?.maximum ?? amount, amount),
     });
-    ranges.set(number, byCurrency);
+    ranges.set(key, byCurrency);
   }
 
   const headlines = new Map<string, string>();
 
-  for (const [number, byCurrency] of ranges) {
+  for (const [key, byCurrency] of ranges) {
     const currency = byCurrency.has(display.currency) ? display.currency : byCurrency.keys().next().value;
     const range = currency != null ? byCurrency.get(currency) : undefined;
 
@@ -61,7 +59,7 @@ export function displayVariantPriceRanges(
     }
 
     headlines.set(
-      number,
+      key,
       formatDisplayPrice({ amount: range.minimum, currency }, display.format, {
         maximum: range.maximum,
         conversionUnavailable: currency !== display.currency,
@@ -70,11 +68,11 @@ export function displayVariantPriceRanges(
   }
 
   return entries.map(card => {
-    if (card.game !== CARD_GAME_MAP.ONE_PIECE || card.display == null) {
+    if (card.variant_group_key == null || card.display == null) {
       return card;
     }
 
-    const headlineText = headlines.get(normalizeCardNumber(card.card_number));
+    const headlineText = headlines.get(card.variant_group_key);
 
     if (headlineText == null) {
       return card;

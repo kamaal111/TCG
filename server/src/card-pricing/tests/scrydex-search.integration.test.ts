@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { ScrydexRawCard } from '@tcg/scrydex';
 import { eq } from 'drizzle-orm';
 
-import { createTestScrydexClient } from './utils.ts';
+import { createTestScrydexClient, XERNEAS } from './utils.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
 import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
 import { CardsListResponseSchema, CardWithPriceSchema, OwnedCardPricesSchema } from '../../cards/schemas/responses.ts';
@@ -215,6 +215,84 @@ describe('Scrydex search through the authenticated pricing API', () => {
         { id: printing.id, name: matchingCard.name, card_number: matchingCard.printed_number },
       ]);
       expect(search.transport.queries).toEqual([spaced, hyphenated]);
+    },
+  );
+
+  integrationTest(
+    'caches Xerneas variants from provider search and refreshes the selected reverse holofoil',
+    async ({ createApp, db, user, authenticatedHeaders }) => {
+      const paths: string[] = [];
+
+      const pricingClient = createTestScrydexClient(async input => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        paths.push(url.pathname);
+
+        if (url.pathname === '/pokemon/v1/cards') {
+          return Response.json({ data: [XERNEAS] });
+        }
+
+        expect(url.pathname).toBe('/pokemon/v1/cards/swsh8a_ja-12');
+
+        return Response.json({
+          data: {
+            ...XERNEAS,
+            variants: [
+              XERNEAS.variants[0],
+              {
+                name: 'reverseHolofoil',
+                prices: [{ condition: 'NM', type: 'raw', currency: 'USD', low: 10, market: 11 }],
+              },
+            ],
+          },
+        });
+      }, {});
+
+      const app = createApp({ pricingClient });
+      const path = `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&query=012%2F028&search_by=card`;
+      const oldCacheKey = queryKey('pokemon', XERNEAS.printed_number, { languages: [], searchBy: 'card' });
+      await db.insert(cardPriceSearch).values({
+        game: 'pokemon',
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+        queryKey: `page-v1|0|${oldCacheKey}`,
+        pricedOn: todayUTC(),
+        pricingCardIds: [],
+      });
+
+      const first = await app.request(path, { headers: authenticatedHeaders });
+      expect(first.status).toBe(200);
+      const results = PricingSearchResponseSchema.parse(await first.json());
+      expect(results.entries.map(({ variant_name }) => variant_name)).toEqual(['holofoil', 'reverseHolofoil']);
+      const [holofoil, reverse] = results.entries;
+      assert(holofoil != null && reverse != null);
+      expect(reverse.variant_group_key).toBe(holofoil.variant_group_key);
+      expect(reverse.printing_key).not.toBe(holofoil.printing_key);
+      expect(reverse.image_url).toEqual(expect.any(String));
+      expect(reverse.image_url).toBe(holofoil.image_url);
+      const cached = await app.request(path, { headers: authenticatedHeaders });
+      expect(cached.status).toBe(200);
+      expect(PricingSearchResponseSchema.parse(await cached.json())).toEqual(results);
+      expect(paths).toEqual(['/pokemon/v1/cards']);
+
+      const saved = await createTestCard(app, user.sessionToken, {
+        game: 'pokemon',
+        name: XERNEAS.name,
+        set_name: XERNEAS.expansion.name,
+        card_number: XERNEAS.printed_number,
+        priced_card_id: reverse.id,
+        purchases: [{ condition: 'near_mint', quantity: 1, purchase_price: null, currency: null }],
+      });
+
+      expect(await db.query.card.findFirst({ where: { id: saved.id } })).toMatchObject({
+        pricingCardId: 'swsh8a_ja-12|variant|reverseholofoil',
+      });
+
+      await db.update(cardPrice).set({ pricedOn: '2025-01-01' }).where(eq(cardPrice.pricedOn, todayUTC()));
+      const refreshed = await requestOwnedPrices(app, authenticatedHeaders, [saved.id]);
+      expect(refreshed.status).toBe(200);
+      expect(OwnedCardPricesSchema.parse(await refreshed.json()).prices).toMatchObject([
+        { id: saved.id, price: { priced_card: { variant_name: 'reverseHolofoil', market: { market: 11 } } } },
+      ]);
+      expect(paths).toEqual(['/pokemon/v1/cards', '/pokemon/v1/cards/swsh8a_ja-12']);
     },
   );
 
