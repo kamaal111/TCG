@@ -1,0 +1,64 @@
+server/src/sets/constants.ts
+  s_d80cab80c10e04::t_558def83109db5 7-12
+server/src/sets/schemas/params.ts
+  s_d80cab80c10e04::t_558def83109db5 8
+  s_d80cab80c10e04::t_a157479fbe8d65 36-39
+server/src/sets/service.ts
+  s_d80cab80c10e04::t_558def83109db5 16,102,118,120-127,141
+  s_d80cab80c10e04::t_6b5fb2203b3843 129-130,135-138
+  s_d80cab80c10e04::t_1731bf32be3616 128,131-134,139-140,142-148
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/TCGSetsScreen.swift
+  s_d80cab80c10e04::t_eb9bc6145105c5 97,99-107,112-150,163,192,196-197,201
+  s_d80cab80c10e04::t_20d2d017739cd9 187
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_d80cab80c10e04::t_a157479fbe8d65 2227,2231-2239
+  s_d80cab80c10e04::t_54811a4b446519 2240
+app/Modules/TCGFeatures/Sources/TCGSets/TCGSets.swift
+  s_d80cab80c10e04::t_ca5aee78aa9252 15,25-34,170-171,175
+  s_d80cab80c10e04::t_dfa0ebd5d2f7d6 177-183
+server/src/sets/tests/sets.integration.test.ts
+  s_d80cab80c10e04::t_6b5fb2203b3843 310,315-317,325,349,353,455,459,479-484
+  s_d80cab80c10e04::t_30d6a018e4dd36 17,309,311-314,318-324,326-348,350-352,354-356,456-458,460-467
+app/Modules/TCGFeatures/Sources/TCGSets/Views/TCGSetsScreenModel.swift
+  s_d80cab80c10e04::t_eb9bc6145105c5 11,17-23,27-28,59-61,114-116,123-126,132-133,139-141,157-158,167,189,203-204
+  s_d80cab80c10e04::t_f16e629b148e69 110
+  s_d80cab80c10e04::t_dfa0ebd5d2f7d6 127-131,134-138
+  s_d80cab80c10e04::t_20d2d017739cd9 69-74
+app/Modules/TCGClient/Sources/TCGClient/TCGSetsClient.swift
+  s_d80cab80c10e04::t_ca5aee78aa9252 135-145,150-151,174-182,221-222,227,235-236
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenModelTests.swift
+  s_d80cab80c10e04::t_30d6a018e4dd36 89,97
+  s_d80cab80c10e04::t_9d7bd47e0de7cf 90-91,564,624,631
+  s_d80cab80c10e04::t_20d2d017739cd9 39-88,92-96,98-110,567-568,574-575,597-598,602-603,605,618-623,625,632-641
+  s_d80cab80c10e04::t_8b6418e297f220 642
+app/Modules/TCGFeatures/Sources/TCGSets/Localizable.xcstrings
+  s_d80cab80c10e04::t_d997c4709cc336 13-15,22-30,49-51,64-66,76-77
+  s_d80cab80c10e04::t_0e799b4c848f1a 78
+server/docs/api.md
+  s_d80cab80c10e04::t_558def83109db5 166-169
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGSetsClient.swift
+  s_d80cab80c10e04::t_ca5aee78aa9252 7-8,11
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenSnapshotTests.swift
+  s_d80cab80c10e04::t_20d2d017739cd9 126-127,130
+server/src/sets/routes/list-sets.ts
+  s_d80cab80c10e04::t_558def83109db5 6,13
+app/Modules/TCGClient/Tests/TCGClientTests/TCGSetsClientTests.swift
+  s_d80cab80c10e04::t_30d6a018e4dd36 10-40
+  s_d80cab80c10e04::t_9d3ad3b59f7564 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76a5c919041f30be8e64dbcfd07afcae129f6577",
+  "prompts": {},
+  "sessions": {
+    "s_d80cab80c10e04": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2404c-6b73-78e3-b283-f08dff6de4a3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
