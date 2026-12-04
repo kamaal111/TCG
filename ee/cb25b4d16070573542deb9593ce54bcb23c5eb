@@ -1,0 +1,32 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_387c22bf1540fa::t_73cc1d9c980975 186-211,213-224
+  s_387c22bf1540fa::t_039ffc65d4697e 212
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardDetailScreen.swift
+  s_387c22bf1540fa::t_039ffc65d4697e 226-232
+  s_387c22bf1540fa::t_d2f9774a035ed6 171,224-225
+  s_fc888ff97f9784::t_9f760b36d0eeda 233-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eecb25b4d16070573542deb9593ce54bcb23c5eb",
+  "prompts": {},
+  "sessions": {
+    "s_387c22bf1540fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a241a2-0aee-79b3-9f36-72366c309fe1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_fc888ff97f9784": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24191-81bd-7ef3-a632-365fe5fd7d2f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
