@@ -16,9 +16,10 @@ import {
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
-import type { CardGame } from '../card-pricing/types.ts';
+import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import type { HonoContext } from '../context.ts';
 import { decimalMicroUnits } from '../forex/conversion.ts';
+import { illustratorMatchKey } from '../schemas/illustrator-filter.ts';
 import { serializePage } from '../schemas/pagination.ts';
 import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
 import { parseCardNumberAlias } from '../utils/card-search-query.ts';
@@ -158,7 +159,7 @@ export class SetsService {
 
   async checklist(
     { game, set_id }: SetPath,
-    { filter: requestedFilter, order, cursor, rarity, query, view, sort }: ChecklistQuery,
+    { filter: requestedFilter, order, cursor, rarity, illustrator, query, view, sort }: ChecklistQuery,
   ) {
     const filter = requestedFilter ?? SET_CHECKLIST_FILTER_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
@@ -175,7 +176,8 @@ export class SetsService {
     const usesCatalogOrder = 'orderSlots' in ordering;
     const descending = isDescendingSort(selectedSort);
     const rarityScope = rarityCursorScope(rarity);
-    const selected = new Set(rarity);
+    const selectedRarities = new Set(rarity);
+    const selectedIllustrators = new Set(illustrator?.map(illustratorMatchKey));
     const search = normalizeSetSearch(query ?? '');
     const alias = parseCardNumberAlias(game, search);
     const inferredNumber = alias?.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
@@ -189,19 +191,27 @@ export class SetsService {
       ...(individual ? [view] : []),
       ...(usesCatalogOrder && descending ? [SORT_DIRECTION_MAP.DESCENDING] : []),
       ...(rarityScope != null ? [rarityScope] : []),
+      ...(selectedIllustrators.size === 0
+        ? []
+        : [['illustrator', crypto.hash('sha256', JSON.stringify([...selectedIllustrators].sort()))]]),
       ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
       ...(inferredNumber != null ? [['number', inferredNumber]] : []),
     ];
 
     const slots = usesCatalogOrder ? ordering.orderSlots(checklist.slots, descending) : checklist.slots;
 
-    const matchesRarity = (printing: SetPrinting) => {
-      return selected.size === 0 || (printing.rarity != null && selected.has(printing.rarity));
+    const matchesPrinting = (slot: Slot, printing: SetPrinting) => {
+      return (
+        (selectedRarities.size === 0 || (printing.rarity != null && selectedRarities.has(printing.rarity))) &&
+        (selectedIllustrators.size === 0 ||
+          (printing.illustrator != null && selectedIllustrators.has(illustratorMatchKey(printing.illustrator)))) &&
+        matchesChecklistCard(slot, printing, search, inferredNumber)
+      );
     };
 
     const rows: ChecklistRow[] = individual
       ? slots.flatMap(slot => slot.printings.map(printing => ({ slot, printing })))
-      : slots.map(slot => ({ slot, printing: slot.printings.find(matchesRarity) }));
+      : slots.map(slot => ({ slot, printing: slot.printings.find(printing => matchesPrinting(slot, printing)) }));
 
     const isOwned = (slot: Slot, printing: SetPrinting) => {
       return individual ? owned.printings.has(printing) : owned.slots.has(slot);
@@ -216,9 +226,7 @@ export class SetsService {
         filter === SET_CHECKLIST_FILTER_MAP.ALL ||
         (filter === SET_CHECKLIST_FILTER_MAP.OWNED) === isOwned(slot, printing);
 
-      return (
-        matchesOwnership && matchesRarity(printing) && matchesChecklistCard(slot, printing, search, inferredNumber)
-      );
+      return matchesOwnership && (!individual || matchesPrinting(slot, printing));
     };
 
     const ordered = usesCatalogOrder
@@ -263,6 +271,17 @@ export class SetsService {
       available_rarities:
         cursor == null
           ? rarityChoices(checklist.slots.values().flatMap(slot => slot.printings.map(printing => printing.rarity)))
+          : undefined,
+      available_illustrators:
+        cursor == null && game === CARD_GAME_MAP.POKEMON
+          ? [
+              ...new Set(
+                checklist.slots
+                  .values()
+                  .flatMap(slot => slot.printings)
+                  .flatMap(({ illustrator }) => (illustrator == null ? [] : [illustrator])),
+              ),
+            ].sort()
           : undefined,
       set: summarize(
         checklist.expansion,

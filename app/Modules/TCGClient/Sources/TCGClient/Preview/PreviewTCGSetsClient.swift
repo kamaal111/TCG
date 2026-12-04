@@ -28,17 +28,26 @@ struct PreviewTCGSetsClient: TCGSetsClient {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         guard let set = Self.sample(for: game), set.summary.id == setID else { return .failure(.notFound) }
         let query = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let searchableFields = [set.card.name, set.card.printedNumber, set.card.number]
+        let illustrator = game == .pokemon ? set.printing.illustrator : nil
+        let searchableFields =
+            [set.card.name, set.card.printedNumber, set.card.number] + [illustrator].compactMap { $0 }
         let matchesSearch = query.isEmpty || searchableFields.contains { $0.localizedCaseInsensitiveContains(query) }
-        let matchesFilters = filter != .owned && rarity.matches(set.printing.rarity)
+        let matchesIllustrator =
+            illustrators.labels.isEmpty
+            || illustrator.map { credit in
+                illustrators.labels.contains { $0.caseInsensitiveCompare(credit) == .orderedSame }
+            } == true
+        let matchesFilters = filter != .owned && rarity.matches(set.printing.rarity) && matchesIllustrator
         let cards = cursor == nil && matchesSearch && matchesFilters ? [set.card] : []
         return .success(
             .init(
                 availableRarities: Set([set.printing.rarity].compactMap { $0 }),
+                availableIllustrators: game == .pokemon ? Set([illustrator].compactMap { $0 }) : nil,
                 cards: .init(entries: cards, nextCursor: nil),
                 set: set.summary
             )

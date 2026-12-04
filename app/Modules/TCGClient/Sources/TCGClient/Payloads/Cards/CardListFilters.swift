@@ -45,5 +45,5 @@ public struct CardListFilters: Codable, Hashable, Sendable {
 
     var setNameParameters: [String]? { setNames.isEmpty ? nil : setNames.sorted() }
 
-    var illustratorParameters: [String]? { illustrators.isEmpty ? nil : illustrators.sorted() }
+    var illustratorParameters: [String]? { CardFilterSelection(labels: illustrators).queryParameters }
 }

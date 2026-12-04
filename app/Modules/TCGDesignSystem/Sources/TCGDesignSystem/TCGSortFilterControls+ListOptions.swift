@@ -78,16 +78,43 @@ extension TCGSortFilterControls {
             selection: Binding<ListOptions>
         ) -> Self {
             let binding = Binding(get: { selection.wrappedValue[key] }, set: { selection.wrappedValue[key] = $0 })
+            return choices(id: key.name, title: title, available: available, clearLabel: clearLabel, selection: binding)
+        }
+
+        @MainActor
+        public static func illustrators(
+            game: ClientCardGame?,
+            available: Set<String>,
+            selection: Binding<Set<String>>
+        ) -> Self {
+            choices(
+                id: "illustrator",
+                title: Text("Illustrators", bundle: .module),
+                available: game == .onePiece
+                    ? [] : CardFilterSelection(labels: selection.wrappedValue).choices(in: available),
+                clearLabel: nil,
+                selection: selection
+            )
+        }
+
+        @MainActor
+        private static func choices(
+            id: String,
+            title: Text,
+            available: [String],
+            clearLabel: Text?,
+            selection: Binding<Set<String>>
+        ) -> Self {
             return Self(
                 control: .multiple(
-                    id: key.name,
+                    id: id,
                     title: title,
                     choices: available,
-                    selection: binding,
+                    selection: selection,
                     clearLabel: clearLabel,
                     label: { Text(verbatim: $0) }
                 ),
-                summary: TCGSortFilterControls.selectedNamesSummary(for: binding.wrappedValue)
+                summary: TCGSortFilterControls.selectedNamesSummary(for: selection.wrappedValue)
             )
         }
     }

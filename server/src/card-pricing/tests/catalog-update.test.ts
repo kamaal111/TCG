@@ -308,6 +308,7 @@ it('refreshes set records, rarity, and illustrator search in one provider pass',
   expect(catalog.availableRarities(CARD_GAME_MAP.POKEMON, [])).toEqual(['Rare Holo']);
   expect(catalog.availableRarities(CARD_GAME_MAP.ONE_PIECE, [])).toEqual(['Common']);
   expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.printings[0]?.rarity).toBe('Rare Holo');
+  expect(catalog.setInventory(CARD_GAME_MAP.POKEMON)?.printings[0]?.illustrator).toBe('Ken Sugimori');
   expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.rarity).toBe('Common');
   expect(catalog.supportsIllustratorSearch).toBe(true);
   expect(
@@ -530,6 +531,7 @@ it('refreshes only sets with changed card counts and reuses discovered expansion
     number: '1',
     language_code: 'EN',
     expansion: updated,
+    artist: 'Ken Sugimori',
   };
 
   const fetch = vi
@@ -554,6 +556,12 @@ it('refreshes only sets with changed card counts and reuses discovered expansion
   expect(queries).toEqual([null, null, '!expansion.id:base']);
   expect(result.inventory.expansions.map(set => set.providerRecord)).toEqual([updated]);
   expect(result.inventory.printings.map(row => row.pricingId)).toEqual(['base-1']);
+
+  const refreshed = path.join(path.dirname(parent), 'refreshed.sqlite');
+  await writeCatalog(refreshed, result.rows, output, { scopedInventory: result.inventory });
+  using updatedCatalog = new SQLiteCardCatalog(refreshed);
+  expect(updatedCatalog.setInventory(CARD_GAME_MAP.POKEMON)?.printings[0]?.illustrator).toBe('Ken Sugimori');
+  expect(updatedCatalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.pricingId).toBe('OP01-016');
 
   const resumed = await fetchChangedCatalogSets(output, client, 0, archive);
 

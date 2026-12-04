@@ -4,10 +4,13 @@ import TCGDesignSystem
 
 struct SetChecklistHeader: View {
     let summary: CatalogSetSummary?
+    let game: ClientCardGame
     @Binding var filter: CatalogChecklistFilter
     @Binding var order: CardListSort
     let availableRarities: Set<String>
     @Binding var rarity: CardFilterSelection
+    let availableIllustrators: Set<String>
+    @Binding var illustrators: Set<String>
 
     var body: some View {
         if let summary {
@@ -28,7 +31,8 @@ struct SetChecklistHeader: View {
                 ),
                 .ownership(selection: $filter),
                 .rarity(available: availableRarities, selection: $rarity),
-            ]
+            ],
+            options: [.illustrators(game: game, available: availableIllustrators, selection: $illustrators)]
         )
     }
 }

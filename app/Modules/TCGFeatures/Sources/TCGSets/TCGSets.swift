@@ -26,7 +26,8 @@ public final class TCGSets {
             query: String?,
             filter: CatalogChecklistFilter,
             sort: CardListSort,
-            rarities: [String]?
+            rarities: [String]?,
+            illustrators: [String]?
         )
 
         static func list(
@@ -46,7 +47,8 @@ public final class TCGSets {
             query: String?,
             filter: CatalogChecklistFilter,
             sort: CardListSort,
-            rarity: CardFilterSelection
+            rarity: CardFilterSelection,
+            illustrators: CardFilterSelection
         ) -> Self {
             .checklist(
                 game: destination.game,
@@ -54,7 +56,8 @@ public final class TCGSets {
                 query: query,
                 filter: filter,
                 sort: sort,
-                rarities: rarity.queryParameters
+                rarities: rarity.queryParameters,
+                illustrators: illustrators.queryParameters
             )
         }
     }
@@ -199,6 +202,7 @@ public final class TCGSets {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogChecklistPage>, CatalogSetsError> {
@@ -207,7 +211,8 @@ public final class TCGSets {
             query: query,
             filter: filter,
             sort: sort,
-            rarity: rarity
+            rarity: rarity,
+            illustrators: illustrators
         )
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
             let response = await self.client.checklist(
@@ -217,6 +222,7 @@ public final class TCGSets {
                 filter: filter,
                 sort: sort,
                 rarity: rarity,
+                illustrators: illustrators,
                 cursor: cursor
             )
             return response.map(Page.checklist)

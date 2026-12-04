@@ -17,6 +17,7 @@ import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
 import { findScrydexVariant } from '../src/card-pricing/scrydex/normalize.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { readEnglishSearchAlias } from '../src/card-pricing/utils/english-search-alias.ts';
+import { IllustratorNameSchema } from '../src/card-pricing/utils/illustrator.ts';
 import { splitScrydexPricingId } from '../src/card-pricing/utils/variant-identity.ts';
 import {
   SetExpansionSchema,
@@ -137,6 +138,7 @@ export function catalogSetPrinting(raw: ScrydexRawCard, row: CatalogPrinting): S
     setId: setKey,
     pricingId,
     rarity,
+    illustrator: game === CARD_GAME_MAP.POKEMON ? IllustratorNameSchema.safeParse(raw.artist).data : undefined,
     number: game === CARD_GAME_MAP.ONE_PIECE ? printedNumber.toUpperCase() : collectorNumber,
     name: raw.name,
     printedNumber,

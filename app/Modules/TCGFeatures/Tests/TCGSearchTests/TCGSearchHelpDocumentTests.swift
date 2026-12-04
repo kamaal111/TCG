@@ -54,6 +54,10 @@ struct TCGSearchHelpDocumentTests {
         #expect(checklist.contains("Owned or Missing"))
         #expect(checklist.contains("OP09-069"))
         #expect(!checklist.contains("246/193"))
+        #expect(!checklist.contains("Illustrators"))
+        let pokemon = TCGSearchHelpDocument.markdown(for: .checklist(game: .pokemon))
+        #expect(pokemon.contains("part of an illustrator’s name"))
+        #expect(pokemon.contains("**Illustrators**"))
     }
 
     @Test(arguments: TCGSearchHelpDocument.Section.allCases)
