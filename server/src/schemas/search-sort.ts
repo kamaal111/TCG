@@ -8,15 +8,11 @@ import { z } from 'zod';
 import type { HonoContext, HonoEnvironment } from '../context.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
 
-export const CARD_SORT_MAP = {
+export const SEARCH_SORT_MAP = {
   PRICE_ASCENDING: 'price_asc',
   PRICE_DESCENDING: 'price_desc',
   NAME_ASCENDING: 'name_asc',
   NAME_DESCENDING: 'name_desc',
-} as const;
-
-export const SEARCH_SORT_MAP = {
-  ...CARD_SORT_MAP,
   COLLECTOR_NUMBER_ASCENDING: 'collector_number_asc',
   COLLECTOR_NUMBER_DESCENDING: 'collector_number_desc',
 } as const;
@@ -29,8 +25,6 @@ export const SORT_FIELD_MAP = {
 
 export const SORT_DIRECTION_MAP = { ASCENDING: 'asc', DESCENDING: 'desc' } as const;
 
-export type CardSearchSort = (typeof CARD_SORT_MAP)[keyof typeof CARD_SORT_MAP];
-
 export type SearchSort = (typeof SEARCH_SORT_MAP)[keyof typeof SEARCH_SORT_MAP];
 
 // The wire values encode the field and the direction. Each direction shares the same field rules.
@@ -40,13 +34,11 @@ export function searchSortField(sort: SearchSort) {
   return SortFieldSchema.parse(sort.slice(0, sort.lastIndexOf('_')));
 }
 
-export function searchSortFields<Choices extends Record<string, SearchSort>>(choices: Choices, defaultOrder?: string) {
-  return {
-    sort: z
-      .enum(choices)
-      .optional()
-      .meta({ description: `One result order. Omit for ${defaultOrder ?? 'the default order'}.` }),
-  };
+export function searchSortSchema<Choice extends string>(choices: readonly Choice[], defaultOrder?: string) {
+  return z
+    .enum(choices)
+    .optional()
+    .meta({ description: `One result order. Omit for ${defaultOrder ?? 'the default order'}.` });
 }
 
 export function validateSearchSort(otherOrderParameter?: string): MiddlewareHandler<HonoEnvironment> {
@@ -64,15 +56,15 @@ export function validateSearchSort(otherOrderParameter?: string): MiddlewareHand
   };
 }
 
-export function isPriceSort(sort: SearchSort | undefined): boolean {
+function isPriceSort(sort: string | undefined): boolean {
   return sort?.startsWith(`${SORT_FIELD_MAP.PRICE}_`) ?? false;
 }
 
-export function isDescendingSort(sort: SearchSort): boolean {
+export function isDescendingSort(sort: string): boolean {
   return sort.endsWith(`_${SORT_DIRECTION_MAP.DESCENDING}`);
 }
 
-export async function searchSortDisplay(c: HonoContext, sort: SearchSort | undefined) {
+export async function searchSortDisplay(c: HonoContext, sort: string | undefined) {
   if (!isPriceSort(sort)) {
     return undefined;
   }
@@ -99,11 +91,11 @@ export const sortCursorFields = {
 };
 
 export function searchSortScope(
-  sort: SearchSort | undefined,
+  sort: string | undefined,
   display: ForexDisplayContext | undefined,
   filters: readonly unknown[],
 ) {
-  // Only explicit sorts need a scope. Price cursors also depend on the exchange-rate snapshot.
+  // Price cursors also depend on the exchange-rate snapshot.
   return sort != null
     ? crypto.hash('sha256', JSON.stringify([sort, display?.currency, display?.snapshot?.date, filters]))
     : undefined;
@@ -112,29 +104,15 @@ export function searchSortScope(
 export function validateSortCursor(
   cursor: { sortScope?: string; sortValue?: string } | undefined,
   scope: string | undefined,
-  sort: SearchSort | undefined,
+  accepts: (value: string | undefined) => boolean,
 ) {
   if (cursor == null) {
     return;
   }
 
-  const validValue = validSortCursorValue(sort, cursor.sortValue);
-
-  if (cursor.sortScope !== scope || !validValue) {
+  if (cursor.sortScope !== scope || !accepts(cursor.sortValue)) {
     throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
   }
-}
-
-function validSortCursorValue(sort: SearchSort | undefined, value: string | undefined) {
-  if (sort == null) {
-    return value == null;
-  }
-
-  if (isPriceSort(sort)) {
-    return value == null || /^\d+(\.\d{1,6})?$/.test(value);
-  }
-
-  return value != null;
 }
 
 // The input supplies the tie order. Compute each sort key once and leave missing keys last.

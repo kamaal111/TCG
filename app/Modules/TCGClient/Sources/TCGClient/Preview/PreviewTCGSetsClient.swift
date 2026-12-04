@@ -5,10 +5,12 @@ struct PreviewTCGSetsClient: TCGSetsClient {
         game: ClientCardGame,
         query: String?,
         section: CatalogSetListSection,
-        sort: CatalogSetListSort?,
+        options: ListOptions,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        guard section != .inProgress, cursor == nil, let set = Self.sample(for: game) else {
+        guard section != .inProgress, !options[CatalogSetListOptions.ownedOnly], cursor == nil,
+            let set = Self.sample(for: game)
+        else {
             return .success(.init(entries: [], nextCursor: nil))
         }
         let query = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

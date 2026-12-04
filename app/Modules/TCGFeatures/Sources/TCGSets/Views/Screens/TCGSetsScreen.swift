@@ -94,7 +94,11 @@ public struct TCGSetsScreen<AddForm: View>: View {
             hidesScrollBackground: false,
             onRefresh: refresh
         ) {
-            sortFilterControls
+            TCGSortFilterControls(
+                summary: [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)],
+                controls: [.game(selection: gameBinding)],
+                options: listOptions
+            )
         } content: {
             if let flatSection = request.flatSection {
                 section(flatSection, grouped: false)
@@ -109,43 +113,28 @@ public struct TCGSetsScreen<AddForm: View>: View {
         }
     }
 
-    private var sortFilterControls: some View {
-        var summary = [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)]
-        if let sort = model.sort { summary.append(sortLabel(sort)) }
-        if model.ownedOnly { summary.append(ownershipLabel(true)) }
-        @Bindable var model = model
-        return TCGSortFilterControls(
-            summary: summary,
-            controls: [
-                .game(selection: gameBinding),
-                .single(
-                    id: "sort",
-                    title: Text("Sort", bundle: .module),
-                    choices: [nil] + CatalogSetListSort.allCases.map { Optional($0) },
-                    selection: $model.sort,
-                    label: sortLabel
-                ),
-                .single(
-                    id: "ownership",
-                    title: Text("Ownership", bundle: .module),
-                    choices: [false, true],
-                    selection: $model.ownedOnly,
-                    label: ownershipLabel
-                ),
-            ]
-        )
-    }
-
-    private func sortLabel(_ sort: CatalogSetListSort?) -> Text {
-        switch sort {
-        case nil: Text("Catalog order", bundle: .module)
-        case .ownedCountAscending: Text("Cards owned, low to high", bundle: .module)
-        case .ownedCountDescending: Text("Cards owned, high to low", bundle: .module)
-        }
-    }
-
-    private func ownershipLabel(_ ownedOnly: Bool) -> Text {
-        ownedOnly ? Text("My sets only", bundle: .module) : Text("All sets", bundle: .module)
+    private var listOptions: [TCGSortFilterControls.ListOption] {
+        [
+            .sort(
+                [
+                    .init(
+                        key: CatalogSetListOptions.ownedCount,
+                        ascending: Text("Cards owned, low to high", bundle: .module),
+                        descending: Text("Cards owned, high to low", bundle: .module)
+                    )
+                ],
+                title: Text("Sort", bundle: .module),
+                defaultLabel: Text("Catalog order", bundle: .module),
+                selection: $model.options
+            ),
+            .flag(
+                CatalogSetListOptions.ownedOnly,
+                title: Text("Ownership", bundle: .module),
+                enabled: Text("My sets only", bundle: .module),
+                disabled: Text("All sets", bundle: .module),
+                selection: $model.options
+            ),
+        ]
     }
 
     private func refresh() async {

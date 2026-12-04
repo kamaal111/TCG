@@ -36,7 +36,23 @@ struct TCGSetsScreenModelTests {
         let decoded = try JSONDecoder().decode(TCGSets.Scope.self, from: legacy)
 
         #expect(decoded == .list(game: .pokemon, query: "Ascended", inProgress: false, groupingVersion: nil))
-        #expect(decoded != .list(game: .pokemon, query: "Ascended", section: .all, sort: nil))
+        #expect(decoded != .list(game: .pokemon, query: "Ascended", section: .all, options: .init()))
+
+        let priorSort = Data(
+            #"{"orderedList":{"game":"pokemon","query":"Ascended","section":"all_sets","sort":"owned_count_asc"}}"#.utf8
+        )
+        let decodedSort = try JSONDecoder().decode(TCGSets.Scope.self, from: priorSort)
+        let legacyOrderedScope = TCGSets.Scope.orderedList(
+            game: .pokemon,
+            query: "Ascended",
+            section: .allSets,
+            sort: "owned_count_asc",
+            options: nil
+        )
+        #expect(decodedSort == legacyOrderedScope)
+        var options = ListOptions()
+        options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .ascending)
+        #expect(decodedSort != .list(game: .pokemon, query: "Ascended", section: .allSets, options: options))
     }
 
     @Test
@@ -45,40 +61,41 @@ struct TCGSetsScreenModelTests {
         let sets = TCGSets(client: client)
         let model = TCGSetsScreenModel(debounce: .zero)
 
-        model.sort = .ownedCountAscending
+        model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .ascending)
         let sorted = model.request(game: .pokemon, collectionRevision: 0)
         #expect(sorted.flatSection == .allSets)
         await model.search(sorted, using: sets)
         #expect(await client.listSections == [.allSets])
-        #expect(await client.listSorts == [.ownedCountAscending])
+        #expect(await client.listSorts == ["owned_count_asc"])
 
-        model.sort = .ownedCountDescending
+        model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .descending)
         let reversed = model.request(game: .pokemon, collectionRevision: 0)
         await model.search(reversed, using: sets)
         #expect(await client.listSections == [.allSets, .allSets])
-        #expect(await client.listSorts == [.ownedCountAscending, .ownedCountDescending])
+        #expect(await client.listSorts == ["owned_count_asc", "owned_count_desc"])
 
-        model.ownedOnly = true
+        model.options[CatalogSetListOptions.ownedOnly] = true
         let both = model.request(game: .pokemon, collectionRevision: 0)
-        #expect(both.flatSection == .inProgress)
+        #expect(both.flatSection == .allSets)
         await model.search(both, using: sets)
-        #expect(await client.listSections == [.allSets, .allSets, .inProgress])
-        #expect(await client.listSorts.last == .ownedCountDescending)
+        #expect(await client.listSections == [.allSets, .allSets, .allSets])
+        #expect(await client.listSorts.last == "owned_count_desc")
 
-        model.sort = nil
+        model.options.sort = nil
         model.query = "No match"
         let owned = model.request(game: .pokemon, collectionRevision: 0)
-        #expect(owned.flatSection == .inProgress)
+        #expect(owned.flatSection == .allSets)
         await model.search(owned, using: sets)
-        #expect(await client.listSections == [.allSets, .allSets, .inProgress, .inProgress])
-        #expect(model.showsEmptyState(for: .inProgress, grouped: false))
+        #expect(await client.listSections == [.allSets, .allSets, .allSets, .allSets])
+        #expect(model.showsEmptyState(for: .allSets, grouped: false))
 
-        model.ownedOnly = false
+        model.options[CatalogSetListOptions.ownedOnly] = false
         model.query = ""
         let grouped = model.request(game: .pokemon, collectionRevision: 0)
         #expect(grouped.flatSection == nil)
         await model.search(grouped, using: sets)
         let sections = await client.listSections
+        #expect(await client.ownedOnlySelections.prefix(4) == [false, false, true, true])
         #expect(sections.count == 6)
         #expect(Set(sections.suffix(2)) == [.all, .inProgress])
         #expect(model.showsMySets)
@@ -91,23 +108,22 @@ struct TCGSetsScreenModelTests {
         await client.pauseFlatContinuation()
         let sets = TCGSets(client: client)
         let model = TCGSetsScreenModel(debounce: .zero)
-        model.sort = .ownedCountAscending
+        model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .ascending)
         let sorted = model.request(game: .pokemon, collectionRevision: 0)
         await model.search(sorted, using: sets)
         try #require(model.nextScrollPage(.allSets, for: sorted)?.cursor == "more")
 
         async let continuation: Void = model.loadMore(.allSets, for: sorted, using: sets)
         await client.waitForFlatContinuation()
-        model.ownedOnly = true
+        model.options[CatalogSetListOptions.ownedOnly] = true
         let owned = model.request(game: .pokemon, collectionRevision: 0)
         await model.search(owned, using: sets)
         await client.completeFlatContinuation()
         await continuation
 
-        #expect(model.page(for: .allSets).entries.isEmpty)
         #expect(model.nextScrollPage(.allSets, for: sorted) == nil)
-        #expect(model.page(for: .inProgress).entries.map(\.id) == ["me2pt5"])
-        #expect(model.nextScrollPage(.inProgress, for: owned)?.cursor == "progress-more")
+        #expect(model.page(for: .allSets).entries.map(\.id) == ["me2pt5"])
+        #expect(model.nextScrollPage(.allSets, for: owned)?.cursor == "progress-more")
     }
 
     @Test
@@ -572,7 +588,8 @@ private actor SetsModelTestClient: TCGSetsClient {
     private(set) var lastQuery: String?
     private(set) var listCalls = 0
     private(set) var listSections: [CatalogSetListSection] = []
-    private(set) var listSorts: [CatalogSetListSort?] = []
+    private(set) var listSorts: [String?] = []
+    private(set) var ownedOnlySelections: [Bool] = []
     private(set) var checklistCalls = 0
     private(set) var detailKeys: [String?] = []
     private var alternateDetail: PricedCard?
@@ -595,14 +612,16 @@ private actor SetsModelTestClient: TCGSetsClient {
         game: ClientCardGame,
         query: String?,
         section: CatalogSetListSection,
-        sort: CatalogSetListSort?,
+        options: ListOptions,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
         listCalls += 1
         listSections.append(section)
-        listSorts.append(sort)
+        listSorts.append(options.sort?.wireValue)
+        let ownedOnly = options[CatalogSetListOptions.ownedOnly]
+        ownedOnlySelections.append(ownedOnly)
         lastQuery = query
-        let inProgress = section == .inProgress
+        let inProgress = section == .inProgress || ownedOnly
         if query == "No match" || (query == "My match" && !inProgress) {
             return .success(.init(entries: [], nextCursor: nil))
         }

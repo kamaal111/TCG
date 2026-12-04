@@ -5,7 +5,6 @@ import TCGModels
 public struct TCGCollectionFilters: View {
     @Bindable private var state: CardListFilterState
 
-    private let sortOptions: [CardListSort]
     private let availableSets: Set<String>
     private let availableIllustrators: Set<String>
     private let availableRarities: Set<String>
@@ -14,7 +13,6 @@ public struct TCGCollectionFilters: View {
 
     public init(
         state: CardListFilterState,
-        sortOptions: [CardListSort],
         availableSets: Set<String>,
         availableIllustrators: Set<String>,
         availableRarities: Set<String>,
@@ -25,33 +23,66 @@ public struct TCGCollectionFilters: View {
         self.tagName = tagName
         self.tagControl = tagControl
         self.state = state
-        self.sortOptions = sortOptions
         self.availableSets = availableSets
         self.availableIllustrators = availableIllustrators
     }
 
     public var body: some View {
         TCGSortFilterControls(
-            summary: [TCGSortFilterControls.gameLabel(state.game)] + filterSummary
-                + (state.sort.map { [TCGSortFilterControls.orderSummary($0)] } ?? []),
-            controls: [
-                .resultOrder(selection: $state.sort, choices: sortOptions, includesDefault: true),
-                .allGames(selection: $state.game),
-                .illustrators(choices: illustratorChoices, selection: $state.illustrators),
-                .rarity(available: availableRarities, selection: $state.rarity),
-                .setNames(choices: state.setChoices(availableSets), selection: $state.setNames),
-            ] + [tagControl].compactMap { $0 }
+            summary: summary,
+            controls: [sortOption.control, .allGames(selection: $state.game)]
+                + filterOptions.map(\.control) + [setNamesOption.control] + [tagControl].compactMap { $0 }
         )
+    }
+
+    private var sortOption: TCGSortFilterControls.ListOption {
+        .sort(
+            TCGSortFilterControls.collectionSortFields,
+            title: Text("Sort by", bundle: .module),
+            defaultLabel: TCGSortFilterControls.orderLabel(nil),
+            selection: $state.options
+        )
+    }
+
+    private var setNamesOption: TCGSortFilterControls.ListOption {
+        .choices(
+            CardListFilterState.setNamesKey,
+            title: Text("Set name", bundle: .module),
+            available: state.setChoices(availableSets),
+            clearLabel: Text("All sets", bundle: .module),
+            selection: $state.options
+        )
+    }
+
+    private var filterOptions: [TCGSortFilterControls.ListOption] {
+        [
+            .choices(
+                CardListFilterState.illustratorsKey,
+                title: Text("Illustrators", bundle: .module),
+                available: illustratorChoices,
+                clearLabel: nil,
+                selection: $state.options
+            ),
+            .choices(
+                CardListFilterState.rarityKey,
+                title: Text("Rarity", bundle: .module),
+                available: state.rarity.choices(in: availableRarities),
+                clearLabel: nil,
+                selection: $state.options
+            ),
+        ]
+    }
+
+    private var summary: [Text] {
+        [
+            TCGSortFilterControls.gameLabel(state.game),
+            TCGSortFilterControls.setSummary(for: state.setNames),
+        ] + filterOptions.compactMap(\.summary)
+            + [tagName.map { Text(verbatim: $0) }, sortOption.summary]
+            .compactMap { $0 }
     }
 
     private var illustratorChoices: [String] {
         state.game == .onePiece ? [] : state.illustratorChoices(availableIllustrators)
-    }
-
-    private var filterSummary: [Text] {
-        [TCGSortFilterControls.setSummary(for: state.setNames)]
-            + [state.illustrators, state.rarity.labels]
-            .compactMap { TCGSortFilterControls.selectedNamesSummary(for: $0) }
-            + [tagName].compactMap { $0.map { Text(verbatim: $0) } }
     }
 }

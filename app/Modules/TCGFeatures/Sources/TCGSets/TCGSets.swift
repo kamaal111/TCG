@@ -12,7 +12,14 @@ import TCGUtils
 public final class TCGSets {
     enum Scope: Codable, Hashable, Sendable {
         case list(game: ClientCardGame, query: String, inProgress: Bool, groupingVersion: Int?)
-        case orderedList(game: ClientCardGame, query: String, section: CatalogSetListSection, sort: CatalogSetListSort?)
+        // Old snapshots store the raw sort value. Keep it as part of the decoded cache key.
+        case orderedList(
+            game: ClientCardGame,
+            query: String,
+            section: CatalogSetListSection,
+            sort: String?,
+            options: ListOptions?
+        )
         case checklist(
             game: ClientCardGame,
             setID: String,
@@ -26,12 +33,12 @@ public final class TCGSets {
             game: ClientCardGame,
             query: String,
             section: CatalogSetListSection,
-            sort: CatalogSetListSort?
+            options: ListOptions
         ) -> Self {
-            if sort == nil, section != .allSets {
+            if options.isEmpty, section != .allSets {
                 return .list(game: game, query: query, inProgress: section == .inProgress, groupingVersion: 1)
             }
-            return .orderedList(game: game, query: query, section: section, sort: sort)
+            return .orderedList(game: game, query: query, section: section, sort: nil, options: options)
         }
 
         static func checklist(
@@ -168,17 +175,17 @@ public final class TCGSets {
         game: ClientCardGame,
         query: String,
         section: CatalogSetListSection,
-        sort: CatalogSetListSort?,
+        options: ListOptions,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogSetPage<CatalogSetSummary>>, CatalogSetsError> {
-        let scope = Scope.list(game: game, query: query, section: section, sort: sort)
+        let scope = Scope.list(game: game, query: query, section: section, options: options)
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
             let response = await self.client.list(
                 game: game,
                 query: query,
                 section: section,
-                sort: sort,
+                options: options,
                 cursor: cursor
             )
             return response.map(Page.list)

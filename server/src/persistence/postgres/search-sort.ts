@@ -14,14 +14,17 @@ import {
   roundNumeric,
   toChar,
 } from 'drizzle-extensions/postgres';
-import { and, asc, desc, eq, gt, isNull, lt, or, type SQLWrapper } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lt, or, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
+import type { CardListColumns } from './card-list-filters.ts';
+import type { CardListOptionSortField } from '../../cards/schemas/list-filters.ts';
 import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { exchangeRateUnits } from '../../forex/conversion.ts';
 import type { ForexDisplayContext } from '../../forex/display.ts';
-import { isDescendingSort, isPriceSort, type CardSearchSort, type SearchSort } from '../../schemas/search-sort.ts';
+import { listSortRegistry } from '../../schemas/list-options.ts';
+import { isDescendingSort, validateSortCursor } from '../../schemas/search-sort.ts';
 
 export function cachedMarketAmount(prices: SQLWrapper, display: ForexDisplayContext) {
   const conditionPrices = jsonValue(prices, 'conditionPrices');
@@ -87,28 +90,60 @@ export function latestCachedMarket(
     .as('sort_quote');
 }
 
-export function cardSearchSortKey(
-  db: Pick<Database, 'select'>,
-  sort: CardSearchSort | undefined,
-  identity: { source: SQLWrapper; game: SQLWrapper; pricingCardID: SQLWrapper },
-  name: SQLWrapper,
-  display: ForexDisplayContext | undefined,
+interface SortKeyInput {
+  db: Pick<Database, 'select'>;
+  identity: { source: SQLWrapper; game: SQLWrapper; pricingCardID: SQLWrapper };
+  columns: CardListColumns;
+  display: ForexDisplayContext | undefined;
+}
+
+interface CardListSortRule {
+  key: (input: SortKeyInput) => {
+    key: SQL<string | null> | SQL.Aliased<string | null>;
+    quote?: ReturnType<typeof latestCachedMarket>;
+  };
+  acceptsCursor?: (value: string | undefined) => boolean;
+}
+
+const cardListSorts = listSortRegistry<CardListSortRule>({
+  price: {
+    key: ({ db, identity, display }) => {
+      const quote = display != null ? latestCachedMarket(db, identity, display) : undefined;
+
+      return { key: quote?.amount ?? nullValue(), quote };
+    },
+    acceptsCursor: value => value == null || /^\d+(\.\d{1,6})?$/.test(value),
+  },
+  name: {
+    key: ({ columns }) => ({ key: collate(lower(columns.name), 'C') }),
+  },
+} satisfies Record<CardListOptionSortField, CardListSortRule>);
+
+export function validateCardListSortCursor(
+  cursor: Parameters<typeof validateSortCursor>[0],
+  scope: string | undefined,
+  sort: string | undefined,
 ) {
-  if (sort == null) {
-    return { key: nullValue(), quote: undefined };
-  }
+  const rule = cardListSorts.get(sort)?.rule;
+  const accepts = rule?.acceptsCursor ?? (value => (rule != null ? value != null : value == null));
 
-  if (isPriceSort(sort)) {
-    const quote = display != null ? latestCachedMarket(db, identity, display) : undefined;
+  validateSortCursor(cursor, scope, accepts);
+}
 
-    return { key: quote?.amount ?? nullValue(), quote };
-  }
-
-  return { key: collate(lower(name), 'C'), quote: undefined };
+export function cardSearchSortKey(
+  db: SortKeyInput['db'],
+  sort: string | undefined,
+  identity: SortKeyInput['identity'],
+  columns: CardListColumns,
+  display: SortKeyInput['display'],
+) {
+  return (
+    cardListSorts.get(sort)?.rule.key({ db, identity, columns, display }) ?? { key: nullValue(), quote: undefined }
+  );
 }
 
 export function searchOrder(
-  sort: SearchSort,
+  sort: string,
   key: SQLWrapper,
   id: SQLWrapper,
   cursor: { value: string | undefined; id: string } | undefined,

@@ -14,14 +14,14 @@ struct TCGCardsListScreenModelTests {
         let model = TCGCardsListScreenModel(preferences: nil)
         let source = PreviewTCGCardsClient.sampleCards.map { CardWithPrice(card: $0, price: nil, imageURL: nil) }
         feature.useDownloadedCards(source)
-        model.filterState.sort = .nameAscending
+        model.filterState.options.sort = .init(field: "name", direction: .ascending)
         await model.load(using: feature)
         let names = source.map(\.card.name).sorted()
         #expect(feature.cards.map(\.card.name) == names)
-        model.filterState.sort = .nameDescending
+        model.filterState.options.sort = .init(field: "name", direction: .descending)
         await model.load(using: feature)
         #expect(feature.cards.map(\.card.name) == Array(names.reversed()))
-        model.filterState.sort = nil
+        model.filterState.options.sort = nil
         await model.load(using: feature)
         #expect(feature.cards.map(\.card.id) == source.map(\.card.id))
     }

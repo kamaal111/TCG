@@ -66,7 +66,6 @@ public struct TCGWishlistScreen<AddForm: View>: View {
         ) {
             TCGCollectionFilters(
                 state: filterState,
-                sortOptions: CardListSort.collectionOptions,
                 availableSets: model.availableSetNames,
                 availableIllustrators: model.availableIllustrators,
                 availableRarities: model.availableRarities,

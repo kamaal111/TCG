@@ -47,16 +47,15 @@ extension TCGSortFilterControls.Control {
     }
 
     public static func resultOrder(
-        selection: Binding<CardListSort?>,
-        choices: [CardListSort],
-        includesDefault: Bool
+        selection: Binding<CardListSort>,
+        choices: [CardListSort]
     ) -> Self {
         .single(
             id: "result-order",
             title: Text("Sort by", bundle: .module),
-            choices: (includesDefault ? [nil] : []) + choices.map(Optional.some),
+            choices: choices,
             selection: selection,
-            label: TCGSortFilterControls.orderLabel
+            label: { TCGSortFilterControls.orderLabel($0) }
         )
     }
 
@@ -68,16 +67,6 @@ extension TCGSortFilterControls.Control {
             selection: selection,
             label: TCGSortFilterControls.ownershipLabel
         )
-    }
-
-    static func illustrators(choices: [String], selection: Binding<Set<String>>) -> Self {
-        .multiple(
-            id: "illustrator",
-            title: Text("Illustrators", bundle: .module),
-            choices: choices,
-            selection: selection,
-            clearLabel: nil
-        ) { Text(verbatim: $0) }
     }
 
     public static func rarity(available: Set<String>, selection: Binding<CardFilterSelection>) -> Self {
@@ -105,6 +94,13 @@ extension TCGSortFilterControls.Control {
 }
 
 extension TCGSortFilterControls {
+    static var collectionSortFields: [SortField] {
+        [
+            .init(key: "price", ascending: orderLabel(.priceAscending), descending: orderLabel(.priceDescending)),
+            .init(key: "name", ascending: orderLabel(.nameAscending), descending: orderLabel(.nameDescending)),
+        ]
+    }
+
     public static func orderSummary(_ order: CardListSort) -> Text {
         switch order {
         case .collectorNumberAscending: Text("Lowest first", bundle: .module)
@@ -113,7 +109,7 @@ extension TCGSortFilterControls {
         }
     }
 
-    fileprivate static func orderLabel(_ order: CardListSort?) -> Text {
+    static func orderLabel(_ order: CardListSort?) -> Text {
         switch order {
         case nil: Text("Default", bundle: .module)
         case .collectorNumberAscending: Text("Collector number: Lowest first", bundle: .module)

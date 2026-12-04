@@ -465,6 +465,7 @@ integrationTest(
         ],
         next_cursor: null,
       });
+
       const promo = `/app-api/sets/pokemon/promo/cards?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}`;
       const promoList = `${pokemonSets}&query=promo`;
       expect(await (await request(promoList)).json()).toMatchObject({

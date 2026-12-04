@@ -6,13 +6,9 @@ import Testing
 @testable import TCGClient
 
 struct TCGSetsClientTests {
-    @Test(arguments: [
-        (CatalogSetListSection.allSets, CatalogSetListSort.ownedCountAscending),
-        (.inProgress, .ownedCountDescending),
-    ])
+    @Test(arguments: [ListSortSelection.Direction.ascending, .descending])
     func `Set list sends section and owned-count sort and decodes progress`(
-        section: CatalogSetListSection,
-        sort: CatalogSetListSort
+        direction: ListSortSelection.Direction
     ) async throws {
         let transport = SetsRequestTransport(
             status: .ok,
@@ -26,12 +22,30 @@ struct TCGSetsClientTests {
         let client = try TCGSetsClientImpl(
             client: Client(serverURL: #require(URL(string: "https://example.com")), transport: transport)
         )
-        let result = await client.list(game: .onePiece, query: "Dawn", section: section, sort: sort, cursor: "first")
+        var selection = ListOptions()
+        selection.sort = .init(field: CatalogSetListOptions.ownedCount, direction: direction)
+        selection[CatalogSetListOptions.ownedOnly] = true
+        let result = await client.list(
+            game: .onePiece,
+            query: "Dawn",
+            section: .allSets,
+            options: selection,
+            cursor: "first"
+        )
         let page = try result.get()
         let request = try #require(await transport.request)
         #expect(request.method == .get)
-        let filters = "section=\(section.rawValue)&sort=\(sort.rawValue)"
-        #expect(request.path == "/app-api/sets?game=one_piece&query=Dawn&\(filters)&cursor=first&view=printings")
+        let path = try #require(request.path)
+        let components = try #require(URLComponents(string: path))
+        #expect(components.path == "/app-api/sets")
+        #expect(components.queryItems?.first(where: { $0.name == "section" })?.value == "in_progress")
+        #expect(
+            components.queryItems?.first(where: { $0.name == "sort" })?.value == "owned_count_\(direction.rawValue)"
+        )
+        #expect(components.queryItems?.first(where: { $0.name == "cursor" })?.value == "first")
+        #expect(
+            Set(components.queryItems?.map(\.name) ?? []) == ["game", "query", "section", "sort", "cursor", "view"]
+        )
         #expect(await transport.operationID == "getAppApiSets")
         #expect(page.entries.map(\.id) == ["op01"])
         #expect(page.entries.map(\.progress) == [.init(collected: 2, total: 10)])
@@ -142,7 +156,7 @@ struct TCGSetsClientTests {
                 transport: transport
             )
         )
-        let result = await client.list(game: .onePiece, query: nil, inProgress: false, cursor: nil)
+        let result = await client.list(game: .onePiece, query: nil, section: .all, options: .init(), cursor: nil)
         #expect(throws: CatalogSetsError.unauthorized) { try result.get() }
         let request = try #require(await transport.request)
         #expect(request.path == "/app-api/sets?game=one_piece&section=all&view=printings")

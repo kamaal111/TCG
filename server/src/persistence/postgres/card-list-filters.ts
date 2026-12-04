@@ -1,15 +1,17 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { lower, orderedDistinctArray, upper } from 'drizzle-extensions/postgres';
-import { and, eq, ilike, inArray, isNotNull, ne, or, type SQLWrapper } from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNotNull, ne, or, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
+import type { cardListOptionFilters } from '../../cards/schemas/list-filters.ts';
+import { applyListFilters, type ListFilter } from '../../schemas/list-options.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { parseCardNumberAlias } from '../../utils/card-search-query.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 
-type CardListColumns = Readonly<{
+export type CardListColumns = Readonly<{
   game: SQLWrapper;
   setName: SQLWrapper;
   illustrator: SQLWrapper;
@@ -27,10 +29,30 @@ type CardListFilters = Readonly<{
   query?: string;
 }>;
 
+const filtersByKey = {
+  rarity: {
+    apply: (columns, values) => inArray(columns.rarity, [...values]),
+  },
+  set_name: {
+    apply: (columns, values) => inArray(columns.setName, [...new Set(values)]),
+  },
+  illustrator: {
+    apply: (columns, values) => {
+      return and(
+        eq(columns.game, CARD_GAME_MAP.POKEMON),
+        inArray(lower(columns.illustrator), [...new Set(values.map(name => name.toLowerCase()))]),
+      );
+    },
+  },
+} satisfies Record<keyof typeof cardListOptionFilters, ListFilter<CardListColumns, SQL | undefined>>;
+
 export function cardListPredicates(columns: CardListColumns, filters: CardListFilters) {
-  const pokemon = eq(columns.game, CARD_GAME_MAP.POKEMON);
-  const illustrators = [...new Set(filters.illustrators.map(name => name.toLowerCase()))];
-  const rarities = filters.rarities ?? [];
+  const registered = applyListFilters(filtersByKey, columns, {
+    rarity: filters.rarities,
+    set_name: filters.setNames,
+    illustrator: filters.illustrators,
+  });
+
   const { query } = filters;
   const pattern = query !== undefined ? literalSubstringPattern(query) : undefined;
 
@@ -51,9 +73,7 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
     rarityChoice: and(isNotNull(columns.rarity), ne(columns.rarity, '')),
     illustratorChoice: (game: SQLWrapper) => and(eq(game, CARD_GAME_MAP.POKEMON), isNotNull(columns.illustrator)),
     matches: and(
-      rarities.length > 0 ? inArray(columns.rarity, rarities) : undefined,
-      filters.setNames.length > 0 ? inArray(columns.setName, [...new Set(filters.setNames)]) : undefined,
-      illustrators.length > 0 ? and(pokemon, inArray(lower(columns.illustrator), illustrators)) : undefined,
+      ...registered,
       pattern !== undefined
         ? or(
             ilike(columns.name, pattern),

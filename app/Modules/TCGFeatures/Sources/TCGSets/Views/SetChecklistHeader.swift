@@ -23,9 +23,8 @@ struct SetChecklistHeader: View {
             ],
             controls: [
                 .resultOrder(
-                    selection: Binding(get: { order }, set: { order = $0 ?? .collectorNumberAscending }),
-                    choices: [.collectorNumberAscending, .collectorNumberDescending] + CardListSort.collectionOptions,
-                    includesDefault: false
+                    selection: $order,
+                    choices: [.collectorNumberAscending, .collectorNumberDescending] + CardListSort.collectionOptions
                 ),
                 .ownership(selection: $filter),
                 .rarity(available: availableRarities, selection: $rarity),
