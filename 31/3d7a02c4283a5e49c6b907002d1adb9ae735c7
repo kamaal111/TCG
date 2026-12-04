@@ -1,0 +1,35 @@
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_28e02f7b616569::t_d1b40e2aa86b25 428
+  s_28e02f7b616569::t_f9300b533d1813 456-457
+  s_28e02f7b616569::t_280d5e11dad838 426-427
+  s_28e02f7b616569::t_a4c5326c168029 1009-1010,1015
+  s_28e02f7b616569::t_74cb7352273167 61,435-455,458-461,543,580,825-826,1101
+app/Modules/TCGFeatures/Sources/TCGListSupport/CachedListLoad.swift
+  s_28e02f7b616569::t_046b1bb6cea8bb 28-31,41,49-50
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGWishlistScreenModel.swift
+  s_28e02f7b616569::t_280d5e11dad838 237-240
+  s_28e02f7b616569::t_046b1bb6cea8bb 287,332
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGWishlistScreenModelTests.swift
+  s_28e02f7b616569::t_a4c5326c168029 358,363-365,375,377,382
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_28e02f7b616569::t_046b1bb6cea8bb 1367,1389-1390,1567
+  s_28e02f7b616569::t_f9300b533d1813 1470-1475,1497-1503,1815-1820
+  s_28e02f7b616569::t_4239e50e25fecf 1437-1469,1476-1496,1504-1519,1521-1530,1748-1751,1756,1803-1807,1811,1814,1821,1830
+  s_28e02f7b616569::t_29ebc6ef1467c3 1520
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "313d7a02c4283a5e49c6b907002d1adb9ae735c7",
+  "prompts": {},
+  "sessions": {
+    "s_28e02f7b616569": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c29-f286-7ab2-98f8-bab5644c555a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
