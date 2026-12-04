@@ -280,11 +280,9 @@ export class PostgresCardRepository implements CardRepository {
             ? cardListChoices([], [], [])
             : await this.listFilterChoices(tx, ownership, filters);
 
-        return {
-          cards: await this.tagRepository.withTags(tx, cards),
-          ...choices,
-          nextCursor,
-        };
+        const pageWithChoices = { cards: await this.tagRepository.withTags(tx, cards), ...choices };
+
+        return { ...pageWithChoices, nextCursor };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );
@@ -397,14 +395,11 @@ export class PostgresCardRepository implements CardRepository {
       await lockCollections(tx, this.identity);
       const collectionId = await collectionMembership(tx, this.identity, values.collection_id);
 
+      const ownedPrinting = { userId: this.userId, collectionId, ...identity };
+
       const [createdCard] = await tx
         .insert(card)
-        .values({
-          userId: this.userId,
-          collectionId,
-          ...identity,
-          notes: values.notes ?? null,
-        })
+        .values({ ...ownedPrinting, notes: values.notes ?? null })
         .returning();
 
       assert(createdCard, 'Card insert did not return a row');

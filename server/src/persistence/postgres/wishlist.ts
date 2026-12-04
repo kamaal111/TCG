@@ -188,24 +188,27 @@ export class PostgresWishlistRepository implements WishlistRepository {
           });
         });
 
-        return {
-          entries: page.map(
-            ({ card: { originImageURL, ...card }, illustrator, englishSearchAlias, pricingIdentity }) => ({
-              card: {
-                ...card,
-                illustrator: illustrator ?? undefined,
-                english_search_alias: englishSearchAlias ?? undefined,
-                image_url: originImageURL != null ? proxyURLForOriginURL(originImageURL, baseURL) : undefined,
-              },
-              pricingIdentity:
-                pricingIdentity != null && printingKey(pricingIdentity) === card.printing_key
-                  ? pricingIdentity
-                  : undefined,
-            }),
-          ),
+        const entries = page.map(
+          ({ card: { originImageURL, ...card }, illustrator, englishSearchAlias, pricingIdentity }) => ({
+            card: {
+              ...card,
+              illustrator: illustrator ?? undefined,
+              english_search_alias: englishSearchAlias ?? undefined,
+              image_url: originImageURL != null ? proxyURLForOriginURL(originImageURL, baseURL) : undefined,
+            },
+            pricingIdentity:
+              pricingIdentity != null && printingKey(pricingIdentity) === card.printing_key
+                ? pricingIdentity
+                : undefined,
+          }),
+        );
+
+        const pageWithChoices = {
+          entries,
           ...cardListChoices(sets, illustrators, rarities),
-          nextCursor,
         };
+
+        return { ...pageWithChoices, nextCursor };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );

@@ -181,24 +181,27 @@ integrationTest(
 integrationTest(
   'defaults to 50 cards, caps requests at 100, and prices only the explicitly requested cards',
   async ({ app, db, authenticatedHeaders }) => {
-    const cards = Array.from({ length: 103 }, (_, index) => ({
-      id: crypto.randomUUID(),
-      ...validCardPayload,
-      name: `Monkey D. Luffy ${index}`,
-      notes: null,
-      created_at: '2026-07-20T10:30:00.000Z',
-      updated_at: '2026-07-20T10:30:00.000Z',
-      purchases: [
-        {
-          id: crypto.randomUUID(),
-          condition: 'near_mint',
-          quantity: 1,
-          purchase_price: null,
-          currency: null,
-          automatic_price_date: null,
-        },
-      ],
-    }));
+    const cards = Array.from({ length: 103 }, (_, index) => {
+      const fixture = { id: crypto.randomUUID(), ...validCardPayload };
+
+      return {
+        ...fixture,
+        name: `Monkey D. Luffy ${index}`,
+        notes: null,
+        created_at: '2026-07-20T10:30:00.000Z',
+        updated_at: '2026-07-20T10:30:00.000Z',
+        purchases: [
+          {
+            id: crypto.randomUUID(),
+            condition: 'near_mint',
+            quantity: 1,
+            purchase_price: null,
+            currency: null,
+            automatic_price_date: null,
+          },
+        ],
+      };
+    });
 
     const imported = await app.request(IMPORT_CARDS_ROUTE_PATH, {
       method: 'POST',

@@ -132,12 +132,6 @@ const OwnedValuationSchema = z
   })
   .meta({ $id: 'OwnedValuation', title: 'Owned Valuation' });
 
-const quotePricingFields = {
-  condition_prices: z.array(ConditionPriceSchema).optional(),
-  condition_values: z.array(ConditionValueSchema).optional(),
-  graded_prices: z.array(GradedPriceSchema).optional(),
-};
-
 const DisplayPriceHeadlineSchema = z
   .intersection(
     PriceHeadlineSchema,
@@ -243,7 +237,9 @@ export const PricedCardSchema = z
     }),
     headline: PriceHeadlineSchema.optional(),
     market: MarketPriceSchema.optional(),
-    ...quotePricingFields,
+    condition_prices: z.array(ConditionPriceSchema).optional(),
+    condition_values: z.array(ConditionValueSchema).optional(),
+    graded_prices: z.array(GradedPriceSchema).optional(),
     display: PricedCardDisplaySchema.optional(),
     priced_on: ApiCommonDatetime.meta({
       description: 'UTC pricing date',
