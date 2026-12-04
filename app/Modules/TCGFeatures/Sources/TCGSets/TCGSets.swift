@@ -11,7 +11,7 @@ import TCGUtils
 @Observable
 public final class TCGSets {
     enum Scope: Codable, Hashable, Sendable {
-        case list(game: ClientCardGame, query: String, inProgress: Bool)
+        case list(game: ClientCardGame, query: String, inProgress: Bool, groupingVersion: Int?)
         case checklist(
             game: ClientCardGame,
             setID: String,
@@ -20,6 +20,10 @@ public final class TCGSets {
             sort: CardListSort,
             rarities: [String]?
         )
+
+        static func list(game: ClientCardGame, query: String, inProgress: Bool) -> Self {
+            .list(game: game, query: query, inProgress: inProgress, groupingVersion: 1)
+        }
 
         static func checklist(
             for destination: CatalogSetDestination,

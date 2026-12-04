@@ -12,7 +12,8 @@ import { card, cardConditionQuantity } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { expectValidationIssueForField, sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from '../constants.ts';
+import { encodeCursor } from '../../utils/pagination.ts';
+import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
 import { ChecklistResponseSchema } from '../schemas/responses.ts';
 
 integrationTest(
@@ -260,15 +261,14 @@ integrationTest(
 
       await add(user.userId, 'pokemon', '001/030', null);
       await add(user.userId, 'pokemon', '1/30', 'me2pt5-1');
-      await add(other.userId, 'pokemon', '2/30', 'me2pt5-2');
       await add(user.userId, 'one_piece', 'OP01-016', 'OP01-016');
       await add(user.userId, 'one_piece', 'OP01-017', 'OP01-017:altart');
 
       const request = (route: string) => app.request(route, { headers: authenticatedHeaders });
 
-      const list = await request(
-        `/app-api/sets?game=pokemon&query=ascended&section=${SET_LIST_SECTION_MAP.IN_PROGRESS}`,
-      );
+      const pokemonSets = '/app-api/sets?game=pokemon';
+      const ascended = `${pokemonSets}&query=ascended`;
+      const list = await request(`${ascended}&section=in_progress`);
 
       expect(list.status).toBe(200);
       expect(await list.json()).toEqual({
@@ -276,6 +276,37 @@ integrationTest(
         next_cursor: null,
       });
 
+      const otherSets = await request(`${ascended}&section=all`);
+      expect(otherSets.status).toBe(200);
+      expect(await otherSets.json()).toEqual({ entries: [], next_cursor: null });
+      const otherAccount = await app.request(ascended, { headers: sessionHeaders(other.sessionToken) });
+      expect(otherAccount.status).toBe(200);
+      expect(await otherAccount.json()).toMatchObject({
+        entries: [{ id: 'me2pt5', collected: 0, total: 32 }],
+        next_cursor: null,
+      });
+
+      const firstSetPage = await request(pokemonSets);
+      expect(firstSetPage.status).toBe(200);
+      const firstSetBody = await firstSetPage.json();
+      const untouched = ['promo', ...Array.from({ length: 30 }, (_, index) => `test-${index}`).sort()];
+      expect(firstSetBody.entries.map((entry: { id: string }) => entry.id)).toEqual(untouched.slice(0, 30));
+      expect(firstSetBody.next_cursor).toEqual(expect.any(String));
+      const setCursor = encodeURIComponent(firstSetBody.next_cursor);
+      const lastSetPage = await request(`${pokemonSets}&section=all&cursor=${setCursor}`);
+      expect(lastSetPage.status).toBe(200);
+      expect(await lastSetPage.json()).toMatchObject({ entries: [{ id: 'test-9' }], next_cursor: null });
+
+      const wrongSection = await request(`${pokemonSets}&section=in_progress&cursor=${setCursor}`);
+      expect(wrongSection.status).toBe(400);
+      expect(await wrongSection.json()).toMatchObject({ code: 'INVALID_PAYLOAD' });
+      const oldScope = JSON.stringify(['sets', catalog.version, 'pokemon', '', 'all']);
+      const oldCursor = encodeCursor({ scope: oldScope, index: 29 });
+      const oldPage = await request(`${pokemonSets}&cursor=${oldCursor}`);
+      expect(oldPage.status).toBe(400);
+      expect(await oldPage.json()).toMatchObject({ code: 'INVALID_PAYLOAD' });
+
+      await add(other.userId, 'pokemon', '2/30', 'me2pt5-2');
       const route = '/app-api/sets/pokemon/me2pt5/cards';
       const missing = await request(`${route}?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}`);
       expect(missing.status).toBe(200);
@@ -365,7 +396,8 @@ integrationTest(
       });
 
       expect(await otherOwned.json()).toMatchObject({ entries: [{ number: '2', owned: true }] });
-      const onePiece = await request('/app-api/sets?game=one_piece');
+      const onePiece = await request('/app-api/sets?game=one_piece&section=in_progress');
+      expect(onePiece.status).toBe(200);
       expect(await onePiece.json()).toMatchObject({
         entries: [
           { id: 'op01', collected: 1, total: 1 },
@@ -373,12 +405,22 @@ integrationTest(
         ],
       });
       const promo = `/app-api/sets/pokemon/promo/cards?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}`;
+      const promoList = `${pokemonSets}&query=promo`;
+      expect(await (await request(promoList)).json()).toMatchObject({
+        entries: [{ id: 'promo', collected: 0, total: 1 }],
+        next_cursor: null,
+      });
       expect(await (await request(promo)).json()).toMatchObject({
         entries: [{ number: '1', owned: false }],
         set: { collected: 0, total: 1 },
       });
       await add(user.userId, 'pokemon', '1', 'promo-1');
       expect(await (await request(promo)).json()).toMatchObject({ entries: [], set: { collected: 1, total: 1 } });
+      expect(await (await request(promoList)).json()).toEqual({ entries: [], next_cursor: null });
+      expect(await (await request(`${promoList}&section=in_progress`)).json()).toMatchObject({
+        entries: [{ id: 'promo', collected: 1, total: 1 }],
+        next_cursor: null,
+      });
       expect((await app.request(route)).status).toBe(401);
       expect((await request('/app-api/sets/pokemon/unknown/cards')).status).toBe(404);
     } finally {
@@ -487,7 +529,8 @@ integrationTest(
 
       const route = '/app-api/sets/one_piece/op09/cards';
       const all = `${route}?view=printings`;
-      const setList = '/app-api/sets?game=one_piece&view=printings&section=in_progress';
+      const printingSets = '/app-api/sets?game=one_piece&view=printings';
+      const setList = `${printingSets}&section=in_progress`;
       const baseEntry = { number, printing_key: key(number), owned: true, variant_name: 'standard' };
       const variantEntry = { number, printing_key: key(alternate), owned: false, variant_name: 'mangaaltart' };
 
@@ -502,14 +545,30 @@ integrationTest(
         entries: [{ printing_key: key('promo-1'), owned: true }],
         set: { collected: 1, total: 1 },
       });
+      expect(await page(`${printingSets}&section=all`)).toMatchObject({
+        entries: [
+          { id: 'op09', collected: 0, total: 2 },
+          { id: 'prb01', collected: 0, total: 31 },
+        ],
+        next_cursor: null,
+      });
+      expect(await page('/app-api/sets?game=one_piece&section=in_progress')).toMatchObject({
+        entries: [
+          { id: 'op09', collected: 1, total: 1 },
+          { id: 'promo', collected: 1, total: 1 },
+        ],
+        next_cursor: null,
+      });
 
       await add(user.userId, 'Emperors in the New World', number);
       expect(await page(setList)).toMatchObject({
         entries: [
           { id: 'op09', collected: 1, total: 2 },
+          { id: 'promo', collected: 1, total: 1 },
           { id: 'prb01', collected: 1, total: 31 },
         ],
       });
+      expect(await page(printingSets)).toEqual({ entries: [], next_cursor: null });
       expect(await page(all)).toMatchObject({
         entries: [baseEntry, variantEntry],
         next_cursor: null,
@@ -561,7 +620,13 @@ integrationTest(
         entries: [baseEntry, { ...variantEntry, owned: true }],
         set: { collected: 2, total: 2 },
       });
-      expect(await page(setList)).toMatchObject({ entries: [{ id: 'prb01', collected: 2, total: 31 }] });
+      expect(await page(setList)).toMatchObject({
+        entries: [
+          { id: 'op09', collected: 2, total: 2 },
+          { id: 'promo', collected: 1, total: 1 },
+          { id: 'prb01', collected: 2, total: 31 },
+        ],
+      });
     } finally {
       await fs.rm(directory, { recursive: true, force: true });
     }

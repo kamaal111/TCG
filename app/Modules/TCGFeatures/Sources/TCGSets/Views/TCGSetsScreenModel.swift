@@ -19,9 +19,21 @@ final class TCGSetsScreenModel {
     }
 
     var query = ""
-    var showsInProgress: Bool {
+    var showsMySets: Bool {
         let progress = page(for: .inProgress)
         return !progress.entries.isEmpty || progress.canLoadMore
+            || (progress.showsInitialLoading && !page(for: .all).showsInitialLoading)
+    }
+
+    var showsOtherSets: Bool {
+        let other = page(for: .all)
+        return !other.hasLoaded || !other.showsEmpty || showsNoSets
+    }
+
+    var showsNoSets: Bool {
+        let mySets = page(for: .inProgress)
+        let otherSets = page(for: .all)
+        return mySets.hasLoaded && mySets.showsEmpty && otherSets.hasLoaded && otherSets.showsEmpty
     }
 
     private var pages: [Section: SetPageState<CatalogSetSummary>] = [:]
