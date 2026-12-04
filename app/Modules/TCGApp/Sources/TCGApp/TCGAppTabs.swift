@@ -97,17 +97,28 @@ struct TCGAppTabs: View {
             if ready { startup.dismiss() }
         }
         .onChange(of: auth.session?.email, initial: true) { previous, account in
-            if previous != account { setsPath.removeAll() }
+            if previous != account {
+                setsPath.removeAll()
+                search.resetDisplayPrices()
+            }
             sets.updateAccount()
             wishlist?.updateAccount()
         }
         .onChange(of: cards.collectionRevision, initial: true) { _, revision in
             sets.updateCollectionRevision(revision)
+            if auth.isLoggedIn {
+                Task { await search.refreshCollectionOwnership(for: revision) }
+            }
         }
         .task { await currencyState.trackSession(auth) }
         .task { await collections.trackSession(auth, cards: cards, offlineSeed: collectionSeed) }
         .onDisappear { collections.stopLiveLoading(using: cards) }
-        .task(id: DisplayRefreshIdentity(display: currencyState.displayIdentity, isLoggedIn: auth.isLoggedIn)) {
+        .task(
+            id: DisplayRefreshIdentity(
+                display: currencyState.displayIdentity,
+                account: auth.isLoggedIn ? auth.session?.email : nil
+            )
+        ) {
             await refreshDisplayPrices()
         }
         .task(id: scenePhase) {
@@ -247,7 +258,7 @@ struct TCGAppTabs: View {
 
     private struct DisplayRefreshIdentity: Equatable {
         let display: TCGCurrency.DisplayIdentity
-        let isLoggedIn: Bool
+        let account: String?
     }
 }
 

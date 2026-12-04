@@ -14,7 +14,7 @@ import {
   now,
   qualifiedColumn,
 } from 'drizzle-extensions/postgres';
-import { and, eq, exists, getColumns, gt, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
+import { and, eq, exists, getColumns, gt, inArray, isNotNull, isNull, notInArray, or, sum } from 'drizzle-orm';
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
@@ -50,12 +50,13 @@ import type { CardRepository, ResolvedCSVCard } from '../../cards/repository.ts'
 import type { ImportCard, UpdateCard } from '../../cards/schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schemas/responses.ts';
 import type { CardTag, CardTagSelection, NewCardTag } from '../../cards/schemas/tags.ts';
-import type { CardWithPurchases, CardCollection, CatalogPrinting } from '../../cards/types.ts';
+import type { CardWithPurchases, CardCollection, CatalogPrinting, ConditionQuantity } from '../../cards/types.ts';
 import { encodeCardCursor } from '../../cards/utils/pagination.ts';
 import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
 import { purchaseQuantities } from '../../cards/utils/quantities.ts';
 import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfig } from '../../config.ts';
 import type { Database } from '../../db/index.ts';
+import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { searchSortScope } from '../../schemas/search-sort.ts';
@@ -126,6 +127,45 @@ export class PostgresCardRepository implements CardRepository {
           ),
         ),
       );
+  }
+
+  async listPrintingOwnership(pricedCardIds: readonly string[]): Promise<Map<string, ConditionQuantity[]>> {
+    if (pricedCardIds.length === 0) {
+      return new Map();
+    }
+
+    const quantities = await this.db
+      .select({
+        pricedCardId: cardPrice.id,
+        condition: cardConditionQuantity.condition,
+        quantity: sum(cardConditionQuantity.quantity).mapWith(Number),
+      })
+      .from(cardPrice)
+      .innerJoin(
+        card,
+        and(
+          eq(card.userId, this.userId),
+          eq(card.game, cardPrice.game),
+          eq(card.pricingSource, cardPrice.pricingSource),
+          eq(card.pricingCardId, cardPrice.pricingCardId),
+        ),
+      )
+      .innerJoin(cardConditionQuantity, eq(cardConditionQuantity.cardId, card.id))
+      .where(and(inArray(cardPrice.id, pricedCardIds), gt(cardConditionQuantity.quantity, 0)))
+      .groupBy(cardPrice.id, cardConditionQuantity.condition)
+      .orderBy(cardConditionQuantity.condition);
+
+    const ownership = new Map<string, ConditionQuantity[]>();
+
+    for (const { pricedCardId, condition, quantity } of quantities) {
+      assert(quantity != null);
+
+      const totals = ownership.get(pricedCardId) ?? [];
+      totals.push({ condition, quantity });
+      ownership.set(pricedCardId, totals);
+    }
+
+    return ownership;
   }
 
   /**

@@ -102,9 +102,17 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
       throw display.error;
     }
 
-    const pricedEntries = await displayPricingResults(c, result.matches, display.value);
+    const [pricedEntries, ownership] = await Promise.all([
+      displayPricingResults(c, result.matches, display.value),
+      c.get('cardRepository').listPrintingOwnership(result.matches.map(card => card.id)),
+    ]);
 
-    const entries = displayVariantPriceRanges(pricedEntries, result.rangeMatches, display.value);
+    const displayedEntries = displayVariantPriceRanges(pricedEntries, result.rangeMatches, display.value);
+
+    const entries = displayedEntries.map(card => ({
+      ...card,
+      owned_condition_quantities: ownership.get(card.id) ?? [],
+    }));
 
     const availableRarities =
       cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
@@ -121,6 +129,8 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
       { event: PRICING_EVENT_MAP.SEARCH_COMPLETED, outcome: 'success', result_count: response.entries.length, game },
       'Completed a card pricing search.',
     );
+
+    c.header('Cache-Control', 'private, no-store');
 
     return c.json(response, { status: CONTENTFUL_STATUS_CODES.OK });
   },

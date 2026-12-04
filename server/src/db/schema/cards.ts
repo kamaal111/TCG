@@ -104,6 +104,7 @@ export const card = pgTable(
         foreignColumns: [cardCollection.id, cardCollection.userId],
       }),
       index('card_user_collection_idx').on(table.userId, table.collectionId, table.createdAt.desc(), table.id.desc()),
+      index('card_user_printing_idx').on(table.userId, table.game, table.pricingSource, table.pricingCardId),
       uniqueIndex('card_userId_importSourceId_idx').on(table.userId, table.importSourceId),
       index('card_userId_createdAt_id_idx').on(table.userId, table.createdAt.desc(), table.id.desc()),
       check(

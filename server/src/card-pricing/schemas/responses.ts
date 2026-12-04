@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { CARD_CONDITION_MAP, CARD_CONDITIONS, CARD_GAMES } from '../../cards/types.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
-import { ApiCommonDatetime, UuidSchema } from '../../schemas/common.ts';
+import { ApiCommonDatetime, ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 import { CONDITION_VALUE_BASIS_MAP, QUOTED_CONDITIONS } from '../types.ts';
@@ -225,6 +225,10 @@ export const PricedCardSchema = z
     }),
     catalog_sets: z.array(CatalogSetReferenceSchema).optional(),
     is_wishlisted: z.boolean().optional().meta({ description: 'Whether the search result is saved by this account' }),
+    owned_condition_quantities: z
+      .array(z.object({ condition: z.enum(CARD_CONDITIONS), quantity: ApiCountSchema.positive() }))
+      .optional()
+      .meta({ description: "Account-wide copy totals for this printing's owned raw conditions" }),
     game: z.enum(CARD_GAMES).meta({ description: 'Trading card game', example: 'pokemon' }),
     name: z.string().meta({ description: 'Card name', example: 'Giratina VSTAR' }),
     set_name: z.string().optional().meta({ description: 'Set name when provided', example: 'Crown Zenith' }),

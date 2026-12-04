@@ -1,0 +1,1 @@
+CREATE INDEX "card_user_printing_idx" ON "card" ("user_id","game","pricing_source","pricing_card_id");

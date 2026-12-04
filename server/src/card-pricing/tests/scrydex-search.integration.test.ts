@@ -13,7 +13,9 @@ import {
   ownershipPayload,
   postCard,
   requestOwnedPrices,
+  validCardPayload,
 } from '../../cards/tests/utils.ts';
+import { createTestCollection } from '../../collections/tests/utils.ts';
 import { cardPrice, cardPriceSearch } from '../../db/schema/card-pricing.ts';
 import { card } from '../../db/schema/cards.ts';
 import type App from '../../runtime/node/app.ts';
@@ -905,6 +907,82 @@ describe('Scrydex search through the authenticated pricing API', () => {
       },
     );
   }
+
+  integrationTest(
+    'sums search ownership across collection locations for only the signed-in account and exact variant',
+    async ({ createApp, createUser, user, authenticatedHeaders }) => {
+      const other = await createUser({});
+      const otherHeaders = sessionHeaders(other.sessionToken);
+
+      const search = createSearchApp({
+        createApp,
+        user,
+        game: CARD_GAME_MAP.ONE_PIECE,
+        expectedQuery: '!id:P-110',
+        cards: [LUFFY_PROMO],
+      });
+
+      const request = async (headers: Headers) => {
+        const query = new URLSearchParams({ game: CARD_GAME_MAP.ONE_PIECE, query: 'p-110', search_by: 'card' });
+        const response = await search.app.request(`${SEARCH_PRICING_ROUTE_PATH}?${query}`, { headers });
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('private, no-store');
+
+        return PricingSearchResponseSchema.parse(await response.json()).entries;
+      };
+
+      const [stamp, winner] = await request(authenticatedHeaders);
+      assert(stamp != null && winner != null);
+      expect(stamp.owned_condition_quantities).toEqual([]);
+      expect(winner.owned_condition_quantities).toEqual([]);
+
+      const binder = await createTestCollection(search.app, authenticatedHeaders, { name: 'Promos' });
+
+      const unfiled = await createTestCard(search.app, user.sessionToken, {
+        ...validCardPayload,
+        priced_card_id: stamp.id,
+      });
+
+      await createTestCard(search.app, user.sessionToken, {
+        ...validCardPayload,
+        priced_card_id: stamp.id,
+        collection_id: binder.id,
+        purchases: [{ condition: 'near_mint', quantity: 999, purchase_price: null, currency: null }],
+      });
+
+      await createTestCard(search.app, other.sessionToken, {
+        ...validCardPayload,
+        priced_card_id: winner.id,
+        purchases: [{ condition: 'excellent', quantity: 7, purchase_price: null, currency: null }],
+      });
+
+      expect((await request(authenticatedHeaders)).map(card => card.owned_condition_quantities)).toEqual([
+        [
+          { condition: 'near_mint', quantity: 1001 },
+          { condition: 'played', quantity: 1 },
+        ],
+        [],
+      ]);
+      expect((await request(otherHeaders)).map(card => card.owned_condition_quantities)).toEqual([
+        [],
+        [{ condition: 'excellent', quantity: 7 }],
+      ]);
+
+      const deleted = await search.app.request('/app-api/cards', {
+        method: 'DELETE',
+        headers: authenticatedHeaders,
+        body: JSON.stringify({ card_ids: [unfiled.id] }),
+      });
+
+      expect(deleted.status).toBe(200);
+      expect((await request(authenticatedHeaders)).map(card => card.owned_condition_quantities)).toEqual([
+        [{ condition: 'near_mint', quantity: 999 }],
+        [],
+      ]);
+      expect(search.transport.queries).toEqual(['!id:P-110']);
+    },
+  );
 
   integrationTest(
     'bypasses the old empty promo cache and reuses the corrected result',

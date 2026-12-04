@@ -27,7 +27,8 @@ struct TCGCardDetailScreen: View {
                 CardDetailContent(
                     metadata: .init(ownedCard: displayedCard),
                     price: displayedCard.price?.price,
-                    ownedQuantities: displayedCard.card.quantities
+                    ownedQuantities: displayedCard.card.quantities,
+                    catalogOwnedQuantities: nil
                 ) {
                     collectionDetails(displayedCard)
                 }

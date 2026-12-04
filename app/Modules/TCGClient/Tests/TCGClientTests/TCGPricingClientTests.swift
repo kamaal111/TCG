@@ -19,6 +19,7 @@ struct TCGPricingClientTests {
             """
             {"entries":[{"id":"zoro-alt","game":"one_piece","name":"Roronoa Zoro","card_number":"OP01-025",
               "variant_name":"altArt","image_url":"https://images.example.com/zoro-alt.png","is_wishlisted":true,
+              "owned_condition_quantities":[{"condition":"near_mint","quantity":2},{"condition":"excellent","quantity":1}],
               "catalog_sets":[{"id":"op01","name":"Romance Dawn"},{"id":"prb01","name":"The Best"}],
               "priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"}], "next_cursor": null}
             """.utf8
@@ -32,9 +33,33 @@ struct TCGPricingClientTests {
         #expect(match.id == "zoro-alt")
         #expect(match.variantName == "altArt")
         #expect(match.isWishlisted == true)
+        #expect(
+            match.ownedConditionQuantities == [
+                .init(condition: .nearMint, quantity: 2), .init(condition: .excellent, quantity: 1),
+            ]
+        )
         #expect(match.catalogSets?.map(\.id) == ["op01", "prb01"])
         #expect(match.englishSearchAlias == nil)
         #expect(match.imageURL?.absoluteString == "https://images.example.com/zoro-alt.png")
+    }
+
+    @Test(arguments: [true, false])
+    func `Distinguishes an empty ownership list from an older response`(includesOwnership: Bool) async throws {
+        let ownership = includesOwnership ? #""owned_condition_quantities":[],"# : ""
+        let body = Data(
+            """
+            {"entries":[{"id":"giratina","game":"pokemon","name":"Giratina","card_number":"GG69",
+              \(ownership)"priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"}],
+              "next_cursor":null}
+            """.utf8
+        )
+        let transport = PricingRequestTransport(status: .ok, body: body)
+        let result = try await makeClient(transport: transport).pricing.search(
+            .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+        )
+        .get()
+        let match = try #require(result.matches.first)
+        #expect(match.ownedConditionQuantities == (includesOwnership ? [] : nil))
     }
 
     @Test(arguments: [ClientCardSearchMode.all, .illustrator])
@@ -352,6 +377,7 @@ private let expectedPricedCard = PricedCard(
     printingKey: nil,
     variantGroupKey: nil,
     isWishlisted: nil,
+    ownedConditionQuantities: nil,
     catalogSets: nil,
     game: .pokemon,
     name: "Giratina VSTAR",

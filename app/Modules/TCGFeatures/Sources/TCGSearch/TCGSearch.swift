@@ -60,6 +60,7 @@ public final class TCGSearch {
     private var completedSearchID: UUID?
     private var activePageID: UUID?
     private var displayIdentity: TCGCurrency.DisplayIdentity?
+    private var collectionRevision: Int?
     private var lastSearch: SearchIdentity?
     private var pageCount = 0
 
@@ -94,6 +95,14 @@ public final class TCGSearch {
         }
         displayIdentity = identity
         clear()
+        await refresh()
+    }
+
+    public func refreshCollectionOwnership(for revision: Int) async {
+        let previousRevision = collectionRevision
+        guard previousRevision.map({ revision > $0 }) ?? true else { return }
+        collectionRevision = revision
+        guard completedSearch != nil, completedSearch == lastSearch, !isSearching else { return }
         await refresh()
     }
 
@@ -145,14 +154,17 @@ public final class TCGSearch {
             ),
             identity: \.id
         )
-        let result = await initial.read(
-            request.cursor == nil ? .refresh : .nextPage,
-            rows: \.matches,
-            nextCursor: \.nextCursor,
-            invalidCursor: SearchPricingErrors.unavailable,
-            isCurrent: { self.activeSearchID == searchID },
-            fetch: { await self.client.pricing.search(request.forPage(cursor: $0)) }
-        )
+        let isCurrent: @MainActor @Sendable () -> Bool = { self.activeSearchID == searchID }
+        let result = await readWithCurrentOwnership(isCurrent: isCurrent) {
+            await initial.read(
+                request.cursor == nil ? .refresh : .nextPage,
+                rows: \.matches,
+                nextCursor: \.nextCursor,
+                invalidCursor: SearchPricingErrors.unavailable,
+                isCurrent: isCurrent,
+                fetch: { await self.client.pricing.search(request.forPage(cursor: $0)) }
+            )
+        }
         guard !Task.isCancelled, activeSearchID == searchID else {
             logger.info(
                 "Cancelled a superseded card pricing search",
@@ -267,6 +279,17 @@ public final class TCGSearch {
         case .failure:
             didFailToLoadNextPage = true
             logger.warning("Card pricing search failed", fields: fields)
+        }
+    }
+
+    private func readWithCurrentOwnership<Output>(
+        isCurrent: @MainActor @Sendable () -> Bool,
+        read: () async -> Output
+    ) async -> Output {
+        while true {
+            let revision = collectionRevision
+            let result = await read()
+            if revision == collectionRevision || Task.isCancelled || !isCurrent() { return result }
         }
     }
 

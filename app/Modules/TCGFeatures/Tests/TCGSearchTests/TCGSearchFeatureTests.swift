@@ -167,11 +167,11 @@ struct TCGSearchFeatureTests {
     }
 
     @Test
-    func `Refreshing search retains both pages until their replacements arrive`() async throws {
+    func `Collection changes refresh ownership without losing loaded pages or adding history`() async throws {
         let transport = HistoryPricingTransport(suspended: true)
         await transport.setOutcome(.firstPage, for: 1)
         await transport.setOutcome(.sets, for: 2)
-        await transport.setOutcome(.firstPage, for: 3)
+        await transport.setOutcome(.ownedFirstPage, for: 3)
         await transport.setOutcome(.sets, for: 4)
         let feature = makePaginationFeature(transport)
         let first = Task {
@@ -189,16 +189,44 @@ struct TCGSearchFeatureTests {
         await next.value
         let originalIDs = feature.results.map(\.id)
 
-        let refresh = Task { await feature.refresh() }
+        let refresh = Task { await feature.refreshCollectionOwnership(for: 1) }
         await transport.waitUntilStarted(count: 3)
         await transport.resume(count: 3)
         await transport.waitUntilStarted(count: 4)
         #expect(feature.results.map(\.id) == originalIDs)
+        #expect(feature.results.first?.ownedConditionQuantities == [])
         #expect(feature.nextScrollPage == nil)
         await transport.resume(count: 4)
         await refresh.value
         #expect(feature.results.map(\.id) == originalIDs)
+        #expect(feature.results.first?.ownedConditionQuantities == [.init(condition: .nearMint, quantity: 2)])
+        #expect(feature.history.entries(for: .pokemon).isEmpty)
         #expect(feature.displayRefreshError == nil)
+    }
+
+    @Test
+    func `Search rereads ownership when the collection changes during a request`() async throws {
+        let transport = HistoryPricingTransport(suspended: true)
+        await transport.setOutcome(.firstPage, for: 1)
+        await transport.setOutcome(.ownedFirstPage, for: 2)
+        let feature = makePaginationFeature(transport)
+        await feature.refreshCollectionOwnership(for: 0)
+
+        let search = Task {
+            await feature.search(
+                .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
+            )
+        }
+        await transport.waitUntilStarted(count: 1)
+        await feature.refreshCollectionOwnership(for: 1)
+        await transport.resume(count: 1)
+        await transport.waitUntilStarted(count: 2)
+        #expect(feature.results.isEmpty)
+        await transport.resume(count: 2)
+        try await search.value.get()
+
+        #expect(feature.results.first?.ownedConditionQuantities == [.init(condition: .nearMint, quantity: 2)])
+        #expect(await transport.requestCount == 2)
     }
 
     @Test

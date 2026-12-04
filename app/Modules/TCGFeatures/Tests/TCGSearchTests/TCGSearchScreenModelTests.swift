@@ -56,6 +56,7 @@ struct TCGSearchScreenModelTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",
@@ -78,6 +79,7 @@ struct TCGSearchScreenModelTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",
@@ -101,6 +103,7 @@ struct TCGSearchScreenModelTests {
                 printingKey: nil,
                 variantGroupKey: nil,
                 isWishlisted: nil,
+                ownedConditionQuantities: nil,
                 catalogSets: nil,
                 game: .pokemon,
                 name: "Pikachu",
@@ -828,7 +831,7 @@ struct TCGSearchScreenModelTests {
 }
 
 actor HistoryPricingTransport: ClientTransport {
-    enum Outcome { case matches, updated, empty, unavailable, sets, firstPage, groupedUSD, groupedEUR }
+    enum Outcome { case matches, updated, empty, unavailable, sets, firstPage, ownedFirstPage, groupedUSD, groupedEUR }
 
     private var outcomes: [Int: Outcome] = [:]
 
@@ -903,13 +906,16 @@ actor HistoryPricingTransport: ClientTransport {
         let amount = outcome == .updated ? 20 : 10
         let currency = outcome == .updated ? "EUR" : "USD"
         let amountText = outcome == .updated ? "€20.00" : "$10.00"
-        let id = outcome == .firstPage ? "zenith" : "giratina"
-        let nextCursor = outcome == .firstPage ? "\"continue-search\"" : "null"
+        let isFirstPage = outcome == .firstPage || outcome == .ownedFirstPage
+        let id = isFirstPage ? "zenith" : "giratina"
+        let nextCursor = isFirstPage ? "\"continue-search\"" : "null"
+        let ownership = outcome == .ownedFirstPage ? #"[{"condition":"near_mint","quantity":2}]"# : "[]"
         let body = """
             {
               "next_cursor": \(nextCursor),
               "entries": [{
                 "id": "\(id)", "game": "pokemon", "name": "Giratina", "card_number": "GG69",
+                "owned_condition_quantities": \(ownership),
                 "rarity": "Rare", "headline": {"amount": \(amount), "currency": "USD", "metric": "lowest_near_mint"},
                 "market": {"condition": "near_mint", "currency": "USD", "low": 10, "market": 10},
                 "display": {"preferred_currency": "\(currency)", "conversion_unavailable": false,
