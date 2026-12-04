@@ -168,6 +168,7 @@ struct TCGCardDetailScreen: View {
             } label: {
                 Text("Set name", bundle: .module)
             }
+            collectionMembership(displayedCard.card)
             Text("Quantities", bundle: .module).font(.headline)
             ForEach(CardCondition.allCases, id: \.self) { condition in
                 if let quantity = displayedCard.card.quantities.first(where: { $0.condition == condition }),
@@ -216,6 +217,19 @@ struct TCGCardDetailScreen: View {
             if pricePrivacy?.hidePrices != true, displayedCard.price?.price == nil {
                 Text("Pricing", bundle: .module).font(.title2.bold())
                 CardPriceView(price: displayedCard.price)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func collectionMembership(_ card: Card) -> some View {
+        if let collectionID = card.collectionID,
+            let collection = collections?.collections.first(where: { $0.id == collectionID && !$0.isUnfiled })
+        {
+            LabeledContent {
+                CollectionTitle(collection: collection)
+            } label: {
+                Text("Collection", bundle: .module)
             }
         }
     }
