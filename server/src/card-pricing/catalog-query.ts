@@ -1,13 +1,10 @@
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
 import { normalizeCardSearchQuery } from '../utils/card-search-query.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
-import {
-  normalizeCollectorNumber,
-  ONE_PIECE_CARD_NUMBER,
-  pokemonPrintedNumber,
-  pokemonSetAndNumber,
-} from './utils/identifiers.ts';
+import { normalizeCollectorNumber, pokemonPrintedNumber, pokemonSetAndNumber } from './utils/identifiers.ts';
 import { normalizeCardNumber } from './utils/query.ts';
+
+const ONE_PIECE_CATALOG_NUMBER = /^(?:[A-Z]+\d+|P)-\d{3}$/;
 
 export function catalogTerms(value: string): string[] {
   const normalized = value
@@ -41,8 +38,11 @@ export function buildCatalogQuery(game: CardGame, query: string) {
   let requireIdentifier = false;
   let identifierTerms = catalogTerms(words.slice(0, -1).join(' '));
 
-  if (game === CARD_GAME_MAP.ONE_PIECE && ONE_PIECE_CARD_NUMBER.test(last)) {
-    identifiers.push({ field: CATALOG_IDENTIFIER_FIELD_MAP.PROVIDER, value: last, sets: [] });
+  if (game === CARD_GAME_MAP.ONE_PIECE && ONE_PIECE_CATALOG_NUMBER.test(last)) {
+    identifiers.push(
+      { field: CATALOG_IDENTIFIER_FIELD_MAP.PRINTED, value: last, sets: [] },
+      { field: CATALOG_IDENTIFIER_FIELD_MAP.PROVIDER, value: last, sets: [] },
+    );
     requireIdentifier = true;
   }
 

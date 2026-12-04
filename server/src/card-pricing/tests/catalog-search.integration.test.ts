@@ -250,6 +250,47 @@ describe('Catalog search through the authenticated pricing API', () => {
     expect(loadInventory).not.toHaveBeenCalled();
   });
 
+  integrationTest('finds One Piece printings by their full printed number', async ({ createApp, user }) => {
+    const feed = new CatalogTransport();
+    const game = CARD_GAME_MAP.ONE_PIECE;
+
+    const reprint = { ...NAMI, id: 'OP03-042', number: '42', printed_number: 'ABC07-042' };
+
+    const matchingIds = {
+      ...NAMI,
+      id: 'XY123-006',
+      name: 'Sanji',
+      number: '6',
+      printed_number: 'XY123-006',
+      variants: [{ name: 'foil' }],
+    };
+
+    feed.onePieceCards = [reprint, matchingIds];
+    const cardCatalog = await openCatalog(feed.cards, undefined, feed.onePieceCards);
+    const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+    const search = searchAs(user.sessionToken);
+
+    const printed = await page(search(app, 'ABC07-042', game));
+    expect(printed.entries).toMatchObject([
+      { card_number: 'ABC07-042', name: 'Nami', variant_name: 'foil' },
+      { card_number: 'ABC07-042', name: 'Nami', variant_name: 'altArt' },
+    ]);
+
+    const named = await page(search(app, 'Nami abc07-042', game));
+    const provider = await page(search(app, 'OP03-042', game));
+    const printedIds = printed.entries.map(card => card.id);
+    expect(named.entries.map(card => card.id)).toEqual(printedIds);
+    expect(provider.entries.map(card => card.id)).toEqual(printedIds);
+
+    expect((await page(search(app, 'XY123-006', game))).entries).toMatchObject([
+      { card_number: 'XY123-006', name: 'Sanji', variant_name: 'foil' },
+    ]);
+    expect((await page(search(app, 'Sanji ABC07-042', game))).entries).toEqual([]);
+    expect((await page(search(app, 'ABC07-043', game))).entries).toEqual([]);
+    expect(feed.priceRequests).toBe(2);
+    expect(feed.metadataRequests).toBe(0);
+  });
+
   integrationTest(
     'returns the same complete headline range on both pages of a variant group',
     async ({ createApp, user }) => {
