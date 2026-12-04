@@ -65,6 +65,7 @@ public struct TCGCollectionList<
     private let filterSpacing: CGFloat = 8
     private let title: Text?
     private let search: TCGCollectionSearch<HelpContent>?
+    private let usesGridLayout: Bool
     private let hidesScrollBackground: Bool
     private let onRefresh: (@Sendable () async -> Void)?
     private let pagination: TCGCollectionPagination<PageID>?
@@ -76,6 +77,7 @@ public struct TCGCollectionList<
     public init<Item>(
         title: Text?,
         search: TCGCollectionSearch<HelpContent>?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
@@ -85,6 +87,7 @@ public struct TCGCollectionList<
         self.init(
             title: title,
             search: search,
+            usesGridLayout: usesGridLayout,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: onRefresh,
             data: data,
@@ -99,6 +102,7 @@ public struct TCGCollectionList<
     public init<Item>(
         title: Text?,
         search: TCGCollectionSearch<HelpContent>?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
@@ -111,6 +115,7 @@ public struct TCGCollectionList<
         self.init(
             title: title,
             search: search,
+            usesGridLayout: usesGridLayout,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: onRefresh,
             pagination: data.pagination,
@@ -125,6 +130,7 @@ public struct TCGCollectionList<
     private init(
         title: Text?,
         search: TCGCollectionSearch<HelpContent>?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         pagination: TCGCollectionPagination<PageID>?,
@@ -136,6 +142,7 @@ public struct TCGCollectionList<
     ) {
         self.title = title
         self.search = showsAlternate ? nil : search
+        self.usesGridLayout = usesGridLayout
         self.hidesScrollBackground = hidesScrollBackground
         self.onRefresh = onRefresh
         self.pagination = pagination
@@ -147,6 +154,7 @@ public struct TCGCollectionList<
 
     public init<Item>(
         title: Text?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
@@ -156,6 +164,7 @@ public struct TCGCollectionList<
         self.init(
             title: title,
             search: nil,
+            usesGridLayout: usesGridLayout,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: onRefresh,
             data: data,
@@ -166,6 +175,7 @@ public struct TCGCollectionList<
 
     public init<Item>(
         title: Text?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
@@ -174,6 +184,7 @@ public struct TCGCollectionList<
         self.init(
             title: title,
             search: nil,
+            usesGridLayout: usesGridLayout,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: onRefresh,
             pagination: data.pagination,
@@ -188,6 +199,7 @@ public struct TCGCollectionList<
     public init(
         title: Text?,
         search: TCGCollectionSearch<HelpContent>?,
+        usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         @ViewBuilder controls: () -> Controls,
@@ -196,6 +208,7 @@ public struct TCGCollectionList<
         self.init(
             title: title,
             search: search,
+            usesGridLayout: usesGridLayout,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: onRefresh,
             pagination: nil,
@@ -267,18 +280,63 @@ public struct TCGCollectionList<
         #endif
     }
 
+    @ViewBuilder
     private var list: some View {
         #if os(macOS)
-            ScrollView {
-                VStack(alignment: .leading, spacing: filterSpacing) {
-                    if search != nil || controls != nil { header }
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        results
-                    }
-                }
-                .padding(24)
-            }
+            scrollView
         #else
+            if usesGridLayout {
+                scrollView
+            } else {
+                rowList
+            }
+        #endif
+    }
+
+    private var scrollView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: filterSpacing) {
+                if search != nil || controls != nil {
+                    header
+                        #if os(iOS)
+                            .padding(.horizontal, 16)
+                        #endif
+                }
+                LazyVStack(alignment: .leading, spacing: scrollResultSpacing) {
+                    results
+                }
+            }
+            #if os(macOS)
+                .padding(24)
+            #else
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 28))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 32)
+            #endif
+        }
+        #if os(iOS)
+            .background {
+                if !hidesScrollBackground {
+                    Color(uiColor: .systemGroupedBackground).ignoresSafeArea(edges: .bottom)
+                }
+            }
+            .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+        #endif
+    }
+
+    private var scrollResultSpacing: CGFloat {
+        #if os(macOS)
+            16
+        #else
+            0
+        #endif
+    }
+
+    #if os(iOS)
+        private var rowList: some View {
             List {
                 if search != nil || controls != nil {
                     header
@@ -288,8 +346,8 @@ public struct TCGCollectionList<
                 results
             }
             .scrollContentBackground(hidesScrollBackground ? .hidden : .automatic)
-        #endif
-    }
+        }
+    #endif
 
     @ViewBuilder
     private var results: some View {

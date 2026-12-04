@@ -37,6 +37,7 @@ struct SetChecklistScreen<AddForm: View>: View {
                 },
                 onSubmit: nil
             ),
+            usesGridLayout: true,
             hidesScrollBackground: false,
             onRefresh: refresh,
             data: model.listData(request: { request }, isVisible: { isVisible })
@@ -53,8 +54,11 @@ struct SetChecklistScreen<AddForm: View>: View {
             )
         } content: { items in
             SetChecklistGrid(cards: items) { model.selected = $0 }
-                .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 8, trailing: 8))
-                .listRowSeparator(.hidden)
+                #if os(iOS)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                #endif
             if model.page.showsInitialLoading {
                 TCGListLoadingRow(title: Text("Loading checklist…", bundle: .module))
             } else if model.showsEmpty {

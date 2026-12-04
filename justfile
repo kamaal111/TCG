@@ -459,6 +459,10 @@ _snapshots-ios action *args:
         -only-testing:TCGSetsTests/TCGSetsScreenSnapshotTests \
         -only-testing:TCGSettingsTests/TCGSettingsScreenSnapshotTests \
         -only-testing:TCGDesignSystemTests/CardImageViewSnapshotTests \
+        -only-testing:TCGDesignSystemTests/TCGCollectionPaginationScrollTests \
+        -only-testing:TCGCardsTests/TCGCardsPaginationViewportTests \
+        -only-testing:TCGSearchTests/TCGSearchPaginationViewportTests \
+        -only-testing:TCGSetsTests/TCGSetsPaginationViewportTests \
         "$@" \
         "$action" \
         CODE_SIGNING_ALLOWED={{ APP_CODE_SIGNING_ALLOWED }} \
