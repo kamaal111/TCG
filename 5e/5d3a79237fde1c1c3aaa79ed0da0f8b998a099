@@ -1,0 +1,96 @@
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/TCGCollectionListSessionTests.swift
+  s_28e02f7b616569::t_691f1d9f758817 1-41,44-54
+  s_28e02f7b616569::t_b4c76084d9fd3b 42-43
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardTagPicker.swift
+  s_28e02f7b616569::t_6a6376db78d18e 193-195
+  s_28e02f7b616569::t_232fc38771ccc5 196-206,211-213
+app/Modules/TCGFeatures/Sources/TCGListSupport/CursorPages.swift
+  s_28e02f7b616569::t_e4be05200a09eb 1,3-4
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_28e02f7b616569::t_4239e50e25fecf 1512-1525,1533-1534,1540-1555,1562-1564,1567-1569,1571,1590-1602,1610-1625,1627-1636,1863-1866,1871,1918-1922,1926,1929,1936,1945
+  s_28e02f7b616569::t_bd9af44a02fc06 1526-1532,1535-1539,1565-1566,1570,1572-1589
+  s_28e02f7b616569::t_046b1bb6cea8bb 1442,1464-1465,1673
+  s_28e02f7b616569::t_f9300b533d1813 1556-1561,1603-1609,1930-1935
+  s_28e02f7b616569::t_29ebc6ef1467c3 1626
+app/Modules/TCGFeatures/Sources/TCGSearch/TCGSearch.swift
+  s_28e02f7b616569::t_b85afddef4fafb 13,65,125,140-141,147-148,151-156,167-169,173-175,183,263,290
+  s_28e02f7b616569::t_1593322d0c42a4 150
+  s_28e02f7b616569::t_691f1d9f758817 142-146
+  s_28e02f7b616569::t_ca4df791ab0990 149
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGWishlistScreenModel.swift
+  s_28e02f7b616569::t_23ffd3a24744bc 90,107,172,204,218,234-241,243,251-278,296
+  s_28e02f7b616569::t_ca4df791ab0990 29
+app/Modules/TCGFeatures/Package.swift
+  s_28e02f7b616569::t_83c59d015f1f8e 39
+app/Modules/TCGFeatures/Sources/TCGSets/Views/TCGSetsScreenModel.swift
+  s_28e02f7b616569::t_2994e2b5d8914c 154-156
+  s_28e02f7b616569::t_dab30445714dc6 157-166
+  s_28e02f7b616569::t_1865ef52c36a22 152-153
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchFeatureTests.swift
+  s_28e02f7b616569::t_4700776983ca91 170-203
+  s_28e02f7b616569::t_32d924b75ea6c2 169
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetPageState.swift
+  s_28e02f7b616569::t_2994e2b5d8914c 10,12-13,60-69,72-79,81,83,90-92,95,99-104,120-122
+  s_28e02f7b616569::t_ca4df791ab0990 11,39
+  s_28e02f7b616569::t_6a6376db78d18e 70-71
+  s_28e02f7b616569::t_cd3b032ae7d661 123-124
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_28e02f7b616569::t_13b9b122ed4fae 73
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_28e02f7b616569::t_83c59d015f1f8e 41-45,50-51
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenModelTests.swift
+  s_28e02f7b616569::t_1b3a716e4b3473 20-23,324,338-340
+  s_28e02f7b616569::t_a88316d8ebe9d3 317-320
+app/Modules/TCGFeatures/Sources/TCGCards/Views/TCGCardsListScreenModel.swift
+  s_28e02f7b616569::t_ca4df791ab0990 50
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCollections.swift
+  s_28e02f7b616569::t_bd9af44a02fc06 200
+app/Modules/TCGFeatures/Sources/TCGCards/Views/BinderSlotEditorModel.swift
+  s_28e02f7b616569::t_1593322d0c42a4 129-137,139,143-144
+  s_28e02f7b616569::t_1b3a716e4b3473 95,98-99,127,138
+  s_28e02f7b616569::t_1865ef52c36a22 117-118
+  s_28e02f7b616569::t_ca4df791ab0990 32
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionListLoader.swift
+  s_28e02f7b616569::t_e4be05200a09eb 1-9,11-12,17-22,24-26,28-30
+  s_28e02f7b616569::t_b42de30328a58f 10,13-16,23,27
+app/Modules/TCGFeatures/Tests/TCGCardsTests/BinderCardPaginationTests.swift
+  s_28e02f7b616569::t_1865ef52c36a22 38-58
+app/Modules/TCGFeatures/Sources/TCGListSupport/CachedListLoad.swift
+  s_28e02f7b616569::t_691f1d9f758817 37-40
+  s_28e02f7b616569::t_b42de30328a58f 41-44
+  s_28e02f7b616569::t_e4be05200a09eb 4
+app/Modules/TCGFeatures/Sources/TCGSets/Views/SetChecklistScreenModel.swift
+  s_28e02f7b616569::t_dab30445714dc6 161-172
+  s_28e02f7b616569::t_2994e2b5d8914c 157-160,178-180
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionListSession.swift
+  s_28e02f7b616569::t_6a6376db78d18e 13-14,16-20,56,63-72
+  s_28e02f7b616569::t_5b4d5b0a5666a7 24,41-42
+  s_28e02f7b616569::t_b42de30328a58f 90
+  s_28e02f7b616569::t_e4be05200a09eb 1-12,15,21-23,25-40,43-49,51-55,57-62,73,75,81-86,88-89,92-95
+  s_28e02f7b616569::t_691f1d9f758817 76-80
+  s_28e02f7b616569::t_e65a47d56c0bee 50,74,87,91
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchScreenModel.swift
+  s_28e02f7b616569::t_ca4df791ab0990 190
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CardCollectionPages.swift
+  s_28e02f7b616569::t_ca4df791ab0990 6,8-9,15,23
+  s_28e02f7b616569::t_1593322d0c42a4 18-19
+  s_28e02f7b616569::t_04001476ece266 16-17
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGWishlistScreenModelTests.swift
+  s_28e02f7b616569::t_a4c5326c168029 358,363-365,375,377,382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e5d3a79237fde1c1c3aaa79ed0da0f8b998a099",
+  "prompts": {},
+  "sessions": {
+    "s_28e02f7b616569": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c29-f286-7ab2-98f8-bab5644c555a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
