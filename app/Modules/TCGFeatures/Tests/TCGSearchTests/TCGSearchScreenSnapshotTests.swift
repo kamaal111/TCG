@@ -81,7 +81,11 @@ struct TCGSearchScreenSnapshotTests {
                 gradedPrices: nil,
                 conversionUnavailable: false
             )
-            return SearchVariantFixtures.pricedVariant(index, display: display)
+            return SearchVariantFixtures.pricedVariant(
+                index,
+                display: display,
+                ownedConditionQuantities: index == 1 ? [.init(condition: .nearMint, quantity: 2)] : nil
+            )
         }
         return CardVariantGroup.group(cards).first
     }
@@ -165,6 +169,7 @@ struct TCGSearchScreenSnapshotTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: true,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .pokemon,
             name: "ダーテング",
@@ -276,6 +281,7 @@ struct TCGSearchScreenSnapshotTests {
                 printingKey: String(repeating: "a", count: 64),
                 variantGroupKey: nil,
                 isWishlisted: saved,
+                ownedConditionQuantities: nil,
                 catalogSets: nil,
                 game: .onePiece,
                 name: "Monkey.D.Luffy",
@@ -331,7 +337,7 @@ struct TCGSearchScreenSnapshotTests {
     func `Hides financial sections in search details`() async {
         let privacy = TCGPricePrivacy(defaults: nil)
         privacy.hidePrices = true
-        let card = catalogConditionCard(gradedPrices: gradedPrices)
+        let card = catalogConditionCard(gradedPrices: gradedPrices, ownedConditionQuantities: nil)
         #expect(card.displayConditionValues?.contains { $0.basis == .interpolated } == true)
         #expect(card.displayGradedPrices.count == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -366,6 +372,7 @@ struct TCGSearchScreenSnapshotTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: source.game,
             name: source.name,
@@ -665,10 +672,17 @@ struct TCGSearchScreenSnapshotTests {
 
     @Test
     func `Renders complete card details`() async {
+        let card = catalogConditionCard(
+            gradedPrices: nil,
+            ownedConditionQuantities: [
+                .init(condition: .nearMint, quantity: 2),
+                .init(condition: .excellent, quantity: 1),
+            ]
+        )
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             TCGSearchDetailView(
-                card: catalogConditionCard(gradedPrices: nil),
+                card: card,
                 variants: [],
                 isWishlistEntry: false,
                 onWishlistRemoval: nil,
@@ -694,6 +708,7 @@ struct TCGSearchScreenSnapshotTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .onePiece,
             name: "Nami",
@@ -774,6 +789,7 @@ struct TCGSearchScreenSnapshotTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",
@@ -814,7 +830,7 @@ struct TCGSearchScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             TCGSearchDetailView(
-                card: catalogConditionCard(gradedPrices: nil),
+                card: catalogConditionCard(gradedPrices: nil, ownedConditionQuantities: nil),
                 variants: [],
                 isWishlistEntry: true,
                 onWishlistRemoval: nil,
@@ -863,6 +879,7 @@ struct TCGSearchScreenSnapshotTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",
@@ -907,12 +924,16 @@ struct TCGSearchScreenSnapshotTests {
         .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)
     }
 
-    private func catalogConditionCard(gradedPrices: [GradedPrice]?) -> PricedCard {
+    private func catalogConditionCard(
+        gradedPrices: [GradedPrice]?,
+        ownedConditionQuantities: [CardConditionQuantity]?
+    ) -> PricedCard {
         PricedCard(
             id: "catalog-condition-prices",
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: ownedConditionQuantities,
             catalogSets: nil,
             game: .pokemon,
             name: "Giratina V",

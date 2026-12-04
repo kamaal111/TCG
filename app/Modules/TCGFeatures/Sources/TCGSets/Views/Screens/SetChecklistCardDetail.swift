@@ -22,6 +22,7 @@ struct SetChecklistCardDetail<AddForm: View>: View {
                         originalCard: selected,
                         group: .init(card: selected, variants: group.variants),
                         displayedCard: selected,
+                        catalogOwnedQuantities: nil,
                         isWishlistEntry: false,
                         onWishlistRemoval: nil,
                         onWishlistMembershipChange: onWishlistMembershipChange,

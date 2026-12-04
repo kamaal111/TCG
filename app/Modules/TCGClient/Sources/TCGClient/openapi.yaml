@@ -3873,6 +3873,28 @@ components:
         is_wishlisted:
           type: boolean
           description: Whether the search result is saved by this account
+        owned_condition_quantities:
+          type: array
+          items:
+            type: object
+            properties:
+              condition:
+                type: string
+                enum:
+                  - mint
+                  - near_mint
+                  - excellent
+                  - good
+                  - played
+                  - damaged
+              quantity:
+                type: integer
+                maximum: 2147483647
+                exclusiveMinimum: 0
+            required:
+              - condition
+              - quantity
+          description: Account-wide copy totals for this printing's owned raw conditions
         game:
           type: string
           enum:

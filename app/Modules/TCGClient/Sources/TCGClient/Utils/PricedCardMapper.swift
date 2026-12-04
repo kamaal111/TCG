@@ -33,6 +33,10 @@ enum PricedCardMapper {
             printingKey: card.printingKey,
             variantGroupKey: card.variantGroupKey,
             isWishlisted: card.isWishlisted,
+            ownedConditionQuantities: card.ownedConditionQuantities?.compactMap { quantity in
+                CardCondition(rawValue: quantity.condition.rawValue)
+                    .map { CardConditionQuantity(condition: $0, quantity: quantity.quantity) }
+            },
             catalogSets: card.catalogSets?.map { CatalogSetReference(id: $0.id, name: $0.name) },
             game: makeGame(card.game),
             name: card.name,

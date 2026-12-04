@@ -42,6 +42,7 @@ struct PricedCardRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Details for \(card.name)", bundle: .module))
+                .accessibilityValue(isOwned ? Text("Owned", bundle: .module) : Text(verbatim: ""))
                 .help(Text("Details for \(card.name)", bundle: .module))
                 Button(action: actions.add) {
                     Label {
@@ -62,7 +63,16 @@ struct PricedCardRow: View {
     private var details: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(card.name).font(.headline)
+                HStack(spacing: 5) {
+                    Text(card.name).font(.headline)
+                    if isOwned {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                            .help(Text("Owned", bundle: .module))
+                    }
+                }
                 Text("\(card.rarity ?? card.game.title) • \(card.cardNumber)", bundle: .module)
                     .foregroundStyle(.secondary)
                 if group.variants.count > 1 {
@@ -96,6 +106,12 @@ struct PricedCardRow: View {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    private var isOwned: Bool {
+        group.variants.contains { card in
+            card.ownedConditionQuantities?.contains { $0.quantity > 0 } == true
+        }
     }
 
     private var pricesAreCurrent: Bool {

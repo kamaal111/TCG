@@ -20,6 +20,7 @@ struct TCGSearchDetailView<AddForm: View>: View {
             originalCard: card,
             group: .init(card: selectedCard, variants: currentVariants),
             displayedCard: displayedCard,
+            catalogOwnedQuantities: isWishlistEntry ? nil : selectedCard.ownedConditionQuantities,
             isWishlistEntry: isWishlistEntry,
             onWishlistRemoval: onWishlistRemoval,
             onWishlistMembershipChange: { key, saved in search.setWishlistMembership(saved, for: key) },

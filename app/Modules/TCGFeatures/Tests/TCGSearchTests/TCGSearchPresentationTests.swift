@@ -68,6 +68,7 @@ struct TCGSearchPresentationTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .onePiece,
             name: "Nami",
@@ -178,6 +179,7 @@ struct TCGSearchPresentationTests {
             printingKey: key,
             variantGroupKey: nil,
             isWishlisted: isWishlisted,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .onePiece,
             name: "Monkey.D.Luffy",
@@ -203,6 +205,7 @@ struct TCGSearchPresentationTests {
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .pokemon,
             name: "Giratina",
@@ -234,6 +237,7 @@ enum SearchVariantFixtures {
             printingKey: id,
             variantGroupKey: group,
             isWishlisted: nil,
+            ownedConditionQuantities: nil,
             catalogSets: nil,
             game: .pokemon,
             name: "Xerneas",
@@ -267,20 +271,36 @@ enum SearchVariantFixtures {
         return makeVariant(
             index,
             artwork: hasArtwork ? URL(string: "https://images.example.com/zoro-\(image ?? index).png") : nil,
-            display: display
+            display: display,
+            ownedConditionQuantities: nil
         )
     }
 
-    static func pricedVariant(_ index: Int, display: PricedCardDisplay) -> PricedCard {
-        makeVariant(index, artwork: URL(string: "https://images.example.com/zoro-\(index).png"), display: display)
+    static func pricedVariant(
+        _ index: Int,
+        display: PricedCardDisplay,
+        ownedConditionQuantities: [CardConditionQuantity]?
+    ) -> PricedCard {
+        makeVariant(
+            index,
+            artwork: URL(string: "https://images.example.com/zoro-\(index).png"),
+            display: display,
+            ownedConditionQuantities: ownedConditionQuantities
+        )
     }
 
-    private static func makeVariant(_ index: Int, artwork: URL?, display: PricedCardDisplay) -> PricedCard {
+    private static func makeVariant(
+        _ index: Int,
+        artwork: URL?,
+        display: PricedCardDisplay,
+        ownedConditionQuantities: [CardConditionQuantity]?
+    ) -> PricedCard {
         PricedCard(
             id: "zoro-\(index)",
             printingKey: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
+            ownedConditionQuantities: ownedConditionQuantities,
             catalogSets: nil,
             game: .onePiece,
             name: "Roronoa Zoro",

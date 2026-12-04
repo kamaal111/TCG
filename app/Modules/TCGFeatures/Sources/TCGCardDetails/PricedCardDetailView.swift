@@ -14,6 +14,7 @@ package struct PricedCardDetailView<Header: View, PriceFallback: View, AddForm: 
     private let originalCard: PricedCard
     private let group: CardVariantGroup
     private let displayedCard: PricedCard?
+    private let catalogOwnedQuantities: [CardConditionQuantity]?
     private let isWishlistEntry: Bool
     private let onWishlistRemoval: (() -> Void)?
     private let onWishlistMembershipChange: (String, Bool) -> Void
@@ -25,6 +26,7 @@ package struct PricedCardDetailView<Header: View, PriceFallback: View, AddForm: 
         originalCard: PricedCard,
         group: CardVariantGroup,
         displayedCard: PricedCard?,
+        catalogOwnedQuantities: [CardConditionQuantity]?,
         isWishlistEntry: Bool,
         onWishlistRemoval: (() -> Void)?,
         onWishlistMembershipChange: @escaping (String, Bool) -> Void,
@@ -35,6 +37,7 @@ package struct PricedCardDetailView<Header: View, PriceFallback: View, AddForm: 
         self.originalCard = originalCard
         self.group = group
         self.displayedCard = displayedCard
+        self.catalogOwnedQuantities = catalogOwnedQuantities
         self.isWishlistEntry = isWishlistEntry
         self.onWishlistRemoval = onWishlistRemoval
         self.onWishlistMembershipChange = onWishlistMembershipChange
@@ -100,7 +103,8 @@ package struct PricedCardDetailView<Header: View, PriceFallback: View, AddForm: 
             CardDetailContent(
                 metadata: .init(card: displayedCard ?? group.card),
                 price: displayedCard,
-                ownedQuantities: nil
+                ownedQuantities: nil,
+                catalogOwnedQuantities: catalogOwnedQuantities
             ) {
                 if displayedCard == nil && !isWishlistEntry {
                     priceFallback()
