@@ -18,7 +18,7 @@ catalog:
   '@hono/node-server': '^2.1.8'
   '@hono/structured-logger': '^1.0.0'
   '@hono/swagger-ui': '~0.6.2'
-  '@kamaal111/kamaal-quality-config': '^0.10.0'
+  '@kamaal111/kamaal-quality-config': '^0.11.0'
   '@kamaalio/hono-standard-openapi': '^0.2.0'
   '@kamaalio/kamaal': '~0.13.1'
   '@kamaalio/kamaal-auth-core': '~0.1.2'
@@ -61,5 +61,4 @@ catalog:
   'zod': '^4.6.7'
 
 minimumReleaseAgeExclude:
-  - '@kamaal111/kamaal-quality-config@0.10.0'
-  - '@kamaalio/kamaal@0.13.1'
+  - '@kamaal111/kamaal-quality-config@0.11.0'

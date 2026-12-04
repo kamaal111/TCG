@@ -216,9 +216,10 @@ export class ReleaseSessions {
           throw new Conflict({ code: 'RELEASE_BLOCKED', message: status.blocker ?? 'The server is up to date.' });
         }
 
+        const request = { id: crypto.randomUUID(), ...input };
+
         const release: Release = {
-          id: crypto.randomUUID(),
-          ...input,
+          ...request,
           target,
           operator,
           createdAt: new Date().toISOString(),

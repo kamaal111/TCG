@@ -20,11 +20,11 @@ export function createTestScrydexClient(
   fetchImplementation: typeof fetch,
   overrides: Omit<ScrydexClientOptions, 'fetch'>,
 ) {
-  return new RealScrydexClient({
+  const defaults = {
     apiKey: 'test-api-key',
     teamId: 'test-team-id',
     baseURL: 'https://api.scrydex.test',
-    ...overrides,
-    fetch: fetchImplementation,
-  });
+  };
+
+  return new RealScrydexClient({ ...defaults, ...overrides, fetch: fetchImplementation });
 }
