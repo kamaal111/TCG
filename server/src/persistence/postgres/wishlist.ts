@@ -5,7 +5,13 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
-import { cursorTimestamp, descendingPageAfter, cardSearchSortKey, searchOrder } from './search-sort.ts';
+import {
+  cursorTimestamp,
+  descendingPageAfter,
+  cardSearchSortKey,
+  searchOrder,
+  validateCardListSortCursor,
+} from './search-sort.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
@@ -14,10 +20,9 @@ import type { Database } from '../../db/index.ts';
 import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
 import type { ForexDisplayContext } from '../../forex/display.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
-import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
+import { searchSortScope } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { WishlistRepository } from '../../wishlist/repository.ts';
-import type { WishlistQuery } from '../../wishlist/schemas/params.ts';
 import { WishlistCardSchema } from '../../wishlist/schemas/responses.ts';
 import { encodeWishlistCursor } from '../../wishlist/utils/pagination.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
@@ -37,7 +42,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
   }
 
   async list(
-    { cursor, game, query, set_name, illustrator, rarity, sort }: WishlistQuery,
+    { cursor, game, query, set_name, illustrator, rarity, sort }: Parameters<WishlistRepository['list']>[0],
     baseURL: string,
     sortDisplay?: ForexDisplayContext,
   ) {
@@ -49,7 +54,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
       rarity?.toSorted(),
     ]);
 
-    validateSortCursor(cursor, sortScope, sort);
+    validateCardListSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(rarity ?? []);
 
     if (cursor != null && cursor.rarityScope !== rarityScope) {
@@ -68,18 +73,23 @@ export class PostgresWishlistRepository implements WishlistRepository {
       jsonText(wishlist.card, 'english_search_alias'),
     );
 
-    const filters = cardListPredicates(
-      {
-        game: savedGame,
-        setName: savedSet,
-        illustrator: credit,
-        rarity: savedRarity,
-        name: savedName,
-        englishSearchAlias,
-        cardNumber: jsonText(wishlist.card, 'card_number'),
-      },
-      { game, query, setNames: set_name ?? [], illustrators: illustrator ?? [], rarities: rarity },
-    );
+    const columns = {
+      game: savedGame,
+      setName: savedSet,
+      illustrator: credit,
+      rarity: savedRarity,
+      name: savedName,
+      englishSearchAlias,
+      cardNumber: jsonText(wishlist.card, 'card_number'),
+    };
+
+    const filters = cardListPredicates(columns, {
+      game,
+      query,
+      setNames: set_name ?? [],
+      illustrators: illustrator ?? [],
+      rarities: rarity,
+    });
 
     const ownership = and(eq(wishlist.userId, this.identity.requireUserId()), filters.game);
 
@@ -126,7 +136,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
           tx,
           sort,
           { source: savedPrice.pricingSource, game: savedPrice.game, pricingCardID: savedPrice.pricingCardId },
-          savedName,
+          columns,
           sortDisplay,
         );
 

@@ -2225,7 +2225,14 @@ paths:
               - all
               - in_progress
               - all_sets
+            description: >-
+              Use all for untouched sets, in_progress for sets with owned cards
+              (including completed sets), or all_sets for both. Defaults to all.
+            example: in_progress
           required: false
+          description: >-
+            Use all for untouched sets, in_progress for sets with owned cards
+            (including completed sets), or all_sets for both. Defaults to all.
           name: section
           in: query
         - schema:
@@ -2233,9 +2240,9 @@ paths:
             enum:
               - owned_count_asc
               - owned_count_desc
-            description: Order by owned card count. Omit for catalog order.
+            description: One result order. Omit for catalog order.
           required: false
-          description: Order by owned card count. Omit for catalog order.
+          description: One result order. Omit for catalog order.
           name: sort
           in: query
         - schema:

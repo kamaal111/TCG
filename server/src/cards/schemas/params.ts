@@ -1,9 +1,13 @@
 import { z } from 'zod';
 
 import { CardCoreFieldsSchema } from './fields.ts';
-import { CardListFiltersSchema, validateCardListFilters } from './list-filters.ts';
+import {
+  CardListFiltersSchema,
+  CardListSortSchema,
+  cardListOptionFilters,
+  validateCardListFilters,
+} from './list-filters.ts';
 import { UuidSchema } from '../../schemas/common.ts';
-import { CARD_SORT_MAP, searchSortFields } from '../../schemas/search-sort.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { decodeCardCursor } from '../utils/pagination.ts';
 
@@ -32,9 +36,9 @@ export const CardsPaginationQuerySchema = z.object({
 export type CardsPaginationQuery = z.infer<typeof CardsPaginationQuerySchema>;
 
 export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
-  ...searchSortFields(CARD_SORT_MAP),
-  illustrator: CardListFiltersSchema.shape.illustrator,
-  rarity: CardListFiltersSchema.shape.rarity,
+  sort: CardListSortSchema,
+  illustrator: cardListOptionFilters.illustrator,
+  rarity: cardListOptionFilters.rarity,
   collection_id: UuidSchema.optional(),
   tag_id: UuidSchema.optional(),
   include_filter_options: z
@@ -50,7 +54,7 @@ export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
     example: 'Luffy',
   }),
   game: CardListFiltersSchema.shape.game,
-  set_name: CardListFiltersSchema.shape.set_name,
+  set_name: cardListOptionFilters.set_name,
 }).superRefine(validateCardListFilters);
 
 export type CardGame = z.infer<typeof CardsListQuerySchema>['game'];

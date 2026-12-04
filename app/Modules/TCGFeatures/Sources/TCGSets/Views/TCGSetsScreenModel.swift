@@ -14,18 +14,13 @@ final class TCGSetsScreenModel {
         let game: ClientCardGame
         let query: String
         let collectionRevision: Int
-        let sort: CatalogSetListSort?
-        let ownedOnly: Bool
+        let options: ListOptions
 
-        var flatSection: Section? {
-            if ownedOnly { return .inProgress }
-            return sort == nil ? nil : .allSets
-        }
+        var flatSection: Section? { options.isEmpty ? nil : .allSets }
     }
 
     var query = ""
-    var sort: CatalogSetListSort?
-    var ownedOnly = false
+    var options = ListOptions()
     var showsMySets: Bool {
         let progress = page(for: .inProgress)
         return !progress.entries.isEmpty || progress.canLoadMore
@@ -57,8 +52,7 @@ final class TCGSetsScreenModel {
             game: game,
             query: query.trimmingCharacters(in: .whitespacesAndNewlines),
             collectionRevision: collectionRevision,
-            sort: sort,
-            ownedOnly: ownedOnly
+            options: options
         )
     }
 
@@ -112,7 +106,7 @@ final class TCGSetsScreenModel {
         let sameRequest = activeRequest == request
         let debounce = !force && !request.query.isEmpty && activeRequest?.query != request.query
         if request.game != activeRequest?.game || request.query != activeRequest?.query
-            || request.sort != activeRequest?.sort || request.ownedOnly != activeRequest?.ownedOnly
+            || request.options != activeRequest?.options
         {
             pages = [:]
         }
@@ -155,7 +149,7 @@ final class TCGSetsScreenModel {
             game: request.game,
             query: request.query,
             section: section,
-            sort: request.sort
+            options: request.options
         )
         if !force, sameRequest, let firstPageID = page(for: section).firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
@@ -201,7 +195,7 @@ final class TCGSetsScreenModel {
                     game: request.game,
                     query: request.query,
                     section: section,
-                    sort: request.sort,
+                    options: request.options,
                     cursor: cursor,
                     force: force
                 )

@@ -28,7 +28,13 @@ import {
   membershipFilter,
   reconcilePlacements,
 } from './collection-transactions.ts';
-import { cursorTimestamp, descendingPageAfter, cardSearchSortKey, searchOrder } from './search-sort.ts';
+import {
+  cursorTimestamp,
+  descendingPageAfter,
+  cardSearchSortKey,
+  searchOrder,
+  validateCardListSortCursor,
+} from './search-sort.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
@@ -52,7 +58,7 @@ import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfi
 import type { Database } from '../../db/index.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
-import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
+import { searchSortScope } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 
@@ -138,25 +144,24 @@ export class PostgresCardRepository implements CardRepository {
       options.rarities?.toSorted() ?? [],
     ]);
 
-    validateSortCursor(cursor, sortScope, sort);
+    validateCardListSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(options.rarities ?? []);
 
     if (cursor != null && (cursor.rarityScope !== rarityScope || cursor.tagId !== options.tag_id)) {
       throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
     }
 
-    const filters = cardListPredicates(
-      {
-        game: card.game,
-        setName: card.setName,
-        illustrator: cardMetadata.illustrator,
-        rarity: cardMetadata.rarity,
-        name: card.name,
-        englishSearchAlias: cardMetadata.englishSearchAlias,
-        cardNumber: card.cardNumber,
-      },
-      options,
-    );
+    const columns = {
+      game: card.game,
+      setName: card.setName,
+      illustrator: cardMetadata.illustrator,
+      rarity: cardMetadata.rarity,
+      name: card.name,
+      englishSearchAlias: cardMetadata.englishSearchAlias,
+      cardNumber: card.cardNumber,
+    };
+
+    const filters = cardListPredicates(columns, options);
 
     const defaultAfter =
       cursor != null
@@ -186,7 +191,7 @@ export class PostgresCardRepository implements CardRepository {
           tx,
           sort,
           { source: card.pricingSource, game: card.game, pricingCardID: card.pricingCardId },
-          card.name,
+          columns,
           sortDisplay,
         );
 

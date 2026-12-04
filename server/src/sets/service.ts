@@ -13,7 +13,8 @@ import {
   type ChecklistRow,
   type Slot,
 } from './checklist.ts';
-import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP, SET_LIST_SORT_MAP } from './constants.ts';
+import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
+import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { splitScrydexPricingId } from '../card-pricing/scrydex/normalize.ts';
 import type { CardGame } from '../card-pricing/types.ts';
@@ -116,24 +117,25 @@ export class SetsService {
     }
 
     const scope = ['sets-v2', catalog.version, game, query, section, ...(individual ? [view] : [])];
+    const order = setListSorts.get(sort);
 
-    const include = ({ expansion }: (typeof checklists.ordered)[number]) => {
-      const matchesSection =
-        section === SET_LIST_SECTION_MAP.ALL_SETS ||
-        (section === SET_LIST_SECTION_MAP.IN_PROGRESS) === totals.has(expansion.id);
-
-      return matchesSection && matchesSet(expansion, query);
+    const optionContext: SetListContext = {
+      collected: ({ expansion }) => totals.get(expansion.id) ?? 0,
+      total: ({ slots, printingCount }) => {
+        return individual ? printingCount : slots.length;
+      },
     };
 
+    const include = (row: (typeof checklists.ordered)[number]) => {
+      return setListSectionMatches[section](row, optionContext) && matchesSet(row.expansion, query);
+    };
+
+    const matches = order != null ? checklists.ordered.filter(include) : undefined;
+
     const ordered =
-      sort != null
-        ? orderBySortKey(
-            checklists.ordered.filter(include),
-            ({ expansion }) => totals.get(expansion.id) ?? 0,
-            (left, right) => left - right,
-            sort === SET_LIST_SORT_MAP.OWNED_COUNT_DESCENDING,
-          )
-        : undefined;
+      order != null && matches != null
+        ? order.rule({ rows: matches, context: optionContext, descending: order.descending })
+        : matches;
 
     if (sort != null && ordered != null) {
       scope.push(sort, crypto.hash('sha256', JSON.stringify(ordered.map(({ expansion }) => expansion.id))));
@@ -147,8 +149,8 @@ export class SetsService {
       ordered == null ? include : undefined,
     );
 
-    const summaries = entries.map(({ expansion, slots, printingCount }) => {
-      return summarize(expansion, totals.get(expansion.id) ?? 0, individual ? printingCount : slots.length);
+    const summaries = entries.map(row => {
+      return summarize(row.expansion, optionContext.collected(row), optionContext.total(row));
     });
 
     return serializePage(summaries, nextCursor);

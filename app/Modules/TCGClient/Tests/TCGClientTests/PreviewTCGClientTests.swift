@@ -16,7 +16,8 @@ struct PreviewTCGClientTests {
     @Test
     func `Browses preview sets and opens a checklist card`() async throws {
         let client = TCGClient.preview(hasValidCredentials: true).sets
-        let page = try await client.list(game: .pokemon, query: "Crown", inProgress: false, cursor: nil).get()
+        let sets = await client.list(game: .pokemon, query: "Crown", section: .all, options: .init(), cursor: nil)
+        let page = try sets.get()
         let set = try #require(page.entries.first)
         let result = await client.checklist(
             game: .pokemon,

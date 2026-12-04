@@ -138,9 +138,9 @@ public enum CatalogSetListSection: String, Codable, Hashable, Sendable {
     case allSets = "all_sets"
 }
 
-public enum CatalogSetListSort: String, Codable, CaseIterable, Hashable, Sendable {
-    case ownedCountAscending = "owned_count_asc"
-    case ownedCountDescending = "owned_count_desc"
+public enum CatalogSetListOptions {
+    public static let ownedOnly = ListOptionKey<Bool>.flag("owned_only")
+    public static let ownedCount = "owned_count"
 }
 
 public protocol TCGSetsClient: Sendable {
@@ -148,7 +148,7 @@ public protocol TCGSetsClient: Sendable {
         game: ClientCardGame,
         query: String?,
         section: CatalogSetListSection,
-        sort: CatalogSetListSort?,
+        options: ListOptions,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError>
 
@@ -171,15 +171,6 @@ public protocol TCGSetsClient: Sendable {
 }
 
 extension TCGSetsClient {
-    public func list(
-        game: ClientCardGame,
-        query: String?,
-        inProgress: Bool,
-        cursor: String?
-    ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        await list(game: game, query: query, section: inProgress ? .inProgress : .all, sort: nil, cursor: cursor)
-    }
-
     public func checklist(
         game: ClientCardGame,
         setID: String,
@@ -219,9 +210,10 @@ struct TCGSetsClientImpl: TCGSetsClient {
         game: ClientCardGame,
         query: String?,
         section: CatalogSetListSection,
-        sort: CatalogSetListSort?,
+        options: ListOptions,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
+        let selectedSection = section == .allSets && options[CatalogSetListOptions.ownedOnly] ? .inProgress : section
         let context: [LogField] = [
             .init("game", game.rawValue, privacy: .public),
             .init("section", section.rawValue, privacy: .public),
@@ -232,8 +224,8 @@ struct TCGSetsClientImpl: TCGSetsClient {
                 query: .init(
                     game: game == .pokemon ? .pokemon : .onePiece,
                     query: query,
-                    section: .init(rawValue: section.rawValue),
-                    sort: sort.flatMap { .init(rawValue: $0.rawValue) },
+                    section: .init(rawValue: selectedSection.rawValue),
+                    sort: options.sort.flatMap { .init(rawValue: $0.wireValue) },
                     cursor: cursor,
                     view: .printings
                 )

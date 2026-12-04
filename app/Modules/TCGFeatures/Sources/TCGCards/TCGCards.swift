@@ -57,7 +57,7 @@ public final class TCGCards {
     private var editedTags: [UUID: CardTag] = [:]
     var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
-    private var collectionState = CollectionState(illustrators: [])
+    private var collectionState = CollectionState()
     private var displayIdentity: TCGCurrency.DisplayIdentity?
 
     var isLoading: Bool { collectionState.status == .loading }
@@ -122,7 +122,7 @@ public final class TCGCards {
         offlineSeed = []
         deletedCardIDs = []
         clearCollectionSelection()
-        collectionState = CollectionState(illustrators: [], generation: collectionState.generation)
+        collectionState = CollectionState(generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
         availableRarities = []
@@ -141,16 +141,17 @@ public final class TCGCards {
     }
 
     private var scope: CollectionSnapshotCache.Scope {
-        let query = collectionState.query?.trimmingByWhitespacesAndNewLines
+        let filters = collectionState.filters
+        let query = filters.query?.trimmingByWhitespacesAndNewLines
         return .init(
             collectionID: selectedCollection?.id,
-            game: collectionState.game,
-            sets: collectionState.setNames.sorted(),
-            illustrators: collectionState.illustrators.map { $0.lowercased() }.sorted(),
-            rarities: collectionState.rarity.queryParameters,
-            tagID: collectionState.tagID,
+            game: filters.game,
+            sets: filters.setNames.sorted(),
+            illustrators: filters.illustrators.map { $0.lowercased() }.sorted(),
+            rarities: filters.rarity?.queryParameters,
+            tagID: filters.tagID,
             query: query,
-            sort: collectionState.sort,
+            sort: filters.sort,
             revision: query?.isEmpty == false ? CollectionSnapshotCache.Scope.currentSearchRevision : nil
         )
     }
@@ -329,7 +330,7 @@ public final class TCGCards {
     public func resetDisplayPrices() {
         displayIdentity = nil
         invalidateDisplayPrices()
-        collectionState = CollectionState(illustrators: [], generation: collectionState.generation)
+        collectionState = CollectionState(generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
         availableRarities = []
@@ -358,31 +359,13 @@ public final class TCGCards {
     }
 
     func matchesListFilters(_ filters: CardListFilters) -> Bool {
-        selectedCollection?.id == collectionState.collectionID
-            && filters.game == collectionState.game && filters.setNames == collectionState.setNames
-            && filters.query == collectionState.query && filters.illustrators == collectionState.illustrators
-            && filters.sort == collectionState.sort
-            && (filters.rarity ?? .init(labels: [])) == collectionState.rarity
-            && filters.tagID == collectionState.tagID
+        selectedCollection?.id == collectionState.collectionID && filters == collectionState.filters
     }
 
     func load(filters: CardListFilters) async -> Result<Void, TCGCardsOperationError> {
-        let rarity = filters.rarity ?? .init(labels: [])
         let pageCount = matchesListFilters(filters) ? max(1, collectionState.pageCount) : 1
 
-        return await loadCollection(
-            .init(
-                game: filters.game,
-                setNames: filters.setNames,
-                query: filters.query,
-                pageCount: pageCount,
-                illustrators: filters.illustrators,
-                rarity: rarity,
-                sort: filters.sort,
-                tagID: filters.tagID
-            ),
-            force: false
-        )
+        return await loadCollection(.init(filters: filters, pageCount: pageCount), force: false)
     }
 
     func loadNextPage() async -> Result<Void, TCGCardsOperationError> {
@@ -426,21 +409,16 @@ public final class TCGCards {
         force: Bool
     ) async -> Result<Void, TCGCardsOperationError> {
         let previousScope = scope
+        let filters = request.filters
         clearVisiblePricing()
-        if request.game != collectionState.game {
+        if filters.game != collectionState.filters.game {
             availableSetNames = []
             availableIllustrators = []
             availableRarities = []
         }
         collectionState = CollectionState(
             collectionID: selectedCollection?.id,
-            game: request.game,
-            setNames: request.setNames,
-            illustrators: request.illustrators,
-            rarity: request.rarity,
-            tagID: request.tagID,
-            query: request.query,
-            sort: request.sort,
+            filters: filters,
             generation: collectionState.generation + 1,
             status: .loading,
             pageCount: request.pageCount
@@ -452,11 +430,13 @@ public final class TCGCards {
         nextPageError = nil
         let cachedPage = snapshot.page(for: scope)
         if let cachedPage { restoreSearchMatches(from: cachedPage) }
-        let canReuseRows = previousScope.collectionID == scope.collectionID && previousScope.sort == scope.sort
+        let canReuseRows =
+            previousScope.collectionID == scope.collectionID && previousScope.sort == scope.sort
         let previousRows = canReuseRows && !cards.isEmpty ? cards : nil
-        let defaultRows = request.sort == nil ? snapshot.rows(for: .init(collectionID: selectedCollection?.id)) : nil
+        let usesDefaultOrder = filters.sort == nil
+        let defaultRows = usesDefaultOrder ? snapshot.rows(for: .init(collectionID: selectedCollection?.id)) : nil
         let cached =
-            cachedPage?.cards ?? defaultRows ?? previousRows ?? (request.sort == nil ? offlineSeed : [])
+            cachedPage?.cards ?? defaultRows ?? previousRows ?? (usesDefaultOrder ? offlineSeed : [])
         setCards(cached.map(compatibleDisplay))
 
         if let downloadedCards {
@@ -465,13 +445,13 @@ public final class TCGCards {
                     let collectionID = downloadedSelection.isUnfiled ? nil : downloadedSelection.id
                     guard entry.card.collectionID == collectionID else { return false }
                 }
-                return request.game == nil || entry.card.game == request.game
+                return filters.game == nil || entry.card.game == filters.game
             }
             availableSetNames = Set(scoped.map(\.card.setName))
             availableIllustrators = Set(scoped.filter { $0.card.game == .pokemon }.compactMap(\.card.illustrator))
             availableRarities = Set(scoped.compactMap { $0.card.rarity ?? $0.price?.price?.rarity })
             setCards(scoped)
-            if let sort = request.sort {
+            if let sort = filters.sort {
                 let currency: Currency?
                 if sort.field == .price {
                     // A single cached quote currency can be compared directly while offline.
@@ -574,15 +554,7 @@ public final class TCGCards {
         let includesFilterOptions = pages.nextCursor == nil
         let result = await readListPage(
             .init(
-                filters: .init(
-                    game: collectionState.game,
-                    setNames: collectionState.setNames,
-                    illustrators: collectionState.illustrators,
-                    query: collectionState.query,
-                    rarity: collectionState.rarity,
-                    sort: collectionState.sort,
-                    tagID: collectionState.tagID
-                ),
+                filters: collectionState.filters,
                 cursor: pages.nextCursor,
                 collectionID: selectedCollection?.id,
                 includesFilterOptions: includesFilterOptions
@@ -1009,24 +981,16 @@ public final class TCGCards {
 
     private func refreshCollection(force: Bool) async -> Result<Void, TCGCardsOperationError> {
         await loadCollection(
-            .init(
-                game: collectionState.game,
-                setNames: collectionState.setNames,
-                query: collectionState.query,
-                pageCount: max(1, collectionState.pageCount),
-                illustrators: collectionState.illustrators,
-                rarity: collectionState.rarity,
-                sort: collectionState.sort,
-                tagID: collectionState.tagID
-            ),
+            .init(filters: collectionState.filters, pageCount: max(1, collectionState.pageCount)),
             force: force
         )
     }
 
     private func setCards(_ cards: [CardWithPrice]) {
+        let filters = collectionState.filters
         self.cards = cards.filter { entry in
             guard !deletedCardIDs.contains(entry.card.id) else { return false }
-            if let tagID = collectionState.tagID, !entry.card.tags.contains(where: { $0.id == tagID }) {
+            if let tagID = filters.tagID, !entry.card.tags.contains(where: { $0.id == tagID }) {
                 return false
             }
 
@@ -1035,11 +999,11 @@ public final class TCGCards {
                 guard entry.card.collectionID == collectionID else { return false }
             }
 
-            if let game = collectionState.game {
+            if let game = filters.game {
                 guard entry.card.game == game else { return false }
             }
 
-            if let query = collectionState.query?.trimmingByWhitespacesAndNewLines,
+            if let query = filters.query?.trimmingByWhitespacesAndNewLines,
                 !query.isEmpty,
                 !collectionState.serverSearchMatchIDs.contains(entry.card.id),
                 !entry.card.matchesSearch(query)
@@ -1047,15 +1011,14 @@ public final class TCGCards {
                 return false
             }
 
-            let matchesSet = collectionState.setNames.isEmpty || collectionState.setNames.contains(entry.card.setName)
-            guard matchesSet, collectionState.rarity.matches(entry.card.rarity ?? entry.price?.price?.rarity) else {
-                return false
-            }
+            let matchesSet = filters.setNames.isEmpty || filters.setNames.contains(entry.card.setName)
+            let matchesRarity = filters.rarity?.matches(entry.card.rarity ?? entry.price?.price?.rarity) ?? true
+            guard matchesSet, matchesRarity else { return false }
 
-            guard !collectionState.illustrators.isEmpty else { return true }
+            guard !filters.illustrators.isEmpty else { return true }
             guard entry.card.game == .pokemon else { return false }
 
-            return collectionState.illustrators.contains {
+            return filters.illustrators.contains {
                 $0.caseInsensitiveCompare(entry.card.illustrator ?? "") == .orderedSame
             }
         }
@@ -1082,14 +1045,8 @@ public final class TCGCards {
 
     private struct CollectionState {
         var collectionID: UUID?
-        var game: ClientCardGame?
-        var setNames: Set<String> = []
-        var illustrators: Set<String>
-        var rarity = CardFilterSelection(labels: [])
-        var tagID: UUID?
-        var query: String?
+        var filters = CardListFilters.unfiltered
         var serverSearchMatchIDs: Set<UUID> = []
-        var sort: CardListSort?
         var generation = 0
         var status: Status = .idle
         var nextCursor: String?
@@ -1104,14 +1061,8 @@ public final class TCGCards {
     }
 
     private struct CollectionRequest {
-        let game: ClientCardGame?
-        let setNames: Set<String>
-        let query: String?
+        let filters: CardListFilters
         let pageCount: Int
-        let illustrators: Set<String>
-        let rarity: CardFilterSelection
-        let sort: CardListSort?
-        let tagID: UUID?
     }
 
     private func mapCreateError(_ error: CreateCardErrors) -> TCGCardsOperationError {

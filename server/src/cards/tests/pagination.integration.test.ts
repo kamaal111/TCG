@@ -146,6 +146,35 @@ integrationTest(
     expect(second.available_set_names).toEqual(first.available_set_names);
     expect(second.entries).toHaveLength(1);
     expect(second.next_cursor).toBeNull();
+
+    const options = new URLSearchParams({
+      game: 'pokemon',
+      limit: '1',
+      set_name: 'Base Set',
+      sort: 'name_desc',
+    });
+
+    const requestSorted = () => {
+      return app.request(`${LIST_CARDS_ROUTE_PATH}?${options}`, { headers: authenticatedHeaders });
+    };
+
+    const sorted = await requestSorted();
+    expect(sorted.status).toBe(200);
+    const sortedPage = CardsListResponseSchema.parse(await sorted.json());
+    expect(sortedPage.entries.map(entry => entry.set_name)).toEqual(['Base Set']);
+    expect(sortedPage.available_set_names).toEqual(['Base Set', 'Crown Zenith']);
+    assert(sortedPage.next_cursor != null);
+
+    options.set('cursor', sortedPage.next_cursor);
+    const continuation = await requestSorted();
+    expect(continuation.status).toBe(200);
+    const sortedSecond = CardsListResponseSchema.parse(await continuation.json());
+    expect(sortedSecond.entries.map(entry => entry.set_name)).toEqual(['Base Set']);
+    expect(sortedSecond.entries[0]?.id).not.toBe(sortedPage.entries[0]?.id);
+    expect(sortedSecond.next_cursor).toBeNull();
+
+    options.set('set_name', 'Crown Zenith');
+    expect((await requestSorted()).status).toBe(400);
   },
 );
 

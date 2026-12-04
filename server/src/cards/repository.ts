@@ -5,7 +5,6 @@ import type { CardTag, CardTagSelection, CardTagsQuery, NewCardTag } from './sch
 import type { CardWithPurchases, CardCollection, CatalogPrinting } from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
-import type { CardSearchSort } from '../schemas/search-sort.ts';
 
 export type { CardWithPurchases } from './types.ts';
 
@@ -40,7 +39,7 @@ export interface CardRepository {
       tag_id?: string;
       include_filter_options?: boolean;
       backfillEnglishAliases?: boolean;
-      sort?: CardSearchSort;
+      sort?: string;
       sortDisplay?: ForexDisplayContext;
     },
   ): Promise<CardCollection>;

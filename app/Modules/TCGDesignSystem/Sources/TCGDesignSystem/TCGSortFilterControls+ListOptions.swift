@@ -1,0 +1,98 @@
+import SwiftUI
+import TCGClient
+
+extension TCGSortFilterControls {
+    public struct SortField {
+        let key: String
+        let ascending: Text
+        let descending: Text
+
+        public init(key: String, ascending: Text, descending: Text) {
+            self.key = key
+            self.ascending = ascending
+            self.descending = descending
+        }
+
+        fileprivate func label(_ direction: ListSortSelection.Direction) -> Text {
+            direction == .ascending ? ascending : descending
+        }
+    }
+
+    public struct ListOption {
+        public let control: Control
+        public let summary: Text?
+
+        @MainActor
+        public static func sort(
+            _ fields: [SortField],
+            title: Text,
+            defaultLabel: Text,
+            selection: Binding<ListOptions>
+        ) -> Self {
+            let labels = fields.flatMap { field in
+                ListSortSelection.Direction.allCases.map { direction in
+                    (ListSortSelection(field: field.key, direction: direction), field.label(direction))
+                }
+            }
+            let labelsBySort = Dictionary(labels, uniquingKeysWith: { first, _ in first })
+            let binding = Binding(get: { selection.wrappedValue.sort }, set: { selection.wrappedValue.sort = $0 })
+            return Self(
+                control: .single(
+                    id: "sort",
+                    title: title,
+                    choices: [nil] + labels.map { Optional($0.0) },
+                    selection: binding,
+                    label: { $0.flatMap { labelsBySort[$0] } ?? defaultLabel }
+                ),
+                summary: binding.wrappedValue.flatMap { labelsBySort[$0] }
+            )
+        }
+
+        @MainActor
+        public static func flag(
+            _ key: ListOptionKey<Bool>,
+            title: Text,
+            enabled: Text,
+            disabled: Text,
+            selection: Binding<ListOptions>
+        ) -> Self {
+            let binding = Binding(get: { selection.wrappedValue[key] }, set: { selection.wrappedValue[key] = $0 })
+            return Self(
+                control: .single(
+                    id: key.name,
+                    title: title,
+                    choices: [false, true],
+                    selection: binding,
+                    label: { $0 ? enabled : disabled }
+                ),
+                summary: binding.wrappedValue ? enabled : nil
+            )
+        }
+
+        @MainActor
+        public static func choices(
+            _ key: ListOptionKey<Set<String>>,
+            title: Text,
+            available: [String],
+            clearLabel: Text?,
+            selection: Binding<ListOptions>
+        ) -> Self {
+            let binding = Binding(get: { selection.wrappedValue[key] }, set: { selection.wrappedValue[key] = $0 })
+            return Self(
+                control: .multiple(
+                    id: key.name,
+                    title: title,
+                    choices: available,
+                    selection: binding,
+                    clearLabel: clearLabel,
+                    label: { Text(verbatim: $0) }
+                ),
+                summary: TCGSortFilterControls.selectedNamesSummary(for: binding.wrappedValue)
+            )
+        }
+    }
+
+    public init(summary: [Text], controls: [Control], options: [ListOption]) {
+        self.init(summary: summary + options.compactMap(\.summary), controls: controls + options.map(\.control))
+    }
+}

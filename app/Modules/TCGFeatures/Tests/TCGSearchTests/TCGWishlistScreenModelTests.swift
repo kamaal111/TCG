@@ -437,12 +437,12 @@ struct TCGWishlistScreenModelTests {
         )
         let wishlist = cache.wishlist(client: client)
         let model = TCGWishlistScreenModel(preferences: nil)
-        model.filterState.sort = .priceAscending
+        model.filterState.options.sort = .init(field: "price", direction: .ascending)
         await model.search(using: wishlist, currency: nil)
         let priceFilters = model.filterState.filters
         #expect(model.cursor == "price-more")
 
-        model.filterState.sort = .nameDescending
+        model.filterState.options.sort = .init(field: "name", direction: .descending)
         #expect(model.nextScrollPage == nil)
         await model.search(using: wishlist, currency: nil)
         let nameFilters = model.filterState.filters

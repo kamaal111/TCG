@@ -177,6 +177,25 @@ See the [app cache catalog](CACHING.md) for cache ownership,
 storage, and lifecycle. Preview image dependencies keep snapshot rendering
 independent of network timing.
 
+## Adding a list sort or filter
+
+Sets, All Cards, and Wishlist use the registered option controls in
+`TCGSortFilterControls`. Declare a sort by its field key and two localized
+direction labels, or declare a typed flag or choices key with localized labels.
+Bind the control to the list's `ListOptions`. Map the selection to the endpoint's
+named query parameter in the client. Include the selection in the request and
+cache identity. Regenerate OpenAPI when adding a public query parameter.
+
+Register the same key with the server rule. Sets uses
+`server/src/sets/list-options.ts` for ownership filters and sort rules. All Cards
+and Wishlist declare their supported keys in
+`server/src/cards/schemas/list-filters.ts` and share the SQL handlers in
+`server/src/persistence/postgres/card-list-filters.ts` and
+`server/src/persistence/postgres/search-sort.ts`. SQL sort rules that can
+return an empty or specially formatted value can declare a cursor validator.
+Verify the rule through the endpoint, including a continuation when it changes
+the result order or membership.
+
 ## API contract and server URL
 
 The client contract is
