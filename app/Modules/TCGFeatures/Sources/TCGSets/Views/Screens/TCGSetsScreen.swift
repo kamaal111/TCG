@@ -91,6 +91,7 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 help: TCGCollectionSearchHelp { TCGSearchHelpView(.sets) },
                 onSubmit: nil
             ),
+            usesGridLayout: false,
             hidesScrollBackground: false,
             onRefresh: refresh
         ) {

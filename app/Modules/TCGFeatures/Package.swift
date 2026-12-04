@@ -183,6 +183,7 @@ let package = Package(
             name: "TCGSnapshotTesting",
             dependencies: [
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
+                .product(name: "TCGScrollTesting", package: "TCGDesignSystem"),
                 "TCGUtils",
             ],
             swiftSettings: [

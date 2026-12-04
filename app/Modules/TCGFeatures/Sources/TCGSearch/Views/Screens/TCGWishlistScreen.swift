@@ -60,6 +60,7 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                     TCGSearchHelpView(.wishlist(game: filterState.game?.clientGame))
                 }
             ),
+            usesGridLayout: false,
             hidesScrollBackground: false,
             onRefresh: refresh,
             data: model.listData(using: wishlist, isVisible: { isVisible && scenePhase == .active })

@@ -8,7 +8,8 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
-        .library(name: "TCGDesignSystem", targets: ["TCGDesignSystem"])
+        .library(name: "TCGDesignSystem", targets: ["TCGDesignSystem"]),
+        .library(name: "TCGScrollTesting", targets: ["TCGScrollTesting"]),
     ],
     dependencies: [
         .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
@@ -34,10 +35,18 @@ let package = Package(
                 .treatAllWarnings(as: .error),
             ],
         ),
+        .target(
+            name: "TCGScrollTesting",
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+                .treatAllWarnings(as: .error),
+            ]
+        ),
         .testTarget(
             name: "TCGDesignSystemTests",
             dependencies: [
                 "TCGDesignSystem",
+                "TCGScrollTesting",
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
             exclude: ["__Snapshots__"],

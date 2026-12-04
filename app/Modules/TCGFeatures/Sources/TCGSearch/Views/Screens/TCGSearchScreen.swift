@@ -149,6 +149,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 },
                 onSubmit: { await model.performSearch(using: search) }
             ),
+            usesGridLayout: false,
             hidesScrollBackground: false,
             onRefresh: nil,
             data: model.listData(using: search, isVisible: { scenePhase == .active })

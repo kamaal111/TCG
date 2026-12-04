@@ -16,11 +16,17 @@ public struct TCGScrollPaginationTrigger<PageID: Hashable>: View {
     public var body: some View {
         Color.clear
             .frame(height: 24)
-            .accessibilityHidden(true)
-            .onScrollVisibilityChange(threshold: 0.25) { isVisible in
-                requests.loadIfNeeded(pageID, isVisible: isVisible, using: load)
+            .overlay {
+                if let pageID {
+                    // Recheck a new cursor against its laid-out position without replacing the list row.
+                    Color.clear
+                        .onScrollVisibilityChange(threshold: 0.25) { isVisible in
+                            requests.loadIfNeeded(pageID, isVisible: isVisible, using: load)
+                        }
+                        .id(pageID)
+                }
             }
-            .id(pageID)
+            .accessibilityHidden(true)
     }
 
     struct Requests {

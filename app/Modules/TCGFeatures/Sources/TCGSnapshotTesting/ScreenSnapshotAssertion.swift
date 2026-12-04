@@ -70,8 +70,8 @@ private func assertScreenSnapshot<Screen: View>(
     includesPresentation: Bool,
     @ViewBuilder screen: () -> Screen
 ) async {
-    await ScreenSnapshotQueue.acquire()
-    defer { ScreenSnapshotQueue.release() }
+    await ScreenTestQueue.acquire()
+    defer { ScreenTestQueue.release() }
 
     #if os(iOS)
         let animationsWereEnabled = UIView.areAnimationsEnabled
@@ -166,16 +166,15 @@ struct ScreenSnapshotSettling {
     #endif
 }
 
-// Swift Testing runs suites concurrently. Keep each mounted hierarchy and both
-// appearance comparisons exclusive within a test process.
+// Swift Testing runs suites concurrently. Keep mounted screen tests exclusive within a test process.
 @MainActor
-private enum ScreenSnapshotQueue {
-    private static var isCapturing = false
+enum ScreenTestQueue {
+    private static var isHostingScreen = false
     private static var waiting: [CheckedContinuation<Void, Never>] = []
 
     static func acquire() async {
-        if !isCapturing {
-            isCapturing = true
+        if !isHostingScreen {
+            isHostingScreen = true
             return
         }
         await withCheckedContinuation { waiting.append($0) }
@@ -183,7 +182,7 @@ private enum ScreenSnapshotQueue {
 
     static func release() {
         guard !waiting.isEmpty else {
-            isCapturing = false
+            isHostingScreen = false
             return
         }
         waiting.removeFirst().resume()

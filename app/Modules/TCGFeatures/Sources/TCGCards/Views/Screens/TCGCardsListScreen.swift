@@ -134,6 +134,7 @@ public struct TCGCardsListScreen: View {
                     )
                 }
             ),
+            usesGridLayout: false,
             hidesScrollBackground: hidesScrollBackground,
             onRefresh: refresh,
             data: model.listData(using: cardCollection),

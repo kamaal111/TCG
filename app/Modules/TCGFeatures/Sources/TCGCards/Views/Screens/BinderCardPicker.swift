@@ -57,6 +57,7 @@ struct BinderCardPicker: View {
     private var pickerContent: some View {
         TCGCollectionList(
             title: nil,
+            usesGridLayout: false,
             hidesScrollBackground: false,
             onRefresh: nil,
             data: content.data
