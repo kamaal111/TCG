@@ -16,15 +16,14 @@ import {
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 
 import { cachedMarketAmount } from './search-sort.ts';
-import { ONE_PIECE_VARIANT_SEPARATOR } from '../../card-pricing/constants.ts';
+import { SCRYDEX_VARIANT_SEPARATOR } from '../../card-pricing/constants.ts';
 import type { CardPricingRepository } from '../../card-pricing/repository.ts';
-import {
-  CARD_GAME_MAP,
-  type CardGame,
-  type PricingSource,
-  type CardPriceRow,
-  type CardPriceSearchRow,
-  type CardPriceUpsertValues,
+import type {
+  CardGame,
+  PricingSource,
+  CardPriceRow,
+  CardPriceSearchRow,
+  CardPriceUpsertValues,
 } from '../../card-pricing/types.ts';
 import { readEnglishSearchAlias } from '../../card-pricing/utils/english-search-alias.ts';
 import { cachedIllustrator } from '../../card-pricing/utils/illustrator.ts';
@@ -122,9 +121,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
         and(
           eq(cardPrice.pricingSource, pricingSource),
           eq(cardPrice.game, game),
-          game === CARD_GAME_MAP.ONE_PIECE
-            ? eq(stringPosition(cardPrice.pricingCardId, ONE_PIECE_VARIANT_SEPARATOR), 0)
-            : undefined,
+          eq(stringPosition(cardPrice.pricingCardId, SCRYDEX_VARIANT_SEPARATOR), 0),
           eq(
             upper(trim(regexpReplaceAll(cardPrice.cardNumber, '[[:space:]]+', ' '))),
             normalizeCardNumber(printing.cardNumber),

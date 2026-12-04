@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { catalogTerms } from './catalog-query.ts';
 import type { CatalogPrinting } from './catalog.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
-import { normalizeScrydexSearch } from './scrydex/normalize.ts';
+import { findScrydexVariant, normalizeScrydexSearch } from './scrydex/normalize.ts';
 import { CARD_GAME_MAP, type CardGame, type PricingSource } from './types.ts';
 import { readEnglishSearchAlias } from './utils/english-search-alias.ts';
 import { normalizeCollectorNumber } from './utils/identifiers.ts';
@@ -74,10 +74,7 @@ export function catalogPrintings(
   return records.flatMap(({ card }) => {
     const variantName = card.pricing.variantName?.toLowerCase();
 
-    const variant =
-      variantName != null
-        ? raw.variants?.find(entry => TextSchema.safeParse(entry.name).data?.toLowerCase() === variantName)
-        : undefined;
+    const variant = variantName != null ? findScrydexVariant(raw, variantName) : undefined;
 
     const variantSets = PrintingCodesSchema.parse(variant?.printings);
     const setKeys = game === CARD_GAME_MAP.ONE_PIECE && variantSets?.length ? variantSets : [catalogBase?.id ?? ''];

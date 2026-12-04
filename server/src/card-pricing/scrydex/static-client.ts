@@ -18,8 +18,9 @@ import {
   PRICING_SEARCH_MODE_MAP,
   PRICING_SOURCES,
 } from '../types.ts';
-import { normalizeScrydexLookup, normalizeScrydexSearch, splitScrydexPricingId } from './normalize.ts';
+import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
+import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
 const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
   [CARD_GAME_MAP.POKEMON]: [
@@ -227,7 +228,7 @@ export class StaticScrydexClient implements PricingClient {
   }
 
   async getCardById(game: CardGame, id: string): Promise<PricingClientResult<PricingCardRecord | null>> {
-    const { providerId, variantName } = splitScrydexPricingId(game, id);
+    const { providerId, variantName } = splitScrydexPricingId(id);
     const raw = CANNED_CARDS[game].find(card => card.id === providerId);
 
     if (raw == null) {

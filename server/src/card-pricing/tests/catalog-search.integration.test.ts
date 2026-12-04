@@ -6,7 +6,7 @@ import path from 'node:path';
 import { SCRYDEX_PRICE_TYPE_MAP, SCRYDEX_RAW_CONDITION_MAP, type ScrydexRawCard } from '@tcg/scrydex';
 import { z } from 'zod';
 
-import { createTestScrydexClient } from './utils.ts';
+import { createTestScrydexClient, XERNEAS } from './utils.ts';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { ApplicationConfigSchema } from '../../config.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
@@ -70,6 +70,67 @@ const config = ApplicationConfigSchema.parse({
 });
 
 describe('Catalog search through the authenticated pricing API', () => {
+  integrationTest(
+    'returns both Xerneas finishes and separates another set with the same number',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      feed.cards = [
+        XERNEAS,
+        {
+          ...pokemonCard(SET_151, '12', '012/028', 'Butterfree', 'EN', undefined),
+          variants: [{ name: 'normal', prices: [{ condition: 'NM', type: 'raw', currency: 'USD', low: 20 }] }],
+        },
+      ];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+
+      const first = await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, { acceptLanguage: 'en-US' }));
+      expect(first.entries).toMatchObject([
+        { name: 'Butterfree', variant_group_key: 'pokemon:sv3pt5-12', display: { headline: { amount: 20 } } },
+        {
+          variant_name: 'holofoil',
+          variant_group_key: 'pokemon:swsh8a_ja-12',
+          display: { headline_text: '$2.00–$8.00' },
+        },
+        {
+          variant_name: 'reverseHolofoil',
+          variant_group_key: 'pokemon:swsh8a_ja-12',
+          display: { headline_text: '$2.00–$8.00' },
+        },
+      ]);
+      expect(new Set(first.entries.map(card => card.printing_key)).size).toBe(3);
+      expect(await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, { acceptLanguage: 'en-US' }))).toEqual(first);
+      expect(feed.priceRequests).toBe(1);
+    },
+  );
+
+  integrationTest('uses the complete Pokémon group price range across catalog pages', async ({ createApp, user }) => {
+    const feed = new CatalogTransport();
+    feed.cards = [
+      {
+        ...XERNEAS,
+        variants: [...XERNEAS.variants, ...Array.from({ length: 19 }, (_, index) => ({ name: `unpriced${index}` }))],
+      },
+    ];
+    const cardCatalog = await openCatalog(feed.cards);
+    const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+    const search = searchAs(user.sessionToken);
+    const options = { acceptLanguage: 'en-US' };
+
+    const first = await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, options));
+    assert(first.next_cursor != null);
+    const second = await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, { ...options, cursor: first.next_cursor }));
+    expect(first.entries).toHaveLength(20);
+    expect(second.entries).toHaveLength(1);
+    expect(second.next_cursor).toBeNull();
+    expect([...first.entries, ...second.entries].map(card => card.display?.headline_text)).toEqual(
+      Array(21).fill('$2.00–$8.00'),
+    );
+    expect(second.entries[0]?.display?.headline).toBeUndefined();
+    expect(feed.priceRequests).toBe(1);
+  });
+
   integrationTest(
     'searches the packaged catalog across names and sets without catalog API requests',
     async ({ createApp, user }) => {

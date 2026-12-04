@@ -42,6 +42,7 @@ struct TCGCardFormScreenModelTests {
         let card = PricedCard(
             id: "condition-pricing",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,
@@ -645,6 +646,7 @@ struct TCGCardFormScreenModelTests {
         let card = PricedCard(
             id: "low-only",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,

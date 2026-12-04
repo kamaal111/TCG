@@ -14,9 +14,10 @@ import { catalogPages } from './catalog-pages.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
-import { splitScrydexPricingId } from '../src/card-pricing/scrydex/normalize.ts';
+import { findScrydexVariant } from '../src/card-pricing/scrydex/normalize.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { readEnglishSearchAlias } from '../src/card-pricing/utils/english-search-alias.ts';
+import { splitScrydexPricingId } from '../src/card-pricing/utils/variant-identity.ts';
 import {
   SetExpansionSchema,
   SetPrintingSchema,
@@ -127,11 +128,9 @@ export function catalogSetExpansion(game: CardGame, raw: ScrydexExpansionRecord)
 
 export function catalogSetPrinting(raw: ScrydexRawCard, row: CatalogPrinting): SetPrinting {
   const { game, pricingId, rarity, setKey, collectorNumber, printedNumber } = row;
-  const { variantName } = splitScrydexPricingId(game, pricingId);
+  const { variantName } = splitScrydexPricingId(pricingId);
 
-  const variant = raw.variants?.find(entry => {
-    return variantName != null && TextSchema.safeParse(entry.name).data?.toLowerCase() === variantName;
-  });
+  const variant = variantName != null ? findScrydexVariant(raw, variantName) : undefined;
 
   return SetPrintingSchema.parse({
     game,

@@ -55,6 +55,7 @@ struct PreviewTCGPricingClient: TCGPricingClient {
         PricedCard(
             id: "00000000-0000-0000-0000-000000000001",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .onePiece,
@@ -92,6 +93,7 @@ struct PreviewTCGPricingClient: TCGPricingClient {
         PricedCard(
             id: "00000000-0000-0000-0000-000000000002",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,

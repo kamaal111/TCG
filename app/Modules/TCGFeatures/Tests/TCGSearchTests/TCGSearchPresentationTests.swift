@@ -11,6 +11,20 @@ import Testing
 @MainActor
 struct TCGSearchPresentationTests {
     @Test
+    func `Pokémon variants share a picker and Add retains the selected printing`() throws {
+        let holofoil = SearchVariantFixtures.pokemon("swsh8a_ja-12", group: "swsh8a_ja-12", name: "holofoil")
+        let reverse = SearchVariantFixtures.pokemon("xerneas-reverse", group: "swsh8a_ja-12", name: "reverseHolofoil")
+        let other = SearchVariantFixtures.pokemon("other-set-12", group: "other-set-12", name: "normal")
+        let groups = CardVariantGroup.group([holofoil, other, reverse])
+        #expect(groups.count == 2)
+        let first = try #require(groups.first)
+        #expect(first.variants.map(\.variantName) == ["holofoil", "reverseHolofoil"])
+        #expect(groups.last?.variants == [other])
+        #expect(first.destinationCard(selected: nil) == nil)
+        #expect(first.destinationCard(selected: reverse)?.printingKey == reverse.printingKey)
+    }
+
+    @Test
     func `Opening details retains the selected card after clearing search`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
@@ -52,6 +66,7 @@ struct TCGSearchPresentationTests {
         let card = PricedCard(
             id: "no-image",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .onePiece,
@@ -161,6 +176,7 @@ struct TCGSearchPresentationTests {
         PricedCard(
             id: id,
             printingKey: key,
+            variantGroupKey: nil,
             isWishlisted: isWishlisted,
             catalogSets: nil,
             game: .onePiece,
@@ -185,6 +201,7 @@ struct TCGSearchPresentationTests {
         PricedCard(
             id: "artwork",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .pokemon,
@@ -209,6 +226,31 @@ struct TCGSearchPresentationTests {
 enum SearchVariantFixtures {
     static func groups(count: Int) -> [CardVariantGroup] {
         CardVariantGroup.group((0..<count).map { variant($0, image: nil, hasArtwork: true, price: nil) })
+    }
+
+    static func pokemon(_ id: String, group: String, name: String) -> PricedCard {
+        PricedCard(
+            id: id,
+            printingKey: id,
+            variantGroupKey: group,
+            isWishlisted: nil,
+            catalogSets: nil,
+            game: .pokemon,
+            name: "Xerneas",
+            cardNumber: "012/028",
+            setName: nil,
+            rarity: nil,
+            illustrator: nil,
+            englishSearchAlias: nil,
+            variantName: name,
+            imageURL: nil,
+            marketEstimate: nil,
+            conditionEstimates: nil,
+            display: nil,
+            pricedOn: .distantPast,
+            pricedOnText: "—",
+            fetchedAtText: "—"
+        )
     }
 
     static func variant(_ index: Int, image: Int?, hasArtwork: Bool, price: String?) -> PricedCard {
@@ -237,6 +279,7 @@ enum SearchVariantFixtures {
         PricedCard(
             id: "zoro-\(index)",
             printingKey: nil,
+            variantGroupKey: nil,
             isWishlisted: nil,
             catalogSets: nil,
             game: .onePiece,

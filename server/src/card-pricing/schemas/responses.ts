@@ -226,6 +226,9 @@ export const PricedCardSchema = z
       example: '550e8400-e29b-41d4-a716-446655440000',
     }),
     printing_key: PrintingKeySchema.optional(),
+    variant_group_key: z.string().nonempty().optional().meta({
+      description: 'Shared identity of related printings in search results',
+    }),
     catalog_sets: z.array(CatalogSetReferenceSchema).optional(),
     is_wishlisted: z.boolean().optional().meta({ description: 'Whether the search result is saved by this account' }),
     game: z.enum(CARD_GAMES).meta({ description: 'Trading card game', example: 'pokemon' }),

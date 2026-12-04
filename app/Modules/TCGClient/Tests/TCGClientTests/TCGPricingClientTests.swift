@@ -44,6 +44,7 @@ struct TCGPricingClientTests {
         let body = Data(
             """
             {"entries":[{"id":"illustrator-card","game":"pokemon","name":"ギラティナVSTAR","card_number":"GG69",
+              "variant_group_key":"pokemon:swsh12a_ja-GG69",
               "english_search_alias":"Giratina VSTAR",
               "illustrator":"Akira Egawa","priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"}], "next_cursor": null}
             """.utf8
@@ -67,6 +68,7 @@ struct TCGPricingClientTests {
                 == "/app-api/pricing/search?search_by=\(mode.rawValue)&languages=ja&game=pokemon&query=Akira%20Egawa"
         )
         #expect(result.matches.first?.illustrator == "Akira Egawa")
+        #expect(result.matches.first?.variantGroupKey == "pokemon:swsh12a_ja-GG69")
         #expect(result.matches.first?.englishSearchAlias == "Giratina VSTAR")
         #expect(result.matches.first?.displayGradedPrices == [])
     }
@@ -348,6 +350,7 @@ private struct PricingRecordedRequest: Sendable {
 private let expectedPricedCard = PricedCard(
     id: "550e8400-e29b-41d4-a716-446655440000",
     printingKey: nil,
+    variantGroupKey: nil,
     isWishlisted: nil,
     catalogSets: nil,
     game: .pokemon,
