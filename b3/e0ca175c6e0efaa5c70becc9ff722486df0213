@@ -1,0 +1,39 @@
+server/src/persistence/postgres/wishlist.ts
+  s_08c8dbe6cbe484::t_742763ef22253e 191-204,206-207,211
+  s_08c8dbe6cbe484::t_c2a425b3dc42e5 205,210
+pnpm-workspace.yaml
+  s_08c8dbe6cbe484::t_9d47f6de9b09c0 21,64
+server/src/card-pricing/tests/utils.ts
+  s_08c8dbe6cbe484::t_742763ef22253e 9,13,15
+  s_08c8dbe6cbe484::t_c2a425b3dc42e5 14
+server/devportal/sessions.ts
+  s_08c8dbe6cbe484::t_c2a425b3dc42e5 220
+  s_08c8dbe6cbe484::t_742763ef22253e 219,222
+server/src/cards/tests/pagination.integration.test.ts
+  s_08c8dbe6cbe484::t_742763ef22253e 184-185,187-204
+  s_08c8dbe6cbe484::t_c2a425b3dc42e5 186
+server/src/persistence/postgres/cards.ts
+  s_08c8dbe6cbe484::t_c3feddf18f753c 283,285
+  s_08c8dbe6cbe484::t_c2a425b3dc42e5 284,399
+  s_08c8dbe6cbe484::t_742763ef22253e 398,402
+server/src/card-pricing/schemas/responses.ts
+  s_08c8dbe6cbe484::t_742763ef22253e 240-242
+pnpm-lock.yaml
+  s_08c8dbe6cbe484::t_ea5d10dc7df2b0 198-199,394,1339-1340,5134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3e0ca175c6e0efaa5c70becc9ff722486df0213",
+  "prompts": {},
+  "sessions": {
+    "s_08c8dbe6cbe484": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a241c1-53ec-7d73-b8dd-8cf2735ee30a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
