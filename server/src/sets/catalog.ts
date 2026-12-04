@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import { normalizeCollectorNumber } from '../card-pricing/utils/identifiers.ts';
+import { IllustratorNameSchema } from '../card-pricing/utils/illustrator.ts';
 import { normalizeCardNumber } from '../card-pricing/utils/query.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
 
@@ -37,6 +38,7 @@ export const SetPrintingSchema = z.object({
   name: z.string().nonempty(),
   printedNumber: z.string().nonempty(),
   rarity: RarityLabelSchema.nullish(),
+  illustrator: IllustratorNameSchema.nullish(),
   image: ImageURLSchema.nullish(),
 });
 

@@ -174,7 +174,13 @@ export function matchesChecklistCard(
   search: string,
   inferredNumber: string | undefined,
 ) {
-  if (search === '' || normalizeSetSearch(printing.name).includes(search)) {
+  if (
+    search === '' ||
+    normalizeSetSearch(printing.name).includes(search) ||
+    (printing.game === CARD_GAME_MAP.POKEMON &&
+      printing.illustrator != null &&
+      normalizeSetSearch(printing.illustrator).includes(search))
+  ) {
     return true;
   }
 

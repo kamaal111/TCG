@@ -56,12 +56,10 @@ public struct TCGCollectionFilters: View {
 
     private var filterOptions: [TCGSortFilterControls.ListOption] {
         [
-            .choices(
-                CardListFilterState.illustratorsKey,
-                title: Text("Illustrators", bundle: .module),
-                available: illustratorChoices,
-                clearLabel: nil,
-                selection: $state.options
+            .illustrators(
+                game: state.game?.clientGame,
+                available: availableIllustrators,
+                selection: $state.illustrators
             ),
             .choices(
                 CardListFilterState.rarityKey,
@@ -82,7 +80,4 @@ public struct TCGCollectionFilters: View {
             .compactMap { $0 }
     }
 
-    private var illustratorChoices: [String] {
-        state.game == .onePiece ? [] : state.illustratorChoices(availableIllustrators)
-    }
 }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
+import { IllustratorFilterSchema } from '../../schemas/illustrator-filter.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { searchSortSchema, SEARCH_SORT_MAP, SORT_DIRECTION_MAP } from '../../schemas/search-sort.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
@@ -43,11 +44,14 @@ export const ChecklistQuerySchema = z.object({
   sort: searchSortSchema(Object.values(SEARCH_SORT_MAP), 'ascending collector number'),
   filter: z.enum(SET_CHECKLIST_FILTER_MAP).optional(),
   rarity: RarityFilterSchema,
+  illustrator: IllustratorFilterSchema,
   order: z
     .enum(SORT_DIRECTION_MAP)
     .optional()
     .meta({ description: 'Collector-number order. Omit for ascending order.' }),
-  query: SetSearchQuerySchema.meta({ description: 'Search this set by card name or collector number.' }),
+  query: SetSearchQuerySchema.meta({
+    description: 'Search this set by card name, collector number, or Pokémon illustrator.',
+  }),
   cursor: SetCursorSchema,
   view: SetViewSchema,
 });

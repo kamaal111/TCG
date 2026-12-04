@@ -86,10 +86,6 @@ public final class CardListFilterState {
         available.union(setNames).sorted()
     }
 
-    public func illustratorChoices(_ available: Set<String>) -> [String] {
-        available.union(illustrators).sorted()
-    }
-
     private struct PreferenceKeys {
         let scope: PreferenceScope
 

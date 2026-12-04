@@ -173,6 +173,10 @@ is calculated across the authenticated account's collections. List and checklist
 use local catalog metadata. Opening `/app-api/sets/pokemon/me2pt5/cards/1` loads the
 available priced printings for that slot.
 
+For Pokémon checklists, `query` also matches part of an illustrator's name.
+Repeat `illustrator` to match any selected full name, ignoring case. The first
+page returns the full set's names in `available_illustrators`.
+
 Use `view=printings` on both list and checklist requests to count progress and
 filter ownership by catalog printing. Each checklist entry in this view carries
 a `printing_key` and may include `variant_name` or `variant_index` for display.

@@ -2368,6 +2368,19 @@ paths:
           name: rarity
           in: query
         - schema:
+            type: array
+            items:
+              type: string
+            description: >-
+              Exact illustrator names; repeat for multiple selections. Pokémon
+              only.
+          required: false
+          description: >-
+            Exact illustrator names; repeat for multiple selections. Pokémon
+            only.
+          name: illustrator
+          in: query
+        - schema:
             type: string
             enum:
               - asc
@@ -2380,9 +2393,13 @@ paths:
         - schema:
             type: string
             maxLength: 200
-            description: Search this set by card name or collector number.
+            description: >-
+              Search this set by card name, collector number, or Pokémon
+              illustrator.
           required: false
-          description: Search this set by card name or collector number.
+          description: >-
+            Search this set by card name, collector number, or Pokémon
+            illustrator.
           name: query
           in: query
         - schema:
@@ -2430,6 +2447,14 @@ paths:
                     description: >-
                       Rarity labels available in the full list scope,
                       independent of the selected rarities.
+                  available_illustrators:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+                    description: >-
+                      Pokémon illustrator names in the full set, returned on the
+                      first page.
                 required:
                   - entries
                   - next_cursor

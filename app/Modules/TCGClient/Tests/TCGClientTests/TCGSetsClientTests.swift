@@ -60,6 +60,8 @@ struct TCGSetsClientTests {
         query: String?,
         queryParameter: String
     ) async throws {
+        let names: Set<String> = ["Ken Sugimori", "Mitsuhiro Arita"]
+        let metadata = query == nil ? "" : #""available_illustrators": ["Ken Sugimori", "Mitsuhiro Arita"],"#
         let transport = SetsRequestTransport(
             status: .ok,
             json: """
@@ -84,6 +86,7 @@ struct TCGSetsClientTests {
                     ],
                     "next_cursor": "next",
                     "available_rarities": ["Common", "Secret Rare"],
+                    \(metadata)
                     "set": {"id":"me2pt5","name":"Ascended Heroes","collected":184,"total":295}
                 }
                 """
@@ -102,20 +105,23 @@ struct TCGSetsClientTests {
             filter: .missing,
             sort: sort,
             rarity: .init(labels: ["Secret Rare"]),
+            illustrators: .init(labels: query == nil ? [] : names),
             cursor: "first"
         )
         let page = try result.get()
         let request = try #require(await transport.request)
         #expect(request.method == .get)
         let filters = "sort=\(sort.rawValue)&filter=missing&rarity=Secret%20Rare"
+        let illustratorParameters = query == nil ? "" : "&illustrator=Ken%20Sugimori&illustrator=Mitsuhiro%20Arita"
         #expect(
             request.path
-                == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(queryParameter)&cursor=first&view=printings"
+                == "/app-api/sets/pokemon/me2pt5/cards?\(filters)\(illustratorParameters)\(queryParameter)&cursor=first&view=printings"
         )
         #expect(await transport.operationID == "getAppApiSetChecklist")
         #expect(page.set.progress == .init(collected: 184, total: 295))
         #expect(page.cards.nextCursor == "next")
         #expect(page.availableRarities == ["Common", "Secret Rare"])
+        #expect(page.availableIllustrators == (query == nil ? nil : names))
         #expect(page.cards.entries.map(\.owned) == [false, false])
         #expect(page.cards.entries.map(\.number) == ["2", "2"])
         #expect(Set(page.cards.entries.map(\.id)).count == 2)

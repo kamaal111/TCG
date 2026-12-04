@@ -30,7 +30,7 @@ struct SetChecklistScreen<AddForm: View>: View {
             title: Text(model.destination.set.name),
             search: TCGCollectionSearch(
                 query: $model.query,
-                prompt: Text("Card name or number", bundle: .module),
+                prompt: searchPrompt,
                 focus: nil,
                 help: TCGCollectionSearchHelp {
                     TCGSearchHelpView(.checklist(game: model.destination.game))
@@ -43,10 +43,13 @@ struct SetChecklistScreen<AddForm: View>: View {
         ) {
             SetChecklistHeader(
                 summary: model.summary,
+                game: model.destination.game,
                 filter: $model.filter,
                 order: $model.resultOrder,
                 availableRarities: model.availableRarities,
-                rarity: $model.rarity
+                rarity: $model.rarity,
+                availableIllustrators: model.availableIllustrators,
+                illustrators: $model.illustrators.labels
             )
         } content: { items in
             SetChecklistGrid(cards: items) { model.selected = $0 }
@@ -72,6 +75,13 @@ struct SetChecklistScreen<AddForm: View>: View {
                 onWishlistMembershipChange: onWishlistMembershipChange,
                 addForm: addForm
             )
+        }
+    }
+
+    private var searchPrompt: Text {
+        switch model.destination.game {
+        case .pokemon: Text("Name, number, or illustrator", bundle: .module)
+        case .onePiece: Text("Card name or number", bundle: .module)
         }
     }
 

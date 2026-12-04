@@ -262,6 +262,7 @@ integrationTest(
           pricingId: `me2pt5-${number}`,
           name: 'Oddish',
           rarity: index === 31 ? 'Secret Rare' : 'Common',
+          illustrator: index === 31 ? 'Mitsuhiro Arita' : 'Ken Sugimori',
           number: index === 31 ? '032/030' : number,
           printedNumber: `${number}/30`,
         };
@@ -279,9 +280,20 @@ integrationTest(
       const extra = [
         {
           game: 'pokemon' as const,
+          setId: 'me2pt5',
+          pricingId: 'me2pt5-5:reverse',
+          name: 'Oddish',
+          illustrator: 'Yuka Morii',
+          rarity: 'Rare',
+          number: '5',
+          printedNumber: '5/30',
+        },
+        {
+          game: 'pokemon' as const,
           setId: 'promo',
           pricingId: 'promo-1',
           name: 'Promo',
+          illustrator: 'Naoki Saito',
           number: '1',
           printedNumber: '1',
         },
@@ -424,7 +436,7 @@ integrationTest(
       expect(missing.status).toBe(200);
       const first = await missing.json();
       expect(first.entries).toHaveLength(30);
-      expect(first.available_rarities).toEqual(['Common', 'Secret Rare']);
+      expect(first.available_rarities).toEqual(['Common', 'Rare', 'Secret Rare']);
       expect(first.entries[0]).toMatchObject({ number: '2', owned: false });
       expect(first.entries[29]).toMatchObject({ number: '31' });
       expect(first.set).toMatchObject({ collected: 1, total: 32 });
@@ -452,7 +464,7 @@ integrationTest(
       expect(await rare.json()).toMatchObject({
         entries: [{ number: '32' }],
         next_cursor: null,
-        available_rarities: ['Common', 'Secret Rare'],
+        available_rarities: ['Common', 'Rare', 'Secret Rare'],
       });
       expect((await request(`${route}?filter=missing&rarity=Common&cursor=${cursor}`)).status).toBe(400);
       const explicit = await request(`${route}?filter=missing&order=asc&cursor=${cursor}`);
@@ -482,7 +494,7 @@ integrationTest(
       expect(await byNumber.json()).toMatchObject({
         entries: [{ number: '32', printed_number: '32/30', owned: false }],
         next_cursor: null,
-        available_rarities: ['Common', 'Secret Rare'],
+        available_rarities: ['Common', 'Rare', 'Secret Rare'],
         set: { collected: 1, total: 32 },
       });
       const byShorthand = await request(`${route}?query=32.30&filter=missing&rarity=Secret%20Rare`);
@@ -495,6 +507,43 @@ integrationTest(
       expect(blank.status).toBe(200);
       expect(await blank.json()).toMatchObject({ entries: [{ number: '31' }, { number: '32' }], next_cursor: null });
       expect((await request(`${route}?query=${'a'.repeat(201)}`)).status).toBe(400);
+
+      const byIllustrator = await request(`${route}?query=ARITA&filter=missing`);
+      expect(byIllustrator.status).toBe(200);
+      expect(await byIllustrator.json()).toMatchObject({
+        entries: [{ number: '32', owned: false }],
+        available_illustrators: ['Ken Sugimori', 'Mitsuhiro Arita', 'Yuka Morii'],
+        next_cursor: null,
+        set: { collected: 1, total: 32 },
+      });
+
+      const credits = 'illustrator=ken%20sugimori&illustrator=Mitsuhiro%20Arita';
+      const selected = await request(`${route}?filter=missing&${credits}`);
+      expect(selected.status).toBe(200);
+      const selectedPage = ChecklistResponseSchema.parse(await selected.json());
+      expect(selectedPage.entries).toHaveLength(30);
+      assert(selectedPage.next_cursor);
+      const selectedCursor = encodeURIComponent(selectedPage.next_cursor);
+      const next = await request(`${route}?filter=missing&${credits}&cursor=${selectedCursor}`);
+      expect(await next.json()).toMatchObject({ entries: [{ number: '32' }], next_cursor: null });
+      await expectValidationIssueForField(
+        await request(`${route}?filter=missing&illustrator=Yuka%20Morii&cursor=${selectedCursor}`),
+        'cursor',
+      );
+      await expectValidationIssueForField(await request(`${route}?illustrator=%20`), 'illustrator');
+      await expectValidationIssueForField(
+        await request('/app-api/sets/one_piece/op01/cards?illustrator=Ken%20Sugimori'),
+        'illustrator',
+      );
+
+      for (const view of ['', '&view=printings']) {
+        const variant = `${route}?filter=missing&illustrator=Yuka%20Morii&query=morii${view}`;
+        expect(await (await request(`${variant}&rarity=Rare`)).json()).toMatchObject({
+          entries: [{ number: '5' }],
+          next_cursor: null,
+        });
+        expect(await (await request(`${variant}&rarity=Common`)).json()).toMatchObject({ entries: [] });
+      }
 
       const theBest = await request('/app-api/sets/one_piece/prb01/cards?query=op01-017');
       expect(theBest.status).toBe(200);

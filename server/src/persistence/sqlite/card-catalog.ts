@@ -57,6 +57,12 @@ const printingRarityTable = sqliteTable('printing_rarity', {
   rarity: text().notNull(),
 });
 
+const printingIllustratorTable = sqliteTable('printing_illustrator', {
+  game: text().notNull(),
+  pricingId: text('pricing_id').notNull(),
+  illustrator: text().notNull(),
+});
+
 const catalogVersionTable = sqliteTable('catalog_version', { id: text().primaryKey() });
 const catalogFtsTable = sqliteTable('catalog_fts', { rowId: integer('rowid').notNull() });
 const illustratorFtsTable = sqliteTable('catalog_illustrator_fts', { rowId: integer('rowid').notNull() });
@@ -137,6 +143,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
   private readonly hasSetSchema: boolean;
   private readonly hasProviderRecords: boolean;
   private readonly hasRarity: boolean;
+  private readonly hasIllustrator: boolean;
   private readonly raritiesByScope = new Map<string, readonly string[]>();
   private readonly setInventories = new Map<CardGame, SetInventory>();
   private readonly db: ReturnType<typeof drizzle>;
@@ -165,6 +172,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       this.hasSetSchema = schema !== CARD_CATALOG_SCHEMA_VERSION.LEGACY;
       this.hasProviderRecords = schema === CARD_CATALOG_SCHEMA_VERSION.CURRENT;
       this.hasRarity = this.hasCatalogTable(getTableName(printingRarityTable));
+      this.hasIllustrator = this.hasCatalogTable(getTableName(printingIllustratorTable));
 
       if (this.hasSetSchema) {
         const { id, providerRecord } = setExpansionTable;
@@ -292,10 +300,27 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       );
 
     const baseColumns = getColumns(setPrintingTable);
-    const columns: typeof baseColumns & { rarity?: SQL<string | null> } = { ...baseColumns };
+
+    const columns: typeof baseColumns & { rarity?: SQL<string | null>; illustrator?: SQL<string | null> } = {
+      ...baseColumns,
+    };
 
     if (this.hasRarity) {
       columns.rarity = scalarSubquery<string | null>(rarity);
+    }
+
+    if (game === CARD_GAME_MAP.POKEMON && this.hasIllustrator) {
+      const illustrator = this.db
+        .select({ name: printingIllustratorTable.illustrator })
+        .from(printingIllustratorTable)
+        .where(
+          and(
+            eq(printingIllustratorTable.game, setPrintingTable.game),
+            eq(printingIllustratorTable.pricingId, setPrintingTable.pricingId),
+          ),
+        );
+
+      columns.illustrator = scalarSubquery<string | null>(illustrator);
     }
 
     const printings = this.db

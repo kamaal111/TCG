@@ -99,8 +99,10 @@ extension CatalogSetPage: Decodable where Entry: Decodable {}
 
 public struct CatalogChecklistPage: Codable, Sendable {
     public let availableRarities: Set<String>?
+    public let availableIllustrators: Set<String>?
     public let cards: CatalogSetPage<CatalogSetCard>
     public let set: CatalogSetSummary
+
 }
 
 public enum CatalogChecklistFilter: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -159,6 +161,7 @@ public protocol TCGSetsClient: Sendable {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError>
 
@@ -171,6 +174,27 @@ public protocol TCGSetsClient: Sendable {
 }
 
 extension TCGSetsClient {
+    public func checklist(
+        game: ClientCardGame,
+        setID: String,
+        query: String?,
+        filter: CatalogChecklistFilter,
+        sort: CardListSort,
+        rarity: CardFilterSelection,
+        cursor: String?
+    ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
+        await checklist(
+            game: game,
+            setID: setID,
+            query: query,
+            filter: filter,
+            sort: sort,
+            rarity: rarity,
+            illustrators: .init(labels: []),
+            cursor: cursor
+        )
+    }
+
     public func checklist(
         game: ClientCardGame,
         setID: String,
@@ -254,6 +278,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         let context: [LogField] = [
@@ -268,6 +293,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
                     sort: .init(rawValue: sort.rawValue),
                     filter: .init(rawValue: filter.rawValue),
                     rarity: rarity.queryParameters,
+                    illustrator: illustrators.queryParameters,
                     order: nil,
                     query: query,
                     cursor: cursor,
@@ -292,6 +318,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
                 return .success(
                     .init(
                         availableRarities: body.availableRarities.map { Set($0) },
+                        availableIllustrators: body.availableIllustrators.map { Set($0) },
                         cards: .init(entries: entries, nextCursor: body.nextCursor),
                         set: Self.makeSummary(body.set)
                     )

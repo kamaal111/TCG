@@ -12,6 +12,7 @@ package enum TCGSearchHelpDocument {
     enum Section: CaseIterable {
         case cardName
         case checklist
+        case checklistIllustrators
         case englishNames
         case illustrator
         case languages
@@ -30,6 +31,7 @@ package enum TCGSearchHelpDocument {
             switch self {
             case .cardName: PackageResources.card_name_md
             case .checklist: PackageResources.checklist_md
+            case .checklistIllustrators: PackageResources.checklist_illustrators_md
             case .englishNames: PackageResources.english_names_md
             case .illustrator: PackageResources.illustrator_md
             case .languages: PackageResources.languages_md
@@ -70,7 +72,7 @@ package enum TCGSearchHelpDocument {
         case .sets:
             [.sets]
         case .checklist(let game):
-            [.checklist, .cardName] + numberSections(for: game)
+            [.checklist, .cardName] + numberSections(for: game) + (game == .pokemon ? [.checklistIllustrators] : [])
 
         }
     }

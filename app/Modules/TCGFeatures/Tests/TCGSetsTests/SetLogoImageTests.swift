@@ -36,10 +36,13 @@
                             language: "en",
                             progress: progress
                         ),
+                        game: .pokemon,
                         filter: .constant(.all),
                         order: .constant(.collectorNumberAscending),
                         availableRarities: [],
-                        rarity: .constant(.init(labels: []))
+                        rarity: .constant(.init(labels: [])),
+                        availableIllustrators: [],
+                        illustrators: .constant([])
                     )
                 }
                 .cardArtworkCachePolicy(.search)

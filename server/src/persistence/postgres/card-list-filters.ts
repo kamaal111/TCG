@@ -6,6 +6,7 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
 import type { cardListOptionFilters } from '../../cards/schemas/list-filters.ts';
+import { illustratorMatchKey } from '../../schemas/illustrator-filter.ts';
 import { applyListFilters, type ListFilter } from '../../schemas/list-options.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { parseCardNumberAlias } from '../../utils/card-search-query.ts';
@@ -40,7 +41,7 @@ const filtersByKey = {
     apply: (columns, values) => {
       return and(
         eq(columns.game, CARD_GAME_MAP.POKEMON),
-        inArray(lower(columns.illustrator), [...new Set(values.map(name => name.toLowerCase()))]),
+        inArray(lower(columns.illustrator), [...new Set(values.map(illustratorMatchKey))]),
       );
     },
   },

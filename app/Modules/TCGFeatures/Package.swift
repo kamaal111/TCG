@@ -91,6 +91,7 @@ let package = Package(
             resources: [
                 .embedInCode("Resources/card-name.md"),
                 .embedInCode("Resources/checklist.md"),
+                .embedInCode("Resources/checklist-illustrators.md"),
                 .embedInCode("Resources/english-names.md"),
                 .embedInCode("Resources/illustrator.md"),
                 .embedInCode("Resources/languages.md"),

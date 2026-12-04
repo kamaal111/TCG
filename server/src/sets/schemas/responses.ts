@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PricedCardSchema, PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
+import { IllustratorNameSchema } from '../../card-pricing/utils/illustrator.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 
@@ -41,6 +42,9 @@ export const SetListResponseSchema = paginatedResponseSchema(SetSummarySchema);
 export const ChecklistResponseSchema = paginatedResponseSchema(ChecklistCardSchema).extend({
   set: SetSummarySchema,
   available_rarities: RarityChoicesSchema,
+  available_illustrators: z.array(IllustratorNameSchema).optional().meta({
+    description: 'Pokémon illustrator names in the full set, returned on the first page.',
+  }),
 });
 
 export const SetCardDetailResponseSchema = z.object({ printings: z.array(PricedCardSchema) });

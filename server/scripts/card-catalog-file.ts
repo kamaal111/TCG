@@ -91,6 +91,10 @@ export async function writeCatalog(
       CREATE TABLE IF NOT EXISTS printing_rarity (
         game TEXT NOT NULL, pricing_id TEXT NOT NULL, rarity TEXT NOT NULL,
         PRIMARY KEY (game, pricing_id)
+      ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS printing_illustrator (
+        game TEXT NOT NULL, pricing_id TEXT NOT NULL, illustrator TEXT NOT NULL,
+        PRIMARY KEY (game, pricing_id)
       ) WITHOUT ROWID;`);
 
     const upsertRarity = db.prepare(`
@@ -154,11 +158,30 @@ export async function writeCatalog(
 
       const insertPrinting = db.prepare('INSERT INTO set_printing VALUES (?, ?, ?, ?, ?, ?, ?)');
 
-      for (const { game, setId, pricingId, number, name, printedNumber, image, rarity } of inventory.printings) {
+      const upsertIllustrator = db.prepare(`
+        INSERT INTO printing_illustrator (game, pricing_id, illustrator) VALUES (?, ?, ?)
+        ON CONFLICT (game, pricing_id) DO UPDATE SET illustrator = excluded.illustrator
+      `);
+
+      for (const {
+        game,
+        setId,
+        pricingId,
+        number,
+        name,
+        printedNumber,
+        image,
+        rarity,
+        illustrator,
+      } of inventory.printings) {
         insertPrinting.run(game, setId, pricingId, number, name, printedNumber, image ?? null);
 
         if (rarity != null) {
           upsertRarity.run(game, pricingId, rarity);
+        }
+
+        if (game === CARD_GAME_MAP.POKEMON && illustrator != null) {
+          upsertIllustrator.run(game, pricingId, illustrator);
         }
       }
     }

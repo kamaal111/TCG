@@ -80,6 +80,7 @@ struct TCGSetsScreenSnapshotTests {
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         await model.search(model.request(collectionRevision: 0))
         #expect(model.page.entries.map(\.printedNumber) == ["001/217", "001/217", "002/217", "003/217"])
+        #expect(model.availableIllustrators == ["Ken Sugimori", "Mitsuhiro Arita"])
         await assertScreenSnapshot(
             testName: #function,
             fileID: #fileID,
@@ -154,11 +155,13 @@ private struct SetsSnapshotClient: TCGSetsClient {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         .success(
             .init(
                 availableRarities: ["Common", "Rare"],
+                availableIllustrators: ["Ken Sugimori", "Mitsuhiro Arita"],
                 cards: .init(entries: cards, nextCursor: nil),
                 set: ascendedHeroes
             )

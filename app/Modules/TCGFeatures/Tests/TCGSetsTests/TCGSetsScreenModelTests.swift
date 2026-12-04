@@ -334,6 +334,33 @@ struct TCGSetsScreenModelTests {
     }
 
     @Test
+    func `Changing checklist illustrators isolates cached pages and discards a pending continuation`() async {
+        let client = SetsModelTestClient(checklistContinuation: .pause)
+        let sets = TCGSets(client: client)
+        let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
+        let unfiltered = model.request(collectionRevision: 0)
+        await model.search(unfiltered)
+        let oldPage = Task { await model.loadMore(for: unfiltered) }
+        await client.waitForChecklistContinuation()
+
+        model.illustrators.labels = ["Ken Sugimori"]
+        let filtered = model.request(collectionRevision: 0)
+        #expect(model.nextScrollPage(for: unfiltered) == nil)
+        await model.search(filtered)
+        await client.completeChecklistContinuation()
+        await oldPage.value
+
+        #expect(model.page.entries.map(\.number) == ["8"])
+        #expect(model.availableIllustrators == ["Ken Sugimori", "Mitsuhiro Arita"])
+        #expect(model.nextScrollPage(for: filtered) == nil)
+
+        model.illustrators.labels = []
+        await model.search(unfiltered)
+        #expect(model.page.entries.first?.number == "1")
+        #expect(await client.checklistCalls == 3)
+    }
+
+    @Test
     func `Remembers the last collector number order across sets and relaunch`() throws {
         let suite = UUID().uuidString
         let preferences = try #require(UserDefaults(suiteName: suite))
@@ -435,6 +462,46 @@ struct TCGSetsScreenModelTests {
         #expect(reopenedChecklist.page.entries.map(\.number) == ["1", "2"])
         #expect(await fixture.client.listCalls == 6)
         #expect(await fixture.client.checklistCalls == 4)
+    }
+
+    @Test
+    func `Loads cached checklist pages offline and refreshes missing illustrator choices when online`() async {
+        let fixture = SetsCacheFixture()
+        defer { fixture.cleanUp() }
+        await fixture.client.setChecklistIllustrators(nil, firstPageFailure: nil)
+
+        let original = fixture.makeChecklist(sets: fixture.makeSets())
+        original.filter = .all
+        let request = original.request(collectionRevision: 0)
+        await original.search(request)
+        await original.loadMore(for: request)
+        #expect(original.page.entries.map(\.number) == ["1", "2"])
+        #expect(await fixture.client.checklistCalls == 2)
+
+        await fixture.client.setChecklistIllustrators(nil, firstPageFailure: .unavailable)
+        let reopened = fixture.makeChecklist(sets: fixture.makeSets())
+        reopened.filter = .all
+        await reopened.search(request)
+        #expect(reopened.page.firstPageID == original.page.firstPageID)
+        #expect(!reopened.page.failed)
+        #expect(reopened.nextScrollPage(for: request)?.cursor == "more")
+        await reopened.loadMore(for: request)
+        #expect(reopened.page.entries.map(\.number) == ["1", "2"])
+        #expect(await fixture.client.checklistCalls == 3)
+
+        await fixture.client.setChecklistIllustrators(["Ken Sugimori"], firstPageFailure: nil)
+        await reopened.search(request)
+        #expect(reopened.availableIllustrators == ["Ken Sugimori"])
+        #expect(reopened.page.entries.map(\.number) == ["1", "2"])
+        #expect(await fixture.client.checklistCalls == 5)
+
+        let later = fixture.makeChecklist(sets: fixture.makeSets())
+        later.filter = .all
+        await later.search(request)
+        await later.loadMore(for: request)
+        #expect(later.availableIllustrators == ["Ken Sugimori"])
+        #expect(later.page.entries.map(\.number) == ["1", "2"])
+        #expect(await fixture.client.checklistCalls == 5)
     }
 
     @Test
@@ -591,6 +658,8 @@ private actor SetsModelTestClient: TCGSetsClient {
     private(set) var listSorts: [String?] = []
     private(set) var ownedOnlySelections: [Bool] = []
     private(set) var checklistCalls = 0
+    private var checklistIllustrators: Set<String>? = ["Ken Sugimori", "Mitsuhiro Arita"]
+    private var checklistFirstPageFailure: CatalogSetsError?
     private(set) var detailKeys: [String?] = []
     private var alternateDetail: PricedCard?
 
@@ -603,6 +672,11 @@ private actor SetsModelTestClient: TCGSetsClient {
     }
 
     func hideInProgressResults() { showsInProgress = false }
+
+    func setChecklistIllustrators(_ names: Set<String>?, firstPageFailure: CatalogSetsError?) {
+        checklistIllustrators = names
+        checklistFirstPageFailure = firstPageFailure
+    }
 
     init(checklistContinuation: ChecklistContinuation) {
         self.checklistContinuation = checklistContinuation
@@ -666,11 +740,13 @@ private actor SetsModelTestClient: TCGSetsClient {
         filter: CatalogChecklistFilter,
         sort: CardListSort,
         rarity: CardFilterSelection,
+        illustrators: CardFilterSelection,
         cursor: String?
     ) async -> Result<CatalogChecklistPage, CatalogSetsError> {
         checklistCalls += 1
         checklistQueries.append(query)
         checklistSorts.append(sort)
+        if cursor == nil, let checklistFirstPageFailure { return .failure(checklistFirstPageFailure) }
         if alternateDetail != nil {
             let firstPage = cursor == nil
             let card = CatalogSetCard(
@@ -684,6 +760,7 @@ private actor SetsModelTestClient: TCGSetsClient {
             return .success(
                 .init(
                     availableRarities: nil,
+                    availableIllustrators: nil,
                     cards: .init(entries: [card], nextCursor: firstPage ? "more" : nil),
                     set: summary(id: setID, name: "Ascended Heroes", collected: 1)
                 )
@@ -706,6 +783,8 @@ private actor SetsModelTestClient: TCGSetsClient {
         let number: String
         if let query {
             number = query
+        } else if illustrators.labels == ["Ken Sugimori"] {
+            number = "8"
         } else if sort == .collectorNumberDescending && rarity.labels == ["Rare"] {
             number = "9"
         } else if !isAll {
@@ -723,9 +802,11 @@ private actor SetsModelTestClient: TCGSetsClient {
         return .success(
             .init(
                 availableRarities: ["Common", "Rare"],
+                availableIllustrators: cursor == nil ? checklistIllustrators : nil,
                 cards: .init(
                     entries: [card],
                     nextCursor: query == nil && isAll && cursor == nil && sort != .collectorNumberDescending
+                        && illustrators.labels.isEmpty
                         ? "more" : nil
                 ),
                 set: summary(id: setID, name: "Ascended Heroes", collected: isAll ? 0 : 1)

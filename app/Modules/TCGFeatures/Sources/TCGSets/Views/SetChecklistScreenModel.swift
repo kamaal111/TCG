@@ -14,6 +14,7 @@ final class SetChecklistScreenModel {
         let filter: CatalogChecklistFilter
         let sort: CardListSort
         let rarity: CardFilterSelection
+        let illustrators: CardFilterSelection
         let collectionRevision: Int
     }
 
@@ -39,12 +40,15 @@ final class SetChecklistScreenModel {
     }
 
     var rarity = CardFilterSelection(labels: [])
+    var illustrators = CardFilterSelection(labels: [])
     private(set) var availableRarities: Set<String> = []
+    private(set) var availableIllustrators: Set<String> = []
     var selected: CatalogSetCard?
     private(set) var page = SetPageState<CatalogSetCard>()
     private(set) var summary: CatalogSetSummary?
     private var activeRequest: Request?
     private var loadedRequest: Request?
+    private var needsIllustratorRefresh = false
     let destination: CatalogSetDestination
     private let sets: TCGSets
     private let debounce: Duration
@@ -64,6 +68,7 @@ final class SetChecklistScreenModel {
             filter: filter,
             sort: resultOrder,
             rarity: rarity,
+            illustrators: illustrators,
             collectionRevision: collectionRevision
         )
     }
@@ -104,11 +109,16 @@ final class SetChecklistScreenModel {
             query: request.query,
             filter: request.filter,
             sort: request.sort,
-            rarity: request.rarity
+            rarity: request.rarity,
+            illustrators: request.illustrators
         )
         if !force, activeRequest == request, let firstPageID = page.firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
         {
+            if needsIllustratorRefresh {
+                await refreshIllustratorChoices(for: request)
+                return
+            }
             sets.logger.info(
                 "sets.page.reused",
                 fields: [
@@ -122,7 +132,8 @@ final class SetChecklistScreenModel {
         }
         let queryChanged = request.query != activeRequest?.query
         if queryChanged || request.filter != activeRequest?.filter
-            || request.rarity != activeRequest?.rarity || request.sort != activeRequest?.sort
+            || request.rarity != activeRequest?.rarity || request.illustrators != activeRequest?.illustrators
+            || request.sort != activeRequest?.sort
         {
             page = .init()
         }
@@ -132,19 +143,26 @@ final class SetChecklistScreenModel {
             try? await Task.sleep(for: debounce)
         }
         guard !Task.isCancelled, activeRequest == request, hasCurrentInputs(request) else { return }
-        await load(request, cursor: nil, force: force)
+        await load(request, cursor: nil, force: force, retainingCachedPage: false)
         guard !Task.isCancelled, activeRequest == request else { return }
         loadedRequest = request
+        if !force, needsIllustratorRefresh, hasCurrentInputs(request) {
+            await refreshIllustratorChoices(for: request)
+        }
     }
 
     func loadMore(for request: Request) async {
         guard activeRequest == request, hasCurrentInputs(request),
             page.canLoadMore, !page.isLoading
         else { return }
-        await load(request, cursor: page.nextCursor, force: page.nextCursor == nil)
+        await load(request, cursor: page.nextCursor, force: page.nextCursor == nil, retainingCachedPage: false)
     }
 
-    private func load(_ request: Request, cursor: String?, force: Bool) async {
+    private func refreshIllustratorChoices(for request: Request) async {
+        await load(request, cursor: nil, force: true, retainingCachedPage: true)
+    }
+
+    private func load(_ request: Request, cursor: String?, force: Bool, retainingCachedPage: Bool) async {
         let id = page.begin()
         let fields: [LogField] = [
             .init("operation", "sets.checklist", privacy: .public),
@@ -154,7 +172,7 @@ final class SetChecklistScreenModel {
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         sets.logger.info("sets.page.started", fields: fields)
-        let result = await page.read(
+        var result = await page.read(
             replacing: cursor == nil,
             rows: \.cards.entries,
             nextCursor: \.cards.nextCursor,
@@ -166,6 +184,7 @@ final class SetChecklistScreenModel {
                     filter: request.filter,
                     sort: request.sort,
                     rarity: request.rarity,
+                    illustrators: request.illustrators,
                     cursor: cursor,
                     force: force
                 )
@@ -175,11 +194,22 @@ final class SetChecklistScreenModel {
             SetPageOutcome.discarded.log(to: sets.logger, fields: fields)
             return
         }
+        if retainingCachedPage, case .failure = result {
+            // A metadata refresh must leave a usable cached page available offline.
+            result = .success(nil)
+        }
         let outcome = page.finish(id, result: result, replacing: cursor == nil)
         if case .applied = outcome, case .success(let loaded?) = result {
             let data = loaded.firstPage
             summary = data.value.set
             if let choices = data.value.availableRarities { availableRarities = choices }
+            if let choices = data.value.availableIllustrators { availableIllustrators = choices }
+            if cursor == nil {
+                needsIllustratorRefresh =
+                    destination.game == .pokemon && data.source == .cache && data.value.availableIllustrators == nil
+            }
+        } else if cursor == nil, !retainingCachedPage {
+            needsIllustratorRefresh = false
         }
         outcome.log(to: sets.logger, fields: fields)
     }
