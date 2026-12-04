@@ -19,6 +19,7 @@ app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistCardDetail.swi
 server/src/card-pricing/routes/search-pricing.ts
   s_fc888ff97f9784::t_9a92a2e30a3cf2 105-108,112-116,133
   s_fc888ff97f9784::t_19c7caf29597c5 134
+  s_fc888ff97f9784::t_180a1b84c0d1ce 110
 server/src/db/schema/cards.ts
   s_fc888ff97f9784::t_1fd5af4cdac8af 107
 server/src/card-pricing/schemas/responses.ts
@@ -80,6 +81,7 @@ app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGPricingClient.swift
 app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPresentationTests.swift
   s_fc888ff97f9784::t_cdcad4d0e555a6 274-275,279-289,292-297,303
   s_fc888ff97f9784::t_a087d8a2e6c8a9 71,182,208
+  s_fc888ff97f9784::t_52cd58b4916375 240
 app/Modules/TCGFeatures/Sources/TCGCardDetails/CardDetailContent.swift
   s_fc888ff97f9784::t_730ef8005805e1 421
   s_fc888ff97f9784::t_577aa904f575c9 62,69,75,200-207,211,277,325-341,346,370-372,375-377,406,409-410
