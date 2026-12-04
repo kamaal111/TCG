@@ -184,6 +184,45 @@ struct TCGCardDetailScreenSnapshotTests {
     }
 
     @Test
+    func `Renders the card collection name after saving a move from All Cards`() async throws {
+        let context = await CollectionTestFixtures.loadedContext()
+        try #require(await context.collections.create(name: "Favorites", using: context.cards))
+        let favorites = try #require(context.collections.selected)
+        await context.collections.select(.allCards, using: context.cards, loadsList: true)
+        let sourceID = PreviewTCGCardsClient.sampleCards[0].id
+        let card = try #require(context.cards.cards.first { $0.card.id == sourceID })
+        let model = TCGCardDetailScreenModel(card: card)
+        model.edit()
+        let editor = try #require(model.editor)
+        editor.values.collectionID = favorites.id
+
+        await model.save(using: context.cards)
+
+        #expect(context.collections.destination == .allCards)
+        #expect(model.editor == nil)
+        #expect(model.card.card.collectionID == favorites.id)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        {
+            makeScreen(model, isEditingCollection: false, cards: context.cards)
+                .environment(\.tcgCollections, context.collections)
+        }
+    }
+
+    @Test
+    func `Hides the collection row for an unfiled card`() async throws {
+        let context = await CollectionTestFixtures.loadedContext()
+        let sourceID = PreviewTCGCardsClient.sampleCards[0].id
+        let card = try #require(context.cards.cards.first { $0.card.id == sourceID })
+        let model = TCGCardDetailScreenModel(card: card)
+        #expect(model.card.card.collectionID == nil)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        {
+            makeScreen(model, isEditingCollection: false, cards: context.cards)
+                .environment(\.tcgCollections, context.collections)
+        }
+    }
+
+    @Test
     func `Renders unavailable collection pricing`() async {
         let model = makeModel(status: .unavailable)
         #expect(model.card.price?.status == .unavailable)
