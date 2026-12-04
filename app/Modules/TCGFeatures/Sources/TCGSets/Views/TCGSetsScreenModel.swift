@@ -8,17 +8,24 @@ import TCGDesignSystem
 @MainActor
 @Observable
 final class TCGSetsScreenModel {
-    enum Section: String {
-        case all, inProgress
-    }
+    typealias Section = CatalogSetListSection
 
     struct Request: Hashable {
         let game: ClientCardGame
         let query: String
         let collectionRevision: Int
+        let sort: CatalogSetListSort?
+        let ownedOnly: Bool
+
+        var flatSection: Section? {
+            if ownedOnly { return .inProgress }
+            return sort == nil ? nil : .allSets
+        }
     }
 
     var query = ""
+    var sort: CatalogSetListSort?
+    var ownedOnly = false
     var showsMySets: Bool {
         let progress = page(for: .inProgress)
         return !progress.entries.isEmpty || progress.canLoadMore
@@ -49,12 +56,20 @@ final class TCGSetsScreenModel {
         .init(
             game: game,
             query: query.trimmingCharacters(in: .whitespacesAndNewlines),
-            collectionRevision: collectionRevision
+            collectionRevision: collectionRevision,
+            sort: sort,
+            ownedOnly: ownedOnly
         )
     }
 
     func page(for section: Section) -> SetPageState<CatalogSetSummary> {
         pages[section] ?? .init()
+    }
+
+    func showsEmptyState(for section: Section, grouped: Bool) -> Bool {
+        if grouped { return section == .all && showsNoSets }
+        let currentPage = page(for: section)
+        return currentPage.hasLoaded && currentPage.showsEmpty
     }
 
     func listData(
@@ -92,25 +107,38 @@ final class TCGSetsScreenModel {
     }
 
     private func reload(_ request: Request, using sets: TCGSets, force: Bool) async {
+        guard !Task.isCancelled else { return }
         sets.updateCollectionRevision(request.collectionRevision)
         let sameRequest = activeRequest == request
         let debounce = !force && !request.query.isEmpty && activeRequest?.query != request.query
-        if request.game != activeRequest?.game || request.query != activeRequest?.query {
+        if request.game != activeRequest?.game || request.query != activeRequest?.query
+            || request.sort != activeRequest?.sort || request.ownedOnly != activeRequest?.ownedOnly
+        {
             pages = [:]
         }
         if !sameRequest { loadedRequest = nil }
         activeRequest = request
         if debounce { try? await Task.sleep(for: self.debounce) }
         guard !Task.isCancelled, activeRequest == request else { return }
-        async let all: Void = loadFirstPage(.all, request: request, using: sets, force: force, sameRequest: sameRequest)
-        async let inProgress: Void = loadFirstPage(
-            .inProgress,
-            request: request,
-            using: sets,
-            force: force,
-            sameRequest: sameRequest
-        )
-        _ = await (all, inProgress)
+        if let section = request.flatSection {
+            await loadFirstPage(section, request: request, using: sets, force: force, sameRequest: sameRequest)
+        } else {
+            async let all: Void = loadFirstPage(
+                .all,
+                request: request,
+                using: sets,
+                force: force,
+                sameRequest: sameRequest
+            )
+            async let inProgress: Void = loadFirstPage(
+                .inProgress,
+                request: request,
+                using: sets,
+                force: force,
+                sameRequest: sameRequest
+            )
+            _ = await (all, inProgress)
+        }
         guard !Task.isCancelled, activeRequest == request else { return }
         loadedRequest = request
     }
@@ -126,7 +154,8 @@ final class TCGSetsScreenModel {
         let scope = TCGSets.Scope.list(
             game: request.game,
             query: request.query,
-            inProgress: section == .inProgress
+            section: section,
+            sort: request.sort
         )
         if !force, sameRequest, let firstPageID = page(for: section).firstPageID,
             sets.freshFirstPageID(for: scope) == firstPageID
@@ -135,7 +164,7 @@ final class TCGSetsScreenModel {
                 "sets.page.reused",
                 fields: [
                     .init("operation", "sets.list", privacy: .public),
-                    .init("section", section == .inProgress ? "in_progress" : "all", privacy: .public),
+                    .init("section", section.rawValue, privacy: .public),
                     .init("source", "cache", privacy: .public),
                     .init("result_count", object: page(for: section).entries.count, privacy: .public),
                 ]
@@ -157,7 +186,7 @@ final class TCGSetsScreenModel {
             .init("operation", "sets.list", privacy: .public),
             .init("attempt_id", id.uuidString, privacy: .public),
             .init("game", request.game.rawValue, privacy: .public),
-            .init("section", section == .inProgress ? "in_progress" : "all", privacy: .public),
+            .init("section", section.rawValue, privacy: .public),
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         sets.logger.info("sets.page.started", fields: fields)
@@ -171,7 +200,8 @@ final class TCGSetsScreenModel {
                 await sets.list(
                     game: request.game,
                     query: request.query,
-                    inProgress: section == .inProgress,
+                    section: section,
+                    sort: request.sort,
                     cursor: cursor,
                     force: force
                 )

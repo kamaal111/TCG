@@ -14,7 +14,7 @@ import { expectValidationIssueForField, sessionHeaders, setPreferredCurrency } f
 import { integrationTest } from '../../tests/fixtures.ts';
 import { encodeCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
-import { ChecklistResponseSchema } from '../schemas/responses.ts';
+import { ChecklistResponseSchema, SetListResponseSchema } from '../schemas/responses.ts';
 
 integrationTest(
   'sorts filtered checklist printings before paging and keeps collector-number order available',
@@ -306,6 +306,54 @@ integrationTest(
       expect(oldPage.status).toBe(400);
       expect(await oldPage.json()).toMatchObject({ code: 'INVALID_PAYLOAD' });
 
+      const sortedSets = `${pokemonSets}&section=all_sets&view=printings`;
+
+      const orders = [
+        { sort: 'owned_count_asc', opposite: 'owned_count_desc', ids: [...untouched, 'me2pt5'] },
+        { sort: 'owned_count_desc', opposite: 'owned_count_asc', ids: ['me2pt5', ...untouched] },
+      ];
+
+      const sortedCursors = new Map<string, string>();
+
+      for (const { sort, opposite, ids } of orders) {
+        const sortedRoute = `${sortedSets}&sort=${sort}`;
+        const firstResponse = await request(sortedRoute);
+        expect(firstResponse.status).toBe(200);
+        const first = SetListResponseSchema.parse(await firstResponse.json());
+        assert(first.next_cursor);
+        const cursor = encodeURIComponent(first.next_cursor);
+        sortedCursors.set(sort, cursor);
+        const finalResponse = await request(`${sortedRoute}&cursor=${cursor}`);
+        expect(finalResponse.status).toBe(200);
+        const final = SetListResponseSchema.parse(await finalResponse.json());
+        const entries = [...first.entries, ...final.entries];
+        expect(first.entries).toHaveLength(30);
+        expect(entries.map(entry => entry.id)).toEqual(ids);
+        expect(entries.find(entry => entry.id === 'me2pt5')?.collected).toBe(1);
+        expect(final.next_cursor).toBeNull();
+        await expectValidationIssueForField(await request(`${sortedSets}&sort=${opposite}&cursor=${cursor}`), 'cursor');
+        await expectValidationIssueForField(
+          await request(`${pokemonSets}&section=in_progress&view=printings&sort=${sort}&cursor=${cursor}`),
+          'cursor',
+        );
+      }
+
+      await expectValidationIssueForField(await request(`${sortedSets}&sort=price_asc`), 'sort');
+      await expectValidationIssueForField(
+        await request(`${sortedSets}&sort=owned_count_asc&sort=owned_count_desc`),
+        'sort',
+      );
+      const searched = await request(`${sortedSets}&sort=owned_count_desc&query=asc`);
+      expect(searched.status).toBe(200);
+      expect(await searched.json()).toMatchObject({ entries: [{ id: 'me2pt5', collected: 1 }], next_cursor: null });
+
+      const otherSorted = await app.request(`${sortedSets}&sort=owned_count_desc&query=asc`, {
+        headers: sessionHeaders(other.sessionToken),
+      });
+
+      expect(otherSorted.status).toBe(200);
+      expect(await otherSorted.json()).toMatchObject({ entries: [{ id: 'me2pt5', collected: 0 }], next_cursor: null });
+
       await add(other.userId, 'pokemon', '2/30', 'me2pt5-2');
       const route = '/app-api/sets/pokemon/me2pt5/cards';
       const missing = await request(`${route}?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}`);
@@ -404,6 +452,19 @@ integrationTest(
           { id: 'prb01', collected: 2, total: 2 },
         ],
       });
+
+      const sortedOwned = await request(
+        '/app-api/sets?game=one_piece&section=in_progress&view=printings&sort=owned_count_desc',
+      );
+
+      expect(sortedOwned.status).toBe(200);
+      expect(await sortedOwned.json()).toMatchObject({
+        entries: [
+          { id: 'prb01', collected: 2, total: 2 },
+          { id: 'op01', collected: 1, total: 1 },
+        ],
+        next_cursor: null,
+      });
       const promo = `/app-api/sets/pokemon/promo/cards?filter=${SET_CHECKLIST_FILTER_MAP.MISSING}`;
       const promoList = `${pokemonSets}&query=promo`;
       expect(await (await request(promoList)).json()).toMatchObject({
@@ -415,6 +476,12 @@ integrationTest(
         set: { collected: 0, total: 1 },
       });
       await add(user.userId, 'pokemon', '1', 'promo-1');
+      const staleCursor = sortedCursors.get('owned_count_asc');
+      assert(staleCursor);
+      await expectValidationIssueForField(
+        await request(`${sortedSets}&sort=owned_count_asc&cursor=${staleCursor}`),
+        'cursor',
+      );
       expect(await (await request(promo)).json()).toMatchObject({ entries: [], set: { collected: 1, total: 1 } });
       expect(await (await request(promoList)).json()).toEqual({ entries: [], next_cursor: null });
       expect(await (await request(`${promoList}&section=in_progress`)).json()).toMatchObject({

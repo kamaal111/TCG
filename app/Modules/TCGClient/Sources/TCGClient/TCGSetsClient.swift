@@ -132,11 +132,23 @@ public enum CatalogSetsError: Error, Equatable, Sendable {
     case unavailable
 }
 
+public enum CatalogSetListSection: String, Codable, Hashable, Sendable {
+    case all
+    case inProgress = "in_progress"
+    case allSets = "all_sets"
+}
+
+public enum CatalogSetListSort: String, Codable, CaseIterable, Hashable, Sendable {
+    case ownedCountAscending = "owned_count_asc"
+    case ownedCountDescending = "owned_count_desc"
+}
+
 public protocol TCGSetsClient: Sendable {
     func list(
         game: ClientCardGame,
         query: String?,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError>
 
@@ -159,6 +171,15 @@ public protocol TCGSetsClient: Sendable {
 }
 
 extension TCGSetsClient {
+    public func list(
+        game: ClientCardGame,
+        query: String?,
+        inProgress: Bool,
+        cursor: String?
+    ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
+        await list(game: game, query: query, section: inProgress ? .inProgress : .all, sort: nil, cursor: cursor)
+    }
+
     public func checklist(
         game: ClientCardGame,
         setID: String,
@@ -197,12 +218,13 @@ struct TCGSetsClientImpl: TCGSetsClient {
     func list(
         game: ClientCardGame,
         query: String?,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
         let context: [LogField] = [
             .init("game", game.rawValue, privacy: .public),
-            .init("section", inProgress ? "in_progress" : "all", privacy: .public),
+            .init("section", section.rawValue, privacy: .public),
             .init("page", cursor == nil ? "first" : "next", privacy: .public),
         ]
         return await perform(operation: "sets.list", context: context) {
@@ -210,7 +232,8 @@ struct TCGSetsClientImpl: TCGSetsClient {
                 query: .init(
                     game: game == .pokemon ? .pokemon : .onePiece,
                     query: query,
-                    section: inProgress ? .inProgress : .all,
+                    section: .init(rawValue: section.rawValue),
+                    sort: sort.flatMap { .init(rawValue: $0.rawValue) },
                     cursor: cursor,
                     view: .printings
                 )

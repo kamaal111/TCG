@@ -36,7 +36,78 @@ struct TCGSetsScreenModelTests {
         let decoded = try JSONDecoder().decode(TCGSets.Scope.self, from: legacy)
 
         #expect(decoded == .list(game: .pokemon, query: "Ascended", inProgress: false, groupingVersion: nil))
-        #expect(decoded != .list(game: .pokemon, query: "Ascended", inProgress: false))
+        #expect(decoded != .list(game: .pokemon, query: "Ascended", section: .all, sort: nil))
+    }
+
+    @Test
+    func `Loads one flat list for sorting and ownership and restores both sections when cleared`() async {
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        let sets = TCGSets(client: client)
+        let model = TCGSetsScreenModel(debounce: .zero)
+
+        model.sort = .ownedCountAscending
+        let sorted = model.request(game: .pokemon, collectionRevision: 0)
+        #expect(sorted.flatSection == .allSets)
+        await model.search(sorted, using: sets)
+        #expect(await client.listSections == [.allSets])
+        #expect(await client.listSorts == [.ownedCountAscending])
+
+        model.sort = .ownedCountDescending
+        let reversed = model.request(game: .pokemon, collectionRevision: 0)
+        await model.search(reversed, using: sets)
+        #expect(await client.listSections == [.allSets, .allSets])
+        #expect(await client.listSorts == [.ownedCountAscending, .ownedCountDescending])
+
+        model.ownedOnly = true
+        let both = model.request(game: .pokemon, collectionRevision: 0)
+        #expect(both.flatSection == .inProgress)
+        await model.search(both, using: sets)
+        #expect(await client.listSections == [.allSets, .allSets, .inProgress])
+        #expect(await client.listSorts.last == .ownedCountDescending)
+
+        model.sort = nil
+        model.query = "No match"
+        let owned = model.request(game: .pokemon, collectionRevision: 0)
+        #expect(owned.flatSection == .inProgress)
+        await model.search(owned, using: sets)
+        #expect(await client.listSections == [.allSets, .allSets, .inProgress, .inProgress])
+        #expect(model.showsEmptyState(for: .inProgress, grouped: false))
+
+        model.ownedOnly = false
+        model.query = ""
+        let grouped = model.request(game: .pokemon, collectionRevision: 0)
+        #expect(grouped.flatSection == nil)
+        await model.search(grouped, using: sets)
+        let sections = await client.listSections
+        #expect(sections.count == 6)
+        #expect(Set(sections.suffix(2)) == [.all, .inProgress])
+        #expect(model.showsMySets)
+        #expect(model.showsOtherSets)
+    }
+
+    @Test
+    func `Discards an older continuation after switching to owned sets`() async throws {
+        let client = SetsModelTestClient(checklistContinuation: .succeed)
+        await client.pauseFlatContinuation()
+        let sets = TCGSets(client: client)
+        let model = TCGSetsScreenModel(debounce: .zero)
+        model.sort = .ownedCountAscending
+        let sorted = model.request(game: .pokemon, collectionRevision: 0)
+        await model.search(sorted, using: sets)
+        try #require(model.nextScrollPage(.allSets, for: sorted)?.cursor == "more")
+
+        async let continuation: Void = model.loadMore(.allSets, for: sorted, using: sets)
+        await client.waitForFlatContinuation()
+        model.ownedOnly = true
+        let owned = model.request(game: .pokemon, collectionRevision: 0)
+        await model.search(owned, using: sets)
+        await client.completeFlatContinuation()
+        await continuation
+
+        #expect(model.page(for: .allSets).entries.isEmpty)
+        #expect(model.nextScrollPage(.allSets, for: sorted) == nil)
+        #expect(model.page(for: .inProgress).entries.map(\.id) == ["me2pt5"])
+        #expect(model.nextScrollPage(.inProgress, for: owned)?.cursor == "progress-more")
     }
 
     @Test
@@ -490,13 +561,18 @@ private actor SetsModelTestClient: TCGSetsClient {
     private var continuationFailures: [CatalogSetsError] = [.unavailable]
     private var showsInProgress = true
     private let checklistContinuation: ChecklistContinuation
+    private var pausesFlatContinuation = false
     private var checklistResponse: CheckedContinuation<Void, Never>?
     private var checklistRequested: CheckedContinuation<Void, Never>?
+    private var flatResponse: CheckedContinuation<Void, Never>?
+    private var flatRequested: CheckedContinuation<Void, Never>?
     private(set) var checklistContinuations: [String] = []
     private(set) var checklistQueries: [String?] = []
     private(set) var checklistSorts: [CardListSort] = []
     private(set) var lastQuery: String?
     private(set) var listCalls = 0
+    private(set) var listSections: [CatalogSetListSection] = []
+    private(set) var listSorts: [CatalogSetListSort?] = []
     private(set) var checklistCalls = 0
     private(set) var detailKeys: [String?] = []
     private var alternateDetail: PricedCard?
@@ -518,11 +594,15 @@ private actor SetsModelTestClient: TCGSetsClient {
     func list(
         game: ClientCardGame,
         query: String?,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
         listCalls += 1
+        listSections.append(section)
+        listSorts.append(sort)
         lastQuery = query
+        let inProgress = section == .inProgress
         if query == "No match" || (query == "My match" && !inProgress) {
             return .success(.init(entries: [], nextCursor: nil))
         }
@@ -535,9 +615,29 @@ private actor SetsModelTestClient: TCGSetsClient {
         }
         guard cursor != nil else { return .success(.init(entries: [ascended], nextCursor: "more")) }
 
+        if section == .allSets, pausesFlatContinuation {
+            await withCheckedContinuation { continuation in
+                flatResponse = continuation
+                flatRequested?.resume()
+                flatRequested = nil
+            }
+            return .success(.init(entries: [summary(id: "me3", name: "Perfect Order", collected: 0)], nextCursor: nil))
+        }
         if !continuationFailures.isEmpty { return .failure(continuationFailures.removeFirst()) }
         let perfectOrder = summary(id: "me3", name: "Perfect Order", collected: 0)
         return .success(.init(entries: [ascended, perfectOrder], nextCursor: nil))
+    }
+
+    func pauseFlatContinuation() { pausesFlatContinuation = true }
+
+    func waitForFlatContinuation() async {
+        guard flatResponse == nil else { return }
+        await withCheckedContinuation { flatRequested = $0 }
+    }
+
+    func completeFlatContinuation() {
+        flatResponse?.resume()
+        flatResponse = nil
     }
 
     func checklist(

@@ -11,10 +11,22 @@
         }
       }
     },
+    "All sets" : {
+
+    },
     "Card name or number" : {
 
     },
     "Card pricing is unavailable" : {
+
+    },
+    "Cards owned, high to low" : {
+
+    },
+    "Cards owned, low to high" : {
+
+    },
+    "Catalog order" : {
 
     },
     "Couldn't load checklist" : {
@@ -35,6 +47,9 @@
     "My sets" : {
 
     },
+    "My sets only" : {
+
+    },
     "No cards in this view" : {
 
     },
@@ -47,6 +62,9 @@
     "Other sets" : {
 
     },
+    "Ownership" : {
+
+    },
     "Retry" : {
 
     },
@@ -54,6 +72,9 @@
 
     },
     "Sets" : {
+
+    },
+    "Sort" : {
 
     },
     "Variant %lld" : {

@@ -5,7 +5,7 @@ import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { searchSortFields, SEARCH_SORT_MAP, SORT_DIRECTION_MAP } from '../../schemas/search-sort.ts';
 import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
-import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from '../constants.ts';
+import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP, SET_LIST_SORT_MAP } from '../constants.ts';
 import { decodeSetCursor } from '../utils/pagination.ts';
 
 const GameSchema = z.enum(CARD_GAME_MAP);
@@ -33,6 +33,10 @@ export const SetListQuerySchema = z.object({
   game: GameSchema,
   query: SetSearchQuerySchema,
   section: z.enum(SET_LIST_SECTION_MAP).optional(),
+  sort: z
+    .enum(SET_LIST_SORT_MAP)
+    .optional()
+    .meta({ description: 'Order by owned card count. Omit for catalog order.' }),
   cursor: SetCursorSchema,
   view: SetViewSchema,
 });

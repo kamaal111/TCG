@@ -123,10 +123,11 @@ private struct SetsSnapshotClient: TCGSetsClient {
     func list(
         game: ClientCardGame,
         query: String?,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        if inProgress {
+        if section == .inProgress {
             let promos = CatalogSetSummary(
                 set: .init(id: "svp", name: "Scarlet & Violet Promos"),
                 logo: nil,

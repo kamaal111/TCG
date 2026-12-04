@@ -94,18 +94,58 @@ public struct TCGSetsScreen<AddForm: View>: View {
             hidesScrollBackground: false,
             onRefresh: refresh
         ) {
-            TCGSortFilterControls(
-                summary: [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)],
-                controls: [.game(selection: gameBinding)]
-            )
+            sortFilterControls
         } content: {
-            if model.showsMySets {
-                section(.inProgress)
-            }
-            if model.showsOtherSets {
-                section(.all)
+            if let flatSection = request.flatSection {
+                section(flatSection, grouped: false)
+            } else {
+                if model.showsMySets {
+                    section(.inProgress, grouped: true)
+                }
+                if model.showsOtherSets {
+                    section(.all, grouped: true)
+                }
             }
         }
+    }
+
+    private var sortFilterControls: some View {
+        var summary = [TCGSortFilterControls.gameLabel(gameBinding.wrappedValue)]
+        if let sort = model.sort { summary.append(sortLabel(sort)) }
+        if model.ownedOnly { summary.append(ownershipLabel(true)) }
+        @Bindable var model = model
+        return TCGSortFilterControls(
+            summary: summary,
+            controls: [
+                .game(selection: gameBinding),
+                .single(
+                    id: "sort",
+                    title: Text("Sort", bundle: .module),
+                    choices: [nil] + CatalogSetListSort.allCases.map { Optional($0) },
+                    selection: $model.sort,
+                    label: sortLabel
+                ),
+                .single(
+                    id: "ownership",
+                    title: Text("Ownership", bundle: .module),
+                    choices: [false, true],
+                    selection: $model.ownedOnly,
+                    label: ownershipLabel
+                ),
+            ]
+        )
+    }
+
+    private func sortLabel(_ sort: CatalogSetListSort?) -> Text {
+        switch sort {
+        case nil: Text("Catalog order", bundle: .module)
+        case .ownedCountAscending: Text("Cards owned, low to high", bundle: .module)
+        case .ownedCountDescending: Text("Cards owned, high to low", bundle: .module)
+        }
+    }
+
+    private func ownershipLabel(_ ownedOnly: Bool) -> Text {
+        ownedOnly ? Text("My sets only", bundle: .module) : Text("All sets", bundle: .module)
     }
 
     private func refresh() async {
@@ -120,7 +160,7 @@ public struct TCGSetsScreen<AddForm: View>: View {
         model.request(game: gameSelection.game, collectionRevision: collectionRevision)
     }
 
-    private func section(_ section: TCGSetsScreenModel.Section) -> some View {
+    private func section(_ section: TCGSetsScreenModel.Section, grouped: Bool) -> some View {
         let page = model.page(for: section)
         return TCGCollectionListSection(
             data: model.listData(
@@ -144,19 +184,21 @@ public struct TCGSetsScreen<AddForm: View>: View {
                     .buttonStyle(.plain)
                 #endif
             }
-            if section == .all && model.showsNoSets {
+            if model.showsEmptyState(for: section, grouped: grouped) {
                 Text("No sets found", bundle: .module)
                     .foregroundStyle(.secondary)
             }
         } header: {
-            sectionTitle(section)
+            if grouped { sectionTitle(section) }
         }
     }
 
-    private func sectionTitle(_ section: TCGSetsScreenModel.Section) -> Text {
+    @ViewBuilder
+    private func sectionTitle(_ section: TCGSetsScreenModel.Section) -> some View {
         switch section {
         case .inProgress: Text("My sets", bundle: .module)
         case .all: Text("Other sets", bundle: .module)
+        case .allSets: EmptyView()
         }
     }
 

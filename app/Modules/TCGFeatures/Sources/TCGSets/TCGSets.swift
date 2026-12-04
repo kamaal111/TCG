@@ -12,6 +12,7 @@ import TCGUtils
 public final class TCGSets {
     enum Scope: Codable, Hashable, Sendable {
         case list(game: ClientCardGame, query: String, inProgress: Bool, groupingVersion: Int?)
+        case orderedList(game: ClientCardGame, query: String, section: CatalogSetListSection, sort: CatalogSetListSort?)
         case checklist(
             game: ClientCardGame,
             setID: String,
@@ -21,8 +22,16 @@ public final class TCGSets {
             rarities: [String]?
         )
 
-        static func list(game: ClientCardGame, query: String, inProgress: Bool) -> Self {
-            .list(game: game, query: query, inProgress: inProgress, groupingVersion: 1)
+        static func list(
+            game: ClientCardGame,
+            query: String,
+            section: CatalogSetListSection,
+            sort: CatalogSetListSort?
+        ) -> Self {
+            if sort == nil, section != .allSets {
+                return .list(game: game, query: query, inProgress: section == .inProgress, groupingVersion: 1)
+            }
+            return .orderedList(game: game, query: query, section: section, sort: sort)
         }
 
         static func checklist(
@@ -158,13 +167,20 @@ public final class TCGSets {
     func list(
         game: ClientCardGame,
         query: String,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?,
         force: Bool
     ) async -> Result<CachedCursorPage<CatalogSetPage<CatalogSetSummary>>, CatalogSetsError> {
-        let scope = Scope.list(game: game, query: query, inProgress: inProgress)
+        let scope = Scope.list(game: game, query: query, section: section, sort: sort)
         let result = await cache.load(scope: scope, cursor: cursor, force: force) {
-            let response = await self.client.list(game: game, query: query, inProgress: inProgress, cursor: cursor)
+            let response = await self.client.list(
+                game: game,
+                query: query,
+                section: section,
+                sort: sort,
+                cursor: cursor
+            )
             return response.map(Page.list)
         }
         return typedPage(result, read: \.list)
