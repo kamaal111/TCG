@@ -1,0 +1,95 @@
+app/Modules/TCGFeatures/Sources/TCGSettings/Localizable.xcstrings
+  s_b02a46ad602951::t_6630110fc717a9 193-194
+  s_b02a46ad602951::t_f47f991ad12aff 192,315-317
+app/Modules/TCGFeatures/Sources/TCGSettings/Models/SettingsLayout.swift
+  s_b02a46ad602951::t_a465e217ced4ce 184-186
+  s_b02a46ad602951::t_d2c299b0443403 181-183
+  s_b02a46ad602951::t_90480b5c356b1d 187-189
+  s_b02a46ad602951::t_c0c2e92620c89d 13,35,56,79,97,179-180,190-191,282-283
+app/Modules/TCGApp/Sources/TCGApp/TCGAppSettings.swift
+  s_b02a46ad602951::t_fbd66570bbfadc 73,84-90
+app/Modules/TCGClient/Sources/TCGClient/Errors/Cards/CardErrors.swift
+  s_a1fd01b427d0b2::t_a5b88fb38ff813 96-102
+app/Modules/TCGClient/Sources/TCGClient/Models/Card.swift
+  s_a1fd01b427d0b2::t_017a5ca2d18884 134-140
+app/Modules/TCGClient/Sources/TCGClient/Models/CardWithPrice.swift
+  s_a1fd01b427d0b2::t_7bae725f406ae5 36-41
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCardsClient.swift
+  s_a1fd01b427d0b2::t_63560a94d5b7fc 176-191
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_a1fd01b427d0b2::t_fc8c634b1af601 25-27,282-309
+app/Modules/TCGClient/Sources/TCGClient/Utils/CardMapper.swift
+  s_28e02f7b616569::t_b27703d2da48c2 25,29-32,36,118
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_b02a46ad602951::t_a8b9a75e0478e9 885-932
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_b02a46ad602951::t_ab8aca43fe1120 85-131
+app/Modules/TCGFeatures/Package.swift
+  s_a1fd01b427d0b2::t_965be122f0e1ea 261
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_a1fd01b427d0b2::t_b8d2708aa121fa 123-128
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_b02a46ad602951::t_9a65a5b84e6d78 88-90,209-211,299-301,380-382,790-792,853-855
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_a1fd01b427d0b2::t_25ab16de4d6b7f 41,57,116,121,662-680
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardTagPicker.swift
+  s_a1fd01b427d0b2::t_0c11429610b2a0 6-11,23-24,31,52-66,72-73,91-95,101-105,110,147-150,153,157,160,170-179,181,186-187,190-191,194-195,208,218-222,225-228,230-239,246-275,280,316-319,321,324,326,330,332-355
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_a1fd01b427d0b2::t_1ecbe03c57cbf0 149
+app/Modules/TCGFeatures/Sources/TCGSettings/Views/Screens/TCGSettingsScreen.swift
+  s_b02a46ad602951::t_6c445fb5701dcc 40,44,51,59,66,80
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_b02a46ad602951::t_1d1fae6413c950 1126-1200,1726-1734
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_b02a46ad602951::t_e10e08fe771b00 14,29,35,122,144,164,191
+server/src/cards/exceptions.ts
+  s_a1fd01b427d0b2::t_eda1e312cde570 34-46
+server/src/cards/repository.ts
+  s_a1fd01b427d0b2::t_6e06a8b3db5c8a 4,30
+server/src/cards/route.ts
+  s_a1fd01b427d0b2::t_ead24fba7644bd 18,31
+server/src/cards/routes/update-card-tag.ts
+  s_a1fd01b427d0b2::t_308a5bc04594c7 1-58
+server/src/cards/tests/card-tags.integration.test.ts
+  s_a1fd01b427d0b2::t_77e4bf53a87696 11,13,19-124
+server/src/db/errors.ts
+  s_a1fd01b427d0b2::t_ad283f95fa6b1e 22-31
+server/src/persistence/postgres/card-tags.ts
+  s_a1fd01b427d0b2::t_ea49d1ec0f4b67 7,15,82-99
+server/src/open-api.integration.test.ts
+  s_b02a46ad602951::t_0566108a8f2c54 113
+server/src/persistence/postgres/cards.ts
+  s_b02a46ad602951::t_fc30f0f2b47a94 46,98-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "20e1d9b14b44219e15c72cb9ba9c14c2f8c85e98",
+  "prompts": {},
+  "sessions": {
+    "s_28e02f7b616569": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c29-f286-7ab2-98f8-bab5644c555a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_a1fd01b427d0b2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b9b-2372-7990-97b6-2e6db684e0da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_b02a46ad602951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c20-b992-70d0-9896-7bafdf5f52c8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
