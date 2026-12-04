@@ -7,6 +7,38 @@ import Testing
 
 struct TCGSetsClientTests {
     @Test(arguments: [
+        (CatalogSetListSection.allSets, CatalogSetListSort.ownedCountAscending),
+        (.inProgress, .ownedCountDescending),
+    ])
+    func `Set list sends section and owned-count sort and decodes progress`(
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort
+    ) async throws {
+        let transport = SetsRequestTransport(
+            status: .ok,
+            json: """
+                {
+                    "entries": [{"id":"op01","name":"Romance Dawn","collected":2,"total":10}],
+                    "next_cursor": "next"
+                }
+                """
+        )
+        let client = try TCGSetsClientImpl(
+            client: Client(serverURL: #require(URL(string: "https://example.com")), transport: transport)
+        )
+        let result = await client.list(game: .onePiece, query: "Dawn", section: section, sort: sort, cursor: "first")
+        let page = try result.get()
+        let request = try #require(await transport.request)
+        #expect(request.method == .get)
+        let filters = "section=\(section.rawValue)&sort=\(sort.rawValue)"
+        #expect(request.path == "/app-api/sets?game=one_piece&query=Dawn&\(filters)&cursor=first&view=printings")
+        #expect(await transport.operationID == "getAppApiSets")
+        #expect(page.entries.map(\.id) == ["op01"])
+        #expect(page.entries.map(\.progress) == [.init(collected: 2, total: 10)])
+        #expect(page.nextCursor == "next")
+    }
+
+    @Test(arguments: [
         ("Erika’s Oddish", "&query=Erika%E2%80%99s%20Oddish"),
         (nil, ""),
     ])

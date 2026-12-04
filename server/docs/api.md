@@ -163,6 +163,10 @@ archive again.
 Authenticated clients can list expansions with `GET /app-api/sets?game=pokemon` and filter
 by `query`. Use `section=in_progress` for sets with owned cards, including completed sets.
 Use `section=all` or omit `section` for sets with zero owned cards.
+Use `section=all_sets` for a single list of owned and untouched sets. Set
+`sort=owned_count_asc` or `sort=owned_count_desc` to order the selected section
+by owned card count, with ties in catalog order. Start from the first page
+if ownership changes the order or membership while paging a sorted list.
 `GET /app-api/sets/pokemon/me2pt5/cards?filter=missing` returns collector-number slots and
 the full set summary. Both responses use `next_cursor` for subsequent pages. Ownership
 is calculated across the authenticated account's collections. List and checklist reads

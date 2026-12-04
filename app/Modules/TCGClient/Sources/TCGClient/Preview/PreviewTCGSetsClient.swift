@@ -4,10 +4,11 @@ struct PreviewTCGSetsClient: TCGSetsClient {
     func list(
         game: ClientCardGame,
         query: String?,
-        inProgress: Bool,
+        section: CatalogSetListSection,
+        sort: CatalogSetListSort?,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
-        guard !inProgress, cursor == nil, let set = Self.sample(for: game) else {
+        guard section != .inProgress, cursor == nil, let set = Self.sample(for: game) else {
             return .success(.init(entries: [], nextCursor: nil))
         }
         let query = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

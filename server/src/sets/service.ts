@@ -13,7 +13,7 @@ import {
   type ChecklistRow,
   type Slot,
 } from './checklist.ts';
-import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
+import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP, SET_LIST_SORT_MAP } from './constants.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { splitScrydexPricingId } from '../card-pricing/scrydex/normalize.ts';
 import type { CardGame } from '../card-pricing/types.ts';
@@ -99,7 +99,7 @@ export class SetsService {
     this.c = c;
   }
 
-  async list({ game, query: requestedQuery, section: requestedSection, cursor, view }: SetListQuery) {
+  async list({ game, query: requestedQuery, section: requestedSection, cursor, view, sort }: SetListQuery) {
     const query = requestedQuery ?? '';
     const section = requestedSection ?? SET_LIST_SECTION_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
@@ -115,12 +115,37 @@ export class SetsService {
       totals.set(setId, (totals.get(setId) ?? 0) + 1);
     }
 
-    const scope = JSON.stringify(['sets-v2', catalog.version, game, query, section, ...(individual ? [view] : [])]);
-    const wantsCollected = section === SET_LIST_SECTION_MAP.IN_PROGRESS;
+    const scope = ['sets-v2', catalog.version, game, query, section, ...(individual ? [view] : [])];
 
-    const { entries, nextCursor } = setPage(this.c, scope, cursor, checklists.ordered, ({ expansion }) => {
-      return wantsCollected === totals.has(expansion.id) && matchesSet(expansion, query);
-    });
+    const include = ({ expansion }: (typeof checklists.ordered)[number]) => {
+      const matchesSection =
+        section === SET_LIST_SECTION_MAP.ALL_SETS ||
+        (section === SET_LIST_SECTION_MAP.IN_PROGRESS) === totals.has(expansion.id);
+
+      return matchesSection && matchesSet(expansion, query);
+    };
+
+    const ordered =
+      sort != null
+        ? orderBySortKey(
+            checklists.ordered.filter(include),
+            ({ expansion }) => totals.get(expansion.id) ?? 0,
+            (left, right) => left - right,
+            sort === SET_LIST_SORT_MAP.OWNED_COUNT_DESCENDING,
+          )
+        : undefined;
+
+    if (sort != null && ordered != null) {
+      scope.push(sort, crypto.hash('sha256', JSON.stringify(ordered.map(({ expansion }) => expansion.id))));
+    }
+
+    const { entries, nextCursor } = setPage(
+      this.c,
+      JSON.stringify(scope),
+      cursor,
+      ordered ?? checklists.ordered,
+      ordered == null ? include : undefined,
+    );
 
     const summaries = entries.map(({ expansion, slots, printingCount }) => {
       return summarize(expansion, totals.get(expansion.id) ?? 0, individual ? printingCount : slots.length);

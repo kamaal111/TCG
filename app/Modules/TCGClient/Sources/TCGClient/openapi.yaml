@@ -2224,8 +2224,19 @@ paths:
             enum:
               - all
               - in_progress
+              - all_sets
           required: false
           name: section
+          in: query
+        - schema:
+            type: string
+            enum:
+              - owned_count_asc
+              - owned_count_desc
+            description: Order by owned card count. Omit for catalog order.
+          required: false
+          description: Order by owned card count. Omit for catalog order.
+          name: sort
           in: query
         - schema:
             type: string
