@@ -108,7 +108,7 @@ describe('RealScrydexClient', () => {
       searchVariantIds: [''],
     },
   ])(
-    'normalizes Pokémon pricing for $scenario in search and lookup',
+    'normalizes Pokémon pricing for $scenario in batches and single lookups',
     async ({ variants, market, searchVariantIds }) => {
       const card = {
         id: 'vs1_ja-95',
@@ -125,7 +125,7 @@ describe('RealScrydexClient', () => {
         );
       });
 
-      const search = await client.searchCards('pokemon', 'Rocket’s Entei', { languages: [], searchBy: 'card' }, 1);
+      const search = await client.priceCatalogCards('pokemon', [card.id]);
       assert(search.isOk());
       expect(search.value.records.map(({ card }) => card.id)).toEqual(searchVariantIds.map(suffix => card.id + suffix));
 
@@ -136,33 +136,7 @@ describe('RealScrydexClient', () => {
     },
   );
 
-  it('searches lowercase promo numbers without escaping the provider identity', async () => {
-    const requestedURLs: string[] = [];
-
-    const client = makeClient(async input => {
-      requestedURLs.push(stringifyRequestURL(input));
-
-      return jsonResponse(
-        {
-          data: [{ id: 'P-110', name: 'Monkey.D.Luffy', number: '110', printed_number: 'P-110' }],
-        },
-        200,
-      );
-    });
-
-    const result = await client.searchCards('one_piece', 'p-110', { languages: [], searchBy: 'card' }, 1);
-    assert(result.isOk());
-
-    expect(result.value.records.map(record => record.card)).toEqual([
-      { id: 'P-110', name: 'Monkey.D.Luffy', cardNumber: 'P-110', pricing: {} },
-    ]);
-    expect(requestedURLs).toHaveLength(1);
-    const requestURL = new URL(requestedURLs[0] ?? 'invalid:');
-    expect(requestURL.pathname).toBe('/onepiece/v1/cards');
-    expect(requestURL.searchParams.get('q')).toBe('!id:P-110');
-  });
-
-  it('constructs an authenticated One Piece search and decodes pricing', async () => {
+  it('constructs an authenticated One Piece price batch and decodes pricing', async () => {
     const requests: { url: string; headers: Headers }[] = [];
 
     const client = makeClient(async (input, init) => {
@@ -180,7 +154,7 @@ describe('RealScrydexClient', () => {
       );
     });
 
-    const result = await client.searchCards('one_piece', 'OP14-069', { languages: [], searchBy: 'card' }, 1);
+    const result = await client.priceCatalogCards('one_piece', ['OP14-069']);
     assert(result.isOk());
 
     expect(result.value).toMatchObject({ providerResultCount: 1, rejectedCount: 0, missingBaseVariantCount: 0 });
@@ -208,7 +182,7 @@ describe('RealScrydexClient', () => {
     { expansion: { name: 123 }, expectedSetName: undefined },
     { expansion: { name: '   ' }, expectedSetName: undefined },
   ])(
-    'normalizes optional expansion metadata for search and lookup: $expansion',
+    'normalizes optional expansion metadata for price batches and single lookups: $expansion',
     async ({ expansion, expectedSetName }) => {
       const card = expansion === undefined ? onePieceCard() : { ...onePieceCard(), expansion };
 
@@ -219,7 +193,7 @@ describe('RealScrydexClient', () => {
         );
       });
 
-      const search = await client.searchCards('one_piece', 'OP14-069', { languages: [], searchBy: 'card' }, 1);
+      const search = await client.priceCatalogCards('one_piece', ['OP14-069']);
       assert(search.isOk());
       expect(search.value.rejectedCount).toBe(0);
       expect(search.value.records).toHaveLength(1);
@@ -231,38 +205,6 @@ describe('RealScrydexClient', () => {
       expect(lookup.value?.card.pricing.setName).toBe(expectedSetName);
     },
   );
-
-  it('treats an empty Scrydex envelope as a successful search', async () => {
-    const client = makeClient(async () => jsonResponse({ status: 'success', data: [], totalCount: 0 }, 200));
-
-    const result = await client.searchCards('one_piece', 'OP99-999', { languages: [], searchBy: 'card' }, 1);
-    assert(result.isOk());
-
-    expect(result.value).toEqual({
-      records: [],
-      providerResultCount: 0,
-      hasMore: false,
-      rejectedCount: 0,
-      missingBaseVariantCount: 0,
-    });
-  });
-
-  it('uses the multilingual Pokémon endpoint and encoded query', async () => {
-    const requestedURLs: string[] = [];
-
-    const client = makeClient(async input => {
-      requestedURLs.push(stringifyRequestURL(input));
-
-      return jsonResponse({ data: [], total_count: 0 }, 200);
-    });
-
-    const result = await client.searchCards('pokemon', 'Charizard ex 199', { languages: [], searchBy: 'card' }, 1);
-    assert(result.isOk());
-
-    const requestURL = new URL(requestedURLs[0] ?? 'invalid:');
-    expect(requestURL.pathname).toBe('/pokemon/v1/cards');
-    expect(requestURL.searchParams.get('q')).toBe('(name:"Charizard ex" OR name:"Charizard-ex") AND !number:199');
-  });
 
   it('looks up Japanese provider identities through the multilingual endpoint', async () => {
     const requestedURLs: string[] = [];
@@ -317,7 +259,7 @@ describe('RealScrydexClient', () => {
   it('reports HTTP failures without exposing response bodies', async () => {
     const client = makeClient(async () => jsonResponse({ secret: 'provider-body' }, 429));
 
-    const result = await client.searchCards('pokemon', 'Charizard', { languages: [], searchBy: 'card' }, 1);
+    const result = await client.priceCatalogCards('pokemon', ['base1-4']);
     assert(result.isErr());
 
     expect(result.error).toEqual({
@@ -332,32 +274,17 @@ describe('RealScrydexClient', () => {
   it('reports malformed successful responses', async () => {
     const client = makeClient(async () => jsonResponse({ data: 'not-an-array' }, 200));
 
-    const result = await client.searchCards('pokemon', 'Charizard', { languages: [], searchBy: 'card' }, 1);
+    const result = await client.priceCatalogCards('pokemon', ['base1-4']);
     assert(result.isErr());
 
     expect(result.error).toMatchObject({ reason: 'invalid_response', isRetryable: false });
-  });
-
-  it('combines schema and normalization rejections while counting accepted cards without base variants', async () => {
-    const withoutBaseVariant = { id: 'alt', name: 'Alternate', number: '2', variants: [{ name: 'mangaAltArt' }] };
-    const client = makeClient(async () => jsonResponse({ data: [onePieceCard(), null, {}, withoutBaseVariant] }, 200));
-    const result = await client.searchCards(CARD_GAME_MAP.ONE_PIECE, 'query', { languages: [], searchBy: 'card' }, 1);
-    assert(result.isOk());
-    expect(result.value).toMatchObject({ providerResultCount: 4, rejectedCount: 2, missingBaseVariantCount: 1 });
-    expect(result.value.records.map(record => record.card.id)).toEqual(['OP14-069', 'alt|variant|mangaaltart']);
-    expect(result.value.records[1]?.raw).toEqual(withoutBaseVariant);
   });
 
   it('keeps a card-level One Piece result when variant names are unusable', async () => {
     const card = { id: 'OP18-092', name: 'Roronoa Zoro', number: '92', variants: [{ name: ' ' }, { name: 42 }] };
     const client = makeClient(async () => jsonResponse({ data: [card] }, 200));
 
-    const result = await client.searchCards(
-      CARD_GAME_MAP.ONE_PIECE,
-      'OP18-092',
-      { languages: [], searchBy: 'card' },
-      1,
-    );
+    const result = await client.priceCatalogCards(CARD_GAME_MAP.ONE_PIECE, [card.id]);
 
     assert(result.isOk());
     expect(result.value.missingBaseVariantCount).toBe(1);
@@ -397,7 +324,7 @@ describe('RealScrydexClient', () => {
       requestTimeoutMs: 100,
     });
 
-    const result = await client.searchCards('pokemon', 'Charizard', { languages: [], searchBy: 'card' }, 1);
+    const result = await client.priceCatalogCards('pokemon', ['base1-4']);
     assert(result.isErr());
 
     expect(result.error).toMatchObject({ reason: 'missing_credentials', isRetryable: false });

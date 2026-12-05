@@ -1,6 +1,6 @@
 import type { Result } from 'neverthrow';
 
-import type { CardGame, PricingCardRecord, PricingSource, PricingSearchOptions } from './types.ts';
+import type { CardGame, PricingCardRecord, PricingSearchOptions, PRICING_SOURCES } from './types.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
 
 export const PRICING_PROVIDER_OPERATION_MAP = {
@@ -37,13 +37,23 @@ export interface PricingSearchResult {
 
 export type PricingClientResult<T> = Result<T, PricingClientError>;
 
-export interface PricingClient {
-  readonly source: PricingSource;
+interface CardPriceLookups {
+  getCardById(game: CardGame, id: string): Promise<PricingClientResult<PricingCardRecord | null>>;
+}
+
+export interface StaticPricingClient extends CardPriceLookups {
+  readonly source: typeof PRICING_SOURCES.SCRYDEX_STATIC;
   searchCards(
     game: CardGame,
     query: string,
     options: PricingSearchOptions,
     page: number,
   ): Promise<PricingClientResult<PricingSearchResult>>;
-  getCardById(game: CardGame, id: string): Promise<PricingClientResult<PricingCardRecord | null>>;
 }
+
+export interface LivePricingClient extends CardPriceLookups {
+  readonly source: typeof PRICING_SOURCES.SCRYDEX_REAL;
+  priceCatalogCards(game: CardGame, providerIds: readonly string[]): Promise<PricingClientResult<PricingSearchResult>>;
+}
+
+export type PricingClient = StaticPricingClient | LivePricingClient;

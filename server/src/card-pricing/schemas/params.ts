@@ -5,7 +5,7 @@ import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { paginationCursor } from '../../utils/pagination.ts';
 import { CardLanguageSchema, parseCardLanguages, SUPPORTED_CARD_LANGUAGES } from '../languages.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP } from '../types.ts';
-import { CATALOG_SEARCH_CURSOR_VERSION, decodeSearchCursor, searchCursorIdentity } from '../utils/pagination.ts';
+import { decodeSearchCursor, searchCursorIdentity } from '../utils/pagination.ts';
 import { queryKey } from '../utils/query.ts';
 
 const SearchQuerySchema = z.object({
@@ -65,10 +65,7 @@ export const PricingSearchQuerySchema = SearchQuerySchema.superRefine((input, ct
   if (cursor != null) {
     const key = queryKey(game, query, pricingSearchOptions(input));
 
-    if (
-      cursor.identity !== searchCursorIdentity(key) ||
-      (cursor.version === CATALOG_SEARCH_CURSOR_VERSION && search_by === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR)
-    ) {
+    if (cursor.identity !== searchCursorIdentity(key)) {
       ctx.addIssue({ code: 'custom', path: ['cursor'], message: 'Invalid pagination cursor for this search' });
     }
   }

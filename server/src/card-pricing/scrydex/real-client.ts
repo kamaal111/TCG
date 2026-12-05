@@ -3,39 +3,24 @@ import { err, ok } from 'neverthrow';
 import { z } from 'zod';
 
 import {
-  type PricingClient,
+  type LivePricingClient,
   type PricingClientResult,
   PRICING_CLIENT_ERROR_REASONS,
   type PricingSearchResult,
 } from '../client.ts';
-import { type CardGame, type PricingCardRecord, type PricingSearchOptions, PRICING_SOURCES } from '../types.ts';
+import { type CardGame, type PricingCardRecord, PRICING_SOURCES } from '../types.ts';
 import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
-import { buildScrydexIdBatches, buildScrydexQuery } from './query.ts';
+import { buildScrydexIdBatches } from './query.ts';
 import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
 const CATALOG_BATCH_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-export class RealScrydexClient implements PricingClient {
+export class RealScrydexClient implements LivePricingClient {
   readonly source = PRICING_SOURCES.SCRYDEX_REAL;
   private readonly client: ScrydexClient;
 
   constructor(options: ScrydexClientOptions) {
     this.client = new ScrydexClient(options);
-  }
-
-  async searchCards(
-    game: CardGame,
-    query: string,
-    options: PricingSearchOptions,
-    page: number,
-  ): Promise<PricingClientResult<PricingSearchResult>> {
-    const result = await this.client.searchCards(game, buildScrydexQuery(game, query, options), page);
-
-    if (result.isErr()) {
-      return err(result.error);
-    }
-
-    return ok(normalizeScrydexSearch(game, result.value.cards, result.value));
   }
 
   async priceCatalogCards(

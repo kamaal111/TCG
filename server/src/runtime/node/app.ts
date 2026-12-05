@@ -11,7 +11,7 @@ import { createApp } from '../../app.ts';
 import { CardImageMaterializer } from '../../card-images/materializer.ts';
 import { HttpCardImageOriginClient } from '../../card-images/origin-client.ts';
 import { createPricingClient } from '../../card-pricing/scrydex/factory.ts';
-import { RealScrydexClient } from '../../card-pricing/scrydex/real-client.ts';
+import { PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
 import type { HonoEnvironment, InjectedContext } from '../../context.ts';
 import { createDatabase, type Database } from '../../db/index.ts';
@@ -116,7 +116,7 @@ export function createNodeApplication(overrides: AppOverrides) {
     overrides.cardCatalog == null &&
     !config.IS_TEST &&
     config.SCRYDEX_CLIENT === PRICING_CLIENT_MODES.REAL &&
-    pricingClient instanceof RealScrydexClient
+    pricingClient.source === PRICING_SOURCES.SCRYDEX_REAL
       ? new SQLiteCardCatalog(CARD_CATALOG_PATH)
       : undefined;
 

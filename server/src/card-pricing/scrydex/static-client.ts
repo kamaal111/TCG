@@ -8,7 +8,7 @@ import { ok } from 'neverthrow';
 
 import { matchesCardNumber, parseCardSearchQuery } from '../../card-search/query.ts';
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
-import type { PricingClient, PricingClientResult, PricingSearchResult } from '../client.ts';
+import type { PricingClientResult, PricingSearchResult, StaticPricingClient } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {
   CARD_GAME_MAP,
@@ -151,7 +151,7 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
   ],
 };
 
-export class StaticScrydexClient implements PricingClient {
+export class StaticScrydexClient implements StaticPricingClient {
   readonly source = PRICING_SOURCES.SCRYDEX_STATIC;
 
   availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] {

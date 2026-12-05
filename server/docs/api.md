@@ -107,23 +107,29 @@ results. Set `SCRYDEX_CLIENT=real`, `SCRYDEX_API_KEY`, and `SCRYDEX_TEAM_ID` to 
 live Scrydex. With `NODE_ENV=production`, startup requires the live provider and
 rejects static or omitted client mode. Static mode is for development and tests.
 Caches include provider source in their keys, so static and live
-results are separate. Search and per-card prices are cached per UTC day;
+results are separate. Per-card prices are cached per UTC day;
 PostgreSQL advisory locks coordinate concurrent misses.
 
 ### Catalog search
 
-With the real Scrydex client, interactive Cards queries search locally
-across card names, translations, and set names or codes. Every word must match
-the same printing. The final word can be a prefix, such as `rom` in `nami rom`.
+With the real Scrydex client, interactive queries search the SQLite catalog for
+card names, translations, set names or codes, and Pokémon illustrators. Every
+word must match the same printing. The final word can be a prefix, such as `rom` in `nami rom`.
 Exact card numbers and language filters still apply. Pokémon set names made
 entirely of digits, such as `151`, can also match the corresponding set.
 
 Both `just release-server` and Devportal package the SQLite catalog pinned in
 `server/card-catalog.json`. Release builds verify the checksum, catalog version,
-and nonempty set checklists for Pokémon and One Piece before packaging it.
-The server opens it read-only before starting. For local real-mode development,
-`just dev-server` fetches the same artifact from private GHCR. Catalog searches only call Scrydex for
-uncached prices. Catalog updates are explicit operator actions.
+nonempty set checklists for Pokémon and One Piece, and the Pokémon illustrator
+index before packaging it. The server opens it read-only before starting. For
+local real-mode development, `just dev-server` fetches the same artifact from
+private GHCR.
+
+The server requests uncached prices by known card ID and fetches image bytes on
+proxy misses. Pokémon price requests include grading population counts.
+Collection and wishlist pricing use the catalog to resolve missing identities.
+Ambiguous owned cards stay unlinked, and wishlist matches must have the saved
+printing key. Catalog updates are explicit operator actions.
 
 ### Update the catalog
 
@@ -192,10 +198,9 @@ in older sets require a rebuild from updated source data.
 ### Search formats
 
 The app's information button beside the search field explains these formats.
-The API accepts the same plain-text input in `query`; it translates input into
-provider filters rather than accepting raw Scrydex query syntax. Use `search_by=all`
-to include illustrator matches for Pokémon alongside card-name and card-number
-matches. `search_by=illustrator` limits Pokémon search to artist matches. Every
+The API accepts the same plain-text input in `query` and uses it to search the
+SQLite catalog. Use `search_by=all` to include illustrator matches for Pokémon
+alongside card-name and card-number matches. `search_by=illustrator` limits Pokémon search to artist matches. Every
 request still requires one game.
 
 | Game      | Input                       | Meaning                                                |
