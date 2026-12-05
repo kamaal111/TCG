@@ -123,6 +123,7 @@ describe('OpenAPI specification integration', () => {
       '/app-api/collections/import',
       '/app-api/collections/{collectionId}',
       '/app-api/collections/{collectionId}/layout',
+      '/app-api/collections/{collectionId}/pages/{pageId}/slot',
       '/app-api/collections/{collectionId}/pages/{pageId}',
       '/app-api/pricing/search',
       '/app-api/sets',
@@ -239,7 +240,7 @@ describe('OpenAPI specification integration', () => {
       });
       expect(document.components.schemas.CardCollection).not.toHaveProperty('properties');
       expect(document.components.schemas.UpdateCollection).toMatchObject({
-        allOf: [{ $ref: '#/components/schemas/CreateCollection' }, { required: ['revision'] }],
+        required: ['name', 'revision'],
       });
       expect(document.components.schemas.BinderLayout).toMatchObject({
         properties: {

@@ -10,7 +10,7 @@ struct CollectionBackupCodingTests {
             setName: nil,
             createdAt: Date(timeIntervalSince1970: 1_750_000_000.125)
         )
-        let backup = CollectionBackup(version: 1, collections: [], cards: [ImportCardPayload(card: card)])
+        let backup = CollectionBackup(version: 2, collections: [], cards: [ImportCardPayload(card: card)])
         let encoded = try CollectionBackupCoding.encode(backup).get()
         let decoded = try CollectionBackupCoding.decode(encoded).get()
         #expect(decoded.version == backup.version)
@@ -27,7 +27,7 @@ struct CollectionBackupCodingTests {
 
     @Test func `Invalid backup dates return decoding failures without escaping the codec`() throws {
         let backup = CollectionBackup(
-            version: 1,
+            version: 2,
             collections: [],
             cards: [ImportCardPayload(card: PreviewTCGCardsClient.sampleCards[0])]
         )

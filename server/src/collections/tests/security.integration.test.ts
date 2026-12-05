@@ -11,7 +11,7 @@ import { binderPage, card, cardCollection, cardPurchaseBatch } from '../../db/sc
 import { sessionHeaders } from '../../tests/auth.ts';
 import { BackupSchema, CollectionsSchema } from '../schemas/responses.ts';
 
-const EMPTY_BACKUP = { version: 1, collections: [], cards: [] };
+const EMPTY_BACKUP = { version: 2, collections: [], cards: [] };
 
 const ENDPOINT = '/app-api/collections/import-preview';
 
@@ -136,7 +136,7 @@ integrationTest(
     const blocked = await previewRequest(second, headers);
     expect(blocked.status).toBe(503);
     expect(blocked.headers.get('Retry-After')).toBe('1');
-    expect(BackupSchema.parse(await exporting.json()).version).toBe(1);
+    expect(BackupSchema.parse(await exporting.json()).version).toBe(2);
     const subsequent = await previewRequest(second, headers);
     expect(subsequent.status).toBe(200);
   },

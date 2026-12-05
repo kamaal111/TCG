@@ -47,7 +47,7 @@ export interface CardRepository {
   get(cardId: string): Promise<CardWithPurchases | undefined>;
   getMany(cardIds: string[]): Promise<CardWithPurchases[]>;
   getArtworkOrigins(cardIds: string[]): Promise<{ id: string; origin?: string }[]>;
-  create(values: UpdateCard, printing: CatalogPrinting): Promise<CardWithPurchases>;
+  create(values: UpdateCard, printing: CatalogPrinting, automaticPlacement?: boolean): Promise<CardWithPurchases>;
   update(cardId: string, values: UpdateCard): Promise<CardWithPurchases | undefined>;
   replaceTags(cardId: string, selections: readonly CardTagSelection[]): Promise<CardWithPurchases | undefined>;
   importCards(inputs: ResolvedCSVCard[]): Promise<ImportCardsResponse>;

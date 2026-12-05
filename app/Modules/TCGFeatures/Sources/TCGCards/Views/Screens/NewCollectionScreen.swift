@@ -13,12 +13,35 @@ struct NewCollectionScreen: View {
     @State private var name = ""
     @State private var isCreating = false
     @State private var error: CollectionsError?
+    @State private var kind = CollectionKind.regular
+    @State private var shape = DisplayLayoutDraft.Shape.square
+    @State private var display = DisplayLayoutDraft(shape: .square)
+    var createDisplay: ((String, DisplayLayoutDraft) async -> Result<Void, CollectionsError>)? = nil
     let create: (String) async -> Result<Void, CollectionsError>
 
     var body: some View {
         Form {
             TCGLabeledTextField(title: Text("Name", bundle: .module), text: $name)
                 .disabled(isCreating)
+            if createDisplay != nil {
+                Picker(selection: $kind) {
+                    Text("Regular", bundle: .module).tag(CollectionKind.regular)
+                    Text("Display", bundle: .module).tag(CollectionKind.display)
+                } label: {
+                    Text("Collection type", bundle: .module)
+                }
+                if kind == .display {
+                    Picker(selection: $shape) {
+                        Text("2×2 square", bundle: .module).tag(DisplayLayoutDraft.Shape.square)
+                        Text("Diamond", bundle: .module).tag(DisplayLayoutDraft.Shape.diamond)
+                        Text("Custom", bundle: .module).tag(DisplayLayoutDraft.Shape.custom)
+                    } label: {
+                        Text("Layout", bundle: .module)
+                    }
+                    .onChange(of: shape) { display = DisplayLayoutDraft(shape: shape) }
+                    if shape == .custom { DisplayLayoutControls(draft: $display) }
+                }
+            }
             if let error { TCGInlineError(error.localizedDescription) }
         }
         .formStyle(.grouped)

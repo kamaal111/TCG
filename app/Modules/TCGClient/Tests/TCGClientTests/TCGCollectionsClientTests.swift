@@ -36,6 +36,46 @@ struct TCGCollectionsClientTests {
         #expect(await transport.operationID == "get/app-api/collections/{collectionId}")
     }
 
+    @Test func `Loads the page directory independently of slot contents`() async throws {
+        let collection = Self.emptyCollection
+        let transport = CollectionTransport(status: .ok, response: try JSONEncoder().encode(collection))
+        #expect(try await makeClient(transport).get(id: collection.id, includeLayout: false).get() == collection)
+        let request = try #require(await transport.request)
+        #expect(request.path?.hasSuffix("?include_layout=false") == true)
+    }
+
+    @Test func `Writes one Wishlist slot with its revision and label`() async throws {
+        let collection = Self.emptyCollection
+        let transport = CollectionTransport(status: .ok, response: try JSONEncoder().encode(collection))
+        let slot = BinderSlot(
+            row: 1,
+            column: 2,
+            cardID: nil,
+            quantity: 0,
+            id: nil,
+            label: "Arceus",
+            wishlistPrintingKey: String(repeating: "a", count: 64)
+        )
+        let client = makeClient(transport)
+        let result = try await client.saveSlot(
+            collectionID: collection.id,
+            pageID: ClientTestIDs.page,
+            revision: 3,
+            slot: slot
+        )
+        .get()
+        #expect(result == collection)
+        let request = try #require(await transport.request)
+        #expect(request.method == .put)
+        #expect(request.path?.hasSuffix("/slot") == true)
+        let body = try #require(await transport.body)
+        let payload = try JSONDecoder().decode(Components.Schemas.SaveCollectionSlot.self, from: body)
+        #expect(payload.revision == 3)
+        #expect(payload.slot.wishlistPrintingKey == slot.wishlistPrintingKey)
+        #expect(payload.slot.label == "Arceus")
+        #expect(payload.slot.cardId == nil)
+    }
+
     @Test func `Saves rectangular dimensions and split quantities through the generated layout operation`() async throws
     {
         var collection = Self.emptyCollection
@@ -130,8 +170,8 @@ struct TCGCollectionsClientTests {
         #expect(request.path == "/app-api/collections/00000000-0000-4000-8000-000000000001")
         let body = try #require(await transport.body)
         let payload = try JSONDecoder().decode(Components.Schemas.UpdateCollection.self, from: body)
-        #expect(payload.value1.name == collection.name)
-        #expect(payload.value2.revision == collection.revision)
+        #expect(payload.name == collection.name)
+        #expect(payload.revision == collection.revision)
     }
 
     @Test(arguments: [
@@ -185,7 +225,11 @@ struct TCGCollectionsClientTests {
     }
 
     @Test func `Exporting all collections omits the explicit ID list`() async throws {
-        let backup = CollectionBackup(version: 1, collections: [Self.emptyCollection], cards: [])
+        let backup = CollectionBackup(
+            version: CollectionBackup.currentVersion,
+            collections: [Self.emptyCollection],
+            cards: []
+        )
         let transport = CollectionTransport(status: .ok, response: try CollectionBackupCoding.encode(backup).get())
         let result = try await makeClient(transport).export(ids: nil).get()
         #expect(result.collections == backup.collections)

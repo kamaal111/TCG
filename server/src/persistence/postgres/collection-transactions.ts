@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
 
 import { advisoryTransactionLock, caseOn, cast, compareRows, increment } from 'drizzle-extensions/postgres';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { CollectionNotFound } from '../../collections/exceptions.ts';
 import type { Database } from '../../db/index.ts';
-import { binderPage, binderSlot, cardCollection, card } from '../../db/schema/cards.ts';
+import { binderPage, collectionSlot, cardCollection, card } from '../../db/schema/cards.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -61,7 +61,13 @@ export async function collectionMembership(
   const [owned] = await tx
     .select()
     .from(cardCollection)
-    .where(and(eq(cardCollection.id, id), eq(cardCollection.userId, identity.requireUserId())));
+    .where(
+      and(
+        eq(cardCollection.id, id),
+        eq(cardCollection.userId, identity.requireUserId()),
+        eq(cardCollection.kind, 'regular'),
+      ),
+    );
 
   if (owned == null) {
     throw new CollectionNotFound();
@@ -106,7 +112,9 @@ export async function clearPlacements(tx: Transaction, identity: AuthenticatedId
         ),
       );
 
-    await tx.delete(binderSlot).where(inArray(binderSlot.cardId, owned));
+    const allocations = and(inArray(collectionSlot.cardId, owned), gt(collectionSlot.quantity, 0));
+    await tx.delete(collectionSlot).where(and(allocations, isNull(collectionSlot.label)));
+    await tx.update(collectionSlot).set({ cardId: null, quantity: 0 }).where(allocations);
   }
 }
 
@@ -130,50 +138,68 @@ export async function reconcilePlacements(
 
   while (true) {
     const slots = await tx
-      .select({ slot: binderSlot, position: binderPage.position })
-      .from(binderSlot)
-      .innerJoin(binderPage, eq(binderSlot.pageId, binderPage.id))
-      .innerJoin(card, eq(binderSlot.cardId, card.id))
+      .select({ slot: collectionSlot, position: binderPage.position })
+      .from(collectionSlot)
+      .innerJoin(binderPage, eq(collectionSlot.pageId, binderPage.id))
+      .innerJoin(card, eq(collectionSlot.cardId, card.id))
       .where(
         and(
           inArray(card.id, [...remainingByCard.keys()]),
+          gt(collectionSlot.quantity, 0),
           eq(card.userId, identity.requireUserId()),
           cursor != null
             ? compareRows(
-                [binderSlot.cardId, binderPage.position, binderSlot.row, binderSlot.column, binderSlot.id],
+                [
+                  collectionSlot.cardId,
+                  binderPage.position,
+                  collectionSlot.row,
+                  collectionSlot.column,
+                  collectionSlot.id,
+                ],
                 '>',
                 [cursor.cardId, cursor.position, cursor.row, cursor.column, cursor.id],
               )
             : undefined,
         ),
       )
-      .orderBy(binderSlot.cardId, binderPage.position, binderSlot.row, binderSlot.column, binderSlot.id)
+      .orderBy(collectionSlot.cardId, binderPage.position, collectionSlot.row, collectionSlot.column, collectionSlot.id)
       .limit(COLLECTION_BATCH_SIZE);
 
     const deleted: string[] = [];
+    const emptied: string[] = [];
     const adjusted: { id: string; quantity: number }[] = [];
 
     for (const { slot, position } of slots) {
-      const remaining = remainingByCard.get(slot.cardId);
+      const cardId = slot.cardId;
+
+      if (cardId == null) {
+        throw new CollectionNotFound();
+      }
+
+      const remaining = remainingByCard.get(cardId);
 
       if (remaining == null) {
         throw new CollectionNotFound();
       }
 
       const keep = Math.min(remaining, slot.quantity);
-      remainingByCard.set(slot.cardId, remaining - keep);
+      remainingByCard.set(cardId, remaining - keep);
       removed += slot.quantity - keep;
-      cursor = { ...slot, position };
+      cursor = { ...slot, cardId, position };
 
       if (keep === 0) {
-        deleted.push(slot.id);
+        (slot.label == null ? deleted : emptied).push(slot.id);
       } else if (keep !== slot.quantity) {
         adjusted.push({ id: slot.id, quantity: keep });
       }
     }
 
     if (deleted.length > 0) {
-      await tx.delete(binderSlot).where(inArray(binderSlot.id, deleted));
+      await tx.delete(collectionSlot).where(inArray(collectionSlot.id, deleted));
+    }
+
+    if (emptied.length > 0) {
+      await tx.update(collectionSlot).set({ cardId: null, quantity: 0 }).where(inArray(collectionSlot.id, emptied));
     }
 
     if (adjusted.length > 0) {
@@ -183,11 +209,11 @@ export async function reconcilePlacements(
       }));
 
       await tx
-        .update(binderSlot)
-        .set({ quantity: caseOn<number>(binderSlot.id, cases, binderSlot.quantity) })
+        .update(collectionSlot)
+        .set({ quantity: caseOn<number>(collectionSlot.id, cases, collectionSlot.quantity) })
         .where(
           inArray(
-            binderSlot.id,
+            collectionSlot.id,
             adjusted.map(slot => slot.id),
           ),
         );

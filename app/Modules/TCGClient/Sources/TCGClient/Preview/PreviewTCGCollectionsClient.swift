@@ -44,6 +44,37 @@ actor PreviewTCGCollectionsClient: TCGCollectionsClient {
         return .success(collection)
     }
 
+    func createDisplay(name: String, columns: Int, rows: Int, page: BinderPage)
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        let collection = CardBinderCollection(
+            id: UUID(),
+            name: name,
+            isUnfiled: false,
+            columns: columns,
+            rows: rows,
+            revision: 0,
+            pages: [page],
+            kind: .display
+        )
+        collections.append(collection)
+        return .success(collection)
+    }
+
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot)
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        guard var collection = collections.first(where: { $0.id == collectionID }),
+            let page = collection.pages.firstIndex(where: { $0.id == pageID })
+        else { return .failure(.notFound) }
+        guard revision == collection.revision else { return .failure(.conflict) }
+        collection.pages[page].slots.removeAll { $0.row == slot.row && $0.column == slot.column }
+        if collection.isDisplay || slot.cardID != nil || slot.wishlistPrintingKey != nil || slot.label != nil {
+            collection.pages[page].slots.append(slot)
+        }
+        return save(collection)
+    }
+
     func update(_ collection: CardBinderCollection) -> Result<CardBinderCollection, CollectionsError> {
         save(collection)
     }
@@ -85,9 +116,9 @@ actor PreviewTCGCollectionsClient: TCGCollectionsClient {
     }
 
     func page(collectionID: UUID, pageID: UUID) -> Result<BinderPageCards, CollectionsError> {
-        guard collections.first(where: { $0.id == collectionID })?.pages.contains(where: { $0.id == pageID }) == true
+        guard let page = collections.first(where: { $0.id == collectionID })?.pages.first(where: { $0.id == pageID })
         else { return .failure(.notFound) }
-        return .success(.init(cards: []))
+        return .success(.init(cards: [], slots: page.slots, wishlist: []))
     }
 
     func export(ids: [UUID]?) -> Result<CollectionBackup, CollectionsError> {

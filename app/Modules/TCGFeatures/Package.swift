@@ -63,6 +63,7 @@ let package = Package(
         .target(
             name: "TCGCards",
             dependencies: [
+                "TCGWishlist",
                 "TCGSearchHelp",
                 "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),

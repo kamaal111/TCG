@@ -5,6 +5,7 @@ import { ownedCardContentHash, serializeCardWithPrice } from './cards.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from '../../card-pricing/utils/pricing.ts';
 import type { Collection } from '../../collections/schemas/responses.ts';
+import { serializeCollectionWishlistPreview } from '../../collections/wishlist-preview.ts';
 import type { HonoContext } from '../../context.ts';
 import type { OfflineCollectionIDs } from '../offline-collection-repository.ts';
 import type { ManifestSchema } from '../schemas/offline-collection.ts';
@@ -38,7 +39,26 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
 
   const cardContentHashes = new Map(snapshot.cards.map(({ owned }) => [owned.id, ownedCardContentHash(owned)]));
 
-  return { cards, collections: snapshot.collections, cardContentHashes };
+  const baseURL = c.get('config').PUBLIC_BASE_URL;
+  const wishlist = new Map(snapshot.wishlist.map(row => [row.key, serializeCollectionWishlistPreview(row, baseURL)]));
+
+  const collections = snapshot.collections.map(collection => {
+    const keys = new Set(
+      collection.pages.flatMap(page => {
+        return page.slots.flatMap(slot => (slot.wishlist_printing_key == null ? [] : [slot.wishlist_printing_key]));
+      }),
+    );
+
+    const previews = [...keys].flatMap(key => {
+      const row = wishlist.get(key);
+
+      return row == null ? [] : [row];
+    });
+
+    return { ...collection, wishlist_previews: previews.length > 0 ? previews : undefined };
+  });
+
+  return { cards, collections, cardContentHashes };
 }
 
 export function offlineEntriesFor(records: Awaited<ReturnType<typeof readOfflineRecords>>) {

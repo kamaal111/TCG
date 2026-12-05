@@ -48,7 +48,7 @@ struct TCGCardsFeatureTests {
         #expect(collections.selected == nil)
         #expect(cards.isShowingBinder)
 
-        let layoutPath = "/app-api/collections/\(binder.id.uuidString.lowercased())"
+        let layoutPath = "/app-api/collections/\(binder.id.uuidString.lowercased())?include_layout=false"
         let failed = Task { await collections.reload(using: cards, force: false, loadsList: true) }
         await transport.waitForRequest(layoutPath)
         await transport.complete(layoutPath, status: .serviceUnavailable)
@@ -76,7 +76,7 @@ struct TCGCardsFeatureTests {
         await transport.completeCollections(id: binder.id)
         await first.value
 
-        let path = "/app-api/collections/\(binder.id.uuidString.lowercased())"
+        let path = "/app-api/collections/\(binder.id.uuidString.lowercased())?include_layout=false"
         let named = Task { await collections.select(.named(binder.id), using: cards, loadsList: false) }
         await transport.waitForRequest(path)
         await transport.completeBinder(id: binder.id, page: CardsTestIDs.secondary, path: path)
@@ -644,6 +644,7 @@ struct TCGCardsFeatureTests {
         let page = CardsTestIDs.secondary
         let summaries = "/app-api/collections"
         let layout = "\(summaries)/\(binder.uuidString.lowercased())"
+        let directory = "\(layout)?include_layout=false"
         let pagePath = "\(layout)/pages/\(page.uuidString.lowercased())"
 
         let load = Task { await collections.reload(using: feature, force: true, loadsList: false) }
@@ -652,8 +653,8 @@ struct TCGCardsFeatureTests {
         await load.value
         collections.setView(.binder, for: binder)
         let select = Task { await collections.select(.named(binder), using: feature, loadsList: true) }
-        await transport.waitForRequest(layout)
-        await transport.completeBinder(id: binder, page: page, path: layout)
+        await transport.waitForRequest(directory)
+        await transport.completeBinder(id: binder, page: page, path: directory)
         await select.value
 
         let initial = Task { await collections.page(page, using: feature, force: false) }

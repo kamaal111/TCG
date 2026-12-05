@@ -52,27 +52,6 @@ struct SetChecklistGrid: View {
     }
 
     private func artwork(for card: CatalogSetCard) -> some View {
-        RoundedRectangle(cornerRadius: 6)
-            .fill(.quaternary)
-            .aspectRatio(0.72, contentMode: .fit)
-            .overlay {
-                GeometryReader { geometry in
-                    CardArtworkView(thumbnailURL: card.imageURL)
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .compositingGroup()
-            .grayscale(card.owned ? 0 : 1)
-            .opacity(card.owned ? 1 : 0.6)
-            .overlay(alignment: .topTrailing) {
-                if card.owned {
-                    Image(systemName: "checkmark.circle.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .green)
-                        .padding(6)
-                }
-            }
-            .accessibilityHidden(true)
+        ChecklistCardArtwork(imageURL: card.imageURL, owned: card.owned)
     }
 }

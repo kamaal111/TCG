@@ -44,6 +44,14 @@ public enum CollectionsError: LocalizedError, Equatable, Sendable {
 public protocol TCGCollectionsClient: Sendable {
     func list() async -> Result<[CardCollectionSummary], CollectionsError>
 
+    func get(id: UUID, includeLayout: Bool) async -> Result<CardBinderCollection, CollectionsError>
+
+    func createDisplay(name: String, columns: Int, rows: Int, page: BinderPage) async
+        -> Result<CardBinderCollection, CollectionsError>
+
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot) async
+        -> Result<CardBinderCollection, CollectionsError>
+
     func get(id: UUID) async -> Result<CardBinderCollection, CollectionsError>
 
     func create(name: String) async -> Result<CardBinderCollection, CollectionsError>
@@ -63,6 +71,24 @@ public protocol TCGCollectionsClient: Sendable {
     func preview(_ backup: CollectionBackup) async -> Result<CollectionBackupPreview, CollectionsError>
 
     func importBackup(_ backup: CollectionBackup) async -> Result<ImportCollectionBackupResult, CollectionsError>
+}
+
+extension TCGCollectionsClient {
+    public func get(id: UUID, includeLayout: Bool) async -> Result<CardBinderCollection, CollectionsError> {
+        await get(id: id)
+    }
+
+    public func createDisplay(name: String, columns: Int, rows: Int, page: BinderPage) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        .failure(.unavailable)
+    }
+
+    public func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        .failure(.unavailable)
+    }
 }
 
 public enum CollectionBackupCodingError: Error, Sendable {
@@ -144,9 +170,16 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
     }
 
     func get(id: UUID) async -> Result<CardBinderCollection, CollectionsError> {
+        await get(id: id, includeLayout: true)
+    }
+
+    func get(id: UUID, includeLayout: Bool) async -> Result<CardBinderCollection, CollectionsError> {
         let output: Operations.GetAppApiCollectionsCollectionId.Output
         do {
-            output = try await client.getAppApiCollectionsCollectionId(path: .init(collectionId: UUIDCoding.encode(id)))
+            output = try await client.getAppApiCollectionsCollectionId(
+                path: .init(collectionId: UUIDCoding.encode(id)),
+                query: .init(includeLayout: includeLayout ? nil : ._false)
+            )
         } catch { return .failure(.unavailable) }
 
         switch output {
@@ -174,9 +207,26 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
     }
 
     func create(name: String) async -> Result<CardBinderCollection, CollectionsError> {
+        await create(.init(name: name))
+    }
+
+    func createDisplay(name: String, columns: Int, rows: Int, page: BinderPage) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        let layout = Components.Schemas.BinderLayout(
+            columns: columns,
+            rows: rows,
+            pages: [.init(id: UUIDCoding.encode(page.id), slots: page.slots.map(CollectionMapper.makeGeneratedSlot))]
+        )
+        return await create(.init(name: name, kind: .display, layout: layout))
+    }
+
+    private func create(_ payload: Components.Schemas.CreateCollection) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
         let output: Operations.PostAppApiCollections.Output
         do {
-            output = try await client.postAppApiCollections(body: .json(.init(name: name)))
+            output = try await client.postAppApiCollections(body: .json(payload))
         } catch { return .failure(.unavailable) }
 
         switch output {
@@ -208,8 +258,8 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
                 path: .init(collectionId: UUIDCoding.encode(collection.id)),
                 body: .json(
                     .init(
-                        value1: .init(name: collection.name),
-                        value2: .init(revision: collection.revision)
+                        name: collection.name,
+                        revision: collection.revision
                     )
                 )
             )
@@ -260,6 +310,35 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
             } catch {
                 return .failure(.unavailable)
             }
+        case .badRequest(let response):
+            return .failure(.validation(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
+        case .unauthorized: return .failure(.unauthorized)
+        case .notFound: return .failure(.notFound)
+        case .conflict: return .failure(.conflict)
+        case .contentTooLarge: return .failure(.requestTooLarge)
+        case .requestTimeout: return .failure(.timedOut)
+        case .tooManyRequests: return .failure(.busy)
+        case .serviceUnavailable(let response):
+            return .failure(Self.serviceError(code: (try? response.body.json)?.code))
+        case .internalServerError, .undocumented: return .failure(.unavailable)
+        }
+    }
+
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        let output: Operations.PutAppApiCollectionsCollectionIdPagesPageIdSlot.Output
+        do {
+            output = try await client.putAppApiCollectionsCollectionIdPagesPageIdSlot(
+                path: .init(collectionId: UUIDCoding.encode(collectionID), pageId: UUIDCoding.encode(pageID)),
+                body: .json(.init(revision: revision, slot: CollectionMapper.makeGeneratedSlot(slot)))
+            )
+        } catch { return .failure(.unavailable) }
+
+        switch output {
+        case .ok(let response):
+            guard let body = try? response.body.json else { return .failure(.unavailable) }
+            return CollectionMapper.makeCollection(body).mapError { _ in .unavailable }
         case .badRequest(let response):
             return .failure(.validation(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
         case .unauthorized: return .failure(.unauthorized)

@@ -1,5 +1,5 @@
 import { alwaysTrue, cast, coalesce, compareRows } from 'drizzle-extensions/postgres';
-import { and, eq, gt, gte, inArray, isNull, ne, or } from 'drizzle-orm';
+import { and, eq, exists, gt, gte, inArray, isNotNull, isNull, ne, notInArray, or } from 'drizzle-orm';
 
 import type { PostgresCardTagRepository } from './card-tags.ts';
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
@@ -8,7 +8,8 @@ import { serializeCard, serializePurchase } from '../../cards/utils/cards.ts';
 import type { BackupWriter } from '../../collections/backup-stream.ts';
 import { COLLECTION_BACKUP_VERSION } from '../../collections/constants.ts';
 import { CollectionNotFound } from '../../collections/exceptions.ts';
-import { binderPage, binderSlot, card, cardCollection, cardPurchaseBatch } from '../../db/schema/cards.ts';
+import { binderPage, collectionSlot, card, cardCollection, cardPurchaseBatch } from '../../db/schema/cards.ts';
+import { wishlist } from '../../db/schema/wishlist.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
 
 interface ExportOptions {
@@ -31,6 +32,43 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
       throw new CollectionNotFound();
     }
   }
+
+  const selectedSlots = tx
+    .select({ cardId: collectionSlot.cardId, wishlistKey: collectionSlot.wishlistPrintingKey })
+    .from(collectionSlot)
+    .innerJoin(binderPage, eq(binderPage.id, collectionSlot.pageId))
+    .innerJoin(cardCollection, eq(cardCollection.id, binderPage.collectionId))
+    .where(selection)
+    .as('selected_slots');
+
+  const referencedCard = exists(
+    tx.select({ id: selectedSlots.cardId }).from(selectedSlots).where(eq(selectedSlots.cardId, card.id)),
+  );
+
+  const dependencies =
+    ids == null
+      ? []
+      : await tx
+          .selectDistinct({
+            id: coalesce<string>(cardCollection.importSourceId, cardCollection.id),
+            name: cardCollection.name,
+            is_unfiled: cardCollection.isUnfiled,
+            columns: cardCollection.columns,
+            rows: cardCollection.rows,
+            revision: cardCollection.revision,
+          })
+          .from(cardCollection)
+          .innerJoin(
+            card,
+            and(
+              eq(card.userId, userId),
+              or(
+                eq(card.collectionId, cardCollection.id),
+                and(isNull(card.collectionId), eq(cardCollection.id, unfiled.id)),
+              ),
+            ),
+          )
+          .where(and(eq(cardCollection.userId, userId), notInArray(cardCollection.id, ids), referencedCard));
 
   writer.ready();
   await writer.write(`{"version":${COLLECTION_BACKUP_VERSION},"collections":[`);
@@ -56,8 +94,8 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
     let nextSlot = await slots.next();
 
     for (const collection of batch) {
-      const { id, importSourceId, name, isUnfiled, columns, rows, revision } = collection;
-      const fields = { id: importSourceId ?? id, name, is_unfiled: isUnfiled, columns, rows, revision };
+      const { id, importSourceId, name, kind, isUnfiled, columns, rows, revision } = collection;
+      const fields = { id: importSourceId ?? id, name, kind, is_unfiled: isUnfiled, columns, rows, revision };
       await writer.write(collectionSeparator + JSON.stringify(fields).slice(0, -1) + ',"pages":[');
       let pageSeparator = '';
 
@@ -67,7 +105,18 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
         let slotSeparator = '';
 
         while (!nextSlot.done && nextSlot.value.pageId === page.id) {
-          const { pageId: _pageId, collectionId: _collectionId, position: _position, ...slot } = nextSlot.value;
+          const value = nextSlot.value;
+
+          const slot = {
+            id: value.id,
+            row: value.row,
+            column: value.column,
+            quantity: value.card_id == null ? 0 : value.quantity,
+            card_id: value.card_id ?? undefined,
+            label: value.label ?? undefined,
+            wishlist_printing_key: value.wishlist_printing_key ?? undefined,
+          };
+
           await writer.write(slotSeparator + JSON.stringify(slot));
           slotSeparator = ',';
           nextSlot = await slots.next();
@@ -86,6 +135,19 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
     if (batch.length < COLLECTION_BATCH_SIZE) {
       break;
     }
+  }
+
+  for (const dependency of dependencies) {
+    await writer.write(
+      collectionSeparator +
+        JSON.stringify({
+          ...dependency,
+          kind: 'regular',
+          pages: [],
+          dependency_only: true,
+        }),
+    );
+    collectionSeparator = ',';
   }
 
   await writer.write('],"cards":[');
@@ -113,7 +175,7 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
       .where(
         and(
           eq(card.userId, userId),
-          selection,
+          ids == null ? selection : or(selection, referencedCard),
           cardCursor != null
             ? compareRows([card.createdAt, card.id], '>', [cardCursor.timestamp, cardCursor.id])
             : undefined,
@@ -174,6 +236,42 @@ export async function exportCollectionBackup({ tx, identity, tagRepository, writ
     }
   }
 
+  await writer.write('],"wishlist":[');
+
+  const keys = tx
+    .select({ key: selectedSlots.wishlistKey })
+    .from(selectedSlots)
+    .where(isNotNull(selectedSlots.wishlistKey));
+
+  let wishlistSeparator = '';
+  let wishlistCursor: string | undefined;
+
+  while (true) {
+    const rows = await tx
+      .select()
+      .from(wishlist)
+      .where(
+        and(
+          eq(wishlist.userId, userId),
+          inArray(wishlist.printingKey, keys),
+          wishlistCursor != null ? gt(wishlist.printingKey, wishlistCursor) : undefined,
+        ),
+      )
+      .orderBy(wishlist.printingKey)
+      .limit(COLLECTION_BATCH_SIZE);
+
+    for (const row of rows) {
+      const { originImageURL, ...printing } = row.card;
+      await writer.write(wishlistSeparator + JSON.stringify({ ...printing, origin_image_url: originImageURL }));
+      wishlistCursor = row.printingKey;
+      wishlistSeparator = ',';
+    }
+
+    if (rows.length < COLLECTION_BATCH_SIZE) {
+      break;
+    }
+  }
+
   await writer.write(']');
 }
 
@@ -230,25 +328,28 @@ async function* exportSlots(tx: Transaction, ids: string[]) {
     // A bounded lateral lookup keeps each page on the slot-position index.
     const pageSlots = tx
       .select({
-        row: binderSlot.row,
-        column: binderSlot.column,
-        quantity: binderSlot.quantity,
-        cardId: binderSlot.cardId,
+        id: collectionSlot.id,
+        label: collectionSlot.label,
+        wishlistKey: collectionSlot.wishlistPrintingKey,
+        row: collectionSlot.row,
+        column: collectionSlot.column,
+        quantity: collectionSlot.quantity,
+        cardId: collectionSlot.cardId,
       })
-      .from(binderSlot)
+      .from(collectionSlot)
       .where(
         and(
-          eq(binderSlot.pageId, pages.id),
+          eq(collectionSlot.pageId, pages.id),
           cursor != null
             ? or(
                 ne(pages.collectionId, cursor.collectionId),
                 ne(pages.position, cursor.position),
-                compareRows([binderSlot.row, binderSlot.column], '>', [cursor.row, cursor.column]),
+                compareRows([collectionSlot.row, collectionSlot.column], '>', [cursor.row, cursor.column]),
               )
             : undefined,
         ),
       )
-      .orderBy(binderSlot.row, binderSlot.column)
+      .orderBy(collectionSlot.row, collectionSlot.column)
       .limit(COLLECTION_BATCH_SIZE)
       .as('page_slots');
 
@@ -257,6 +358,9 @@ async function* exportSlots(tx: Transaction, ids: string[]) {
         pageId: pages.id,
         collectionId: pages.collectionId,
         position: pages.position,
+        id: pageSlots.id,
+        label: pageSlots.label,
+        wishlist_printing_key: pageSlots.wishlistKey,
         row: pageSlots.row,
         column: pageSlots.column,
         quantity: pageSlots.quantity,
@@ -264,7 +368,7 @@ async function* exportSlots(tx: Transaction, ids: string[]) {
       })
       .from(pages)
       .innerJoinLateral(pageSlots, alwaysTrue())
-      .innerJoin(card, eq(card.id, pageSlots.cardId))
+      .leftJoin(card, eq(card.id, pageSlots.cardId))
       // Preserve the constant collection sort key outside the ordered subquery.
       .where(inArray(pages.collectionId, ids))
       .orderBy(pages.collectionId, pages.position, pageSlots.row, pageSlots.column)

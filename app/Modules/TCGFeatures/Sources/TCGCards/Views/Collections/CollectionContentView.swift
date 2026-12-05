@@ -57,7 +57,10 @@ struct CollectionContentView: View {
 
     private var collectionContent: some View {
         Group {
-            if let selected = collections.selected {
+            if let selected = collections.selected, selected.isDisplay {
+                CollectionDisplayScreen(collection: selected, collections: collections, editLayout: actions.editLayout)
+                    .id(selected.id)
+            } else if let selected = collections.selected {
                 TCGCardsListScreen(
                     model: TCGCardsListScreenModel(preferences: cards.isReadOnly ? nil : .standard),
                     hidesScrollBackground: true,

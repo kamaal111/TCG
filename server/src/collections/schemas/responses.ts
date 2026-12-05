@@ -6,10 +6,11 @@ import {
   COLLECTION_BACKUP_CARD_EXAMPLE,
   COLLECTION_BACKUP_EXAMPLE,
 } from './examples.ts';
-import { LayoutSchema, RevisionSchema } from './fields.ts';
+import { CollectionKindSchema, LayoutSchema, RevisionSchema, SlotSchema, WishlistSlotPreviewSchema } from './fields.ts';
 import { ImportCardSchema } from '../../cards/schemas/payloads.ts';
 import { OwnedCardDetailsSchema } from '../../cards/schemas/responses.ts';
 import { ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
+import { WishlistCardSchema } from '../../wishlist/schemas/responses.ts';
 import { COLLECTION_BACKUP_VERSION, MAX_COLLECTION_NAME_LENGTH } from '../constants.ts';
 
 export const CollectionSummarySchema = z
@@ -17,6 +18,8 @@ export const CollectionSummarySchema = z
     id: UuidSchema,
     name: z.string().nonempty().max(MAX_COLLECTION_NAME_LENGTH),
     is_unfiled: z.boolean(),
+    kind: CollectionKindSchema.optional(),
+    dependency_only: z.boolean().optional(),
     revision: RevisionSchema,
   })
   .meta({
@@ -54,15 +57,23 @@ const BackupCardSchema = z.intersection(ImportCardSchema, z.object({ collection_
   example: COLLECTION_BACKUP_CARD_EXAMPLE,
 });
 
+export const BackupWishlistSchema = WishlistCardSchema.omit({ image_url: true })
+  .extend({
+    origin_image_url: z.url({ protocol: /^https?$/ }).optional(),
+  })
+  .meta({ $id: 'CollectionBackupWishlistPrinting' });
+
 export const BackupSchema = z
   .object({
     version: z.literal(COLLECTION_BACKUP_VERSION),
+    wishlist: z.array(BackupWishlistSchema).optional(),
     collections: z.array(CollectionSchema),
     cards: z.array(BackupCardSchema),
   })
   .superRefine((backup, context) => {
     const collections = new Map(backup.collections.map(collection => [collection.id, collection]));
     const cards = new Map(backup.cards.map(card => [card.id, card]));
+    const wishlist = new Set(backup.wishlist?.map(entry => entry.printing_key));
 
     const quantities = new Map(
       backup.cards.map(card => [card.id, card.purchases.reduce((sum, p) => sum + p.quantity, 0)]),
@@ -71,13 +82,14 @@ export const BackupSchema = z
     if (
       collections.size !== backup.collections.length ||
       cards.size !== backup.cards.length ||
+      wishlist.size !== (backup.wishlist?.length ?? 0) ||
       backup.collections.filter(c => c.is_unfiled).length > 1
     ) {
       context.addIssue({ code: 'custom', message: 'Backup identities must be unique' });
     }
 
     backup.cards.forEach((card, index) => {
-      if (!collections.has(card.collection_id)) {
+      if (!collections.has(card.collection_id) || collections.get(card.collection_id)?.kind === 'display') {
         context.addIssue({
           code: 'custom',
           path: ['cards', index, 'collection_id'],
@@ -86,15 +98,32 @@ export const BackupSchema = z
       }
     });
     backup.collections.forEach((collection, index) => {
+      if (collection.dependency_only === true && (collection.pages.length !== 0 || collection.kind === 'display')) {
+        context.addIssue({ code: 'custom', path: ['collections', index], message: 'Invalid home dependency' });
+      }
+
       const allocated = new Map<string, number>();
 
       for (const page of collection.pages) {
         for (const slot of page.slots) {
+          if (slot.wishlist_printing_key != null && !wishlist.has(slot.wishlist_printing_key)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['collections', index],
+              message: 'Wishlist item is absent from backup',
+            });
+          }
+
+          if (slot.card_id == null) {
+            continue;
+          }
+
           allocated.set(slot.card_id, (allocated.get(slot.card_id) ?? 0) + slot.quantity);
           const card = cards.get(slot.card_id);
 
           if (
-            card?.collection_id !== collection.id ||
+            card == null ||
+            (collection.kind !== 'display' && card.collection_id !== collection.id) ||
             (allocated.get(slot.card_id) ?? 0) > (quantities.get(slot.card_id) ?? 0)
           ) {
             context.addIssue({
@@ -160,10 +189,16 @@ export const DeleteCollectionResponseSchema = z.object({ deleted: z.boolean() })
   example: { deleted: true },
 });
 
-export const BinderPageCardsSchema = z.object({ cards: z.array(OwnedCardDetailsSchema) }).meta({
-  $id: 'BinderPageCards',
-  title: 'Binder Page Cards',
-  description:
-    'Distinct owned cards placed on the requested page, with stored card details; empty pages return an empty array',
-  example: { cards: [] },
-});
+export const BinderPageCardsSchema = z
+  .object({
+    cards: z.array(OwnedCardDetailsSchema),
+    slots: z.array(SlotSchema).optional(),
+    wishlist: z.array(WishlistSlotPreviewSchema).optional(),
+  })
+  .meta({
+    $id: 'BinderPageCards',
+    title: 'Binder Page Cards',
+    description:
+      'Distinct owned cards placed on the requested page, with stored card details; empty pages return an empty array',
+    example: { cards: [] },
+  });

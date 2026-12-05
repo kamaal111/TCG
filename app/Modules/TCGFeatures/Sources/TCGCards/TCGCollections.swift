@@ -31,6 +31,8 @@ public final class TCGCollections {
     private let pageReads = InFlightRequests<
         CollectionSnapshotCache.Scope, Result<BinderPageCards, CollectionsError>
     >()
+    private var pageDetails: [CollectionSnapshotCache.Scope: BinderPageCards] = [:]
+    private var recentPages: [CollectionSnapshotCache.Scope] = []
     private var layouts: [UUID: CardBinderCollection] = [:]
     private(set) var binderRefreshID = UUID()
     private(set) var binderForegroundID = UUID()
@@ -133,7 +135,7 @@ public final class TCGCollections {
                 selected = seed.collections.first { $0.id == selectedID }
             }
             layouts[selectedID] = selected
-            cardFormCollectionID = selectedID
+            cardFormCollectionID = selected?.isDisplay == true ? nil : selectedID
             cards.isShowingBinder = view(for: selectedID) == .binder
         }
         cards.restoreCollection(selected)
@@ -174,6 +176,8 @@ public final class TCGCollections {
         summaryReads.clear()
         layoutReads.clear()
         pageReads.clear()
+        pageDetails.removeAll()
+        recentPages.removeAll()
     }
 
     func reload(using cards: TCGCards, force: Bool, loadsList: Bool) async {
@@ -257,7 +261,7 @@ public final class TCGCollections {
         case .named(let id):
             guard let summary = collections.first(where: { $0.id == id }) else { return }
 
-            cardFormCollectionID = id
+            cardFormCollectionID = collections.first(where: { $0.id == id })?.isDisplay == true ? nil : id
             setDestination(destination)
             await applySelection(summary, using: cards, loadsList: loadsList)
         }
@@ -288,7 +292,7 @@ public final class TCGCollections {
             return
         }
         let id = summary.id
-        cards.isShowingBinder = view(for: id) == .binder
+        cards.isShowingBinder = summary.isDisplay || view(for: id) == .binder
         let cached = selected?.id == id ? selected : layouts[id]
         if let cached, cached.revision == summary.revision {
             selected = cached
@@ -298,7 +302,7 @@ public final class TCGCollections {
         }
         if selected?.id != summary.id { selected = nil }
         let token = readGeneration
-        let result = await layoutReads.read(id) { [client] in await client.get(id: id) }
+        let result = await layoutReads.read(id) { [client] in await client.get(id: id, includeLayout: false) }
         switch result {
         case .success(let collection):
             guard readGeneration == token, !Task.isCancelled else { return }
@@ -336,9 +340,29 @@ public final class TCGCollections {
     }
 
     func create(name: String, using cards: TCGCards) async -> Bool {
+        await create(name: name, display: nil, using: cards)
+    }
+
+    func create(name: String, display: DisplayLayoutDraft?, using cards: TCGCards) async -> Bool {
         guard !isWorking else { return false }
         let token = generation
-        let result = await create(name: name)
+        let result: Result<CardBinderCollection, CollectionsError>
+        if let display {
+            result = await mutate(
+                operation: .create,
+                action: {
+                    await client.createDisplay(
+                        name: name,
+                        columns: display.columns,
+                        rows: display.rows,
+                        page: display.page
+                    )
+                },
+                apply: { collections.append($0.summary) }
+            )
+        } else {
+            result = await create(name: name)
+        }
         guard generation == token else { return false }
         switch result {
         case .success(let collection):
@@ -361,6 +385,43 @@ public final class TCGCollections {
             action: { await client.create(name: name.trimmingByWhitespacesAndNewLines) },
             apply: { collections.append($0.summary) }
         )
+    }
+
+    func fullLayout(_ collection: CardBinderCollection) async -> Result<CardBinderCollection, CollectionsError> {
+        if let downloaded = downloadedCollections?[collection.id] { return .success(downloaded) }
+        return await client.get(id: collection.id)
+    }
+
+    func saveSlot(
+        _ slot: BinderSlot,
+        at position: BinderPosition,
+        in collection: CardBinderCollection,
+        using cards: TCGCards
+    ) async -> Bool {
+        let result = await mutate(
+            operation: .saveLayout,
+            action: {
+                await client.saveSlot(
+                    collectionID: collection.id,
+                    pageID: position.pageID,
+                    revision: collection.revision,
+                    slot: slot
+                )
+            },
+            apply: replace
+        )
+        switch result {
+        case .success:
+            cards.snapshot.saveCollections(collections, selected: selected)
+            return true
+        case .failure(let failure):
+            error = failure
+            return false
+        }
+    }
+
+    func cachedPage(for scope: CollectionSnapshotCache.Scope) -> BinderPageCards? {
+        pageDetails[scope]
     }
 
     func update(_ collection: CardBinderCollection, using cards: TCGCards) async -> Bool {
@@ -500,10 +561,10 @@ public final class TCGCollections {
                 logger.warning("collection.page.failed", fields: fields)
                 return .failure(.notFound)
             }
-            let ids = Set(page.slots.map(\.cardID))
+            let ids = Set(page.slots.compactMap(\.cardID))
             let rows = ids.compactMap { downloadedCards[$0] }
             logCompletion(source: "offline", count: rows.count)
-            return .success(BinderPageCards(cards: rows))
+            return .success(BinderPageCards(cards: rows, slots: page.slots, wishlist: selected?.wishlistPreviews ?? []))
         }
         guard let selectedID, let selected else {
             logger.warning("collection.page.failed", fields: fields)
@@ -511,9 +572,17 @@ public final class TCGCollections {
         }
 
         let scope = CollectionSnapshotCache.Scope(collectionID: selectedID, pageID: pageID, revision: selected.revision)
-        if !force, let fresh = cards.snapshot.freshPage(for: scope, at: cards.now(), force: false) {
+        if !force, let details = pageDetails[scope],
+            let fresh = cards.snapshot.freshPage(for: scope, at: cards.now(), force: false)
+        {
             logCompletion(source: "cache", count: fresh.cards.count)
-            return .success(BinderPageCards(cards: fresh.cards.map(cards.compatibleDisplay)))
+            return .success(
+                BinderPageCards(
+                    cards: fresh.cards.map(cards.compatibleDisplay),
+                    slots: details.slots,
+                    wishlist: details.wishlist
+                )
+            )
         }
 
         let token = readGeneration
@@ -536,6 +605,12 @@ public final class TCGCollections {
             let byID = Dictionary(cached.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
             let merged = page.cards.map { cards.keepingPrice(for: $0, cached: byID[$0.card.id]) }
             cards.snapshot.saveRead(merged, for: scope, checkedAt: checkedAt, list: nil)
+            pageDetails[scope] = page
+            recentPages.removeAll { $0 == scope }
+            recentPages.append(scope)
+            if recentPages.count > 24 {
+                pageDetails.removeValue(forKey: recentPages.removeFirst())
+            }
             logCompletion(source: "network", count: page.cards.count)
         } else {
             logger.warning("collection.page.failed", fields: fields)

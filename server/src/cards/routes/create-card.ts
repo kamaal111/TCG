@@ -51,7 +51,7 @@ export const CREATE_CARD_ROUTE_PATH = `${APP_API_ROUTE_NAME}${CARDS_ROUTE_NAME}`
 const createCardRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    const { priced_card_id, ...values } = c.req.valid('json');
+    const { priced_card_id, automatic_placement, ...values } = c.req.valid('json');
     const printings = await c.get('cardPricingService').catalogPrintings([priced_card_id]);
     const printing = printings.get(priced_card_id.toLowerCase());
 
@@ -60,7 +60,7 @@ const createCardRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>(
     }
 
     const [createdCard, display] = await Promise.all([
-      c.get('cardRepository').create(values, printing),
+      c.get('cardRepository').create(values, printing, automatic_placement),
       c.get('forexService').displayContext(),
     ]);
 

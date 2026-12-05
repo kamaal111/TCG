@@ -53,6 +53,7 @@ const SelectedPrintingSchema = UuidSchema.meta({ description: 'UUID of the selec
 
 export const CreateCardSchema = CardOwnershipSchema.extend({
   priced_card_id: SelectedPrintingSchema,
+  automatic_placement: z.boolean().optional(),
 })
   .superRefine(validatePurchases)
   .meta({

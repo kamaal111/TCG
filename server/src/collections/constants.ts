@@ -1,6 +1,6 @@
 import { BYTES_PER_KB } from '../constants/size.ts';
 
-export const COLLECTION_BACKUP_VERSION = 1;
+export const COLLECTION_BACKUP_VERSION = 2;
 
 export const MAX_BINDER_DIMENSION = 20;
 
