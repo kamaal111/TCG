@@ -89,7 +89,13 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             return existing
         }
 
-        return CardWithPrice(card: card, price: Self.price(for: card), imageURL: nil)
+        return CardWithPrice(
+            card: card,
+            price: Self.price(for: card),
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
     }
 
     func exportCards() async -> Result<[Card], CardBackupErrors> {
@@ -306,7 +312,9 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             CardWithPrice(
                 card: card,
                 price: .init(cardId: card.id, status: .priced, price: printing, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         )
     }
@@ -339,7 +347,15 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 tags: payload.tags.map(resolvedTags) ?? previous.tags
             )
             cards[index] = card
-            return .success(CardWithPrice(card: card, price: Self.price(for: card), imageURL: nil))
+            return .success(
+                CardWithPrice(
+                    card: card,
+                    price: Self.price(for: card),
+                    imageURL: nil,
+                    contentHash: nil,
+                    searchIdentifiers: nil
+                )
+            )
         }
     }
 
@@ -352,7 +368,9 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             guard let index = cards.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
             let card = cards[index].replacingTags(resolvedTags(selections))
             cards[index] = card
-            return .success(CardWithPrice(card: card, price: nil, imageURL: nil))
+            return .success(
+                CardWithPrice(card: card, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
+            )
         }
     }
 

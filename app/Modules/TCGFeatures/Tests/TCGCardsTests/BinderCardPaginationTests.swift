@@ -179,7 +179,9 @@ struct BinderCardPaginationTests {
         return CardWithPrice(
             card: card,
             price: nil,
-            imageURL: nil
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
         )
     }
 

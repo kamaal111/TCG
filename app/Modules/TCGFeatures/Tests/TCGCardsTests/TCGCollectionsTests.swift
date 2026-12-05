@@ -15,8 +15,14 @@ struct TCGCollectionsTests {
         let bob = "bob@example.test"
         let aliceCard = try #require(PreviewTCGCardsClient.sampleCards.first)
         let bobCard = try #require(PreviewTCGCardsClient.sampleCards.last)
-        let aliceRow = CardWithPrice(card: aliceCard, price: nil, imageURL: nil)
-        let bobRow = CardWithPrice(card: bobCard, price: nil, imageURL: nil)
+        let aliceRow = CardWithPrice(
+            card: aliceCard,
+            price: nil,
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
+        let bobRow = CardWithPrice(card: bobCard, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
         let cache = CollectionSnapshotCache(root: directory)
 
         cache.useAccount(alice)
@@ -42,9 +48,15 @@ struct TCGCollectionsTests {
         let account = "owner@example.test"
         let first = try #require(PreviewTCGCardsClient.sampleCards.first)
         let second = try #require(PreviewTCGCardsClient.sampleCards.last)
-        let firstRow = CardWithPrice(card: first, price: nil, imageURL: nil)
-        let pricedFirst = CardWithPrice(card: first, price: PreviewTCGCardsClient.price(for: first), imageURL: nil)
-        let secondRow = CardWithPrice(card: second, price: nil, imageURL: nil)
+        let firstRow = CardWithPrice(card: first, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
+        let pricedFirst = CardWithPrice(
+            card: first,
+            price: PreviewTCGCardsClient.price(for: first),
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
+        let secondRow = CardWithPrice(card: second, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
 
         cache.useAccount(account)
         cache.save([firstRow], for: .allCards)
@@ -69,7 +81,7 @@ struct TCGCollectionsTests {
         let cache = CollectionSnapshotCache(root: directory)
         let account = "owner@example.test"
         let card = try #require(PreviewTCGCardsClient.sampleCards.first)
-        let row = CardWithPrice(card: card, price: nil, imageURL: nil)
+        let row = CardWithPrice(card: card, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
         let first = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
         let second = CardBinderCollection(
             id: CardsTestIDs.secondary,
@@ -117,7 +129,7 @@ struct TCGCollectionsTests {
         let cache = CollectionSnapshotCache(root: directory)
         let account = "owner@example.test"
         let card = try #require(PreviewTCGCardsClient.sampleCards.first)
-        let row = CardWithPrice(card: card, price: nil, imageURL: nil)
+        let row = CardWithPrice(card: card, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
         let layout = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
         cache.useAccount(account)
         cache.save([row], for: .allCards)
@@ -207,7 +219,9 @@ struct TCGCollectionsTests {
             CardWithPrice(
                 card: card,
                 price: .init(cardId: card.id, status: .unavailable, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         }
         let first = try #require(savedCards.first)

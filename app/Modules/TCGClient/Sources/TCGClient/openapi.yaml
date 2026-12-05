@@ -4458,7 +4458,7 @@ components:
         cards:
           type: array
           items:
-            $ref: '#/components/schemas/CardWithPrice'
+            $ref: '#/components/schemas/OfflineCollectionCard'
           description: Requested owned cards with cached provider details.
         collections:
           type: array
@@ -4508,6 +4508,31 @@ components:
                     column: 1
                     card_id: 550e8400-e29b-41d4-a716-446655440000
                     quantity: 2
+    OfflineCollectionCard:
+      allOf:
+        - $ref: '#/components/schemas/CardWithPrice'
+        - type: object
+          properties:
+            search_identifiers:
+              type: array
+              items:
+                type: object
+                properties:
+                  set_ids:
+                    type: array
+                    items:
+                      type: string
+                  collector_number:
+                    type: string
+                    minLength: 1
+                  printed_number:
+                    type: string
+                    minLength: 1
+                required:
+                  - set_ids
+                  - collector_number
+                  - printed_number
+      description: An owned card and the available catalog identifiers for local search.
     CardCollectionSummary:
       type: object
       properties:

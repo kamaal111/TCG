@@ -45,7 +45,13 @@ struct TCGCardDetailScreenSnapshotTests {
             tags: []
         )
         let model = TCGCardDetailScreenModel(
-            card: .init(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil)
+            card: .init(
+                card: card,
+                price: PreviewTCGCardsClient.price(for: card),
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
+            )
         )
         #expect(model.card.card.purchases.first?.purchasePrice == 5)
         #expect(model.card.card.totalQuantity == 3)
@@ -96,7 +102,9 @@ struct TCGCardDetailScreenSnapshotTests {
             card: .init(
                 card: card,
                 price: .init(cardId: card.id, status: .unavailable, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         )
         #expect(model.card.card.illustrator == "Mitsuhiro Arita")
@@ -160,7 +168,13 @@ struct TCGCardDetailScreenSnapshotTests {
             tags: []
         )
         let model = TCGCardDetailScreenModel(
-            card: .init(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil)
+            card: .init(
+                card: card,
+                price: PreviewTCGCardsClient.price(for: card),
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
+            )
         )
         #expect(model.card.card.purchases.count == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -336,7 +350,9 @@ struct TCGCardDetailScreenSnapshotTests {
             fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         let price = OwnedCardPrice(cardId: card.id, status: .priced, price: priced, valuation: nil)
-        let model = TCGCardDetailScreenModel(card: .init(card: card, price: price, imageURL: nil))
+        let model = TCGCardDetailScreenModel(
+            card: .init(card: card, price: price, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
+        )
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -390,7 +406,9 @@ struct TCGCardDetailScreenSnapshotTests {
             fetchedAtText: "Jun 15, 2025 at 3:06 PM"
         )
         let price = OwnedCardPrice(cardId: card.id, status: .noPrice, price: priced, valuation: nil)
-        let model = TCGCardDetailScreenModel(card: .init(card: card, price: price, imageURL: nil))
+        let model = TCGCardDetailScreenModel(
+            card: .init(card: card, price: price, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
+        )
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -423,7 +441,9 @@ struct TCGCardDetailScreenSnapshotTests {
             card: .init(
                 card: card,
                 price: .init(cardId: card.id, status: .unavailable, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         )
     }
@@ -434,7 +454,7 @@ struct TCGCardDetailScreenSnapshotTests {
             status == .priced
             ? PreviewTCGCardsClient.price(for: card)
             : OwnedCardPrice(cardId: card.id, status: status, price: nil, valuation: nil)
-        return .init(card: .init(card: card, price: price, imageURL: nil))
+        return .init(card: .init(card: card, price: price, imageURL: nil, contentHash: nil, searchIdentifiers: nil))
     }
 
     private func makeScreen(

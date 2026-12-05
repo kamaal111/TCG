@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "marker": "(?:[#＃№]\\s*|[NＮnｎ][OＯoｏ](?:[.．]\\s*|\\s+))",
+  "numberPair": "([0-9]+)([\\s\\p{P}]+)([0-9]+)",
+  "pokemon": {
+    "markedRules": ["pair", "printed", "collector"],
+    "collector": "^[A-Z]*[0-9]+[A-Z]?$",
+    "printed": "^[A-Z]*[0-9]+\\/[A-Z]*[0-9]+$",
+    "promo": "^([A-Z]*[0-9]+)\\/([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)$",
+    "setCode": "^(?:[a-z]{1,4}[0-9][a-z0-9]*|mep)(?:_[a-z]{2})?$",
+    "pair": { "separator": "/" },
+    "promoExpansions": {
+      "ADV-P": "advp_ja",
+      "BW-P": "bwp_ja",
+      "DP-P": "dpp_ja",
+      "DPT-P": "ptp_ja",
+      "L-P": "lp_ja",
+      "M-P": "mp_ja",
+      "PCG-P": "pcgp_ja",
+      "S-P": "swshp_ja",
+      "SM-P": "smp_ja",
+      "SV-P": "svp_ja",
+      "XY-P": "xyp_ja"
+    }
+  },
+  "onePiece": {
+    "markedRules": ["pair", "printed"],
+    "provider": "^(?:[A-Z]{2}[0-9]{2}|P)-[0-9]{3}$",
+    "printed": "^(?:[A-Z]+[0-9]+|P)-[0-9]{3}$",
+    "pair": { "prefix": "OP", "setWidth": 2, "cardWidth": 3, "separator": "-" }
+  }
+}

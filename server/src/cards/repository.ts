@@ -37,6 +37,7 @@ export interface CardRepository {
       rarities?: string[];
       collection_id?: string;
       query?: string;
+      catalogMatches?: Readonly<{ pricingIds: readonly string[]; qualifier: string }>;
       tag_id?: string;
       include_filter_options?: boolean;
       backfillEnglishAliases?: boolean;

@@ -54,6 +54,45 @@ struct TCGOfflineCollectionClientTests {
         #expect(request.headerFields[.ifNoneMatch] == "\"previous\"")
     }
 
+    @Test func `Searches a downloaded Pokémon by catalog set code and promo alias after reopening`() async throws {
+        let shiftry = shiftryOwnedCardJSON.dropLast()
+        let pikachu =
+            shiftryOwnedCardJSON
+            .replacingOccurrences(
+                of: "00000000-0000-4000-8000-000000000001",
+                with: "00000000-0000-4000-8000-000000000002"
+            )
+            .replacingOccurrences(of: "ダーテング", with: "ピカチュウ")
+            .replacingOccurrences(of: "Shiftry", with: "Pikachu")
+            .replacingOccurrences(of: "072/071", with: "265")
+            .dropLast()
+        let transport = OfflineTransport(
+            status: .ok,
+            response: """
+                {"cards":[\(shiftry),
+                  "search_identifiers":[{"set_ids":["sv5m_ja"],"collector_number":"72","printed_number":"072/071"}]
+                },\(pikachu),
+                  "search_identifiers":[{"set_ids":["swshp_ja"],"collector_number":"265","printed_number":"265"}]
+                }],"collections":[]}
+                """
+        )
+        let records = try await makeClient(transport).records([])
+        let downloaded = try #require(records.cards.first)
+        let reopened = try JSONDecoder().decode([CardWithPrice].self, from: JSONEncoder().encode(records.cards))
+        let setPrinting = try #require(reopened.first)
+        let promoPrinting = try #require(reopened.last)
+
+        #expect(reopened.count == 2)
+        #expect(setPrinting.matchesSearch("sv5m_ja #072/071"))
+        #expect(setPrinting.matchesSearch("sv5m 72"))
+        #expect(!setPrinting.matchesSearch("sv5m_en #072/071"))
+        #expect(promoPrinting.matchesSearch("265/S-P"))
+        #expect(promoPrinting.matchesSearch("swshp_ja 265/S-P"))
+        #expect(!promoPrinting.matchesSearch("sv5m_ja 265/S-P"))
+        #expect(!promoPrinting.matchesSearch("Shiftry 265/S-P"))
+        #expect(!downloaded.card.matchesSearch("sv5m_ja #072/071"))
+    }
+
     @Test func `Decodes the server account and sends only selected manifest entries`() async throws {
         let manifestBody = """
             {

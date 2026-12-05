@@ -4,6 +4,8 @@ import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import { requireSessionMiddleware } from '../../auth/module.ts';
+import { collectionCatalogQuery } from '../../card-pricing/catalog-query.ts';
+import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { searchSortDisplay, validateSearchSort } from '../../schemas/search-sort.ts';
@@ -58,11 +60,23 @@ const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
     const { game, set_name, illustrator, rarity, ...pagination } = c.req.valid('query');
 
     const repository = c.get('cardRepository');
+    const catalog = c.get('cardCatalog');
+    const pokemon = game == null || game === CARD_GAME_MAP.POKEMON;
+    const catalogQuery = pokemon && pagination.query != null ? collectionCatalogQuery(pagination.query) : undefined;
+
+    const catalogMatches =
+      catalogQuery != null && catalog != null
+        ? {
+            pricingIds: catalog.matchingPricingIds(CARD_GAME_MAP.POKEMON, catalogQuery.identifiers),
+            qualifier: catalogQuery.qualifier,
+          }
+        : undefined;
 
     const { cards, ...pageInfo } = await repository.listCollection({
       ...pagination,
       sortDisplay: await searchSortDisplay(c, pagination.sort),
       game,
+      catalogMatches,
       setNames: set_name ?? [],
       illustrators: illustrator ?? [],
       rarities: rarity,

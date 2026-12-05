@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import { ownedCardContentHash, serializeCardWithPrice } from './cards.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from '../../card-pricing/utils/pricing.ts';
 import type { Collection } from '../../collections/schemas/responses.ts';
 import type { HonoContext } from '../../context.ts';
@@ -21,19 +22,36 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
   ]);
 
   const presentation = display.isOk() ? display.value : c.get('forexService').displayContextWithoutRates();
+  const catalog = c.get('cardCatalog');
+
+  const pricingIds = new Set(
+    snapshot.cards.flatMap(({ owned }) => {
+      return owned.game === CARD_GAME_MAP.POKEMON &&
+        owned.pricingSource === PRICING_SOURCES.SCRYDEX_REAL &&
+        owned.pricingCardId != null
+        ? [owned.pricingCardId]
+        : [];
+    }),
+  );
+
+  const identifiers = catalog?.searchIdentifiers(CARD_GAME_MAP.POKEMON, [...pricingIds]);
 
   const cards = snapshot.cards.map(({ owned, price }) => {
     const cached = price != null ? serializePricedCard(owned.game, price, c.get('config').PUBLIC_BASE_URL) : undefined;
 
-    if (cached == null) {
-      return serializeCardWithPrice(
-        owned,
-        { card_id: owned.id, status: OWNED_CARD_PRICE_STATUSES.UNAVAILABLE },
-        presentation,
-      );
-    }
+    const priceFields =
+      cached != null
+        ? serializeOwnedCardPrice(owned.id, cached)
+        : ({ card_id: owned.id, status: OWNED_CARD_PRICE_STATUSES.UNAVAILABLE } as const);
 
-    return serializeCardWithPrice(owned, serializeOwnedCardPrice(owned.id, cached), presentation);
+    const searchIdentifiers =
+      owned.game === CARD_GAME_MAP.POKEMON &&
+      owned.pricingSource === PRICING_SOURCES.SCRYDEX_REAL &&
+      owned.pricingCardId != null
+        ? identifiers?.get(owned.pricingCardId)
+        : undefined;
+
+    return { ...serializeCardWithPrice(owned, priceFields, presentation), search_identifiers: searchIdentifiers };
   });
 
   const cardContentHashes = new Map(snapshot.cards.map(({ owned }) => [owned.id, ownedCardContentHash(owned)]));
@@ -47,7 +65,8 @@ export function offlineEntriesFor(records: Awaited<ReturnType<typeof readOffline
       kind: 'card' as const,
       id: card.id,
       hash: hashOfflineRecord(card),
-      content_hash: records.cardContentHashes.get(card.id),
+      // Browse-cached cards don't carry the offline search metadata.
+      content_hash: card.search_identifiers == null ? records.cardContentHashes.get(card.id) : undefined,
     })),
     ...records.collections.map(collection => ({
       kind: 'collection' as const,

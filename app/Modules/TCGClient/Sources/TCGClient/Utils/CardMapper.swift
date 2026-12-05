@@ -218,19 +218,27 @@ enum CardMapper {
                 card: card,
                 price: nil,
                 imageURL: details.value2.artworkUrl.flatMap(URL.init(string:)),
-                contentHash: details.value2.contentHash
+                contentHash: details.value2.contentHash,
+                searchIdentifiers: nil
             )
         }
     }
 
     static func makeCardWithPrice(
-        _ cardWithPrice: Components.Schemas.CardWithPrice
+        _ cardWithPrice: Components.Schemas.CardWithPrice,
+        searchIdentifiers: [CardSearchIdentifier]?
     ) -> Result<CardWithPrice, UUIDCodingError> {
         makeCard(cardWithPrice.value1)
             .flatMap { card in
                 PricedCardMapper.makeOwnedPrice(cardWithPrice.value2.price)
                     .map { price in
-                        CardWithPrice(card: card, price: price, imageURL: nil)
+                        CardWithPrice(
+                            card: card,
+                            price: price,
+                            imageURL: nil,
+                            contentHash: nil,
+                            searchIdentifiers: searchIdentifiers
+                        )
                     }
             }
     }

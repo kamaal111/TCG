@@ -17,12 +17,13 @@ import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
+import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
+import { parseCardNumberAlias } from '../card-search/query.ts';
 import type { HonoContext } from '../context.ts';
 import { decimalMicroUnits } from '../forex/conversion.ts';
 import { illustratorMatchKey } from '../schemas/illustrator-filter.ts';
 import { serializePage } from '../schemas/pagination.ts';
 import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
-import { parseCardNumberAlias } from '../utils/card-search-query.ts';
 import type { ChecklistQuery, SetCardDetailQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
 import {
   compareNameSortKeys,
@@ -38,7 +39,6 @@ import {
   type SearchSort,
 } from '../schemas/search-sort.ts';
 import { setPage } from './utils/pagination.ts';
-import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 
 interface ChecklistOrderInput {
   c: HonoContext;

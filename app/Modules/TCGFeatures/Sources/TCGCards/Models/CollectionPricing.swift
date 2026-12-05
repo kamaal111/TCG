@@ -71,7 +71,8 @@ final class CollectionPricing {
                 card: row.card.applyingPriceUpdate(update),
                 price: update.price,
                 imageURL: row.imageURL,
-                contentHash: row.contentHash
+                contentHash: row.contentHash,
+                searchIdentifiers: row.searchIdentifiers
             )
         }
     }

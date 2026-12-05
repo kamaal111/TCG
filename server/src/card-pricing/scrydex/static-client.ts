@@ -6,8 +6,8 @@ import {
 } from '@tcg/scrydex';
 import { ok } from 'neverthrow';
 
+import { matchesCardNumber, parseCardSearchQuery } from '../../card-search/query.ts';
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
-import { matchesCardNumber, parseCardSearchQuery } from '../../utils/card-search-query.ts';
 import type { PricingClient, PricingClientResult, PricingSearchResult } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {

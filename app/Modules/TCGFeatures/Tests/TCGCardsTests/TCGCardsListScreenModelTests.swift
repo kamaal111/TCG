@@ -12,7 +12,9 @@ struct TCGCardsListScreenModelTests {
     func `Downloaded cards can change and clear alphabetical order`() async {
         let feature = TCGCards(client: .preview(hasValidCredentials: true))
         let model = TCGCardsListScreenModel(preferences: nil)
-        let source = PreviewTCGCardsClient.sampleCards.map { CardWithPrice(card: $0, price: nil, imageURL: nil) }
+        let source = PreviewTCGCardsClient.sampleCards.map {
+            CardWithPrice(card: $0, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
+        }
         feature.useDownloadedCards(source)
         model.filterState.options.sort = .init(field: "name", direction: .ascending)
         await model.load(using: feature)
@@ -30,7 +32,13 @@ struct TCGCardsListScreenModelTests {
     func `Edit opens the saved card directly in the form`() {
         let model = TCGCardsListScreenModel(preferences: nil)
         let card = PreviewTCGCardsClient.sampleCards[1]
-        let priced = CardWithPrice(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil)
+        let priced = CardWithPrice(
+            card: card,
+            price: PreviewTCGCardsClient.price(for: card),
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
 
         model.showEdit(for: priced)
 

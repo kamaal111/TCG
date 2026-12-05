@@ -275,7 +275,9 @@ struct TCGCardsListScreenSnapshotTests {
                     price: allUnavailable || index == 0
                         ? OwnedCardPrice(cardId: card.id, status: .unavailable, price: nil, valuation: nil)
                         : PreviewTCGCardsClient.price(for: card),
-                    imageURL: nil
+                    imageURL: nil,
+                    contentHash: nil,
+                    searchIdentifiers: nil
                 )
             }
         return TCGCards(client: .preview(cardsOutcome: .successWithPrices(cards)))
