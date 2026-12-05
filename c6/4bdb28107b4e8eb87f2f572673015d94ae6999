@@ -1,0 +1,89 @@
+server/src/sets/service.ts
+  s_c9f947700a9659::t_cd7f26fc6eb5ad 181-182,214
+  s_c9f947700a9659::t_20c3cf77c49141 183-185,203
+  s_c9f947700a9659::t_aba91dfb9e40af 186
+  s_c9f947700a9659::t_201e72e408920d 187-188
+server/src/sets/checklist.ts
+  s_c9f947700a9659::t_20c3cf77c49141 181
+  s_c9f947700a9659::t_cd7f26fc6eb5ad 6,176,178-180,182-184,197,199
+server/src/cards/tests/list-cards.integration.test.ts
+  s_c9f947700a9659::t_9e9d0069bd8b71 35,44,52
+  s_c9f947700a9659::t_fd0e1515408eca 22-34,36-38,40-43,45-51
+  s_c9f947700a9659::t_a6b321f600625f 39
+app/Modules/TCGClient/Tests/TCGClientTests/TCGOfflineCollectionClientTests.swift
+  s_c9f947700a9659::t_9e9d0069bd8b71 24-27,29-43
+  s_c9f947700a9659::t_7ad44ba240a99e 28
+server/src/card-pricing/utils/identifiers.ts
+  s_c9f947700a9659::t_5715d0a70975fa 4-5
+server/src/utils/card-search-query.ts
+  s_c9f947700a9659::t_78c3587cfebbbf 67
+  s_c9f947700a9659::t_c1615006d789af 98,102,104,106
+  s_c9f947700a9659::t_a6b321f600625f 59,63,68,85-86,88-91
+  s_c9f947700a9659::t_5715d0a70975fa 2-7,10-12,14,17,41,51,60-62,64-66,69-84,92-93
+  s_c9f947700a9659::t_cd7f26fc6eb5ad 95-97,99
+  s_c9f947700a9659::t_08ff73fe94c0de 94
+packages/drizzle-extensions/src/postgres.ts
+  s_c9f947700a9659::t_c1615006d789af 180-187
+server/src/card-pricing/scrydex/query.ts
+  s_c9f947700a9659::t_c1615006d789af 3,85-86
+server/src/persistence/sqlite/card-catalog.ts
+  s_c9f947700a9659::t_78c3587cfebbbf 125-127,403
+  s_c9f947700a9659::t_c1615006d789af 124,465
+server/src/card-pricing/scrydex/static-client.ts
+  s_c9f947700a9659::t_a6b321f600625f 30,58,179,182,198
+  s_c9f947700a9659::t_fd0e1515408eca 180-181
+  s_c9f947700a9659::t_20c3cf77c49141 10,22,177-178,196-197,199-206,221
+server/src/persistence/postgres/card-list-filters.ts
+  s_c9f947700a9659::t_c1615006d789af 59,67-69,71-73,75,80-82,85,87,96,113
+  s_c9f947700a9659::t_cd7f26fc6eb5ad 19,57-58,60-66,70,74,76-79,83,86,88,92-95,97-98
+  s_c9f947700a9659::t_fd0e1515408eca 2-9,84,89-91
+server/src/card-pricing/catalog-query.ts
+  s_c9f947700a9659::t_78c3587cfebbbf 4-10,37,46,56-57,75,79,82
+  s_c9f947700a9659::t_c1615006d789af 2,36
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_c9f947700a9659::t_8d2821364e531a 101-104,106-107,109-111
+  s_c9f947700a9659::t_9e9d0069bd8b71 87,114
+  s_c9f947700a9659::t_201e72e408920d 78
+  s_c9f947700a9659::t_aba91dfb9e40af 105,108,163,165-166,170
+  s_c9f947700a9659::t_fd0e1515408eca 73-77,79-86,88-96,98-100,112-113
+  s_c9f947700a9659::t_fa4c5b69b43328 97
+server/src/sets/tests/sets.integration.test.ts
+  s_c9f947700a9659::t_9e9d0069bd8b71 506-514
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_c9f947700a9659::t_d4294c644659f9 235
+  s_c9f947700a9659::t_9e9d0069bd8b71 196-199
+app/Modules/TCGClient/Sources/TCGClient/Models/CardNumberSearch.swift
+  s_c9f947700a9659::t_c2ea2be8d1f6f7 1-15,18,20-29,33-34,36,38-39,68-98
+  s_c9f947700a9659::t_201e72e408920d 44-45
+  s_c9f947700a9659::t_fa4c5b69b43328 31-32
+  s_c9f947700a9659::t_c4142a46362f22 16-17,19,30,35,37,40-43,46-67
+server/src/card-pricing/tests/query.test.ts
+  s_c9f947700a9659::t_a6b321f600625f 48
+  s_c9f947700a9659::t_c1615006d789af 1,50
+  s_c9f947700a9659::t_471b84062a7fcd 34-47,51-68
+server/src/card-pricing/utils/query.ts
+  s_c9f947700a9659::t_c1615006d789af 2,21,48
+  s_c9f947700a9659::t_78c3587cfebbbf 44-47,49
+app/Modules/TCGClient/Sources/TCGClient/Models/Card.swift
+  s_c9f947700a9659::t_89cc41860810c2 79,81-89,94
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_c9f947700a9659::t_9e9d0069bd8b71 81
+  s_c9f947700a9659::t_d4294c644659f9 82-87
+  s_c9f947700a9659::t_fd0e1515408eca 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c64bdb28107b4e8eb87f2f572673015d94ae6999",
+  "prompts": {},
+  "sessions": {
+    "s_c9f947700a9659": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24660-aaa1-7fd0-a449-e58be70e71e7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
