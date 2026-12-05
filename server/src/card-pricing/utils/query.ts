@@ -1,5 +1,5 @@
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
-import { normalizeCardSearchQuery } from '../../utils/card-search-query.ts';
+import { parseCardSearchQuery } from '../../utils/card-search-query.ts';
 import { toISO8601String } from '../../utils/strings.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, type CardGame, type PricingSearchOptions } from '../types.ts';
@@ -18,7 +18,7 @@ export function buildSearchQuery(name: string, cardNumber: string): string {
 
 export function queryKey(game: CardGame, query: string, options: PricingSearchOptions): string {
   const cardVersion = game === CARD_GAME_MAP.POKEMON ? 'v6' : 'v5';
-  const cardQuery = normalizeCardSearchQuery(game, query);
+  const { alias, cardQuery } = parseCardSearchQuery(game, query);
 
   const includesIllustrator =
     options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR ||
@@ -41,7 +41,12 @@ export function queryKey(game: CardGame, query: string, options: PricingSearchOp
   const languageScope = selected.length ? `languages-v1|${selected.join(',')}|` : '';
   const rarityScope = scope != null ? `rarity-v1|${scope}|` : '';
 
-  return `${game}|${version}|${languageScope}${rarityScope}${normalized}`;
+  const identifierScope =
+    alias != null && alias.kind !== 'shorthand' && options.searchBy !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
+      ? 'marked-number-v1|'
+      : '';
+
+  return `${game}|${version}|${languageScope}${rarityScope}${identifierScope}${normalized}`;
 }
 
 export function todayUTC(): string {

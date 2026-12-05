@@ -78,6 +78,14 @@ integrationTest(
     expect(await search('OP02-122')).toEqual(
       rows.filter(row => row.game === 'one_piece' && row.cardNumber === 'OP02-122').map(row => row.id),
     );
+    expect(await search('No.02')).toEqual(rows.filter(row => row.game === 'pokemon').map(row => row.id));
+    expect(await search('#02/122')).toEqual(
+      rows
+        .filter(row => row.pricingCardId !== 'wrong-game')
+        .map(row => row.id)
+        .sort(),
+    );
+    expect(await search('#OP02-122')).toEqual(rows.filter(row => row.cardNumber === 'OP02-122').map(row => row.id));
   },
 );
 

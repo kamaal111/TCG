@@ -71,6 +71,48 @@ const config = ApplicationConfigSchema.parse({
 
 describe('Catalog search through the authenticated pricing API', () => {
   integrationTest(
+    'matches marked identifiers across games and applies card name and set constraints',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      feed.cards = [
+        { ...SHIFTRY, artist: 'Atsushi Furusawa' },
+        pokemonCard(SET_151, '72', '072/165', 'Tentacool', 'EN', undefined),
+        pokemonCard(SET_151, '172', '172/165', 'Shiftry', 'EN', undefined),
+        pokemonCard(SET_151, '73', '073/165', 'Number 72', 'EN', undefined),
+      ];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+      const allMatches = { searchBy: PRICING_SEARCH_MODE_MAP.ALL };
+
+      const collector = await page(search(app, '№０７２', 'pokemon', allMatches));
+      expect(collector.entries.map(card => card.card_number).sort()).toEqual(['072/071', '072/165']);
+      const named = await page(search(app, 'Shiftry No.072', 'pokemon', { ...allMatches, languages: 'ja' }));
+      expect(named.entries.map(card => card.card_number)).toEqual(['072/071']);
+      const printed = await page(search(app, 'sv5m_ja #072/071', 'pokemon'));
+      expect(printed.entries.map(card => card.card_number)).toEqual(['072/071']);
+      expect((await page(search(app, 'Wild Force #72', 'pokemon'))).entries).toEqual([]);
+      expect((await page(search(app, '#1 16', 'one_piece'))).entries.map(card => card.card_number)).toEqual([
+        'OP01-016',
+        'OP01-016',
+      ]);
+      expect((await page(search(app, '#72', 'one_piece'))).entries).toEqual([]);
+      expect(feed.metadataRequests).toBe(0);
+
+      const providerClient = createTestScrydexClient(async input => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        expect(url.searchParams.get('q')).toBe('name:"Shiftry" AND !number:72');
+
+        return Response.json({ data: [SHIFTRY], totalCount: 1 });
+      }, {});
+
+      const providerApp = createApp({ config, pricingClient: providerClient });
+      const fallback = await page(search(providerApp, 'Shiftry #072', 'pokemon'));
+      expect(fallback.entries.map(card => card.card_number)).toEqual(['072/071']);
+    },
+  );
+
+  integrationTest(
     'returns both Xerneas finishes and separates another set with the same number',
     async ({ createApp, user }) => {
       const feed = new CatalogTransport();
@@ -118,12 +160,14 @@ describe('Catalog search through the authenticated pricing API', () => {
     const search = searchAs(user.sessionToken);
     const options = { acceptLanguage: 'en-US' };
 
-    const first = await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, options));
+    const first = await page(search(app, '#012/028', CARD_GAME_MAP.POKEMON, options));
     assert(first.next_cursor != null);
-    const second = await page(search(app, '012/028', CARD_GAME_MAP.POKEMON, { ...options, cursor: first.next_cursor }));
+    const continuation = { ...options, cursor: first.next_cursor };
+    const second = await page(search(app, 'No. 012/028', CARD_GAME_MAP.POKEMON, continuation));
     expect(first.entries).toHaveLength(20);
     expect(second.entries).toHaveLength(1);
     expect(second.next_cursor).toBeNull();
+    expect((await search(app, '012/028', CARD_GAME_MAP.POKEMON, continuation)).status).toBe(400);
     expect([...first.entries, ...second.entries].map(card => card.display?.headline_text)).toEqual(
       Array(21).fill('$2.00–$8.00'),
     );

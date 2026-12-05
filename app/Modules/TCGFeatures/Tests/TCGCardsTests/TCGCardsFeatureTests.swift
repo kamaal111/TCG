@@ -193,7 +193,10 @@ struct TCGCardsFeatureTests {
         try await first.value.get()
         let matched = try #require(feature.cards.first)
         #expect(matched.card.cardNumber == "OP09-069")
-        #expect(!matched.card.matchesSearch("9 69"))
+        #expect(matched.card.matchesSearch("9 69"))
+        #expect(matched.card.matchesSearch("#9 69"))
+        #expect(matched.card.matchesSearch("#OP09-069"))
+        #expect(!matched.card.matchesSearch("#69"))
         #expect(await currency.save(.eur))
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
         #expect(feature.cards.map(\.card.id) == [matched.card.id])
@@ -229,7 +232,7 @@ struct TCGCardsFeatureTests {
 
         reopened.useDownloadedCards([matched])
         try await reopened.load(filters: filters).get()
-        #expect(reopened.cards.isEmpty)
+        #expect(reopened.cards.map(\.card.id) == [matched.card.id])
         let printed = CardListFilters(
             game: nil,
             setNames: [],

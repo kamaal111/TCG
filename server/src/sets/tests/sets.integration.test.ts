@@ -503,6 +503,15 @@ integrationTest(
         entries: [{ number: '32', printed_number: '32/30', owned: false }],
         next_cursor: null,
       });
+      const byMarkedNumber = await request(`${route}?${new URLSearchParams({ query: 'Oddish №032' })}`);
+      expect(byMarkedNumber.status).toBe(200);
+      expect(await byMarkedNumber.json()).toMatchObject({
+        entries: [{ number: '32', printed_number: '32/30' }],
+        next_cursor: null,
+      });
+      const wrongName = await request(`${route}?${new URLSearchParams({ query: 'Pikachu #32' })}`);
+      expect(wrongName.status).toBe(200);
+      expect(await wrongName.json()).toMatchObject({ entries: [], next_cursor: null });
       const blank = await request(`${route}?query=%20&cursor=${checklistCursor}`);
       expect(blank.status).toBe(200);
       expect(await blank.json()).toMatchObject({ entries: [{ number: '31' }, { number: '32' }], next_cursor: null });

@@ -121,8 +121,10 @@ function rarityPrintingIdentity() {
   );
 }
 
-function allTerms(terms: readonly string[]) {
-  const tokens = concatWithSpace(catalogPrintingTable.nameTokens, catalogPrintingTable.setTokens);
+function allTerms(terms: readonly string[], nameOnly: boolean) {
+  const tokens = nameOnly
+    ? catalogPrintingTable.nameTokens
+    : concatWithSpace(catalogPrintingTable.nameTokens, catalogPrintingTable.setTokens);
 
   return and(...terms.map(term => containsSpaceDelimitedTerm(tokens, term)));
 }
@@ -398,7 +400,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
     const printing = catalogPrintingTable;
     const gameMatches = eq(printing.game, game);
-    const identifierTermsMatch = allTerms(query.identifierTerms);
+    const identifierTermsMatch = allTerms(query.identifierTerms, query.identifierNameOnly);
 
     const exactCandidates = query.identifiers.map(identifier => {
       const setsMatch = identifier.sets.length === 0 ? undefined : jsonEachHasAny(printing.setIds, identifier.sets);
@@ -460,7 +462,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     );
 
     const exactName = query.terms.join(' ');
-    const exactText = allTerms(query.terms) ?? sqlInteger(1n);
+    const exactText = allTerms(query.terms, false) ?? sqlInteger(1n);
     const nameHits = query.terms.map(term => containsSpaceDelimitedTerm(printing.nameTokens, term));
 
     const scored = this.db.$with('scored').as(

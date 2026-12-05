@@ -76,13 +76,22 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     public let createdAt: Date
     public let updatedAt: Date
 
-    /// Searches the saved name, English alias, set, printed number, and illustrator using localized substring matching.
+    /// Also recognizes marked card numbers and game-specific number shorthand in downloaded collections.
     public func matchesSearch(_ query: String) -> Bool {
-        name.localizedStandardContains(query)
+        let number = CardNumberSearch(game: game, query: query)
+        if let number, number.kind != .shorthand {
+            return number.matches(cardNumber)
+                && (number.qualifier.isEmpty
+                    || name.localizedStandardContains(number.qualifier)
+                    || englishSearchAlias?.localizedStandardContains(number.qualifier) == true)
+        }
+
+        return name.localizedStandardContains(query)
             || englishSearchAlias?.localizedStandardContains(query) == true
             || setName.localizedStandardContains(query)
             || cardNumber.localizedStandardContains(query)
             || illustrator?.localizedStandardContains(query) == true
+            || (number?.qualifier.isEmpty == true && number?.matches(cardNumber) == true)
     }
 
     public init(

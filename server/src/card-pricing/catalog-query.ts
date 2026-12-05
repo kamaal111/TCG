@@ -1,10 +1,14 @@
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
-import { normalizeCardSearchQuery } from '../utils/card-search-query.ts';
+import { parseCardSearchQuery } from '../utils/card-search-query.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
-import { normalizeCollectorNumber, pokemonPrintedNumber, pokemonSetAndNumber } from './utils/identifiers.ts';
+import {
+  normalizeCollectorNumber,
+  ONE_PIECE_PRINTED_NUMBER,
+  POKEMON_COLLECTOR_NUMBER,
+  pokemonPrintedNumber,
+  pokemonSetAndNumber,
+} from './utils/identifiers.ts';
 import { normalizeCardNumber } from './utils/query.ts';
-
-const ONE_PIECE_CATALOG_NUMBER = /^(?:[A-Z]+\d+|P)-\d{3}$/;
 
 export function catalogTerms(value: string): string[] {
   const normalized = value
@@ -29,7 +33,8 @@ export interface CatalogIdentifier {
 }
 
 export function buildCatalogQuery(game: CardGame, query: string) {
-  const cardQuery = normalizeCardSearchQuery(game, query);
+  const { alias, cardQuery } = parseCardSearchQuery(game, query);
+  const marked = alias != null && alias.kind !== 'shorthand';
   const words = cardQuery.trim().split(/\s+/);
   const last = normalizeCardNumber(words.at(-1) ?? '');
   const terms = catalogTerms(cardQuery);
@@ -38,7 +43,7 @@ export function buildCatalogQuery(game: CardGame, query: string) {
   let requireIdentifier = false;
   let identifierTerms = catalogTerms(words.slice(0, -1).join(' '));
 
-  if (game === CARD_GAME_MAP.ONE_PIECE && ONE_PIECE_CATALOG_NUMBER.test(last)) {
+  if (game === CARD_GAME_MAP.ONE_PIECE && ONE_PIECE_PRINTED_NUMBER.test(last)) {
     identifiers.push(
       { field: CATALOG_IDENTIFIER_FIELD_MAP.PRINTED, value: last, sets: [] },
       { field: CATALOG_IDENTIFIER_FIELD_MAP.PROVIDER, value: last, sets: [] },
@@ -48,7 +53,8 @@ export function buildCatalogQuery(game: CardGame, query: string) {
 
   if (game === CARD_GAME_MAP.POKEMON) {
     const printed = pokemonPrintedNumber(last);
-    const sets = pokemonSetAndNumber(words)?.expansionIds ?? [];
+    const setTerms = marked ? [alias.prefix, alias.number] : words;
+    const sets = pokemonSetAndNumber(setTerms)?.expansionIds ?? [];
 
     if (sets.length > 0) {
       identifierTerms = [];
@@ -66,12 +72,12 @@ export function buildCatalogQuery(game: CardGame, query: string) {
           sets: [promoSet],
         });
       }
-    } else if (/^[A-Z]*\d+[A-Z]?$/i.test(last)) {
+    } else if (POKEMON_COLLECTOR_NUMBER.test(last)) {
       identifiers.push({ field: CATALOG_IDENTIFIER_FIELD_MAP.COLLECTOR, value: normalizeCollectorNumber(last), sets });
     }
 
-    requireIdentifier = printed != null || sets.length > 0;
+    requireIdentifier = marked || printed != null || sets.length > 0;
   }
 
-  return { terms, illustratorTerms, identifiers, identifierTerms, requireIdentifier };
+  return { terms, illustratorTerms, identifiers, identifierTerms, requireIdentifier, identifierNameOnly: marked };
 }

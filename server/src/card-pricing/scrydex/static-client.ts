@@ -7,7 +7,7 @@ import {
 import { ok } from 'neverthrow';
 
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
-import { normalizeCardSearchQuery } from '../../utils/card-search-query.ts';
+import { matchesCardNumber, parseCardSearchQuery } from '../../utils/card-search-query.ts';
 import type { PricingClient, PricingClientResult, PricingSearchResult } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {
@@ -19,6 +19,7 @@ import {
   PRICING_SOURCES,
 } from '../types.ts';
 import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
+import { pokemonSetAndNumber } from '../utils/identifiers.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
 import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
@@ -26,7 +27,7 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
   [CARD_GAME_MAP.POKEMON]: [
     {
       id: 'crown-zenith-GG69',
-      expansion: { name: 'Crown Zenith' },
+      expansion: { id: 'swsh12pt5gg', name: 'Crown Zenith' },
       name: 'Giratina VSTAR',
       artist: 'Akira Egawa',
       language_code: 'EN',
@@ -54,7 +55,7 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
     },
     {
       id: 'sv3pt5-199',
-      expansion: { name: '151' },
+      expansion: { id: 'sv3pt5', name: '151' },
       name: 'Charizard ex',
       language_code: 'EN',
       number: '199',
@@ -173,7 +174,12 @@ export class StaticScrydexClient implements PricingClient {
       return ok(emptySearchResult());
     }
 
-    const cardQuery = normalizeCardSearchQuery(game, query);
+    const { cardQuery, alias } = parseCardSearchQuery(game, query);
+    const marked = alias != null && alias.kind !== 'shorthand';
+
+    const selectedSet =
+      marked && game === CARD_GAME_MAP.POKEMON ? pokemonSetAndNumber([alias.prefix, alias.number]) : undefined;
+
     const cardTerms = cardQuery.trim().toLowerCase().split(/\s+/);
     const illustratorTerms = normalized.split(/\s+/);
 
@@ -187,6 +193,17 @@ export class StaticScrydexClient implements PricingClient {
       const artistMatches = () => includesTerms(IllustratorNameSchema.catch('').parse(card.artist), illustratorTerms);
 
       const cardMatches = () => {
+        if (marked) {
+          const number = alias.kind === 'collector' ? card.number : (card.printed_number ?? card.number);
+
+          const matchesQualifier =
+            selectedSet != null
+              ? selectedSet.expansionIds.includes(String(card.expansion?.id).toLowerCase())
+              : String(card.name).toLowerCase().includes(alias.prefix.toLowerCase());
+
+          return matchesQualifier && matchesCardNumber(alias, String(number));
+        }
+
         return includesTerms(`${String(card.name)} ${String(card.number)} ${String(card.printed_number)}`, cardTerms);
       };
 
@@ -201,7 +218,7 @@ export class StaticScrydexClient implements PricingClient {
     });
 
     const rawCards =
-      matches.length > 0 || options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
+      matches.length > 0 || marked || options.searchBy === PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
         ? matches
         : [makeSyntheticCard(game, cardQuery)];
 

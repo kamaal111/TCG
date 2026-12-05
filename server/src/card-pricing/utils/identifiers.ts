@@ -1,6 +1,8 @@
 import promoExpansionBySuffix from './promo-expansion-by-suffix.json' with { type: 'json' };
 
 export const ONE_PIECE_CARD_NUMBER = /^(?:[A-Z]{2}\d{2}|P)-\d{3}$/i;
+export const ONE_PIECE_PRINTED_NUMBER = /^(?:[A-Z]+\d+|P)-\d{3}$/i;
+export const POKEMON_COLLECTOR_NUMBER = /^[A-Z]*\d+[A-Z]?$/i;
 
 const POKEMON_EXPANSION_ID = /^(?:[a-z]{1,4}\d[a-z0-9]*|mep)(?:_[a-z]{2})?$/i;
 

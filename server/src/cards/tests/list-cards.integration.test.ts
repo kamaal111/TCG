@@ -20,6 +20,37 @@ import { CardsListResponseSchema } from '../schemas/responses.ts';
 
 describe('List cards integration', () => {
   integrationTest(
+    'finds marked numbers and card names in saved collection cards',
+    async ({ db, app, user, authenticatedHeaders: headers }) => {
+      const owned = { userId: user.userId, game: 'pokemon', setName: 'Test set' } as const;
+      await db.insert(card).values([
+        { ...owned, name: 'Pikachu', cardNumber: 'No.025' },
+        { ...owned, name: 'Pikachu', cardNumber: '025/165' },
+        { ...owned, name: 'Pikachu', cardNumber: 'No.250' },
+        { ...owned, name: 'Rattata', cardNumber: '25' },
+        { ...owned, name: 'Literal #Rare', cardNumber: '1' },
+        { ...owned, name: 'One Piece card', cardNumber: 'OP09-069', game: 'one_piece' },
+        { ...owned, name: 'Wrong game', cardNumber: '25', game: 'one_piece' },
+      ]);
+
+      const search = async (query: string) => {
+        const response = await app.request(`${LIST_CARDS_ROUTE_PATH}?${new URLSearchParams({ query })}`, { headers });
+        expect(response.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await response.json())
+          .entries.map(entry => entry.card_number)
+          .sort();
+      };
+
+      expect(await search('Ｎｏ．０２５')).toEqual(['025/165', '25', 'No.025']);
+      expect(await search('Pikachu #25')).toEqual(['025/165', 'No.025']);
+      expect(await search('#025/165')).toEqual(['025/165']);
+      expect(await search('#9 69')).toEqual(['OP09-069']);
+      expect(await search('#Rare')).toEqual(['1']);
+    },
+  );
+
+  integrationTest(
     'matches shorthand by each card’s game in an unfiltered collection',
     async ({ db, app, user, authenticatedHeaders: headers }) => {
       const cards = await db

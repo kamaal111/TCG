@@ -178,9 +178,14 @@ export class SetsService {
     const rarityScope = rarityCursorScope(rarity);
     const selectedRarities = new Set(rarity);
     const selectedIllustrators = new Set(illustrator?.map(illustratorMatchKey));
-    const search = normalizeSetSearch(query ?? '');
-    const alias = parseCardNumberAlias(game, search);
-    const inferredNumber = alias?.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
+    const rawQuery = query ?? '';
+    const search = normalizeSetSearch(rawQuery);
+    const rawAlias = parseCardNumberAlias(game, rawQuery);
+    const marked = rawAlias != null && rawAlias.kind !== 'shorthand';
+    const alias = marked ? rawAlias : parseCardNumberAlias(game, search);
+
+    const inferredNumber =
+      alias?.kind === 'shorthand' && alias.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
 
     const scopeParts = [
       'checklist',
@@ -195,6 +200,7 @@ export class SetsService {
         ? []
         : [['illustrator', crypto.hash('sha256', JSON.stringify([...selectedIllustrators].sort()))]]),
       ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
+      ...(marked ? [['marked-number', rawAlias.kind, rawAlias.prefix, rawAlias.number]] : []),
       ...(inferredNumber != null ? [['number', inferredNumber]] : []),
     ];
 
@@ -205,7 +211,7 @@ export class SetsService {
         (selectedRarities.size === 0 || (printing.rarity != null && selectedRarities.has(printing.rarity))) &&
         (selectedIllustrators.size === 0 ||
           (printing.illustrator != null && selectedIllustrators.has(illustratorMatchKey(printing.illustrator)))) &&
-        matchesChecklistCard(slot, printing, search, inferredNumber)
+        matchesChecklistCard(slot, printing, search, alias)
       );
     };
 
