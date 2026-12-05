@@ -309,7 +309,7 @@ struct TCGCollectionsSnapshotTests {
         }
     }
 
-    @Test func `Renders search and view controls above filtered collection list results`() async throws {
+    @Test func `Renders search and view controls with filtered collection list results`() async throws {
         let context = try await CollectionTestFixtures.selectedContext()
         let collection = try #require(context.collections.selected)
         context.collections.setView(.list, for: collection.id)

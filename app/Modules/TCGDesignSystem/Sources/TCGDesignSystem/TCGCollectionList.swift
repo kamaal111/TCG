@@ -228,14 +228,10 @@ public struct TCGCollectionList<
         }
     }
 
-    private var searchFocus: FocusState<Bool>.Binding { search?.focus ?? $defaultSearchFocus }
-
-    @ViewBuilder
-    private var searchField: some View {
-        if let search {
-            TCGSearchKeyboardScope(focus: searchFocus) {
-                TCGCollectionSearchField(search: search, focus: searchFocus)
-            }
+    private func searchField(_ search: TCGCollectionSearch<HelpContent>) -> some View {
+        let focus = search.focus ?? $defaultSearchFocus
+        return TCGSearchKeyboardScope(focus: focus) {
+            TCGCollectionSearchField(search: search, focus: focus)
         }
     }
 
@@ -265,19 +261,51 @@ public struct TCGCollectionList<
         if let alternate {
             alternate
         } else {
+            listWithSearch
+        }
+    }
+
+    @ViewBuilder
+    private var listWithSearch: some View {
+        if let search {
+            #if os(macOS)
+                VStack(spacing: 0) {
+                    searchField(search)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 24)
+                        .padding(.bottom, filterSpacing)
+                    list
+                }
+            #else
+                if #available(iOS 26, *) {
+                    list.safeAreaBar(edge: .bottom, spacing: 0) {
+                        bottomSearchBar(search)
+                    }
+                } else {
+                    list.safeAreaInset(edge: .bottom, spacing: 0) {
+                        bottomSearchBar(search)
+                    }
+                }
+            #endif
+        } else {
             list
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: filterSpacing) {
-            searchField
-            controls
+    #if os(iOS)
+        private func bottomSearchBar(_ search: TCGCollectionSearch<HelpContent>) -> some View {
+            searchField(search)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
         }
-        .environment(\.tcgCompactCollectionFilters, true)
-        #if os(iOS)
-            .buttonStyle(.borderless)
-        #endif
+    #endif
+
+    private var filters: some View {
+        controls
+            .environment(\.tcgCompactCollectionFilters, true)
+            #if os(iOS)
+                .buttonStyle(.borderless)
+            #endif
     }
 
     @ViewBuilder
@@ -296,8 +324,8 @@ public struct TCGCollectionList<
     private var scrollView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: filterSpacing) {
-                if search != nil || controls != nil {
-                    header
+                if controls != nil {
+                    filters
                         #if os(iOS)
                             .padding(.horizontal, 16)
                         #endif
@@ -307,7 +335,8 @@ public struct TCGCollectionList<
                 }
             }
             #if os(macOS)
-                .padding(24)
+                .padding([.horizontal, .bottom], 24)
+                .padding(.top, search == nil ? 24 : 0)
             #else
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
@@ -338,8 +367,8 @@ public struct TCGCollectionList<
     #if os(iOS)
         private var rowList: some View {
             List {
-                if search != nil || controls != nil {
-                    header
+                if controls != nil {
+                    filters
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: filterSpacing, trailing: 16))
                         .listRowSeparator(.hidden)
                 }
