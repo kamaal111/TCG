@@ -213,10 +213,13 @@ enum ScreenTestQueue {
             controller = UIViewController()
             super.init()
 
-            // UIKit controls also resolve appearance through their window.
-            // Pin it before mounting so host settings cannot change their symbols.
+            // UIKit controls resolve appearance through their window.
             window.traitOverrides.userInterfaceStyle = traits.userInterfaceStyle
             window.traitOverrides.activeAppearance = traits.activeAppearance
+            if !includesPresentation {
+                // Standalone toolbar symbols use the synthetic device's text size.
+                window.traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
+            }
             controller.view.backgroundColor = .clear
             controller.view.frame = window.bounds
             hosting.view.frame = window.bounds
