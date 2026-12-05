@@ -17,21 +17,30 @@ struct TCGSearchFilters: View {
     var body: some View {
         TCGSortFilterControls(
             summary: filterSummary,
-            controls: [
-                .game(selection: $gameSelection),
-                .languages(for: game, selection: $languages),
-                .rarity(available: availableRarities, selection: $rarity),
-                .setNames(choices: availableSetNames, selection: $setNames),
-                .searchMode(for: game, selection: $mode),
-            ]
+            controls: filterControls
         )
     }
 
-    private var filterSummary: [Text] {
-        var summary = [
-            TCGSortFilterControls.gameLabel(gameSelection),
-            TCGSortFilterControls.languageSummary(for: languages, game: game),
+    private var showsLanguageFilter: Bool {
+        ClientCardLanguage.supported(for: game).count > 1
+    }
+
+    private var filterControls: [TCGSortFilterControls.Control] {
+        let languageControls: [TCGSortFilterControls.Control] =
+            showsLanguageFilter
+            ? [.languages(for: game, selection: $languages)] : []
+        return [.game(selection: $gameSelection)] + languageControls + [
+            .rarity(available: availableRarities, selection: $rarity),
+            .setNames(choices: availableSetNames, selection: $setNames),
+            .searchMode(for: game, selection: $mode),
         ]
+    }
+
+    private var filterSummary: [Text] {
+        var summary = [TCGSortFilterControls.gameLabel(gameSelection)]
+        if showsLanguageFilter {
+            summary.append(TCGSortFilterControls.languageSummary(for: languages, game: game))
+        }
         if game == .pokemon { summary.append(TCGSortFilterControls.searchModeLabel(mode)) }
         if !setNames.isEmpty { summary.append(TCGSortFilterControls.setSummary(for: setNames)) }
         if let rarities = TCGSortFilterControls.selectedNamesSummary(for: rarity.labels) {
