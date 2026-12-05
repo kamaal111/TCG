@@ -31,10 +31,12 @@ The syntax check runs automatically through `just lint`, `just format-check-app`
 `@kamaal111/kamaal-quality-config` through `pnpm exec kqc swift-lint app`.
 Its regression tests are maintained in the shared package.
 
-The app also runs `DefaultArgumentLint`, `SetterAccessLint`, and
-`SwitchAssignmentLint`. Use `private(set)` whenever a declaration specifies
-setter access. Assign a switch expression directly when every branch only
-assigns to the same target. Use `just test-swift-lint` to run the rules' tests.
+The shared checker requires `private(set)` whenever a declaration specifies
+setter access. It also checks that you assign a switch expression directly when
+every branch only assigns to the same target.
+
+The app also runs the local `DefaultArgumentLint` and `OneViewPerFileLint`
+checkers. Use `just test-swift-lint` to run their regression tests.
 
 `just format-app` and `just format-check-app` use the installed package's
 `swift-format.json` explicitly, keeping formatting consistent across apps.

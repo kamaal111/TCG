@@ -206,7 +206,7 @@ export class PostgresCollectionSlotRepository {
       }
 
       const selected = first.explicitHome
-        ? homes.filter(slot => (slot.unfiled ? null : slot.collection) === first.card.collectionId)
+        ? homes.filter(slot => (!slot.unfiled ? slot.collection : null) === first.card.collectionId)
         : homes;
 
       for (const [index, entry] of entries.entries()) {
@@ -216,7 +216,7 @@ export class PostgresCollectionSlotRepository {
           break;
         }
 
-        placements.set(entry.card.id, match.unfiled ? null : match.collection);
+        placements.set(entry.card.id, !match.unfiled ? match.collection : null);
         changed.push({ id: match.id, cardId: entry.card.id, quantity: entry.quantity });
       }
     }

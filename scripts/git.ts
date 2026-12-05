@@ -55,8 +55,8 @@ export function gitLog<Output>(command: Command<Output>, options: LogOptions): O
     '--no-color',
     '--topo-order',
     `--format=${LOG_FORMATS[options.format]}`,
-    ...(options.limit === undefined ? [] : [`--max-count=${options.limit}`]),
-    ...(options.skip === undefined ? [] : [`--skip=${options.skip}`]),
+    ...(options.limit !== undefined ? [`--max-count=${options.limit}`] : []),
+    ...(options.skip !== undefined ? [`--skip=${options.skip}`] : []),
     options.range,
     '--',
   ]);

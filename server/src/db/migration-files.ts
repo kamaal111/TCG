@@ -75,7 +75,7 @@ export function migrationMeta(migration: Migration, sql: string): MigrationMeta 
     hash: migration.hash,
     folderMillis: migration.timestamp,
     bps: true,
-    sql: sql === '' ? [] : sql.split('--> statement-breakpoint'),
+    sql: sql !== '' ? sql.split('--> statement-breakpoint') : [],
   };
 }
 

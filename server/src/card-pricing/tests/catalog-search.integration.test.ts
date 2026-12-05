@@ -692,16 +692,16 @@ describe('Catalog search through the authenticated pricing API', () => {
             {
               name: 'foil',
               prices:
-                index === 1
-                  ? []
-                  : [
+                index !== 1
+                  ? [
                       {
                         type: SCRYDEX_PRICE_TYPE_MAP.RAW,
                         condition: SCRYDEX_RAW_CONDITION_MAP.NEAR_MINT,
                         currency: 'USD',
                         low: index + 2.5,
                       },
-                    ],
+                    ]
+                  : [],
             },
           ],
         };

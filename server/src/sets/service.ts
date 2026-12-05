@@ -196,10 +196,10 @@ export class SetsService {
       ...(individual ? [view] : []),
       ...(usesCatalogOrder && descending ? [SORT_DIRECTION_MAP.DESCENDING] : []),
       ...(rarityScope != null ? [rarityScope] : []),
-      ...(selectedIllustrators.size === 0
-        ? []
-        : [['illustrator', crypto.hash('sha256', JSON.stringify([...selectedIllustrators].sort()))]]),
-      ...(search === '' ? [] : [['query', crypto.hash('sha256', search)]]),
+      ...(selectedIllustrators.size > 0
+        ? [['illustrator', crypto.hash('sha256', JSON.stringify([...selectedIllustrators].sort()))]]
+        : []),
+      ...(search !== '' ? [['query', crypto.hash('sha256', search)]] : []),
       ...(marked ? [['marked-number', rawAlias.kind, rawAlias.prefix, rawAlias.number]] : []),
       ...(inferredNumber != null ? [['number', inferredNumber]] : []),
     ];

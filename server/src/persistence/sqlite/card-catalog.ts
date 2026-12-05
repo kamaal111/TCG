@@ -506,9 +506,8 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     });
 
     const textCandidates =
-      !cardSearch || query.requireIdentifier || query.terms.length === 0
-        ? []
-        : [
+      cardSearch && !query.requireIdentifier && query.terms.length > 0
+        ? [
             this.db
               .select({
                 id: expression<number>(catalogFtsTable.rowId).as('id'),
@@ -516,7 +515,8 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
               })
               .from(catalogFtsTable)
               .where(ftsMatch(catalogFtsTable, toFtsQuery(query.terms))),
-          ];
+          ]
+        : [];
 
     const illustratorCandidates =
       game === CARD_GAME_MAP.POKEMON &&

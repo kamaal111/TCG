@@ -172,9 +172,8 @@ export class PostgresCardTagRepository {
     }
 
     const rows =
-      selections.length === 0
-        ? []
-        : await tx
+      selections.length > 0
+        ? await tx
             .select({ ...tagFields, nameKey: cardTag.nameKey })
             .from(cardTag)
             .where(
@@ -186,7 +185,8 @@ export class PostgresCardTagRepository {
                 ),
               ),
             )
-            .orderBy(cardTag.nameKey);
+            .orderBy(cardTag.nameKey)
+        : [];
 
     return {
       byId: new Map(rows.map(({ nameKey: _key, ...tag }) => [tag.id, tag])),

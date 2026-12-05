@@ -58,7 +58,7 @@ export function catalogPrintings(
 ): CatalogPrinting[] {
   const metadata = CardSchema.parse(raw);
   const translatedName = readEnglishSearchAlias({ game, pricingSource: source, raw });
-  const names = [metadata.name, ...(translatedName == null ? [] : [translatedName])];
+  const names = [metadata.name, ...(translatedName != null ? [translatedName] : [])];
   const nameTokens = [...new Set(names.flatMap(catalogTerms))];
 
   const { records } = normalizeScrydexSearch(game, [raw], {

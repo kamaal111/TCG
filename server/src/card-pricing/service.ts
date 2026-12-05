@@ -374,7 +374,7 @@ export class CardPricingService {
       compactMap(entries, entry => {
         const key = entry.card.printing_key;
 
-        return prices.has(key) ? undefined : ([key, entry] as const);
+        return !prices.has(key) ? ([key, entry] as const) : undefined;
       }),
     );
 
