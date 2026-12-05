@@ -7,6 +7,7 @@ import { integrationTest } from './fixtures.ts';
 import { createTestCollection, readCollection, saveLayout } from './utils.ts';
 import { createTestCard, validCardPayload } from '../../cards/tests/utils.ts';
 import { card, cardPurchaseBatch } from '../../db/schema/cards.ts';
+import { COLLECTION_KIND_MAP } from '../kinds.ts';
 import { CollectionsSchema, CollectionSummarySchema } from '../schemas/responses.ts';
 
 integrationTest(
@@ -17,7 +18,11 @@ integrationTest(
       purchases: [{ condition: 'near_mint', quantity: 4, purchase_price: null, currency: null }],
     });
 
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
+
     const pageId = crypto.randomUUID();
 
     const layout = await saveLayout(app, headers, destination.id, {
@@ -37,7 +42,7 @@ integrationTest(
       pages: [{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }],
     });
 
-    expect(saved.pages).toEqual([{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }]);
+    expect(saved.pages).toMatchObject([{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }]);
     expect(saved.revision).toBe(layout.revision + 1);
     expect(await db.select().from(cardPurchaseBatch).where(eq(cardPurchaseBatch.cardId, entry.id))).toEqual(purchases);
     const [moved] = await db.select().from(card).where(eq(card.id, entry.id));
@@ -45,7 +50,7 @@ integrationTest(
     const reloaded = CollectionsSchema.parse(await (await app.request('/app-api/collections', { headers })).json());
     expect(reloaded.collections.find(collection => collection.is_unfiled)?.revision).toBe(unfiled.revision + 1);
     const unfiledLayout = await readCollection(app, headers, unfiled.id);
-    expect(unfiledLayout.pages.flatMap(page => page.slots)).toEqual([]);
+    expect(unfiledLayout.pages.flatMap(page => page.slots)).toMatchObject([]);
   },
 );
 
@@ -53,7 +58,12 @@ integrationTest(
   'rolls back membership and source placements when the requested quantity exceeds ownership',
   async ({ app, user, authenticatedHeaders: headers }) => {
     const entry = await createTestCard(app, user.sessionToken, validCardPayload);
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
+
     const listed = CollectionsSchema.parse(await (await app.request('/app-api/collections', { headers })).json());
     const unfiled = CollectionSummarySchema.parse(listed.collections.find(collection => collection.is_unfiled));
     const before = await readCollection(app, headers, unfiled.id);
@@ -79,7 +89,12 @@ integrationTest(
   'rejects stale layout saves before moving an unfiled entry',
   async ({ app, user, authenticatedHeaders: headers, db }) => {
     const entry = await createTestCard(app, user.sessionToken, validCardPayload);
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
+
     const latest = await saveLayout(app, headers, destination.id, { ...destination, pages: [] });
 
     const response = await app.request(`/app-api/collections/${destination.id}/layout`, {
@@ -103,10 +118,14 @@ integrationTest(
 integrationTest(
   'does not steal an entry that already belongs to a named collection',
   async ({ app, user, authenticatedHeaders: headers }) => {
-    const source = await createTestCollection(app, headers, { name: 'Favorites' });
+    const source = await createTestCollection(app, headers, { name: 'Favorites', kind: COLLECTION_KIND_MAP.REGULAR });
     const entry = await createTestCard(app, user.sessionToken, { ...validCardPayload, collection_id: source.id });
     const before = await readCollection(app, headers, source.id);
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const response = await app.request(`/app-api/collections/${destination.id}/layout`, {
       method: 'PUT',
@@ -130,7 +149,11 @@ integrationTest(
   async ({ app, createUser, authenticatedHeaders: headers }) => {
     const other = await createUser({});
     const entry = await createTestCard(app, other.sessionToken, validCardPayload);
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const response = await app.request(`/app-api/collections/${destination.id}/layout`, {
       method: 'PUT',
@@ -151,7 +174,10 @@ integrationTest(
 integrationTest(
   'requires the moved card to occupy a slot and validates its identifier',
   async ({ app, authenticatedHeaders: headers }) => {
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const missingSlot = await app.request(`/app-api/collections/${destination.id}/layout`, {
       method: 'PUT',
@@ -181,7 +207,11 @@ integrationTest(
   'requires authentication for an unfiled placement',
   async ({ app, user, authenticatedHeaders: headers }) => {
     const entry = await createTestCard(app, user.sessionToken, validCardPayload);
-    const destination = await createTestCollection(app, headers, { name: 'Favorites' });
+
+    const destination = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const response = await app.request(`/app-api/collections/${destination.id}/layout`, {
       method: 'PUT',

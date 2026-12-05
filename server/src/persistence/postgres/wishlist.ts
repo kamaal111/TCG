@@ -5,6 +5,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
+import { bumpCollections, lockCollections } from './collection-transactions.ts';
 import {
   cursorTimestamp,
   descendingPageAfter,
@@ -17,6 +18,7 @@ import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import type { Database } from '../../db/index.ts';
+import { binderPage, cardCollection, collectionSlot } from '../../db/schema/cards.ts';
 import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
 import type { ForexDisplayContext } from '../../forex/display.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
@@ -248,7 +250,30 @@ export class PostgresWishlistRepository implements WishlistRepository {
   }
 
   async remove(printingKey: string): Promise<void> {
-    await this.db.delete(wishlist).where(this.ownedPrinting(printingKey));
+    await this.db.transaction(async tx => {
+      await lockCollections(tx, this.identity);
+      const owner = this.identity.requireUserId();
+
+      const affected = await tx
+        .selectDistinct({ id: cardCollection.id })
+        .from(collectionSlot)
+        .innerJoin(binderPage, eq(binderPage.id, collectionSlot.pageId))
+        .innerJoin(cardCollection, eq(cardCollection.id, binderPage.collectionId))
+        .where(
+          and(
+            eq(cardCollection.userId, owner),
+            eq(collectionSlot.wishlistUserId, owner),
+            eq(collectionSlot.wishlistPrintingKey, printingKey),
+          ),
+        );
+
+      await tx.delete(wishlist).where(this.ownedPrinting(printingKey));
+      await bumpCollections(
+        tx,
+        this.identity,
+        affected.map(entry => entry.id),
+      );
+    });
   }
 
   private ownedPrinting(printingKey: string) {

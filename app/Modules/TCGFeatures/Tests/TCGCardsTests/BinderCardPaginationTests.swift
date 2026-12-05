@@ -122,7 +122,20 @@ struct BinderCardPaginationTests {
         let card = try #require(context.cards.cards.first)
         var collection = try #require(context.collections.selected)
         collection.pages = [
-            .init(id: CardsTestIDs.secondary, slots: [.init(row: 1, column: 1, cardID: card.card.id, quantity: 1)])
+            .init(
+                id: CardsTestIDs.secondary,
+                slots: [
+                    .init(
+                        row: 1,
+                        column: 1,
+                        cardID: card.card.id,
+                        quantity: 1,
+                        id: nil,
+                        label: nil,
+                        wishlistPrintingKey: nil
+                    )
+                ]
+            )
         ]
         let transport = BinderPickerTransport()
         let cards = try CSVImportTestClient.makeCollection(transport: transport)

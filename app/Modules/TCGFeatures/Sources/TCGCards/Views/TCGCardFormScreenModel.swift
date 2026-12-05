@@ -25,20 +25,27 @@ final class TCGCardFormScreenModel {
     private(set) var savedCard: CardWithPrice?
     var isShowingDiscardConfirmation = false
     private var initialValues: CardFormValues
+    private var selectedCollectionExplicitly = false
     private var hasSubmitted = false
     private var currencyConfigured = false
 
     init(mode: Mode, initialValues: CardFormValues?) {
         self.mode = mode
-        let initial: CardFormValues
-        switch mode {
-        case .add(let printing): initial = initialValues ?? CardFormValues(pricedCard: printing)
-        case .draft:
-            initial =
+        let initial: CardFormValues =
+            switch mode {
+            case .add(let printing): initialValues ?? CardFormValues(pricedCard: printing)
+            case .draft:
                 initialValues
-                ?? CardFormValues(game: .onePiece, name: "", setName: "", cardNumber: "", notes: "", quantities: [:])
-        case .edit(let card): initial = CardFormValues(card: card)
-        }
+                    ?? CardFormValues(
+                        game: .onePiece,
+                        name: "",
+                        setName: "",
+                        cardNumber: "",
+                        notes: "",
+                        quantities: [:]
+                    )
+            case .edit(let card): CardFormValues(card: card)
+            }
         values = initial
         self.initialValues = initial
     }
@@ -55,10 +62,15 @@ final class TCGCardFormScreenModel {
         }
     }
 
+    func chooseCollection(_ id: UUID?) {
+        values.collectionID = id
+        selectedCollectionExplicitly = true
+    }
+
     func createCollection(name: String, using collections: TCGCollections) async -> Result<Void, CollectionsError> {
-        switch await collections.create(name: name) {
+        switch await collections.create(.init(name: name, kind: .regular, layout: nil)) {
         case .success(let collection):
-            values.collectionID = collection.id
+            chooseCollection(collection.id)
             return .success(())
         case .failure(let error):
             return .failure(error)
@@ -180,7 +192,11 @@ final class TCGCardFormScreenModel {
                 return false
             }
             result = await cards.addCard(
-                .init(pricedCardID: pricedCardID, ownership: values.payload(includesTags: !values.tags.isEmpty))
+                .init(
+                    pricedCardID: pricedCardID,
+                    ownership: values.payload(includesTags: !values.tags.isEmpty),
+                    automaticPlacement: !selectedCollectionExplicitly
+                )
             )
         case .edit(let card):
             result = await cards.saveCardEdits(

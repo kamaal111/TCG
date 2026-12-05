@@ -15,11 +15,12 @@ enum OfflineCollectionRoute: Equatable {
         if isOpen {
             self = .downloaded
         } else {
-            switch isConnected {
-            case nil: self = .checkingConnection
-            case true?: self = .live
-            case false?: self = hasDownload ? .unlock : .noDownload
-            }
+            self =
+                switch isConnected {
+                case nil: .checkingConnection
+                case true?: .live
+                case false?: hasDownload ? .unlock : .noDownload
+                }
         }
     }
 }

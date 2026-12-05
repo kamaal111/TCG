@@ -9,6 +9,7 @@ import {
   OwnedCardDetailsSchema,
 } from '../../cards/schemas/responses.ts';
 import { createTestCard, requestOwnedPrices } from '../../cards/tests/utils.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
 import { BinderPageCardsSchema } from '../../collections/schemas/responses.ts';
 import { createTestCollection, readCollection } from '../../collections/tests/utils.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
@@ -23,7 +24,10 @@ import { StaticScrydexClient } from '../scrydex/static-client.ts';
 integrationTest(
   'card reads finish during concurrent cold price requests with two application connections',
   async ({ app, db, user, authenticatedHeaders: headers, connectionString, storageClient }) => {
-    const collection = await createTestCollection(app, headers, { name: 'Favorites' });
+    const collection = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const inputs = [
       { name: 'Giratina VSTAR', card_number: 'GG69', set_name: 'Crown Zenith' },

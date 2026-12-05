@@ -7,6 +7,7 @@ import { createCardRequest, validCardPayload, createTestCard } from './utils.ts'
 import { StaticScrydexClient } from '../../card-pricing/scrydex/static-client.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { todayUTC } from '../../card-pricing/utils/query.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardCollection, cardMetadata } from '../../db/schema/cards.ts';
@@ -305,7 +306,7 @@ describe('List cards integration', () => {
       const created = await app.request('/app-api/collections', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ name: 'Favorites' }),
+        body: JSON.stringify({ name: 'Favorites', kind: COLLECTION_KIND_MAP.REGULAR }),
       });
 
       expect(created.status).toBe(201);

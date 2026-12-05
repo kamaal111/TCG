@@ -1,14 +1,16 @@
 import KamaalExtensions
 import SwiftUI
 import TCGClient
+import TCGWishlist
 
 public struct TCGCollectionsScreen<Wishlist: View>: View {
     @Environment(\.tcgCollections) private var collections
     @Environment(TCGCards.self) private var cards
     private let wishlist: Wishlist?
     @State private var name = ""
-    @State private var isNaming = false
     @State private var isRenaming = false
+    @State private var isCreating = false
+    @Environment(\.tcgWishlist) private var wishlistState
     @State private var isDeleting = false
     @State private var isEditingLayout = false
     @State private var isEditingCollection = false
@@ -44,7 +46,8 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
         .onChange(of: collections?.destination.available(in: systemCollections)) {
             isEditingCollection = false
             isEditingLayout = false
-            isNaming = false
+            isRenaming = false
+            isCreating = false
             isDeleting = false
         }
         .safeAreaInset(edge: .bottom) {
@@ -55,10 +58,18 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
                 )
             }
         }
-        .alert(
-            isRenaming ? Text("Rename collection", bundle: .module) : Text("New collection", bundle: .module),
-            isPresented: $isNaming
-        ) {
+        .onChange(of: wishlistState?.revision) {
+            if let collections { Task { await collections.refresh(using: cards, force: false) } }
+        }
+        .sheet(isPresented: $isCreating) {
+            if let collections {
+                NewCollectionScreen(allowsDisplays: true) { payload in
+                    if await collections.createAndSelect(payload, using: cards) { return .success(()) }
+                    return .failure(collections.error ?? .unavailable)
+                }
+            }
+        }
+        .alert(Text("Rename collection", bundle: .module), isPresented: $isRenaming) {
             TextField(text: $name) { Text("Name", bundle: .module) }
             Button {
                 Task { await saveName() }
@@ -89,8 +100,23 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
         }
         .sheet(isPresented: $isEditingLayout) {
             if let collections, let selected = collections.selected {
-                BinderLayoutEditor(collection: selected, collections: collections)
-                    .environment(cards)
+                FullCollectionLayoutView(collection: selected, collections: collections) { full in
+                    switch full.kind.layoutStyle {
+                    case .binder:
+                        BinderLayoutEditor(collection: full, collections: collections)
+                    case .display:
+                        if let page = full.pages.first {
+                            DisplayLayoutEditor(
+                                collection: full,
+                                collections: collections,
+                                draft: DisplayLayoutDraft(collection: full, page: page)
+                            )
+                        } else {
+                            Text("Collection unavailable", bundle: .module)
+                        }
+                    }
+                }
+                .environment(cards)
             }
         }
         .alert(
@@ -113,9 +139,7 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
     }
 
     private var systemCollections: [SystemCollectionID] {
-        var available: [SystemCollectionID] = [.allCards]
-        if wishlist != nil { available.append(.wishlist) }
-        return available
+        wishlist == nil ? [.allCards] : [.allCards, .wishlist]
     }
 
     @ViewBuilder
@@ -154,27 +178,18 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
     }
 
     private func createCollection() {
-        name = ""
-        isRenaming = false
-        isNaming = true
+        isCreating = true
     }
 
     private func renameCollection(_ collection: CardBinderCollection) {
         guard isEditingCollection else { return }
         name = collection.name
         isRenaming = true
-        isNaming = true
     }
 
     private func saveName() async {
-        guard !isRenaming || isEditingCollection else { return }
-        guard let collections else { return }
-        let trimmed = name.trimmingByWhitespacesAndNewLines
-        if isRenaming, var collection = collections.selected {
-            collection.name = trimmed
-            _ = await collections.update(collection, using: cards)
-        } else {
-            _ = await collections.create(name: trimmed, using: cards)
-        }
+        guard isEditingCollection, let collections, var collection = collections.selected else { return }
+        collection.name = name.trimmingByWhitespacesAndNewLines
+        _ = await collections.update(collection, using: cards)
     }
 }

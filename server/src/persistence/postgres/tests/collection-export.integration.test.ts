@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 import { ImportCardSchema } from '../../../cards/schemas/payloads.ts';
 import { BackupSchema, CollectionSchema } from '../../../collections/schemas/responses.ts';
-import { binderPage, binderSlot, card, cardCollection, cardPurchaseBatch } from '../../../db/schema/cards.ts';
+import { binderPage, collectionSlot, card, cardCollection, cardPurchaseBatch } from '../../../db/schema/cards.ts';
 import { integrationTest } from '../../../tests/fixtures.ts';
 import { COLLECTION_BATCH_SIZE } from '../collection-batches.ts';
 
@@ -47,7 +47,7 @@ integrationTest(
       .slice(emptyPageCount)
       .map(page => ({ pageId: page.id, cardId, row: (page.position % 4) + 1, column: 1, quantity: 1 }));
 
-    await db.insert(binderSlot).values(slots);
+    await db.insert(collectionSlot).values(slots);
 
     const purchases = await db
       .insert(cardPurchaseBatch)
@@ -67,7 +67,7 @@ integrationTest(
     expect(collection.id).toBe(collectionSourceId);
     expect(collection.pages.map(page => page.id)).toEqual(pages.map(page => page.id));
     expect(collection.pages.slice(0, emptyPageCount).every(page => page.slots.length === 0)).toBe(true);
-    expect(collection.pages.flatMap(page => page.slots)).toEqual(
+    expect(collection.pages.flatMap(page => page.slots)).toMatchObject(
       slots.map(slot => ({ row: slot.row, column: slot.column, quantity: slot.quantity, card_id: cardSourceId })),
     );
     expect(exportedCard.id).toBe(cardSourceId);

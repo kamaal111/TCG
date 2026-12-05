@@ -48,7 +48,7 @@ struct TCGCardsFeatureTests {
         #expect(collections.selected == nil)
         #expect(cards.isShowingBinder)
 
-        let layoutPath = "/app-api/collections/\(binder.id.uuidString.lowercased())"
+        let layoutPath = "/app-api/collections/\(binder.id.uuidString.lowercased())?include_layout=false"
         let failed = Task { await collections.reload(using: cards, force: false, loadsList: true) }
         await transport.waitForRequest(layoutPath)
         await transport.complete(layoutPath, status: .serviceUnavailable)
@@ -73,10 +73,10 @@ struct TCGCardsFeatureTests {
         let binder = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
         let first = Task { await collections.reload(using: cards, force: true, loadsList: false) }
         await transport.waitForRequest("/app-api/collections")
-        await transport.completeCollections(id: binder.id)
+        await transport.completeCollections(id: binder.id, kind: .regular)
         await first.value
 
-        let path = "/app-api/collections/\(binder.id.uuidString.lowercased())"
+        let path = "/app-api/collections/\(binder.id.uuidString.lowercased())?include_layout=false"
         let named = Task { await collections.select(.named(binder.id), using: cards, loadsList: false) }
         await transport.waitForRequest(path)
         await transport.completeBinder(id: binder.id, page: CardsTestIDs.secondary, path: path)
@@ -84,7 +84,7 @@ struct TCGCardsFeatureTests {
         let refresh = Task { await collections.reload(using: cards, force: true, loadsList: false) }
         await transport.waitForRequest("/app-api/collections")
         await collections.select(.system(.wishlist), using: cards, loadsList: false)
-        await transport.completeCollections(id: binder.id)
+        await transport.completeCollections(id: binder.id, kind: .regular)
         await refresh.value
         #expect(collections.destination == .system(.wishlist))
         #expect(collections.selectedID == nil)
@@ -643,6 +643,31 @@ struct TCGCardsFeatureTests {
         #expect(completed.map(\.price?.status) == [.noPrice, .noPrice])
     }
 
+    @Test func `Opening a fixed display uses its prefetched page without a page request`() async throws {
+        let transport = PendingCollectionTransport(holdPrices: false)
+        let client = makePendingClient(transport)
+        let cards = TCGCards(client: client)
+        let collections = TCGCollections(client: client, defaults: nil)
+        let display = CardsTestIDs.primary
+        let pageID = CardsTestIDs.secondary
+        let summaries = "/app-api/collections"
+        let directory = "\(summaries)/\(display.uuidString.lowercased())?include_layout=false"
+
+        let load = Task { await collections.reload(using: cards, force: true, loadsList: false) }
+        await transport.waitForRequest(summaries)
+        await transport.completeCollections(id: display, kind: .display)
+        await load.value
+        let select = Task { await collections.select(.named(display), using: cards, loadsList: true) }
+        await transport.waitForRequest(directory)
+        await transport.completeDisplay(id: display, page: pageID, path: directory)
+        await select.value
+        await transport.rejectAdditionalRequests()
+
+        let page = try await collections.page(pageID, using: cards, force: false).get()
+        #expect(page.slots?.first?.label == "Arceus")
+        #expect(await transport.requestCount == 2)
+    }
+
     @Test
     func `Manual refresh checks an unchanged binder page once and skips the hidden list`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
@@ -653,16 +678,17 @@ struct TCGCardsFeatureTests {
         let page = CardsTestIDs.secondary
         let summaries = "/app-api/collections"
         let layout = "\(summaries)/\(binder.uuidString.lowercased())"
+        let directory = "\(layout)?include_layout=false"
         let pagePath = "\(layout)/pages/\(page.uuidString.lowercased())"
 
         let load = Task { await collections.reload(using: feature, force: true, loadsList: false) }
         await transport.waitForRequest(summaries)
-        await transport.completeCollections(id: binder)
+        await transport.completeCollections(id: binder, kind: .regular)
         await load.value
         collections.setView(.binder, for: binder)
         let select = Task { await collections.select(.named(binder), using: feature, loadsList: true) }
-        await transport.waitForRequest(layout)
-        await transport.completeBinder(id: binder, page: page, path: layout)
+        await transport.waitForRequest(directory)
+        await transport.completeBinder(id: binder, page: page, path: directory)
         await select.value
 
         let initial = Task { await collections.page(page, using: feature, force: false) }
@@ -675,7 +701,7 @@ struct TCGCardsFeatureTests {
         let refreshID = collections.binderRefreshID
         let refresh = Task { await collections.refresh(using: feature, force: true) }
         await transport.waitForRequest(summaries)
-        await transport.completeCollections(id: binder)
+        await transport.completeCollections(id: binder, kind: .regular)
         await refresh.value
         #expect(collections.binderRefreshID != refreshID)
 
@@ -1250,7 +1276,11 @@ struct TCGCardsFeatureTests {
     func `Add update and delete mutate the collection`() async throws {
         let feature = makeFeature(.empty)
         try await feature.addCard(
-            .init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload(includesTags: false))
+            .init(
+                pricedCardID: CardsTestIDs.addPrintingID,
+                ownership: validValues.payload(includesTags: false),
+                automaticPlacement: nil
+            )
         )
         .get()
         let cardWithPrice = try #require(feature.cards.first)
@@ -1267,7 +1297,11 @@ struct TCGCardsFeatureTests {
         let feature = makeFeature(.empty)
 
         try await feature.addCard(
-            .init(pricedCardID: CardsTestIDs.addPrintingID, ownership: validValues.payload(includesTags: false))
+            .init(
+                pricedCardID: CardsTestIDs.addPrintingID,
+                ownership: validValues.payload(includesTags: false),
+                automaticPlacement: nil
+            )
         )
         .get()
         let card = try #require(feature.cards.first)
@@ -1546,7 +1580,7 @@ struct TCGCardsFeatureTests {
         let summaries = "/app-api/collections"
         let loadSummaries = Task { await collections.reload(using: feature, force: true, loadsList: false) }
         await transport.waitForRequest(summaries)
-        await transport.completeCollections(id: CardsTestIDs.secondary)
+        await transport.completeCollections(id: CardsTestIDs.secondary, kind: .regular)
         await loadSummaries.value
 
         let (refresh, completion) = AsyncStream<Void>.makeStream()
@@ -1582,7 +1616,7 @@ struct TCGCardsFeatureTests {
             await transport.complete(refreshedSecondPage, status: .serviceUnavailable)
         }
         await transport.waitForRequest(summaries)
-        await transport.completeCollections(id: CardsTestIDs.secondary)
+        await transport.completeCollections(id: CardsTestIDs.secondary, kind: .regular)
         _ = await refreshEvents.next()
         #expect(feature.cards.map(\.card.id) == [first, second])
         #expect(feature.cards.last?.card.tags == [tag])
@@ -1788,6 +1822,7 @@ private final class CollectionTestClock {
 
 private actor PendingCollectionTransport: ClientTransport {
     private let holdPrices: Bool
+    private var rejectingAdditionalRequests = false
     private(set) var requestCount = 0
     private(set) var deletionIDs: [[UUID]] = []
     private(set) var priceIDs: [[UUID]] = []
@@ -1806,6 +1841,10 @@ private actor PendingCollectionTransport: ClientTransport {
         operationID _: String
     ) async throws -> (HTTPResponse, HTTPBody?) {
         guard let path = request.path else { preconditionFailure("Collection requests require a path.") }
+        if rejectingAdditionalRequests {
+            requestCount += 1
+            return (HTTPResponse(status: .internalServerError), HTTPBody("{}"))
+        }
         if path == "/app-api/cards/prices" {
             guard holdPrices else { return (HTTPResponse(status: .ok), HTTPBody("{\"prices\":[]}")) }
             guard let body else { preconditionFailure("Pricing requests require a body.") }
@@ -1828,6 +1867,10 @@ private actor PendingCollectionTransport: ClientTransport {
             }
             waiters.removeValue(forKey: path)?.resume()
         }
+    }
+
+    func rejectAdditionalRequests() {
+        rejectingAdditionalRequests = true
     }
 
     func waitForRequest(_ path: String) async {
@@ -1894,17 +1937,26 @@ private actor PendingCollectionTransport: ClientTransport {
         )
     }
 
-    func completeCollections(id: UUID) {
+    func completeCollections(id: UUID, kind: CollectionKind) {
         let json = """
-            {"collections":[{"id":"\(id)","name":"Favorites","is_unfiled":false,"revision":1}]}
+            {"collections":[{"id":"\(id)","name":"Favorites","is_unfiled":false,"kind":"\(kind.rawValue)","revision":1}]}
             """
         completeJSON("/app-api/collections", body: json)
     }
 
     func completeBinder(id: UUID, page: UUID, path: String) {
         let json = """
-            {"id":"\(id)","name":"Favorites","is_unfiled":false,"revision":1,
+            {"id":"\(id)","name":"Favorites","is_unfiled":false,"kind":"\(CollectionKind.regular.rawValue)","revision":1,
              "columns":3,"rows":3,"pages":[{"id":"\(page)","slots":[]}]}
+            """
+        completeJSON(path, body: json)
+    }
+
+    func completeDisplay(id: UUID, page: UUID, path: String) {
+        let json = """
+            {"id":"\(id)","name":"Diamond","is_unfiled":false,"kind":"\(CollectionKind.display.rawValue)","revision":1,
+             "columns":2,"rows":3,"pages":[{"id":"\(page)","slots":[]}],
+             "initial_page":{"cards":[],"slots":[{"row":1,"column":2,"quantity":0,"label":"Arceus"}],"wishlist":[]}}
             """
         completeJSON(path, body: json)
     }

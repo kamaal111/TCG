@@ -16,7 +16,10 @@ enum CollectionTestFixtures {
             columns: columns,
             rows: rows,
             revision: 0,
-            pages: pages
+            pages: pages,
+            kind: .regular,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
     }
 
@@ -38,7 +41,12 @@ enum CollectionTestFixtures {
     @MainActor
     static func emptyBinderContext() async throws -> Context {
         let context = await loadedContext()
-        #expect(await context.collections.create(name: "Favorites", using: context.cards))
+        #expect(
+            await context.collections.createAndSelect(
+                .init(name: "Favorites", kind: .regular, layout: nil),
+                using: context.cards
+            )
+        )
         var collection = try #require(context.collections.selected)
         collection.pages = [emptyPage]
         #expect(await context.collections.save(collection, using: context.cards))
@@ -49,7 +57,12 @@ enum CollectionTestFixtures {
     static func selectedContext() async throws -> Context {
         let context = await loadedContext()
         let cards = context.cards.cards
-        #expect(await context.collections.create(name: "Favorites", using: context.cards))
+        #expect(
+            await context.collections.createAndSelect(
+                .init(name: "Favorites", kind: .regular, layout: nil),
+                using: context.cards
+            )
+        )
         let collection = try #require(context.collections.selected)
         for card in cards {
             var values = CardFormValues(card: card.card)

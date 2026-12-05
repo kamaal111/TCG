@@ -11,10 +11,11 @@ public enum CardGame: Hashable, Sendable, CaseIterable {
     case pokemon
 
     public init(client: ClientCardGame) {
-        switch client {
-        case .onePiece: self = .onePiece
-        case .pokemon: self = .pokemon
-        }
+        self =
+            switch client {
+            case .onePiece: .onePiece
+            case .pokemon: .pokemon
+            }
     }
 
     public var title: String {

@@ -12,7 +12,7 @@ struct CardCollectionField: View {
                 if model.values.collectionID == nil && collections.unfiled == nil {
                     Text("Unfiled", bundle: .module).tag(UUID?.none)
                 }
-                ForEach(collections.collections) { collection in
+                ForEach(collections.collections.filter { $0.kind.canOwnCards }) { collection in
                     CollectionTitle(collection: collection).tag(Optional(collection.id))
                 }
             } label: {
@@ -36,8 +36,8 @@ struct CardCollectionField: View {
             .disabled(collections.isWorking)
         }
         .sheet(isPresented: $isCreating) {
-            NewCollectionScreen { name in
-                await model.createCollection(name: name, using: collections)
+            NewCollectionScreen(allowsDisplays: false) { payload in
+                await model.createCollection(name: payload.name, using: collections)
             }
         }
     }
@@ -45,7 +45,7 @@ struct CardCollectionField: View {
     private var selection: Binding<UUID?> {
         Binding(
             get: { model.values.collectionID ?? collections.unfiled?.id },
-            set: { model.values.collectionID = $0 }
+            set: { model.chooseCollection($0) }
         )
     }
 }

@@ -578,6 +578,7 @@ lint-app:
     {{ PNX }} kqc swift-lint app
     swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" DefaultArgumentLint app
     swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" SetterAccessLint app
+    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" SwitchAssignmentLint app
 
 # Test the custom Swift lint rules
 test-swift-lint:

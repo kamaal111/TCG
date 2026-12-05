@@ -12,9 +12,24 @@ struct BinderPageView: View {
         let page: BinderPage
         let cards: [CardWithPrice]
         let slotWidth: CGFloat
+        let wishlist: [WishlistSlotPreview]
     }
 
     let content: Content
+
+    private struct Position: Hashable {
+        let row: Int
+        let column: Int
+    }
+
+    private var slotsByPosition: [Position: BinderSlot] {
+        Dictionary(uniqueKeysWithValues: content.page.slots.map { (Position(row: $0.row, column: $0.column), $0) })
+    }
+
+    private var cardsByID: [UUID: CardWithPrice] {
+        Dictionary(uniqueKeysWithValues: content.cards.map { ($0.card.id, $0) })
+    }
+
     let selectSlot: (BinderSlotSelection) -> Void
     let canArrange: Bool
     let interactionSession: BinderInteractionSession
@@ -27,12 +42,22 @@ struct BinderPageView: View {
     }
 
     private func pageContent(width: CGFloat) -> some View {
-        ScrollView([.horizontal, .vertical]) {
+        let slots = slotsByPosition
+        let cards = cardsByID
+        let wishlist = Dictionary(uniqueKeysWithValues: content.wishlist.map { ($0.key, $0) })
+        return ScrollView([.horizontal, .vertical]) {
             LazyVStack(spacing: BinderPageMetrics.slotSpacing) {
                 ForEach(1..<(content.collection.rows + 1), id: \.self) { row in
                     LazyHStack(spacing: BinderPageMetrics.slotSpacing) {
                         ForEach(1..<(content.collection.columns + 1), id: \.self) { column in
-                            slot(row: row, column: column, width: width)
+                            let item = slots[Position(row: row, column: column)]
+                            slot(
+                                position: BinderPosition(pageID: content.page.id, row: row, column: column),
+                                item: item,
+                                card: item?.cardID.flatMap { cards[$0] },
+                                wishlist: item?.wishlistPrintingKey.flatMap { wishlist[$0] },
+                                width: width
+                            )
                         }
                     }
                 }
@@ -57,29 +82,38 @@ struct BinderPageView: View {
         )
     }
 
-    private func slot(row: Int, column: Int, width: CGFloat) -> some View {
-        let position = BinderPosition(pageID: content.page.id, row: row, column: column)
-        let slot = content.page.slots.first { $0.row == row && $0.column == column }
-        let card = content.cards.first { $0.card.id == slot?.cardID }
+    private func slot(
+        position: BinderPosition,
+        item: BinderSlot?,
+        card: CardWithPrice?,
+        wishlist: WishlistSlotPreview?,
+        width: CGFloat
+    ) -> some View {
+        let arrangement: BinderSlotView.Arrangement? =
+            if canArrange {
+                BinderSlotView.Arrangement(
+                    payload: payload(slot: item, card: card, position: position),
+                    interactionSession: interactionSession,
+                    moveSlot: moveSlot
+                )
+            } else {
+                nil
+            }
         return BinderSlotView(
-            content: .init(position: position, slot: slot, card: card, width: width),
-            select: { selectSlot(.init(position: position, card: card)) },
-            dragPayload: payload(slot: slot, card: card, position: position),
-            interactionSession: interactionSession,
-            canDrop: canArrange,
-            moveSlot: moveSlot
+            content: .init(position: position, slot: item, card: card, width: width, wishlist: wishlist),
+            arrangement: arrangement,
+            select: { selectSlot(.init(position: position, card: card, slot: item)) }
         )
     }
 
     private func payload(slot: BinderSlot?, card: CardWithPrice?, position: BinderPosition) -> BinderSlotDragPayload? {
-        guard canArrange else { return nil }
         guard card != nil else { return nil }
-        guard let slot else { return nil }
+        guard let slot, let cardID = slot.cardID else { return nil }
         return BinderSlotDragPayload(
             collectionID: content.collection.id,
             revision: content.collection.revision,
             source: position,
-            cardID: slot.cardID,
+            cardID: cardID,
             quantity: slot.quantity
         )
     }

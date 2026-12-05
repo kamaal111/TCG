@@ -52,8 +52,9 @@ struct TCGCardsListScreenModelTests {
         let context = await CollectionTestFixtures.loadedContext()
         let model = TCGCardsListScreenModel(preferences: nil)
         let pikachu = try #require(context.cards.cards.first { $0.card.name == "Pikachu" }).card
-        let favorites = try await context.collections.create(name: "Favorites").get()
-        let trades = try await context.collections.create(name: "Trades").get()
+        let favorites = try await context.collections.create(.init(name: "Favorites", kind: .regular, layout: nil))
+            .get()
+        let trades = try await context.collections.create(.init(name: "Trades", kind: .regular, layout: nil)).get()
         #expect(pikachu.collectionID == nil)
         #expect(
             model.destinations(for: pikachu, in: context.collections.collections).map(\.id).contains(favorites.id)
@@ -330,7 +331,12 @@ struct TCGCardsListScreenModelTests {
         model.filterState.setNames = ["Base Set"]
         await model.load(using: feature)
         let id = try #require(UUID(uuidString: PreviewTCGPricingClient.samplePricedCards[1].id))
-        try await feature.addCard(.init(pricedCardID: id, ownership: validValues.payload(includesTags: false))).get()
+        let payload = CreateCardPayload(
+            pricedCardID: id,
+            ownership: validValues.payload(includesTags: false),
+            automaticPlacement: nil
+        )
+        try await feature.addCard(payload).get()
 
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.secondary])
         #expect(feature.availableSetNames == ["Base Set", "Crown Zenith"])

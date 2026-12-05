@@ -4,30 +4,14 @@ import TCGDesignSystem
 
 struct BinderSlotEditor: View {
     @Environment(TCGCards.self) private var cards
-    @Environment(\.dismiss) private var dismiss
-    let collections: TCGCollections
+    private let collections: TCGCollections
+    private let onSaved: () -> Void
     @State private var model: BinderSlotEditorModel
     @State private var isShowingDetails = false
 
-    struct Content {
-        let collection: CardBinderCollection
-        let position: BinderPosition
-        var card: CardWithPrice?
-    }
-
-    init(content: Content, collections: TCGCollections) {
-        self.init(
-            model: BinderSlotEditorModel(
-                collection: content.collection,
-                position: content.position,
-                card: content.card
-            ),
-            collections: collections
-        )
-    }
-
-    init(model: BinderSlotEditorModel, collections: TCGCollections) {
+    init(model: BinderSlotEditorModel, collections: TCGCollections, onSaved: @escaping () -> Void) {
         self.collections = collections
+        self.onSaved = onSaved
         _model = State(initialValue: model)
     }
 
@@ -182,6 +166,7 @@ struct BinderSlotEditor: View {
     }
 
     private func save(clear: Bool) async {
-        if await model.save(clear: clear, using: cards, collections: collections) { dismiss() }
+        guard await model.save(clear: clear, using: cards, collections: collections) else { return }
+        onSaved()
     }
 }

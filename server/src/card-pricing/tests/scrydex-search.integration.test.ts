@@ -15,6 +15,7 @@ import {
   requestOwnedPrices,
   validCardPayload,
 } from '../../cards/tests/utils.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
 import { createTestCollection } from '../../collections/tests/utils.ts';
 import { cardPrice, cardPriceSearch } from '../../db/schema/card-pricing.ts';
 import { card } from '../../db/schema/cards.ts';
@@ -937,7 +938,10 @@ describe('Scrydex search through the authenticated pricing API', () => {
       expect(stamp.owned_condition_quantities).toEqual([]);
       expect(winner.owned_condition_quantities).toEqual([]);
 
-      const binder = await createTestCollection(search.app, authenticatedHeaders, { name: 'Promos' });
+      const binder = await createTestCollection(search.app, authenticatedHeaders, {
+        name: 'Promos',
+        kind: COLLECTION_KIND_MAP.REGULAR,
+      });
 
       const unfiled = await createTestCard(search.app, user.sessionToken, {
         ...validCardPayload,

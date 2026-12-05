@@ -68,7 +68,9 @@ struct BinderSlotMovementTests {
 
     @Test func `Same card swaps quantities without merging`() throws {
         var original = binder()
-        original.pages[1].slots = [.init(row: 1, column: 2, cardID: luffy, quantity: 1)]
+        original.pages[1].slots = [
+            .init(row: 1, column: 2, cardID: luffy, quantity: 1, id: nil, label: nil, wishlistPrintingKey: nil)
+        ]
         let destination = position(page: second, row: 1, column: 2)
         let updated = try #require(
             BinderLayout.movingSlot(in: original, from: position(page: first, row: 1, column: 1), to: destination)
@@ -135,11 +137,40 @@ struct BinderSlotMovementTests {
                 .init(
                     id: first,
                     slots: [
-                        .init(row: 1, column: 1, cardID: luffy, quantity: 3),
-                        .init(row: 1, column: 2, cardID: zoro, quantity: 2),
+                        .init(
+                            row: 1,
+                            column: 1,
+                            cardID: luffy,
+                            quantity: 3,
+                            id: nil,
+                            label: nil,
+                            wishlistPrintingKey: nil
+                        ),
+                        .init(
+                            row: 1,
+                            column: 2,
+                            cardID: zoro,
+                            quantity: 2,
+                            id: nil,
+                            label: nil,
+                            wishlistPrintingKey: nil
+                        ),
                     ]
                 ),
-                .init(id: second, slots: [.init(row: 1, column: 2, cardID: zoro, quantity: 2)]),
+                .init(
+                    id: second,
+                    slots: [
+                        .init(
+                            row: 1,
+                            column: 2,
+                            cardID: zoro,
+                            quantity: 2,
+                            id: nil,
+                            label: nil,
+                            wishlistPrintingKey: nil
+                        )
+                    ]
+                ),
                 .init(id: CardsTestIDs.primary, slots: []),
             ]
         )

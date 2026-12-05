@@ -10,7 +10,12 @@ struct CollectionBackupCodingTests {
             setName: nil,
             createdAt: Date(timeIntervalSince1970: 1_750_000_000.125)
         )
-        let backup = CollectionBackup(version: 1, collections: [], cards: [ImportCardPayload(card: card)])
+        let backup = CollectionBackup(
+            version: 1,
+            collections: [],
+            cards: [ImportCardPayload(card: card)],
+            wishlist: nil
+        )
         let encoded = try CollectionBackupCoding.encode(backup).get()
         let decoded = try CollectionBackupCoding.decode(encoded).get()
         #expect(decoded.version == backup.version)
@@ -29,7 +34,8 @@ struct CollectionBackupCodingTests {
         let backup = CollectionBackup(
             version: 1,
             collections: [],
-            cards: [ImportCardPayload(card: PreviewTCGCardsClient.sampleCards[0])]
+            cards: [ImportCardPayload(card: PreviewTCGCardsClient.sampleCards[0])],
+            wishlist: nil
         )
         let data = try CollectionBackupCoding.encode(backup).get()
         var wire = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])

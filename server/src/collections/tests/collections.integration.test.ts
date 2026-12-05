@@ -6,6 +6,7 @@ import { createCardRequest, validCardPayload, createTestCard, ownershipPayload }
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
+import { COLLECTION_KIND_MAP } from '../kinds.ts';
 import { BackupSchema, CollectionSchema, CollectionsSchema, CollectionSummarySchema } from '../schemas/responses.ts';
 
 integrationTest(
@@ -14,7 +15,7 @@ integrationTest(
     const created = await app.request('/app-api/collections', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ name: 'Favorites' }),
+      body: JSON.stringify({ name: 'Favorites', kind: COLLECTION_KIND_MAP.REGULAR }),
     });
 
     expect(created.status).toBe(201);
@@ -71,7 +72,7 @@ integrationTest(
     expect(await pageResponse.json()).toMatchObject({ cards: [{ id: card.id }] });
     const emptyPageResponse = await app.request(`/app-api/collections/${collection.id}/pages/${empty.id}`, { headers });
     expect(emptyPageResponse.status).toBe(200);
-    expect(await emptyPageResponse.json()).toEqual({ cards: [] });
+    expect(await emptyPageResponse.json()).toEqual({ cards: [], slots: [], wishlist: [] });
 
     const excessive = await app.request(`/app-api/collections/${collection.id}/layout`, {
       method: 'PUT',
@@ -92,7 +93,10 @@ integrationTest(
 integrationTest(
   'reducing owned copies trims later slots and deleting a collection preserves cards in Unfiled',
   async ({ app, db, user, authenticatedHeaders: headers }) => {
-    const collection = await createTestCollection(app, headers, { name: 'Favorites' });
+    const collection = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const card = await createTestCard(app, user.sessionToken, {
       ...validCardPayload,
@@ -137,7 +141,7 @@ integrationTest(
 
     expect(reduced.status).toBe(200);
     expect(CardSchema.parse(await reduced.json()).allocation_adjustments).toBe(2);
-    expect((await readCollection(app, headers, collection.id)).pages).toEqual([
+    expect((await readCollection(app, headers, collection.id)).pages).toMatchObject([
       { id: pageId, slots: [{ row: 1, column: 1, card_id: card.id, quantity: 2 }] },
     ]);
     expect((await app.request(`/app-api/collections/${collection.id}`, { method: 'DELETE', headers })).status).toBe(
@@ -152,7 +156,10 @@ integrationTest(
 integrationTest(
   'backs up selected collections together and merges repeated imports without duplicates',
   async ({ app, db, getLogsForRequestId, withRequestId, user, createUser, authenticatedHeaders: headers }) => {
-    const collection = await createTestCollection(app, headers, { name: 'Favorites' });
+    const collection = await createTestCollection(app, headers, {
+      name: 'Favorites',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const card = await createTestCard(app, user.sessionToken, { ...validCardPayload, collection_id: collection.id });
 
@@ -309,7 +316,7 @@ integrationTest(
   async ({ app, createUser, authenticatedHeaders: headers }) => {
     const other = await createUser({});
 
-    const collection = await createTestCollection(app, headers, { name: 'Private' });
+    const collection = await createTestCollection(app, headers, { name: 'Private', kind: COLLECTION_KIND_MAP.REGULAR });
 
     expect(
       (
@@ -352,7 +359,7 @@ integrationTest(
 integrationTest(
   'moving a card clears its old slots without compacting the page and scopes collection lists',
   async ({ app, user, authenticatedHeaders: headers }) => {
-    const collection = await createTestCollection(app, headers, { name: 'Binder' });
+    const collection = await createTestCollection(app, headers, { name: 'Binder', kind: COLLECTION_KIND_MAP.REGULAR });
 
     const card = await createTestCard(app, user.sessionToken, { ...validCardPayload, collection_id: collection.id });
 
@@ -391,7 +398,7 @@ integrationTest(
 integrationTest(
   'concurrent layout writes cannot allocate copies twice',
   async ({ app, user, authenticatedHeaders: headers }) => {
-    const collection = await createTestCollection(app, headers, { name: 'Binder' });
+    const collection = await createTestCollection(app, headers, { name: 'Binder', kind: COLLECTION_KIND_MAP.REGULAR });
 
     const card = await createTestCard(app, user.sessionToken, { ...validCardPayload, collection_id: collection.id });
 
@@ -417,7 +424,7 @@ integrationTest(
     const statuses = responses.map(response => response.status).sort((a, b) => a - b);
     expect(statuses[0]).toBe(200);
     expect([409, 429]).toContain(statuses[1]);
-    expect((await readCollection(app, headers, collection.id)).pages).toEqual(layout.pages);
+    expect((await readCollection(app, headers, collection.id)).pages).toMatchObject(layout.pages);
   },
 );
 
@@ -436,6 +443,7 @@ integrationTest(
             id: collectionId,
             name: 'Broken',
             is_unfiled: false,
+            kind: COLLECTION_KIND_MAP.REGULAR,
             revision: 0,
             columns: 1,
             rows: 4,
@@ -491,9 +499,15 @@ integrationTest(
 
     const otherHeaders = sessionHeaders(other.sessionToken);
 
-    const owned = await createTestCollection(app, headers, { name: 'Private binder' });
+    const owned = await createTestCollection(app, headers, {
+      name: 'Private binder',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
-    const foreign = await createTestCollection(app, otherHeaders, { name: 'Other binder' });
+    const foreign = await createTestCollection(app, otherHeaders, {
+      name: 'Other binder',
+      kind: COLLECTION_KIND_MAP.REGULAR,
+    });
 
     const pageId = crypto.randomUUID();
     const payload = { revision: 0, columns: 1, rows: 4, pages: [{ id: pageId, slots: [] }] };

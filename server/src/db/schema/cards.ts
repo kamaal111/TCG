@@ -18,10 +18,12 @@ import {
 
 import { user } from './better-auth.ts';
 import { currencyConstraint } from './currency.ts';
+import { wishlist } from './wishlist.ts';
 import type { Currency } from '../../card-pricing/types.ts';
 import { MAX_CARD_TAGS } from '../../cards/constants.ts';
 import { CARD_GAMES, CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../../cards/types.ts';
 import { MAX_BINDER_DIMENSION } from '../../collections/constants.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
 
 export const cardGameEnum = pgEnum('card_game', CARD_GAMES);
 
@@ -44,6 +46,8 @@ export const cardMetadata = pgTable(
   table => [primaryKey({ columns: [table.pricingSource, table.game, table.pricingCardId] })],
 );
 
+export const collectionKind = pgEnum('collection_kind', COLLECTION_KIND_MAP);
+
 export const cardCollection = pgTable(
   'card_collection',
   {
@@ -53,6 +57,7 @@ export const cardCollection = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     importSourceId: uuid('import_source_id'),
     name: text('name').notNull(),
+    kind: collectionKind().notNull().default(COLLECTION_KIND_MAP.REGULAR),
     isUnfiled: boolean('is_unfiled').notNull().default(false),
     columns: integer('columns').notNull().default(3),
     rows: integer('rows').notNull().default(3),
@@ -63,6 +68,10 @@ export const cardCollection = pgTable(
       index('collection_user_id_idx').on(t.userId, t.id),
       uniqueIndex('collection_id_user_idx').on(t.id, t.userId),
       uniqueIndex('collection_user_source_idx').on(t.userId, t.importSourceId),
+      check(
+        'collection_unfiled_kind_check',
+        sql`not ${t.isUnfiled} or ${t.kind} = ${sql.raw(`'${COLLECTION_KIND_MAP.REGULAR}'`)}`,
+      ),
       uniqueIndex('collection_user_unfiled_idx')
         .on(t.userId)
         .where(sql`${t.isUnfiled}`),
@@ -168,25 +177,39 @@ export const binderPage = pgTable(
   t => [uniqueIndex('binder_page_position_idx').on(t.collectionId, t.position)],
 );
 
-export const binderSlot = pgTable(
-  'binder_slot',
+export const collectionSlot = pgTable(
+  'collection_slot',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     pageId: uuid('page_id')
       .notNull()
       .references(() => binderPage.id, { onDelete: 'cascade' }),
-    cardId: uuid('card_id')
-      .notNull()
-      .references(() => card.id, { onDelete: 'cascade' }),
+    cardId: uuid('card_id').references(() => card.id, { onDelete: 'set null' }),
+    wishlistUserId: text('wishlist_user_id'),
+    wishlistPrintingKey: text('wishlist_printing_key'),
+    plannedAt: timestamp('planned_at', { withTimezone: true, mode: 'string' }),
+    label: text('label'),
     row: integer('row').notNull(),
     column: integer('column').notNull(),
-    quantity: integer('quantity').notNull(),
+    quantity: integer('quantity').notNull().default(0),
   },
   t => {
     return [
-      uniqueIndex('binder_slot_position_idx').on(t.pageId, t.row, t.column),
-      index('binder_slot_card_idx').on(t.cardId),
-      check('binder_slot_positive_check', sql`${t.row} > 0 and ${t.column} > 0 and ${t.quantity} > 0`),
+      uniqueIndex('collection_slot_position_idx').on(t.pageId, t.row, t.column),
+      index('collection_slot_card_idx').on(t.cardId),
+      index('collection_slot_wishlist_idx')
+        .on(t.wishlistUserId, t.wishlistPrintingKey, t.plannedAt, t.id)
+        .where(sql`${t.wishlistPrintingKey} is not null`),
+      foreignKey({
+        columns: [t.wishlistUserId, t.wishlistPrintingKey],
+        foreignColumns: [wishlist.userId, wishlist.printingKey],
+      }).onDelete('set null'),
+      check('collection_slot_position_check', sql`${t.row} > 0 and ${t.column} > 0 and ${t.quantity} >= 0`),
+      check(
+        'collection_slot_wishlist_check',
+        sql`(${t.wishlistUserId} is null) = (${t.wishlistPrintingKey} is null)
+        and (${t.wishlistPrintingKey} is null or (${t.cardId} is null and ${t.plannedAt} is not null))`,
+      ),
     ];
   },
 );

@@ -460,7 +460,7 @@ private actor RecordBatchTransport: ClientTransport {
                 batch
                 .map { id in
                     """
-                    {"id":"\(id)","name":"\(id)","is_unfiled":false,"revision":0,"columns":1,"rows":1,"pages":[]}
+                    {"id":"\(id)","name":"\(id)","is_unfiled":false,"kind":"\(CollectionKind.regular.rawValue)","revision":0,"columns":1,"rows":1,"pages":[]}
                     """
                 }
                 .joined(separator: ",")

@@ -166,7 +166,8 @@ enum CardMapper {
             tags: payload.tags?.map(makeTagSelection),
             notes: payload.notes,
             purchases: payload.purchases.map(Self.makeGeneratedBatch),
-            pricedCardId: UUIDCoding.encode(payload.pricedCardID)
+            pricedCardId: UUIDCoding.encode(payload.pricedCardID),
+            automaticPlacement: payload.automaticPlacement
         )
     }
 

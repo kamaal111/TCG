@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
 import type { z } from 'zod';
 
@@ -6,6 +7,7 @@ import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.
 import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from '../../card-pricing/utils/pricing.ts';
 import type { Collection } from '../../collections/schemas/responses.ts';
+import { serializeCollectionWishlistPreview } from '../../collections/wishlist-preview.ts';
 import type { HonoContext } from '../../context.ts';
 import type { OfflineCollectionIDs } from '../offline-collection-repository.ts';
 import type { ManifestSchema } from '../schemas/offline-collection.ts';
@@ -25,12 +27,10 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
   const catalog = c.get('cardCatalog');
 
   const pricingIds = new Set(
-    snapshot.cards.flatMap(({ owned }) => {
-      return owned.game === CARD_GAME_MAP.POKEMON &&
-        owned.pricingSource === PRICING_SOURCES.SCRYDEX_REAL &&
-        owned.pricingCardId != null
-        ? [owned.pricingCardId]
-        : [];
+    compactMap(snapshot.cards, ({ owned }) => {
+      return owned.game === CARD_GAME_MAP.POKEMON && owned.pricingSource === PRICING_SOURCES.SCRYDEX_REAL
+        ? owned.pricingCardId
+        : undefined;
     }),
   );
 
@@ -56,7 +56,17 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
 
   const cardContentHashes = new Map(snapshot.cards.map(({ owned }) => [owned.id, ownedCardContentHash(owned)]));
 
-  return { cards, collections: snapshot.collections, cardContentHashes };
+  const baseURL = c.get('config').PUBLIC_BASE_URL;
+  const wishlist = new Map(snapshot.wishlist.map(row => [row.key, serializeCollectionWishlistPreview(row, baseURL)]));
+
+  const collections = snapshot.collections.map(collection => {
+    const keys = new Set(collection.pages.flatMap(page => compactMap(page.slots, slot => slot.wishlist_printing_key)));
+    const previews = compactMap([...keys], key => wishlist.get(key));
+
+    return { ...collection, wishlist_previews: previews.length > 0 ? previews : undefined };
+  });
+
+  return { cards, collections, cardContentHashes };
 }
 
 export function offlineEntriesFor(records: Awaited<ReturnType<typeof readOfflineRecords>>) {
