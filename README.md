@@ -63,6 +63,7 @@ For a Linux server/tooling environment, use the
 | [App](app/README.md)                      | Swift packages, authentication, API generation, previews, and snapshots |
 | [Server](server/README.md)                | Server setup and links to backend guides                                |
 | [API](server/docs/api.md)                 | Routes, authentication, card payloads, pricing, and error behavior      |
+| [Card search rules](docs/card-search.md)  | Shared query config, online and offline parsing, and regression cases   |
 | [Card images](server/docs/card-images.md) | Object storage, durable work queue, retries, and refreshes              |
 | [Logging](server/docs/logging.md)         | Structured events, field vocabulary, and logging rules                  |
 | [Dev container](.devcontainer/README.md)  | Container lifecycle, sidecars, and tool versions                        |

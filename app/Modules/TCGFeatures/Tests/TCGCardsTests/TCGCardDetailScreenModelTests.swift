@@ -19,7 +19,9 @@ struct TCGCardDetailScreenModelTests {
         let refreshed = CardWithPrice(
             card: model.card.card,
             price: .init(cardId: model.card.card.id, status: .noPrice, price: nil, valuation: nil),
-            imageURL: nil
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
         )
         model.replaceDisplay(with: refreshed)
         #expect(model.card == refreshed)
@@ -166,7 +168,13 @@ struct TCGCardDetailScreenModelTests {
         let original = makeModel().card
         let previousURL = try #require(original.imageURL)
         let currentURL = try #require(URL(string: "https://example.com/current-card.png"))
-        let current = CardWithPrice(card: original.card, price: original.price, imageURL: currentURL)
+        let current = CardWithPrice(
+            card: original.card,
+            price: original.price,
+            imageURL: currentURL,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
         let data = try JSONEncoder().encode(current)
         var legacy = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         legacy.removeValue(forKey: "artworkURL")
@@ -196,7 +204,9 @@ struct TCGCardDetailScreenModelTests {
             of: .init(
                 card: card,
                 price: .init(cardId: card.id, status: .noMatch, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         )
         #expect(model.presentedImageURL == nil)
@@ -205,7 +215,15 @@ struct TCGCardDetailScreenModelTests {
 
     private func makeModel() -> TCGCardDetailScreenModel {
         let card = PreviewTCGCardsClient.sampleCards[0]
-        return .init(card: .init(card: card, price: PreviewTCGCardsClient.price(for: card), imageURL: nil))
+        return .init(
+            card: .init(
+                card: card,
+                price: PreviewTCGCardsClient.price(for: card),
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
+            )
+        )
     }
 }
 

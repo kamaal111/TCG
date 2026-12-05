@@ -259,7 +259,9 @@ struct TCGCardsFeatureTests {
                 CardWithPrice(
                     card: cached,
                     price: .init(cardId: cached.id, status: .noPrice, price: nil, valuation: nil),
-                    imageURL: nil
+                    imageURL: nil,
+                    contentHash: nil,
+                    searchIdentifiers: nil
                 )
             ],
             for: .allCards
@@ -311,7 +313,9 @@ struct TCGCardsFeatureTests {
         let cached = CardWithPrice(
             card: sample,
             price: .init(cardId: sample.id, status: .noPrice, price: nil, valuation: nil),
-            imageURL: nil
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
         )
         let path = "/app-api/cards/\(sample.id.uuidString.lowercased())"
         feature.snapshot.save([cached], for: .allCards)
@@ -483,7 +487,9 @@ struct TCGCardsFeatureTests {
         let row = CardWithPrice(
             card: entry,
             price: nil,
-            imageURL: nil
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
         )
         let path = "/app-api/cards/prices"
         let first = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
@@ -618,7 +624,7 @@ struct TCGCardsFeatureTests {
         let pikachu = try #require(entries.first)
         let eevee = try #require(entries.last)
         let rows = [pikachu, eevee].map {
-            CardWithPrice(card: $0, price: nil, imageURL: nil)
+            CardWithPrice(card: $0, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
         }
         let path = "/app-api/cards/prices"
         let first = Task { await feature.refreshedPrices(for: rows, currency: nil, retry: false) }
@@ -693,7 +699,9 @@ struct TCGCardsFeatureTests {
         let row = CardWithPrice(
             card: entry,
             price: nil,
-            imageURL: nil
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
         )
         let path = "/app-api/cards/prices"
         let first = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
@@ -1143,7 +1151,15 @@ struct TCGCardsFeatureTests {
         let row = try #require(feature.cards.first)
         let storedScope = CollectionSnapshotCache.Scope(collectionID: CardsTestIDs.secondary)
         cache.save(
-            [.init(card: row.card, price: row.price, imageURL: row.imageURL, contentHash: "old")],
+            [
+                .init(
+                    card: row.card,
+                    price: row.price,
+                    imageURL: row.imageURL,
+                    contentHash: "old",
+                    searchIdentifiers: nil
+                )
+            ],
             for: storedScope
         )
         let filters = CardListFilters(

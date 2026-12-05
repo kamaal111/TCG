@@ -32,6 +32,7 @@ COPY --from=dependencies /app/packages/scrydex/node_modules ./packages/scrydex/n
 COPY packages/scrydex/package.json ./packages/scrydex/package.json
 COPY packages/scrydex/src ./packages/scrydex/src
 COPY package.json ./
+COPY config/card-search-rules.json ./config/card-search-rules.json
 COPY server/src ./server/src
 COPY scripts/check-server-image-health.ts ./server/scripts/check-health.ts
 

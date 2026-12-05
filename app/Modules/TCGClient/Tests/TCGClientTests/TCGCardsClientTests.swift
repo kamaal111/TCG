@@ -520,7 +520,9 @@ struct TCGCardsClientTests {
                 CardWithPrice(
                     card: expectedCard,
                     price: nil,
-                    imageURL: nil
+                    imageURL: nil,
+                    contentHash: nil,
+                    searchIdentifiers: nil
                 )
             ]
         )
@@ -584,7 +586,9 @@ struct TCGCardsClientTests {
                 CardWithPrice(
                     card: expectedCard,
                     price: nil,
-                    imageURL: nil
+                    imageURL: nil,
+                    contentHash: nil,
+                    searchIdentifiers: nil
                 )
             ]
         )

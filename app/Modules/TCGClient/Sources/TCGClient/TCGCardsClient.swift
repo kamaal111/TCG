@@ -427,7 +427,7 @@ struct TCGCardsClientImpl: TCGCardsClient {
         switch response {
         case .created(let response):
             do {
-                return CardMapper.makeCardWithPrice(try response.body.json)
+                return CardMapper.makeCardWithPrice(try response.body.json, searchIdentifiers: nil)
                     .mapError { .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: $0) }
             } catch {
                 return .failure(
@@ -461,7 +461,7 @@ struct TCGCardsClientImpl: TCGCardsClient {
         switch response {
         case .ok(let response):
             do {
-                return CardMapper.makeCardWithPrice(try response.body.json)
+                return CardMapper.makeCardWithPrice(try response.body.json, searchIdentifiers: nil)
                     .mapError { .unknown(status: HTTPResponse.Status.serviceUnavailable.code, payload: nil, cause: $0) }
             } catch {
                 return .failure(

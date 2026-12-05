@@ -1,4 +1,4 @@
-import { parseCardSearchQuery } from '../../utils/card-search-query.ts';
+import { parseCardSearchQuery } from '../../card-search/query.ts';
 import { buildCatalogQuery } from '../catalog-query.ts';
 import { parseCardLanguages, normalizeCardLanguages } from '../languages.ts';
 import { PricingSearchQuerySchema } from '../schemas/params.ts';

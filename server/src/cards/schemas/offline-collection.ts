@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { IMPORT_CARD_EXAMPLE } from './examples.ts';
 import { CardWithPriceSchema } from './responses.ts';
+import { CatalogSearchIdentifierSchema } from '../../card-pricing/catalog.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import { COLLECTION_EXAMPLE } from '../../collections/schemas/examples.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
@@ -104,9 +105,21 @@ export const OfflineRecordsRequestSchema = z
     example: { entries: [cardEntry, collectionEntry] },
   });
 
+const OfflineCollectionCardSchema = z
+  .intersection(
+    CardWithPriceSchema,
+    z.object({ search_identifiers: z.array(CatalogSearchIdentifierSchema).optional() }),
+  )
+  .meta({
+    $id: 'OfflineCollectionCard',
+    description: 'An owned card and the available catalog identifiers for local search.',
+  });
+
 export const RecordsSchema = z
   .object({
-    cards: z.array(CardWithPriceSchema).meta({ description: 'Requested owned cards with cached provider details.' }),
+    cards: z
+      .array(OfflineCollectionCardSchema)
+      .meta({ description: 'Requested owned cards with cached provider details.' }),
     collections: z.array(CollectionSchema).meta({ description: 'Requested collections with their binder layouts.' }),
   })
   .meta({

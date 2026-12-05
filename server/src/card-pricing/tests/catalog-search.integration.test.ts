@@ -8,8 +8,11 @@ import { z } from 'zod';
 
 import { createTestScrydexClient, XERNEAS } from './utils.ts';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
+import { ManifestSchema, RecordsSchema } from '../../cards/schemas/offline-collection.ts';
+import { CardsListResponseSchema } from '../../cards/schemas/responses.ts';
 import { ApplicationConfigSchema } from '../../config.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
+import { card } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import type { SetInventory } from '../../sets/catalog.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
@@ -30,6 +33,7 @@ const VS = { id: 'vs1_ja', name: 'Pokémon VS' };
 const MAGMA = { id: 'ex4', name: 'Team Magma vs Team Aqua' };
 const WILD_FORCE = { id: 'sv5m_ja', name: 'ワイルドフォース', translation: { en: { name: 'Wild Force' } } };
 const SET_151 = { id: 'sv3pt5', name: '151' };
+const SWORD_SHIELD_PROMOS = { id: 'swshp_ja', name: 'Sword & Shield Promos' };
 const ROMANCE = { id: 'OP01', name: 'Romance Dawn' };
 const HEROINES = { id: 'EB05', name: 'Heroines Edition Vol.2' };
 
@@ -70,6 +74,86 @@ const config = ApplicationConfigSchema.parse({
 });
 
 describe('Catalog search through the authenticated pricing API', () => {
+  integrationTest(
+    'matches owned catalog identifiers and refreshes downloaded records with the same metadata',
+    async ({ app, createApp, db, user, createUser, authenticatedHeaders: headers }) => {
+      const printings = [
+        SHIFTRY,
+        pokemonCard(SET_151, '72', '072/071', 'Tentacool', 'EN', undefined),
+        pokemonCard(SWORD_SHIELD_PROMOS, '265', '265', 'Pikachu', 'JA', undefined),
+        pokemonCard(WILD_FORCE, '265', '265', 'Other Pikachu', 'JA', undefined),
+      ];
+
+      const other = await createUser({});
+
+      const owned = printings.map(raw => ({
+        userId: user.userId,
+        game: CARD_GAME_MAP.POKEMON,
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+        pricingCardId: String(raw.id),
+        name: String(raw.name),
+        setName: String(raw.expansion?.name),
+        cardNumber: String(raw.printed_number),
+      }));
+
+      const [sample] = owned;
+      assert(sample != null);
+      const [shiftry, , promo] = await db.insert(card).values(owned).returning();
+      assert(shiftry != null && promo != null);
+      await db.insert(card).values({ ...sample, userId: other.userId });
+
+      const manifestPath = '/app-api/cards/offline/manifest';
+      const before = await app.request(manifestPath, { headers });
+      expect(before.status).toBe(200);
+      const initial = ManifestSchema.parse(await before.json());
+      const first = initial.entries.find(entry => entry.id === shiftry.id);
+      assert(first != null);
+      expect(first.content_hash).toEqual(expect.any(String));
+
+      const cardCatalog = await openCatalog(printings);
+      const enriched = createApp({ cardCatalog });
+
+      const list = async (query: string) => {
+        const request = await enriched.request(`/app-api/cards?${new URLSearchParams({ query, limit: '1' })}`, {
+          headers,
+        });
+
+        expect(request.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await request.json());
+      };
+
+      expect(await list('sv5m_ja #072/071')).toMatchObject({ entries: [{ id: shiftry.id }], next_cursor: null });
+      expect(await list('265/S-P')).toMatchObject({ entries: [{ id: promo.id }], next_cursor: null });
+      expect(await list('sv5m_ja 265/S-P')).toMatchObject({ entries: [], next_cursor: null });
+
+      const conditional = new Headers(headers);
+      conditional.set('If-None-Match', z.string().parse(before.headers.get('ETag')));
+      const refreshed = await enriched.request(manifestPath, { headers: conditional });
+      expect(refreshed.status).toBe(200);
+      const manifest = ManifestSchema.parse(await refreshed.json());
+      const refreshedEntry = manifest.entries.find(entry => entry.id === shiftry.id);
+      expect(refreshedEntry?.hash).not.toBe(first.hash);
+      expect(refreshedEntry?.content_hash).toBeUndefined();
+
+      const response = await enriched.request('/app-api/cards/offline/records', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ entries: manifest.entries }),
+      });
+
+      expect(response.status).toBe(200);
+      const records = RecordsSchema.parse(await response.json());
+      expect(records.cards).toHaveLength(4);
+      expect(records.cards.find(entry => entry.id === shiftry.id)?.search_identifiers).toMatchObject([
+        { set_ids: ['sv5m_ja'], collector_number: '72', printed_number: '072/071' },
+      ]);
+      expect(records.cards.find(entry => entry.id === promo.id)?.search_identifiers).toMatchObject([
+        { set_ids: ['swshp_ja'], collector_number: '265', printed_number: '265' },
+      ]);
+    },
+  );
+
   integrationTest(
     'matches marked identifiers across games and applies card name and set constraints',
     async ({ createApp, user }) => {
@@ -495,7 +579,7 @@ async function openCatalog(
 ) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-test-catalog-'));
   const file = path.join(directory, 'catalog.sqlite');
-  const sets = catalogExpansions([VSTAR, VS, MAGMA, WILD_FORCE, SET_151, ROMANCE, HEROINES]);
+  const sets = catalogExpansions([VSTAR, VS, MAGMA, WILD_FORCE, SET_151, SWORD_SHIELD_PROMOS, ROMANCE, HEROINES]);
 
   const pokemon = cards.flatMap(card => {
     return catalogPrintings(CARD_GAME_MAP.POKEMON, PRICING_SOURCES.SCRYDEX_REAL, card, sets);

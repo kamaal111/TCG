@@ -164,7 +164,8 @@ public final class TCGCards {
             card: entry.card.replacingDisplay(with: nil),
             price: nil,
             imageURL: entry.imageURL,
-            contentHash: entry.contentHash
+            contentHash: entry.contentHash,
+            searchIdentifiers: entry.searchIdentifiers
         )
     }
 
@@ -223,7 +224,8 @@ public final class TCGCards {
             card: details.card.replacingDisplay(with: cached.card),
             price: cached.price,
             imageURL: details.imageURL ?? cached.imageURL,
-            contentHash: details.contentHash
+            contentHash: details.contentHash,
+            searchIdentifiers: details.searchIdentifiers
         )
     }
 
@@ -748,7 +750,8 @@ public final class TCGCards {
                         card: details.card,
                         price: hasMatchingPrice ? row.price : nil,
                         imageURL: details.imageURL ?? row.imageURL,
-                        contentHash: details.contentHash
+                        contentHash: details.contentHash,
+                        searchIdentifiers: details.searchIdentifiers
                     )
                 }
             )
@@ -1006,7 +1009,7 @@ public final class TCGCards {
             if let query = filters.query?.trimmingByWhitespacesAndNewLines,
                 !query.isEmpty,
                 !collectionState.serverSearchMatchIDs.contains(entry.card.id),
-                !entry.card.matchesSearch(query)
+                !entry.matchesSearch(query)
             {
                 return false
             }

@@ -33,7 +33,8 @@ public struct SavedCollection: Sendable {
                 card: preferred.card,
                 price: price,
                 imageURL: preferred.imageURL ?? first.imageURL ?? second.imageURL,
-                contentHash: preferred.contentHash
+                contentHash: preferred.contentHash,
+                searchIdentifiers: preferred.searchIdentifiers
             )
         }
         self.cards = rows.values

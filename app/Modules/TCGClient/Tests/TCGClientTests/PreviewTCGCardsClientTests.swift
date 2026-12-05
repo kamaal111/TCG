@@ -91,7 +91,9 @@ struct PreviewTCGCardsClientTests {
             CardWithPrice(
                 card: $0,
                 price: OwnedCardPrice(cardId: $0.id, status: .unavailable, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         }
         let client = TCGClient.preview(cardsOutcome: .successWithPrices(cards))
@@ -114,7 +116,9 @@ struct PreviewTCGCardsClientTests {
             CardWithPrice(
                 card: $0,
                 price: OwnedCardPrice(cardId: $0.id, status: .unavailable, price: nil, valuation: nil),
-                imageURL: nil
+                imageURL: nil,
+                contentHash: nil,
+                searchIdentifiers: nil
             )
         }
         let client = TCGClient.preview(cardsOutcome: .successWithPrices(cards))
