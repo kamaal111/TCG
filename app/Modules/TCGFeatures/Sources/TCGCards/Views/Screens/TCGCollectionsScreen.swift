@@ -1,6 +1,7 @@
 import KamaalExtensions
 import SwiftUI
 import TCGClient
+import TCGWishlist
 
 public struct TCGCollectionsScreen<Wishlist: View>: View {
     @Environment(\.tcgCollections) private var collections
@@ -9,6 +10,8 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
     @State private var name = ""
     @State private var isNaming = false
     @State private var isRenaming = false
+    @State private var isCreating = false
+    @Environment(\.tcgWishlist) private var wishlistState
     @State private var isDeleting = false
     @State private var isEditingLayout = false
     @State private var isEditingCollection = false
@@ -45,6 +48,7 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
             isEditingCollection = false
             isEditingLayout = false
             isNaming = false
+            isCreating = false
             isDeleting = false
         }
         .safeAreaInset(edge: .bottom) {
@@ -53,6 +57,20 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
                     count: cards.allocationAdjustments,
                     dismiss: { cards.allocationAdjustments = 0 }
                 )
+            }
+        }
+        .onChange(of: wishlistState?.revision) {
+            if let collections { Task { await collections.refresh(using: cards, force: false) } }
+        }
+        .sheet(isPresented: $isCreating) {
+            if let collections {
+                NewCollectionScreen(createDisplay: { name, layout in
+                    if await collections.create(name: name, display: layout, using: cards) { return .success(()) }
+                    return .failure(collections.error ?? .unavailable)
+                }) { name in
+                    if await collections.create(name: name, using: cards) { return .success(()) }
+                    return .failure(collections.error ?? .unavailable)
+                }
             }
         }
         .alert(
@@ -89,8 +107,18 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
         }
         .sheet(isPresented: $isEditingLayout) {
             if let collections, let selected = collections.selected {
-                BinderLayoutEditor(collection: selected, collections: collections)
-                    .environment(cards)
+                FullCollectionLayoutView(collection: selected, collections: collections) { full in
+                    if full.isDisplay, let page = full.pages.first {
+                        DisplayLayoutEditor(
+                            collection: full,
+                            collections: collections,
+                            draft: DisplayLayoutDraft(collection: full, page: page)
+                        )
+                    } else {
+                        BinderLayoutEditor(collection: full, collections: collections)
+                    }
+                }
+                .environment(cards)
             }
         }
         .alert(
@@ -154,9 +182,7 @@ public struct TCGCollectionsScreen<Wishlist: View>: View {
     }
 
     private func createCollection() {
-        name = ""
-        isRenaming = false
-        isNaming = true
+        isCreating = true
     }
 
     private func renameCollection(_ collection: CardBinderCollection) {

@@ -71,7 +71,7 @@ integrationTest(
     expect(await pageResponse.json()).toMatchObject({ cards: [{ id: card.id }] });
     const emptyPageResponse = await app.request(`/app-api/collections/${collection.id}/pages/${empty.id}`, { headers });
     expect(emptyPageResponse.status).toBe(200);
-    expect(await emptyPageResponse.json()).toEqual({ cards: [] });
+    expect(await emptyPageResponse.json()).toEqual({ cards: [], slots: [], wishlist: [] });
 
     const excessive = await app.request(`/app-api/collections/${collection.id}/layout`, {
       method: 'PUT',
@@ -137,7 +137,7 @@ integrationTest(
 
     expect(reduced.status).toBe(200);
     expect(CardSchema.parse(await reduced.json()).allocation_adjustments).toBe(2);
-    expect((await readCollection(app, headers, collection.id)).pages).toEqual([
+    expect((await readCollection(app, headers, collection.id)).pages).toMatchObject([
       { id: pageId, slots: [{ row: 1, column: 1, card_id: card.id, quantity: 2 }] },
     ]);
     expect((await app.request(`/app-api/collections/${collection.id}`, { method: 'DELETE', headers })).status).toBe(
@@ -186,7 +186,7 @@ integrationTest(
 
     const exportBody = await exported.json();
     expect(getLogsForRequestId(requestId).filter(log => log.level === 50)).toEqual([]);
-    expect(exportBody).toEqual(expect.objectContaining({ version: 1 }));
+    expect(exportBody).toEqual(expect.objectContaining({ version: 2 }));
     expect(exported.status).toBe(200);
     const backup = BackupSchema.parse(exportBody);
 
@@ -417,7 +417,7 @@ integrationTest(
     const statuses = responses.map(response => response.status).sort((a, b) => a - b);
     expect(statuses[0]).toBe(200);
     expect([409, 429]).toContain(statuses[1]);
-    expect((await readCollection(app, headers, collection.id)).pages).toEqual(layout.pages);
+    expect((await readCollection(app, headers, collection.id)).pages).toMatchObject(layout.pages);
   },
 );
 
@@ -430,7 +430,7 @@ integrationTest(
       method: 'POST',
       headers,
       body: JSON.stringify({
-        version: 1,
+        version: 2,
         collections: [
           {
             id: collectionId,
@@ -468,7 +468,7 @@ integrationTest(
       method: 'POST',
       headers,
       body: JSON.stringify({
-        version: 1,
+        version: 2,
         collections: [
           { ...defaultCollection, id: crypto.randomUUID(), is_unfiled: false, name: 'Must roll back' },
           { ...defaultCollection, is_unfiled: false, name: 'Cannot replace Unfiled' },

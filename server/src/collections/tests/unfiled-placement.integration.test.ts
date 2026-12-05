@@ -37,7 +37,7 @@ integrationTest(
       pages: [{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }],
     });
 
-    expect(saved.pages).toEqual([{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }]);
+    expect(saved.pages).toMatchObject([{ id: pageId, slots: [{ row: 1, column: 2, card_id: entry.id, quantity: 1 }] }]);
     expect(saved.revision).toBe(layout.revision + 1);
     expect(await db.select().from(cardPurchaseBatch).where(eq(cardPurchaseBatch.cardId, entry.id))).toEqual(purchases);
     const [moved] = await db.select().from(card).where(eq(card.id, entry.id));
@@ -45,7 +45,7 @@ integrationTest(
     const reloaded = CollectionsSchema.parse(await (await app.request('/app-api/collections', { headers })).json());
     expect(reloaded.collections.find(collection => collection.is_unfiled)?.revision).toBe(unfiled.revision + 1);
     const unfiledLayout = await readCollection(app, headers, unfiled.id);
-    expect(unfiledLayout.pages.flatMap(page => page.slots)).toEqual([]);
+    expect(unfiledLayout.pages.flatMap(page => page.slots)).toMatchObject([]);
   },
 );
 

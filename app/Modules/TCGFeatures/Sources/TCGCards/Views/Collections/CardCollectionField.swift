@@ -12,7 +12,7 @@ struct CardCollectionField: View {
                 if model.values.collectionID == nil && collections.unfiled == nil {
                     Text("Unfiled", bundle: .module).tag(UUID?.none)
                 }
-                ForEach(collections.collections) { collection in
+                ForEach(collections.collections.filter { !$0.isDisplay }) { collection in
                     CollectionTitle(collection: collection).tag(Optional(collection.id))
                 }
             } label: {
@@ -45,7 +45,7 @@ struct CardCollectionField: View {
     private var selection: Binding<UUID?> {
         Binding(
             get: { model.values.collectionID ?? collections.unfiled?.id },
-            set: { model.values.collectionID = $0 }
+            set: { model.chooseCollection($0) }
         )
     }
 }

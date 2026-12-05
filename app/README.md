@@ -471,11 +471,18 @@ arranging occupied slots, removing pages, changing dimensions, renaming, and del
 later slots and reports the adjustment. Moving
 an entry to another collection clears its old placements.
 
-Settings → Collections and layouts exports one, several, or all collections to
-one versioned JSON file containing cards, purchases, dimensions, and layouts.
-Import previews additions, updates, and moves, then merges the complete file
-atomically. Repeated imports match source identities without creating duplicates.
-Legacy card CSV import/export remains available; CSV does not contain layouts.
+Create a Display from New collection and choose Square, Diamond, or Custom.
+Displays can use the same owned entry in several layouts without changing its
+home or copy count. Use Edit layout to define or move positions. Both displays
+and regular binders can label positions or show Wishlist artwork in grey.
+Acquiring a printing fills its display slots and one regular binder slot.
+Removing an item from Wishlist clears positions that are still waiting for it.
+
+Settings → Collections and layouts exports version 2 JSON backups with layouts,
+owned cards, purchases, and any Wishlist items referenced by the exported slots.
+Repeated imports merge source identities. CSV remains available for owned card
+data and can fill Wishlist slots when it imports a new card.
+
 
 ## Mintomo Devportal
 

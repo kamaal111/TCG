@@ -7,6 +7,7 @@ import type { HonoEnvironment } from '../../context.ts';
 import type { CollectionRouteDependencies } from '../route-dependencies.ts';
 import { PageParamsSchema } from '../schemas/params.ts';
 import { BinderPageCardsSchema } from '../schemas/responses.ts';
+import { serializeCollectionWishlistPreview } from '../wishlist-preview.ts';
 
 export function createGetPageRoute({ common, errors }: CollectionRouteDependencies) {
   const routeConfig = createRoute({
@@ -35,7 +36,10 @@ export function createGetPageRoute({ common, errors }: CollectionRouteDependenci
       const result = await c.get('collectionRepository').page(collectionId, pageId);
       const cards = await serializeOwnedCardDetails(c, result.cards);
 
-      return c.json({ cards }, { status: CONTENTFUL_STATUS_CODES.OK });
+      const baseURL = c.get('config').PUBLIC_BASE_URL;
+      const previews = result.wishlist.map(printing => serializeCollectionWishlistPreview(printing, baseURL));
+
+      return c.json({ cards, slots: result.slots, wishlist: previews }, { status: CONTENTFUL_STATUS_CODES.OK });
     },
   });
 }

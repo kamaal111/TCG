@@ -21,6 +21,8 @@ struct BinderSpreadView: View {
     @Environment(\.tcgCurrency) private var currency
     @State private var interactionSession = BinderInteractionSession()
     @State private var viewport = CGSize.zero
+    @State private var pageSlots: [UUID: [BinderSlot]] = [:]
+    @State private var pageWishlist: [UUID: [WishlistSlotPreview]] = [:]
     @State private var pageCards: [UUID: [CardWithPrice]] = [:]
     @State private var isPricing = false
     @State private var loadError: String?
@@ -97,14 +99,18 @@ struct BinderSpreadView: View {
                 BinderPageView(
                     content: .init(
                         collection: content.collection,
-                        page: page,
+                        page: BinderPage(id: page.id, slots: pageSlots[page.id] ?? page.slots),
                         cards: (pageCards[page.id] ?? cachedRows(page.id)).filter {
                             !cards.deletedCardIDs.contains($0.card.id)
                         },
-                        slotWidth: layout.slotWidth
+                        slotWidth: layout.slotWidth,
+                        wishlist: pageWishlist[page.id] ?? []
                     ),
-                    selectSlot: actions.selectSlot,
-                    canArrange: content.canArrange,
+                    selectSlot: { selection in
+                        guard verifiedPageIDs.contains(page.id) else { return }
+                        actions.selectSlot(selection)
+                    },
+                    canArrange: content.canArrange && verifiedPageIDs.contains(page.id),
                     interactionSession: interactionSession,
                     moveSlot: actions.moveSlot,
                     navigate: navigate
@@ -166,8 +172,11 @@ struct BinderSpreadView: View {
         pageCards = Dictionary(uniqueKeysWithValues: ids.map { ($0, cachedRows($0)) })
         isPricing = false
         guard let collections else { return }
-        verifiedPageIDs = Set(pages.filter { $0.slots.isEmpty }.map(\.id))
-        for page in pages where !page.slots.isEmpty {
+        let cached = ids.compactMap { id in collections.cachedPage(for: scope(id)).map { (id, $0) } }
+        pageSlots = Dictionary(uniqueKeysWithValues: cached.compactMap { id, page in page.slots.map { (id, $0) } })
+        pageWishlist = Dictionary(uniqueKeysWithValues: cached.map { ($0.0, $0.1.wishlist) })
+        verifiedPageIDs = []
+        for page in pages {
             guard !Task.isCancelled else { return }
             let result = await collections.page(page.id, using: cards, force: force)
             guard !Task.isCancelled else { return }
@@ -176,6 +185,8 @@ struct BinderSpreadView: View {
             switch result {
             case .success(let result):
                 verifiedPageIDs.insert(page.id)
+                pageSlots[page.id] = result.slots ?? page.slots
+                pageWishlist[page.id] = result.wishlist
                 let cached = Dictionary(grouping: pageCards[page.id] ?? [], by: \.card.id)
                 let rows = result.cards.map { details in
                     cards.keepingPrice(for: details, cached: cached[details.card.id]?.first)
@@ -225,7 +236,10 @@ struct BinderSpreadView: View {
     }
 
     private func cachedRows(_ id: UUID) -> [CardWithPrice] {
-        let cardIDs = Set(content.collection.pages.first { $0.id == id }?.slots.map(\.cardID) ?? [])
+        if let cached = collections?.cachedPage(for: scope(id)), let slots = cached.slots {
+            return cards.cachedBinderRows(for: scope(id), cardIDs: Set(slots.compactMap(\.cardID)))
+        }
+        let cardIDs = Set(content.collection.pages.first { $0.id == id }?.slots.compactMap(\.cardID) ?? [])
         return cards.cachedBinderRows(for: scope(id), cardIDs: cardIDs)
     }
 }

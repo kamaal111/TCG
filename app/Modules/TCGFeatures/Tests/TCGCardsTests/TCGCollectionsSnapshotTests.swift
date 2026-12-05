@@ -432,6 +432,50 @@ struct TCGCollectionsSnapshotTests {
         }
     }
 
+    @Test func `Renders a diamond display with owned planned labelled and empty slots`() async throws {
+        let context = await CollectionTestFixtures.loadedContext()
+        let card = try #require(context.cards.cards.first)
+        let draft = DisplayLayoutDraft(shape: .diamond)
+        let planned = WishlistSlotPreview(
+            key: "palkia",
+            name: "Origin Forme Palkia VSTAR",
+            imageURL: card.imageURL,
+            ownedIn: nil
+        )
+        let slots = [
+            BinderSlot(row: 1, column: 2, cardID: card.card.id, quantity: 0),
+            BinderSlot(
+                row: 2,
+                column: 1,
+                cardID: nil,
+                quantity: 0,
+                id: nil,
+                label: nil,
+                wishlistPrintingKey: planned.key
+            ),
+            BinderSlot(row: 2, column: 3, cardID: nil, quantity: 0, id: nil, label: "Dialga", wishlistPrintingKey: nil),
+            BinderSlot(row: 3, column: 2, id: nil),
+        ]
+        let collection = CollectionTestFixtures.collection(
+            columns: draft.columns,
+            rows: draft.rows,
+            pages: [.init(id: draft.page.id, slots: slots)]
+        )
+        await assertCollectionSnapshot(testName: #function) {
+            NavigationStack {
+                CollectionDisplayGrid(
+                    collection: collection,
+                    pageID: draft.page.id,
+                    slots: slots,
+                    ownedCards: [card],
+                    wishlistCards: [planned],
+                    select: { _ in }
+                )
+                .navigationTitle("VSTAR")
+            }
+        }
+    }
+
     private func assertCollectionSnapshot<Screen: View>(testName: String, @ViewBuilder screen: () -> Screen) async {
         await assertScreenSnapshot(testName: testName, fileID: #fileID, file: #filePath, line: #line, column: #column) {
             screen().cardImageLoader(PreviewCardImageLoader(outcome: .success)).tint(.blue)

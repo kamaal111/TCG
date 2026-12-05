@@ -1,23 +1,31 @@
 import { z } from 'zod';
 
 import { BINDER_LAYOUT_EXAMPLE, COLLECTION_BACKUP_EXAMPLE, COLLECTION_SUMMARY_EXAMPLE } from './examples.ts';
-import { LayoutSchema, RevisionSchema } from './fields.ts';
+import { CollectionKindSchema, LayoutSchema, RevisionSchema, SlotSchema } from './fields.ts';
 import { BackupSchema } from './responses.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { MAX_COLLECTION_NAME_LENGTH } from '../constants.ts';
 import type { CollectionPolicy } from '../types.ts';
 
-export const CreateCollectionSchema = z
-  .object({ name: z.string().trim().nonempty().max(MAX_COLLECTION_NAME_LENGTH) })
+const CollectionNameSchema = z.object({ name: z.string().trim().nonempty().max(MAX_COLLECTION_NAME_LENGTH) });
+
+export const CreateCollectionSchema = CollectionNameSchema.extend({
+  kind: CollectionKindSchema.optional(),
+  layout: LayoutSchema.optional(),
+})
+  .refine(
+    value => (value.kind === 'display' ? value.layout?.pages.length === 1 : value.layout == null),
+    'A display requires a single initial page',
+  )
   .meta({
     $id: 'CreateCollection',
     title: 'Create Collection',
-    description: 'A collection name, trimmed before storage',
+    description: 'Creates a regular collection or a display with its initial layout.',
     example: { name: COLLECTION_SUMMARY_EXAMPLE.name },
   });
 
 export const UpdateCollectionSchema = z
-  .intersection(CreateCollectionSchema, z.object({ revision: RevisionSchema }))
+  .intersection(CollectionNameSchema, z.object({ revision: RevisionSchema }))
   .meta({
     $id: 'UpdateCollection',
     title: 'Update Collection',
@@ -82,3 +90,9 @@ export function createCollectionRequestSchemas(policy: CollectionPolicy) {
 }
 
 export type SaveLayout = z.infer<ReturnType<typeof createCollectionRequestSchemas>['layout']>;
+
+export const SaveSlotSchema = z
+  .object({ revision: RevisionSchema, slot: SlotSchema })
+  .meta({ $id: 'SaveCollectionSlot' });
+
+export type SaveSlot = z.infer<typeof SaveSlotSchema>;

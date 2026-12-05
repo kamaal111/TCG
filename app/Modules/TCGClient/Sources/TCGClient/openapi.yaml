@@ -1852,6 +1852,14 @@ paths:
           description: UUID identifier, normalized to lowercase
           name: collectionId
           in: path
+        - schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+          required: false
+          name: include_layout
+          in: query
       responses:
         '200':
           description: Collection and binder layout
@@ -1999,6 +2007,98 @@ paths:
       security:
         - bearerAuth: []
       summary: Replace a binder layout atomically
+      tags:
+        - Collections
+  /app-api/collections/{collectionId}/pages/{pageId}/slot:
+    put:
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            description: UUID identifier, normalized to lowercase
+            example: 550e8400-e29b-41d4-a716-446655440000
+          required: true
+          description: UUID identifier, normalized to lowercase
+          name: collectionId
+          in: path
+        - schema:
+            type: string
+            format: uuid
+            description: UUID identifier, normalized to lowercase
+            example: 550e8400-e29b-41d4-a716-446655440000
+          required: true
+          description: UUID identifier, normalized to lowercase
+          name: pageId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveCollectionSlot'
+      responses:
+        '200':
+          description: Updated collection directory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardCollection'
+        '400':
+          description: Invalid collection input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Resource not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '408':
+          description: Request read timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Stale revision or insufficient available copies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Collection request exceeds server limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Account collection operation already in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Collection processing busy or timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+      summary: Save one collection slot
       tags:
         - Collections
   /app-api/collections/{collectionId}/pages/{pageId}:
@@ -4109,6 +4209,8 @@ components:
           format: uuid
           description: UUID of the selected catalog printing or variant
           example: 550e8400-e29b-41d4-a716-446655440000
+        automatic_placement:
+          type: boolean
       required:
         - purchases
         - priced_card_id
@@ -4508,6 +4610,11 @@ components:
                     column: 1
                     card_id: 550e8400-e29b-41d4-a716-446655440000
                     quantity: 2
+    CollectionKind:
+      type: string
+      enum:
+        - regular
+        - display
     CardCollectionSummary:
       type: object
       properties:
@@ -4521,6 +4628,10 @@ components:
           minLength: 1
           maxLength: 100
         is_unfiled:
+          type: boolean
+        kind:
+          $ref: '#/components/schemas/CollectionKind'
+        dependency_only:
           type: boolean
         revision:
           type: integer
@@ -4547,27 +4658,38 @@ components:
     BinderSlot:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID identifier, normalized to lowercase
+          example: 550e8400-e29b-41d4-a716-446655440000
         row:
           type: integer
           maximum: 20
           exclusiveMinimum: 0
         column:
           type: integer
-          maximum: 20
+          maximum: 39
           exclusiveMinimum: 0
         card_id:
           type: string
           format: uuid
           description: UUID identifier, normalized to lowercase
           example: 550e8400-e29b-41d4-a716-446655440000
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        wishlist_printing_key:
+          type: string
+          pattern: ^[0-9a-f]{64}$
         quantity:
           type: integer
+          minimum: 0
           maximum: 5994
-          exclusiveMinimum: 0
       required:
         - row
         - column
-        - card_id
         - quantity
       title: Binder Slot
       description: >-
@@ -4604,6 +4726,22 @@ components:
             column: 1
             card_id: 550e8400-e29b-41d4-a716-446655440000
             quantity: 2
+    WishlistSlotPreview:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        name:
+          type: string
+        image_url:
+          type: string
+          format: uri
+        owned_in:
+          type: string
+      required:
+        - key
+        - name
     BinderLayout:
       type: object
       properties:
@@ -4619,6 +4757,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BinderPage'
+        wishlist_previews:
+          type: array
+          items:
+            $ref: '#/components/schemas/WishlistSlotPreview'
       required:
         - columns
         - rows
@@ -4760,7 +4902,11 @@ components:
         version:
           type: number
           enum:
-            - 1
+            - 2
+        wishlist:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionBackupWishlistPrinting'
         collections:
           type: array
           items:
@@ -4780,7 +4926,7 @@ components:
         A complete backup to preview or merge, subject to the configured request
         and collection budgets
       example:
-        version: 1
+        version: 2
         collections:
           - id: 550e8400-e29b-41d4-a716-446655440010
             name: Favorites
@@ -4812,6 +4958,71 @@ components:
                 currency: USD
                 automatic_price_date: '2026-07-20'
             collection_id: 550e8400-e29b-41d4-a716-446655440010
+    CollectionBackupWishlistPrinting:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable identifier for this priced-card record
+          example: 550e8400-e29b-41d4-a716-446655440000
+        game:
+          type: string
+          enum:
+            - one_piece
+            - pokemon
+          description: Trading card game
+          example: pokemon
+        name:
+          type: string
+          description: Card name
+          example: Giratina VSTAR
+        set_name:
+          type: string
+          description: Set name when provided
+          example: Crown Zenith
+        card_number:
+          type: string
+          description: Card number
+          example: GG69
+        variant_name:
+          type: string
+          description: Collectible variant name when provided
+        illustrator:
+          type: string
+          description: Illustrator when provided
+          example: Mitsuhiro Arita
+        english_search_alias:
+          type: string
+          description: English name when supplied for this printing
+        rarity:
+          type: string
+          description: Card rarity when provided
+          example: Secret Rare
+        priced_on:
+          type: string
+          format: date-time
+          description: UTC pricing date
+          example: '2026-07-23T00:00:00.000Z'
+        fetched_at:
+          type: string
+          format: date-time
+          description: Time the price was fetched from the configured source
+          example: '2026-07-23T10:30:00.000Z'
+        printing_key:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        origin_image_url:
+          type: string
+          format: uri
+      required:
+        - id
+        - game
+        - name
+        - card_number
+        - priced_on
+        - fetched_at
+        - printing_key
     ImportCard:
       type: object
       properties:
@@ -4976,10 +5187,14 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        kind:
+          $ref: '#/components/schemas/CollectionKind'
+        layout:
+          $ref: '#/components/schemas/BinderLayout'
       required:
         - name
       title: Create Collection
-      description: A collection name, trimmed before storage
+      description: Creates a regular collection or a display with its initial layout.
       example:
         name: Favorites
     CollectionBackup:
@@ -4988,7 +5203,11 @@ components:
         version:
           type: number
           enum:
-            - 1
+            - 2
+        wishlist:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionBackupWishlistPrinting'
         collections:
           type: array
           items:
@@ -5006,7 +5225,7 @@ components:
         A complete versioned backup of selected collections, their layouts,
         cards, and purchase history
       example:
-        version: 1
+        version: 2
         collections:
           - id: 550e8400-e29b-41d4-a716-446655440010
             name: Favorites
@@ -5091,20 +5310,23 @@ components:
         skipped_count: 0
         collection_count: 1
     UpdateCollection:
-      allOf:
-        - $ref: '#/components/schemas/CreateCollection'
-        - type: object
-          properties:
-            revision:
-              type: integer
-              minimum: 0
-              maximum: 2147483647
-              description: >-
-                Current collection revision; send this value when renaming or
-                replacing a layout to detect stale edits
-              example: 0
-          required:
-            - revision
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: >-
+            Current collection revision; send this value when renaming or
+            replacing a layout to detect stale edits
+          example: 0
+      required:
+        - name
+        - revision
       title: Update Collection
       description: >-
         Rename a collection using its current revision; a stale revision returns
@@ -5155,6 +5377,22 @@ components:
                 card_id: 550e8400-e29b-41d4-a716-446655440000
                 quantity: 2
         revision: 0
+    SaveCollectionSlot:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: >-
+            Current collection revision; send this value when renaming or
+            replacing a layout to detect stale edits
+          example: 0
+        slot:
+          $ref: '#/components/schemas/BinderSlot'
+      required:
+        - revision
+        - slot
     DeleteCollectionResult:
       type: object
       properties:
@@ -5175,6 +5413,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OwnedCardDetails'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/BinderSlot'
+        wishlist:
+          type: array
+          items:
+            $ref: '#/components/schemas/WishlistSlotPreview'
       required:
         - cards
       title: Binder Page Cards

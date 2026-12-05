@@ -13,6 +13,7 @@ import { createImportCollectionsRoute } from './routes/import-collections.ts';
 import { createListCollectionsRoute } from './routes/list-collections.ts';
 import { createPreviewImportRoute } from './routes/preview-import.ts';
 import { createSaveLayoutRoute } from './routes/save-layout.ts';
+import { createSaveSlotRoute } from './routes/save-slot.ts';
 import { createUpdateCollectionRoute } from './routes/update-collection.ts';
 import type { CollectionPolicy } from './types.ts';
 
@@ -29,6 +30,7 @@ export function createCollectionsRoute(policy: CollectionPolicy) {
     createImportCollectionsRoute(dependencies),
     createUpdateCollectionRoute(dependencies),
     createSaveLayoutRoute(dependencies),
+    createSaveSlotRoute(dependencies),
     createDeleteCollectionRoute(dependencies),
     createGetPageRoute(dependencies),
     createGetCollectionRoute(dependencies),

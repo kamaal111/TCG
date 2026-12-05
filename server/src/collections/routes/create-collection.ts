@@ -27,7 +27,7 @@ export function createCollectionRoute({ common, errors }: CollectionRouteDepende
   return defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
     route: routeConfig,
     handler: async c => {
-      const result = await c.get('collectionRepository').create(c.req.valid('json').name);
+      const result = await c.get('collectionRepository').create(c.req.valid('json'));
       collectionsLogger(c).info(
         { event: 'collections.create', outcome: 'success', collection_id: result.id },
         'Created a card collection.',

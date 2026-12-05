@@ -55,10 +55,17 @@ final class TCGCardFormScreenModel {
         }
     }
 
+    private var selectedCollectionExplicitly = false
+
+    func chooseCollection(_ id: UUID?) {
+        values.collectionID = id
+        selectedCollectionExplicitly = true
+    }
+
     func createCollection(name: String, using collections: TCGCollections) async -> Result<Void, CollectionsError> {
         switch await collections.create(name: name) {
         case .success(let collection):
-            values.collectionID = collection.id
+            chooseCollection(collection.id)
             return .success(())
         case .failure(let error):
             return .failure(error)
@@ -180,7 +187,11 @@ final class TCGCardFormScreenModel {
                 return false
             }
             result = await cards.addCard(
-                .init(pricedCardID: pricedCardID, ownership: values.payload(includesTags: !values.tags.isEmpty))
+                .init(
+                    pricedCardID: pricedCardID,
+                    ownership: values.payload(includesTags: !values.tags.isEmpty),
+                    automaticPlacement: !selectedCollectionExplicitly
+                )
             )
         case .edit(let card):
             result = await cards.saveCardEdits(
