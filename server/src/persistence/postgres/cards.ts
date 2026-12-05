@@ -21,7 +21,6 @@ import { and, eq, exists, getColumns, gt, ilike, inArray, isNotNull, isNull, not
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
 import { PostgresCardTagRepository, selectCardTags } from './card-tags.ts';
-import { placeCardInBinder } from './collection-placement.ts';
 import { PostgresCollectionSlotRepository } from './collection-slots.ts';
 import {
   bumpCollections,
@@ -495,9 +494,8 @@ export class PostgresCardRepository implements CardRepository {
             .where(eq(card.id, createdCard.id));
         }
       } else {
-        await placeCardInBinder({
+        await this.slotRepository.placeCardInBinder({
           tx,
-          identity: this.identity,
           collectionId,
           cardId: createdCard.id,
           quantity,
@@ -599,12 +597,14 @@ export class PostgresCardRepository implements CardRepository {
         const ownedById = new Map(lockedCards.map(row => [row.id, row]));
 
         const ownedBySource = new Map(
-          lockedCards.flatMap(row => (row.importSourceId == null ? [] : [[row.importSourceId, row] as const])),
+          compactMap(lockedCards, row => {
+            return row.importSourceId != null ? ([row.importSourceId, row] as const) : undefined;
+          }),
         );
 
-        const conflicts = inputs.flatMap(input => {
+        const conflicts = compactMap(inputs, input => {
           if (!('printing' in input)) {
-            return [];
+            return undefined;
           }
 
           const existing = ownedById.get(input.id) ?? ownedBySource.get(input.id);
@@ -617,7 +617,7 @@ export class PostgresCardRepository implements CardRepository {
                 (existing.pricingCardId === printing.pricingCardId &&
                   existing.pricingSource === printing.pricingSource)));
 
-          return agrees ? [] : [['cards', input.sourceIndex, 'priced_card_id']];
+          return agrees ? undefined : ['cards', input.sourceIndex, 'priced_card_id'];
         });
 
         if (conflicts.length > 0) {
@@ -654,8 +654,8 @@ export class PostgresCardRepository implements CardRepository {
 
           const purchasesByCard = Map.groupBy(previousPurchases, purchase => purchase.cardId);
 
-          const taggedSources = chunk.flatMap(input => {
-            return 'printing' in input || input.tags === undefined ? [] : [{ id: input.id, tags: input.tags }];
+          const taggedSources = compactMap(chunk, input => {
+            return 'printing' in input || input.tags === undefined ? undefined : { id: input.id, tags: input.tags };
           });
 
           const taggedIds = new Set(taggedSources.map(({ id }) => id));
@@ -667,10 +667,10 @@ export class PostgresCardRepository implements CardRepository {
 
           const previousTags = await this.tagRepository.readForCards(
             tx,
-            owned.flatMap(row => {
+            compactMap(owned, row => {
               return taggedIds.has(row.id) || (row.importSourceId != null && taggedIds.has(row.importSourceId))
-                ? [row.id]
-                : [];
+                ? row.id
+                : undefined;
             }),
           );
 
@@ -709,7 +709,7 @@ export class PostgresCardRepository implements CardRepository {
                   .returning();
 
           const createdBySource = new Map(
-            created.flatMap(row => (row.importSourceId == null ? [] : [[row.importSourceId, row] as const])),
+            compactMap(created, row => (row.importSourceId != null ? ([row.importSourceId, row] as const) : undefined)),
           );
 
           const purchases: (typeof cardPurchaseBatch.$inferInsert)[] = [];
@@ -779,8 +779,8 @@ export class PostgresCardRepository implements CardRepository {
                 })
                 .where(and(eq(card.id, target.id), eq(card.userId, this.userId)));
 
-              const retainedIds = input.purchases.flatMap(purchase => {
-                return previousIds.has(purchase.id) ? [purchase.id] : [];
+              const retainedIds = compactMap(input.purchases, purchase => {
+                return previousIds.has(purchase.id) ? purchase.id : undefined;
               });
 
               await clearReplacedPurchases(tx, target.id, retainedIds);
@@ -972,7 +972,7 @@ export class PostgresCardRepository implements CardRepository {
         return undefined;
       }
 
-      const retainedIds = values.purchases.flatMap(batch => (batch.id == null ? [] : [batch.id]));
+      const retainedIds = compactMap(values.purchases, batch => batch.id);
       await clearReplacedPurchases(tx, cardId, retainedIds);
       await tx.insert(cardConditionQuantity).values(conditionQuantityRows(cardId, values.purchases));
 
@@ -1003,9 +1003,8 @@ export class PostgresCardRepository implements CardRepository {
       ]);
 
       if (collectionId !== ownedCard.collectionId) {
-        await placeCardInBinder({
+        await this.slotRepository.placeCardInBinder({
           tx,
-          identity: this.identity,
           collectionId,
           cardId,
           quantity,
@@ -1068,25 +1067,23 @@ export class PostgresCardRepository implements CardRepository {
         return [];
       }
 
-      return owned.purchaseBatches.flatMap(batch => {
+      return compactMap(owned.purchaseBatches, batch => {
         const value = batch.purchasePrice == null ? conditionValue(price.condition_values, batch.condition) : undefined;
         const amount = value != null ? marketPurchaseAmount(value.amount) : null;
 
-        return amount == null || value == null
-          ? []
-          : [
-              {
-                card_id: owned.id,
-                game: owned.game,
-                name: owned.name,
-                card_number: owned.cardNumber,
-                batch_id: batch.id,
-                condition: batch.condition,
-                amount,
-                currency: value.currency,
-                priced_on: price.priced_on.slice(0, 10),
-              },
-            ];
+        return amount != null && value != null
+          ? {
+              card_id: owned.id,
+              game: owned.game,
+              name: owned.name,
+              card_number: owned.cardNumber,
+              batch_id: batch.id,
+              condition: batch.condition,
+              amount,
+              currency: value.currency,
+              priced_on: price.priced_on.slice(0, 10),
+            }
+          : undefined;
       });
     });
 

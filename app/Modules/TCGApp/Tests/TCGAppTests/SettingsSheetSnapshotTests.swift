@@ -4,6 +4,7 @@
     import TCGCurrency
     import TCGSnapshotTesting
     import Testing
+    import TCGUtils
 
     @testable import TCGApp
     @testable import TCGCards
@@ -49,15 +50,30 @@
                     client: client.auth,
                     configuration: .init(appName: "Mintomo", storageNamespace: namespace)
                 )
-                cards = TCGCards(client: client, snapshot: .init(root: root.appending(path: "Cards")), now: Date.init)
-                collections = TCGCollections(client: client, defaults: nil)
-                currency = TCGCurrency(client: client, defaults: nil)
+                cards = TCGCards(
+                    client: client,
+                    snapshot: .init(root: root.appending(path: "Cards")),
+                    now: Date.init,
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+                collections = TCGCollections(
+                    client: client,
+                    defaults: nil,
+                    logger: TCGLogging.logger(from: TCGCollections.self)
+                )
+                currency = TCGCurrency(
+                    client: client,
+                    defaults: nil,
+                    logger: TCGLogging.logger(from: TCGCurrency.self)
+                )
                 offline = OfflineCollection(
                     client: client,
                     defaults: defaults,
                     store: .init(root: root.appending(path: "Offline")),
                     grant: OfflineCollectionGrant(namespace: namespace),
-                    hasFreshAuthToken: nil
+                    hasFreshAuthToken: nil,
+                    logger: TCGLogging.logger(from: OfflineCollection.self),
+                    loadBrowsingCache: TCGCards.savedCollection
                 )
             }
 

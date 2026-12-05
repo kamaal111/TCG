@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import TCGModels
+import TCGUtils
 import TCGWishlist
 import Testing
 
@@ -19,7 +20,13 @@ struct TCGWishlistScreenModelTests {
             firstRequestGate: gate,
             saves: []
         )
-        let wishlist = TCGWishlist(client: client, accountID: nil)
+        let wishlist = TCGWishlist(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
         let model = TCGWishlistScreenModel(preferences: nil)
         model.filterState.query = "  Luffy  "
         let first = Task { await model.refresh(using: wishlist, currency: nil) }
@@ -73,7 +80,13 @@ struct TCGWishlistScreenModelTests {
             firstRequestGate: nil,
             saves: []
         )
-        let wishlist = TCGWishlist(client: client, accountID: nil)
+        let wishlist = TCGWishlist(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
         let model = TCGWishlistScreenModel(preferences: nil)
         model.filterState.query = "Pikachu"
         await model.refresh(using: wishlist, currency: nil)
@@ -112,7 +125,13 @@ struct TCGWishlistScreenModelTests {
             firstRequestGate: nil,
             saves: []
         )
-        let wishlist = TCGWishlist(client: client, accountID: nil)
+        let wishlist = TCGWishlist(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
         let model = TCGWishlistScreenModel(preferences: nil)
         model.filterState.game = .onePiece
         model.filterState.setNames = ["Awakening of the New Era"]
@@ -154,7 +173,13 @@ struct TCGWishlistScreenModelTests {
             firstRequestGate: gate,
             saves: []
         )
-        let wishlist = TCGWishlist(client: client, accountID: nil)
+        let wishlist = TCGWishlist(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
         let model = TCGWishlistScreenModel(preferences: nil)
         let refresh = Task { await model.refresh(using: wishlist, currency: nil) }
         await gate.waitUntilStarted()
@@ -665,7 +690,13 @@ private final class WishlistCacheFixture {
     var account: String? = "first"
 
     func wishlist(client: WishlistTestClient) -> TCGWishlist {
-        TCGWishlist(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now })
+        TCGWishlist(
+            client: client,
+            accountID: { self.account },
+            cacheRoot: root,
+            now: { self.now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
     }
 
     func wishlist(client: WishlistTestClient, logger: KamaalLogger) -> TCGWishlist {

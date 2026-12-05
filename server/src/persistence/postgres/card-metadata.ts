@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import {
   caseWhen,
   coalesce,
@@ -68,13 +69,13 @@ export class PostgresCardMetadataRepository {
   }
 
   async backfillEnglishSearchAliases(cards: CardWithPurchases[]) {
-    const candidateIds = cards.flatMap(({ id, game, englishSearchAlias, pricingSource, pricingCardId }) => {
+    const candidateIds = compactMap(cards, ({ id, game, englishSearchAlias, pricingSource, pricingCardId }) => {
       return game === CARD_GAME_MAP.POKEMON &&
         englishSearchAlias == null &&
         isScrydexPricingSource(pricingSource) &&
         pricingCardId != null
-        ? [id]
-        : [];
+        ? id
+        : undefined;
     });
 
     if (candidateIds.length === 0) {

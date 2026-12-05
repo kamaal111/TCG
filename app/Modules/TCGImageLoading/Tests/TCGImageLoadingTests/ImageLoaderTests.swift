@@ -540,9 +540,10 @@ struct ImageLoaderTests {
                 resumingRetry.finish()
             }
             let loader = ImageLoader(
-                background: background,
+                transport: .background(background),
                 root: root,
                 maximumConcurrentLoads: 2,
+                maximumDecodedImageCount: ImageLoader.defaultDecodedImageCapacity,
                 now: Date.init,
                 retryDelay: { _, _ in
                     startingRetry.yield(())
@@ -581,9 +582,10 @@ struct ImageLoaderTests {
             background.setCompletionTimeout(.milliseconds(100))
             defer { background.finish() }
             let loader = ImageLoader(
-                background: background,
+                transport: .background(background),
                 root: root,
                 maximumConcurrentLoads: 1,
+                maximumDecodedImageCount: ImageLoader.defaultDecodedImageCapacity,
                 now: Date.init,
                 retryDelay: { _, _ in }
             )
@@ -656,9 +658,10 @@ struct ImageLoaderTests {
 
         private func makeLoader(background: BackgroundImageTransferStub) -> ImageLoader {
             ImageLoader(
-                background: background,
+                transport: .background(background),
                 root: root,
                 maximumConcurrentLoads: 2,
+                maximumDecodedImageCount: ImageLoader.defaultDecodedImageCapacity,
                 now: Date.init,
                 retryDelay: { _, _ in }
             )
@@ -678,7 +681,7 @@ struct ImageLoaderTests {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         return ImageLoader(
-            session: URLSession(configuration: configuration),
+            transport: .foreground(URLSession(configuration: configuration)),
             root: root,
             maximumConcurrentLoads: 2,
             maximumDecodedImageCount: 128,

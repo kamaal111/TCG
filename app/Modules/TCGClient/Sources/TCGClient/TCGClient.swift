@@ -221,7 +221,8 @@ public struct TCGClient: Sendable {
         credentialsStore: any CredentialsStore
     ) -> TCGClient {
         let diagnostics = RequestDiagnosticsMiddleware(
-            logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self)
+            logger: TCGLogging.logger(from: RequestDiagnosticsMiddleware.self),
+            waitForSlowRequest: { try await Task.sleep(for: RequestDiagnosticsMiddleware.slowRequestThreshold) }
         )
         let displayPreferences = DisplayPreferencesMiddleware {
             (Locale.autoupdatingCurrent.identifier, TimeZone.autoupdatingCurrent.identifier)

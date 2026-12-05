@@ -37,26 +37,21 @@ struct BinderPageView: View {
     let navigate: (BinderPageDirection) -> Void
     @State private var scrollEdges = BinderScrollEdges()
 
-    var body: some View {
-        pageContent(width: content.slotWidth)
+    private var wishlistByKey: [String: WishlistSlotPreview] {
+        Dictionary(uniqueKeysWithValues: content.wishlist.map { ($0.key, $0) })
     }
 
-    private func pageContent(width: CGFloat) -> some View {
-        let slots = slotsByPosition
-        let cards = cardsByID
-        let wishlist = Dictionary(uniqueKeysWithValues: content.wishlist.map { ($0.key, $0) })
-        return ScrollView([.horizontal, .vertical]) {
+    var body: some View {
+        ScrollView([.horizontal, .vertical]) { [slotsByPosition, cardsByID, wishlistByKey] in
             LazyVStack(spacing: BinderPageMetrics.slotSpacing) {
                 ForEach(1..<(content.collection.rows + 1), id: \.self) { row in
                     LazyHStack(spacing: BinderPageMetrics.slotSpacing) {
                         ForEach(1..<(content.collection.columns + 1), id: \.self) { column in
-                            let item = slots[Position(row: row, column: column)]
                             slot(
                                 position: BinderPosition(pageID: content.page.id, row: row, column: column),
-                                item: item,
-                                card: item?.cardID.flatMap { cards[$0] },
-                                wishlist: item?.wishlistPrintingKey.flatMap { wishlist[$0] },
-                                width: width
+                                slots: slotsByPosition,
+                                cards: cardsByID,
+                                wishlist: wishlistByKey
                             )
                         }
                     }
@@ -84,11 +79,13 @@ struct BinderPageView: View {
 
     private func slot(
         position: BinderPosition,
-        item: BinderSlot?,
-        card: CardWithPrice?,
-        wishlist: WishlistSlotPreview?,
-        width: CGFloat
-    ) -> some View {
+        slots: [Position: BinderSlot],
+        cards: [UUID: CardWithPrice],
+        wishlist: [String: WishlistSlotPreview]
+    ) -> BinderSlotView {
+        let item = slots[Position(row: position.row, column: position.column)]
+        let card = item?.cardID.flatMap { cards[$0] }
+        let preview = item?.wishlistPrintingKey.flatMap { wishlist[$0] }
         let arrangement: BinderSlotView.Arrangement? =
             if canArrange {
                 BinderSlotView.Arrangement(
@@ -100,7 +97,7 @@ struct BinderPageView: View {
                 nil
             }
         return BinderSlotView(
-            content: .init(position: position, slot: item, card: card, width: width, wishlist: wishlist),
+            content: .init(position: position, slot: item, card: card, width: content.slotWidth, wishlist: preview),
             arrangement: arrangement,
             select: { selectSlot(.init(position: position, card: card, slot: item)) }
         )

@@ -1,10 +1,11 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { z } from 'zod';
 
-import { IMPORT_CARD_EXAMPLE } from './examples.ts';
+import { CARD_PURCHASE_EXAMPLE, IMPORT_CARD_EXAMPLE, UPDATE_CARD_EXAMPLE } from './examples.ts';
 import { CardPurchaseInputSchema, CardCoreFieldsSchema, CardPurchaseSchema } from './fields.ts';
 import { CardTagSelectionsSchema, NewCardTagSchema } from './tags.ts';
 import { UuidSchema } from '../../schemas/common.ts';
-import { MAX_CARD_TAGS } from '../constants.ts';
+import { MAX_CARD_NOTES_LENGTH, MAX_CARD_TAGS } from '../constants.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../types.ts';
 import { purchaseQuantities } from '../utils/quantities.ts';
 
@@ -16,7 +17,7 @@ const CardOwnershipSchema = z.strictObject({
   notes: z
     .string()
     .trim()
-    .max(2000)
+    .max(MAX_CARD_NOTES_LENGTH)
     .transform(notes => (notes === '' ? undefined : notes))
     .optional()
     .meta({
@@ -34,7 +35,7 @@ const CardOwnershipSchema = z.strictObject({
 });
 
 function validatePurchases({ purchases }: Pick<UpdateCard, 'purchases'>, context: z.RefinementCtx) {
-  const ids = purchases.flatMap(purchase => (purchase.id == null ? [] : [purchase.id]));
+  const ids = compactMap(purchases, purchase => purchase.id);
 
   if (new Set(ids).size !== ids.length) {
     context.addIssue({ code: 'custom', path: ['purchases'], message: 'Purchase IDs must be unique' });
@@ -76,6 +77,7 @@ export const UpdateCardSchema = CardOwnershipSchema.superRefine(validatePurchase
   $id: 'UpdateCard',
   title: 'Update Card',
   description: 'Replace ownership details for an existing card',
+  example: UPDATE_CARD_EXAMPLE,
 });
 
 export type UpdateCard = z.infer<typeof CardOwnershipSchema>;
@@ -84,7 +86,12 @@ export const DeleteCardsSchema = z
   .object({
     card_ids: z.array(UuidSchema).meta({ description: 'Card entries to delete; duplicates are ignored' }),
   })
-  .meta({ $id: 'DeleteCards', title: 'Delete Cards' });
+  .meta({
+    $id: 'DeleteCards',
+    title: 'Delete Cards',
+    description: 'Identifiers of owned cards to delete.',
+    example: { card_ids: [IMPORT_CARD_EXAMPLE.id] },
+  });
 
 const ImportedCardPurchaseSchema = CardPurchaseSchema.omit({ display_price: true })
   .extend({
@@ -112,7 +119,12 @@ const ImportedCardPurchaseSchema = CardPurchaseSchema.omit({ display_price: true
       });
     }
   })
-  .meta({ $id: 'ImportedCardPurchase', title: 'Imported Card Purchase' });
+  .meta({
+    $id: 'ImportedCardPurchase',
+    title: 'Imported Card Purchase',
+    description: 'A purchase batch restored with its original identifier and cost.',
+    example: CARD_PURCHASE_EXAMPLE,
+  });
 
 const ImportedCardFieldsSchema = CardOwnershipSchema.extend({
   tags: z.array(NewCardTagSchema).max(MAX_CARD_TAGS).optional(),
@@ -149,27 +161,30 @@ export const ImportCardSchema = z
     example: IMPORT_CARD_EXAMPLE,
   });
 
+const CSV_IMPORT_CARD_EXAMPLE = {
+  ...UPDATE_CARD_EXAMPLE,
+  id: IMPORT_CARD_EXAMPLE.id,
+  created_at: IMPORT_CARD_EXAMPLE.created_at,
+  updated_at: IMPORT_CARD_EXAMPLE.updated_at,
+  purchases: IMPORT_CARD_EXAMPLE.purchases,
+  priced_card_id: '550e8400-e29b-41d4-a716-446655440010',
+};
+
 const CSVImportCardSchema = ImportedCardFieldsSchema.omit({ collection_id: true, tags: true })
   .extend({ priced_card_id: SelectedPrintingSchema })
   .superRefine(validatePurchases)
-  .meta({ $id: 'CSVImportCard', title: 'CSV Import Card' });
+  .meta({
+    $id: 'CSVImportCard',
+    title: 'CSV Import Card',
+    description: 'A CSV row resolved to a catalog printing with purchases.',
+    example: CSV_IMPORT_CARD_EXAMPLE,
+  });
 
 export const ImportCardsSchema = z.strictObject({ cards: z.array(CSVImportCardSchema) }).meta({
   $id: 'ImportCards',
   title: 'Import Cards',
   description: 'Import a batch of owned cards with a selected catalog printing for each entry',
-  example: {
-    cards: [
-      {
-        id: IMPORT_CARD_EXAMPLE.id,
-        notes: IMPORT_CARD_EXAMPLE.notes,
-        created_at: IMPORT_CARD_EXAMPLE.created_at,
-        updated_at: IMPORT_CARD_EXAMPLE.updated_at,
-        purchases: IMPORT_CARD_EXAMPLE.purchases,
-        priced_card_id: '550e8400-e29b-41d4-a716-446655440010',
-      },
-    ],
-  },
+  example: { cards: [CSV_IMPORT_CARD_EXAMPLE] },
 });
 
 export type ImportCard = z.infer<typeof ImportCardSchema>;

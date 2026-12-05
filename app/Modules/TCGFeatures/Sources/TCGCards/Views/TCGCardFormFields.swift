@@ -13,9 +13,21 @@ struct TCGCardFormFields: View {
     @State private var purchaseDefaultRefreshID = 0
 
     @Bindable var model: TCGCardFormScreenModel
-    var submitTitle: String? = nil
-    var submitsOnReturn = false
+    let submitTitle: String?
+    let submitsOnReturn: Bool
     let onSubmit: () -> Void
+
+    init(
+        model: TCGCardFormScreenModel,
+        submitTitle: String?,
+        submitsOnReturn: Bool,
+        onSubmit: @escaping () -> Void
+    ) {
+        self.model = model
+        self.submitTitle = submitTitle
+        self.submitsOnReturn = submitsOnReturn
+        self.onSubmit = onSubmit
+    }
 
     var body: some View {
         VStack(spacing: 18) {

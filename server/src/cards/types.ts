@@ -2,7 +2,12 @@ import type { CardListPageInfo } from './list-page.ts';
 import type { CardTag } from './schemas/tags.ts';
 import type { Currency } from '../forex/currencies.ts';
 
-export const CARD_GAMES = ['one_piece', 'pokemon'] as const;
+export const CARD_GAME_MAP = {
+  ONE_PIECE: 'one_piece',
+  POKEMON: 'pokemon',
+} as const;
+
+export const CARD_GAMES = [CARD_GAME_MAP.ONE_PIECE, CARD_GAME_MAP.POKEMON] as const;
 
 export const CARD_CONDITION_MAP = {
   MINT: 'mint',

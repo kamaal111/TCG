@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { WISHLIST_CARD_EXAMPLE } from './examples.ts';
+import { CATALOG_PRINTING_EXAMPLE } from '../../card-pricing/schemas/examples.ts';
 import { PricedCardSchema, PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { cardListPageSchema } from '../../cards/list-page.ts';
 
@@ -22,7 +22,7 @@ export const WishlistCardSchema = PricedCardSchema.pick({
   .meta({
     $id: 'WishlistCard',
     description: "A catalog printing saved to the account's Wishlist.",
-    example: WISHLIST_CARD_EXAMPLE,
+    example: CATALOG_PRINTING_EXAMPLE,
   });
 
 export const WishlistPageSchema = cardListPageSchema(PricedCardSchema, z.string()).partial({

@@ -1,3 +1,4 @@
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -32,8 +33,17 @@ enum CollectionTestFixtures {
     @MainActor
     static func loadedContext() async -> Context {
         let client = TCGClient.preview(hasValidCredentials: false)
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         await collections.reload(using: cards, force: true, loadsList: true)
         return Context(cards: cards, collections: collections)
     }

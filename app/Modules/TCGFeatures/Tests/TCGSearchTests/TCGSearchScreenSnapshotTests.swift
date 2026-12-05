@@ -11,6 +11,7 @@ import TCGDesignSystem
 import TCGListSupport
 import TCGSearchHelp
 import TCGSnapshotTesting
+import TCGUtils
 import TCGWishlist
 import Testing
 
@@ -115,9 +116,14 @@ struct TCGSearchScreenSnapshotTests {
         privacy.hidePrices = true
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         try await feature.search(
             .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
@@ -161,7 +167,8 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders the English name in saved Wishlist details`() async {
         let search = TCGSearch(
             client: .preview(hasValidCredentials: false),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         let date = Date(timeIntervalSince1970: 0)
         let card = PricedCard(
@@ -207,7 +214,8 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders Wishlist pricing without search results`() async {
         let search = TCGSearch(
             client: .preview(hasValidCredentials: false),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         #expect(search.results.isEmpty)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -254,7 +262,10 @@ struct TCGSearchScreenSnapshotTests {
                 firstRequestGate: nil,
                 saves: []
             ),
-            accountID: nil
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
         )
         let model = TCGWishlistScreenModel(preferences: nil)
         model.filterState.query = query
@@ -316,14 +327,18 @@ struct TCGSearchScreenSnapshotTests {
                 .tcgSearch(
                     TCGSearch(
                         client: .preview(hasValidCredentials: false),
-                        history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                        history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                        logger: TCGLogging.logger(from: TCGSearch.self)
                     )
                 )
                 .environment(
                     \.tcgWishlist,
                     TCGWishlist(
                         client: WishlistTestClient(responses: [], firstRequestGate: nil, saves: []),
-                        accountID: nil
+                        accountID: nil,
+                        cacheRoot: TCGWishlist.defaultCacheRoot,
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGWishlist.self)
                     )
                 )
                 .environment(\.tcgPricePrivacy, privacy)
@@ -352,7 +367,8 @@ struct TCGSearchScreenSnapshotTests {
             .tcgSearch(
                 TCGSearch(
                     client: .preview(hasValidCredentials: false),
-                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                    logger: TCGLogging.logger(from: TCGSearch.self)
                 )
             )
             .environment(\.tcgPricePrivacy, privacy)
@@ -412,7 +428,8 @@ struct TCGSearchScreenSnapshotTests {
             .tcgSearch(
                 TCGSearch(
                     client: .preview(hasValidCredentials: false),
-                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                    logger: TCGLogging.logger(from: TCGSearch.self)
                 )
             )
             .environment(\.tcgPricePrivacy, privacy)
@@ -426,9 +443,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders illustrator search results`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.mode = .illustrator
         model.query = "Akira Egawa"
         await model.performSearch(using: feature)
@@ -468,9 +490,14 @@ struct TCGSearchScreenSnapshotTests {
                 credentialsKeychainKey: "refresh-snapshot-credentials",
                 credentialsStore: InMemoryCredentialsStore()
             ),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         let initial = Task { await model.performSearch(using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -485,9 +512,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders pricing results`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         model.game = .pokemon
         try await feature.search(
@@ -571,9 +603,14 @@ struct TCGSearchScreenSnapshotTests {
                 credentialsKeychainKey: "set-filter-snapshot-credentials",
                 credentialsStore: InMemoryCredentialsStore()
             ),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.setNames = setNames
@@ -584,14 +621,19 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders an empty search`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .empty),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             makeScreen(
                 feature: feature,
-                model: TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+                model: TCGSearchScreenModel(
+                    preferences: nil,
+                    debounce: CardQueryConfiguration.queryDebounce,
+                    gameSelection: .init(preferences: nil)
+                )
             )
         }
     }
@@ -600,9 +642,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders an empty One Piece search`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .empty),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.game = .onePiece
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -613,9 +660,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders no results guidance`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .noResults),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Missing card"
         try await feature.search(
             .init(game: model.game, query: model.query, languages: [], mode: .card, cursor: nil, rarity: nil)
@@ -630,9 +682,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders One Piece no results guidance`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .noResults),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.game = .onePiece
         model.query = "OP99-999"
         try await feature.search(
@@ -648,9 +705,14 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders a Japanese language filter`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .empty),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.languages = [.japanese]
 
         #expect(model.languages == [.japanese])
@@ -691,7 +753,8 @@ struct TCGSearchScreenSnapshotTests {
             .tcgSearch(
                 TCGSearch(
                     client: .preview(hasValidCredentials: false),
-                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                    logger: TCGLogging.logger(from: TCGSearch.self)
                 )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -747,7 +810,8 @@ struct TCGSearchScreenSnapshotTests {
             .tcgSearch(
                 TCGSearch(
                     client: .preview(hasValidCredentials: false),
-                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                    logger: TCGLogging.logger(from: TCGSearch.self)
                 )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -839,7 +903,8 @@ struct TCGSearchScreenSnapshotTests {
             .tcgSearch(
                 TCGSearch(
                     client: .preview(hasValidCredentials: false),
-                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                    history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                    logger: TCGLogging.logger(from: TCGSearch.self)
                 )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -916,7 +981,8 @@ struct TCGSearchScreenSnapshotTests {
         .tcgSearch(
             TCGSearch(
                 client: .preview(hasValidCredentials: false),
-                history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+                history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+                logger: TCGLogging.logger(from: TCGSearch.self)
             )
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1014,7 +1080,11 @@ struct TCGSearchScreenSnapshotTests {
         {
             makeScreen(
                 feature: feature,
-                model: TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+                model: TCGSearchScreenModel(
+                    preferences: nil,
+                    debounce: CardQueryConfiguration.queryDebounce,
+                    gameSelection: .init(preferences: nil)
+                )
             )
         }
     }
@@ -1022,7 +1092,11 @@ struct TCGSearchScreenSnapshotTests {
     @Test
     func `Renders matching history suggestions`() async throws {
         let feature = makeHistoryFeature()
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Gira"
         model.isSearchFocused = true
         try await feature.search(
@@ -1046,7 +1120,8 @@ struct TCGSearchScreenSnapshotTests {
     func `Renders empty search history`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .empty),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         #expect(feature.history.entries.isEmpty)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -1061,7 +1136,11 @@ struct TCGSearchScreenSnapshotTests {
         {
             makeScreen(
                 feature: feature,
-                model: TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+                model: TCGSearchScreenModel(
+                    preferences: nil,
+                    debounce: CardQueryConfiguration.queryDebounce,
+                    gameSelection: .init(preferences: nil)
+                )
             )
             .environment(\.dynamicTypeSize, .accessibility3)
         }
@@ -1073,7 +1152,11 @@ struct TCGSearchScreenSnapshotTests {
             history.record(query: query, game: .pokemon, mode: .card)
         }
         history.record(query: "Nami OP01-016", game: .onePiece, mode: .card)
-        return TCGSearch(client: .preview(pricingOutcome: .success), history: history)
+        return TCGSearch(
+            client: .preview(pricingOutcome: .success),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
     }
 
     private func makeHistoryScreen(feature: TCGSearch) -> some View {

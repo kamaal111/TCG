@@ -1,14 +1,9 @@
 import type { CardLanguage } from './languages.ts';
-import { CARD_CONDITION_MAP, type CARD_GAMES, type CardCondition } from '../cards/types.ts';
+import { CARD_CONDITION_MAP, type CardCondition, type CardGame } from '../cards/types.ts';
 import type { Currency } from '../forex/currencies.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
 
-export type CardGame = (typeof CARD_GAMES)[number];
-
-export const CARD_GAME_MAP = {
-  ONE_PIECE: 'one_piece',
-  POKEMON: 'pokemon',
-} satisfies { [K in (typeof CARD_GAMES)[number] as Uppercase<K>]: K };
+export { CARD_GAME_MAP, type CardGame } from '../cards/types.ts';
 
 export type { Currency } from '../forex/currencies.ts';
 

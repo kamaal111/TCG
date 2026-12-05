@@ -2,6 +2,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -32,7 +33,12 @@ struct TCGCardDetailScreenModelTests {
 
     @Test
     func `Editing ownership keeps the card in its catalog set and filtered list`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         try await feature.load(
             filters: .init(
                 game: .pokemon,
@@ -75,7 +81,12 @@ struct TCGCardDetailScreenModelTests {
 
     @Test
     func `Saving returns to updated details and resets the next edit baseline`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         try await feature.load(filters: .unfiltered)
             .get()
         let model = TCGCardDetailScreenModel(card: try #require(feature.cards.first))
@@ -105,7 +116,14 @@ struct TCGCardDetailScreenModelTests {
         model.edit()
         let editor = try #require(model.editor)
         editor.values.batches = []
-        await model.save(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        await model.save(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(model.editor === editor)
         #expect(editor.values.batches.isEmpty)
         #expect(editor.fieldErrors[.quantities] != nil)
@@ -123,7 +141,14 @@ struct TCGCardDetailScreenModelTests {
         model.edit()
         let editor = try #require(model.editor)
         editor.values.notes = "Draft"
-        await model.save(using: TCGCards(client: .preview(cardsOutcome: .serverUnavailable)))
+        await model.save(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .serverUnavailable),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(model.editor === editor)
         #expect(editor.values.notes == "Draft")
         #expect(editor.toast != nil)
@@ -145,7 +170,12 @@ struct TCGCardDetailScreenModelTests {
             credentialsKeychainKey: "detail-save-test",
             credentialsStore: InMemoryCredentialsStore(seed: try JSONEncoder().encode(credentials))
         )
-        let feature = TCGCards(client: client)
+        let feature = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = makeModel()
         model.edit()
         let editor = try #require(model.editor)

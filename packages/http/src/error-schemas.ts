@@ -9,6 +9,7 @@ export const ErrorResponseSchema = z
     $id: 'ErrorResponse',
     title: 'Error Response',
     description: 'Error response containing error message and optional error code',
+    example: { message: 'Card not found', code: 'CARD_NOT_FOUND' },
   });
 
 const ValidationIssueSchema = z
@@ -41,4 +42,13 @@ export const ValidationErrorResponseSchema = z
     $id: 'ValidationErrorResponse',
     title: 'Validation Error Response',
     description: 'Error response for invalid request payloads, optionally including field-level validation issues',
+    example: {
+      message: 'Invalid payload',
+      code: 'INVALID_PAYLOAD',
+      context: {
+        validations: [
+          { code: 'too_small', path: ['purchases', '0', 'quantity'], message: 'Number must be greater than 0' },
+        ],
+      },
+    },
   });

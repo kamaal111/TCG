@@ -16,7 +16,7 @@ struct CSVCardEditor: View {
 
     var body: some View {
         ScrollView {
-            TCGCardFormFields(model: model) {
+            TCGCardFormFields(model: model, submitTitle: nil, submitsOnReturn: false) {
                 if let values = model.saveDraft() {
                     onSave(values)
                     dismiss()

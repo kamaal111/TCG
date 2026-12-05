@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import { anyOf, cast, jsonbToTextRecordset, qualifiedColumn } from 'drizzle-extensions/postgres';
 import { and, eq, exists, gt, like, or } from 'drizzle-orm';
@@ -161,10 +162,10 @@ export class PostgresCardTagRepository {
       await tx
         .insert(cardTag)
         .values(
-          keys.flatMap(nameKey => {
+          compactMap(keys, nameKey => {
             const tag = names.get(nameKey);
 
-            return tag == null ? [] : [{ userId, nameKey, name: tag.name, colorHex: tag.color_hex }];
+            return tag != null ? { userId, nameKey, name: tag.name, colorHex: tag.color_hex } : undefined;
           }),
         )
         .onConflictDoNothing({ target: [cardTag.userId, cardTag.nameKey] });
@@ -289,24 +290,26 @@ export function selectCardTags(
 ) {
   const tags = new Map<string, CardTag>();
 
-  const issues = selections.flatMap((selection, index) => {
+  const issues: { path: (string | number)[]; message: string }[] = [];
+
+  for (const [index, selection] of selections.entries()) {
     const tag =
       'id' in selection
         ? resolved.byId.get(selection.id.toLowerCase())
         : resolved.byName.get(tagNameKey(selection.name));
 
     if (tag == null) {
-      return [{ path: ['tags', index, 'id'], message: 'Tag is unavailable' }];
+      issues.push({ path: ['tags', index, 'id'], message: 'Tag is unavailable' });
+      continue;
     }
 
     if (mode === 'edit' && 'color_hex' in selection && selection.color_hex !== tag.color_hex) {
-      return [{ path: ['tags', index, 'name'], message: 'A tag with this name already exists' }];
+      issues.push({ path: ['tags', index, 'name'], message: 'A tag with this name already exists' });
+      continue;
     }
 
     tags.set(tag.id, tag);
-
-    return [];
-  });
+  }
 
   if (issues.length > 0) {
     throw new InvalidValidation(undefined, issues);

@@ -4,30 +4,12 @@ import TCGClient
 import TCGCurrency
 import TCGDesignSystem
 
-package struct CardEnglishNameRow: View {
-    let name: String?
-
-    package init(name: String?) {
-        self.name = name
-    }
-
-    package var body: some View {
-        if let name {
-            LabeledContent {
-                Text(verbatim: name)
-            } label: {
-                Text("English name", bundle: .module)
-            }
-        }
-    }
-}
-
 public struct CardDetailMetadata {
     let name: String
     let game: ClientCardGame
     let cardNumber: String
     let illustrator: String?
-    fileprivate let englishName: String?
+    let englishName: String?
     let rarity: String?
     let imageURL: URL?
 

@@ -4,6 +4,7 @@ import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import type { HonoEnvironment } from '../../context.ts';
+import { OFFLINE_RECORD_KIND_MAP } from '../constants.ts';
 import { OfflineCollectionConflict } from '../exceptions.ts';
 import type { OfflineCollectionIDs } from '../offline-collection-repository.ts';
 import { authenticated, invalid, unauthorized } from '../offline-route-dependencies.ts';
@@ -46,7 +47,7 @@ const getOfflineRecordsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeC
     const ids: OfflineCollectionIDs = { cards: [], collections: [] };
 
     for (const entry of entries) {
-      (entry.kind === 'card' ? ids.cards : ids.collections).push(entry.id);
+      (entry.kind === OFFLINE_RECORD_KIND_MAP.CARD ? ids.cards : ids.collections).push(entry.id);
     }
 
     const records = await readOfflineRecords(c, ids);

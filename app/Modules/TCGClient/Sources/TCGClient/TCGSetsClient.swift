@@ -68,17 +68,6 @@ public struct CatalogSetCard: Codable, Hashable, Sendable, Identifiable {
 
     public var id: String { printing?.key ?? number }
 
-    public init(number: String, printedNumber: String, name: String, imageURL: URL?, owned: Bool) {
-        self.init(
-            number: number,
-            printedNumber: printedNumber,
-            name: name,
-            imageURL: imageURL,
-            owned: owned,
-            printing: nil
-        )
-    }
-
     public init(number: String, printedNumber: String, name: String, imageURL: URL?, owned: Bool, printing: Printing?) {
         self.number = number
         self.printedNumber = printedNumber

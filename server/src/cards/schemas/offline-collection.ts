@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
+import { OFFLINE_RECORD_KIND_MAP } from '../constants.ts';
 import { IMPORT_CARD_EXAMPLE } from './examples.ts';
-import { CardWithPriceSchema } from './responses.ts';
+import { CARD_WITH_PRICE_EXAMPLE, CardWithPriceSchema } from './responses.ts';
 import { CatalogSearchIdentifierSchema } from '../../card-pricing/catalog.ts';
-import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import { COLLECTION_EXAMPLE } from '../../collections/schemas/examples.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { UuidSchema } from '../../schemas/common.ts';
@@ -11,20 +11,20 @@ import { UuidSchema } from '../../schemas/common.ts';
 const MAX_BATCH_SIZE = 100;
 
 const cardEntry = {
-  kind: 'card',
+  kind: OFFLINE_RECORD_KIND_MAP.CARD,
   id: IMPORT_CARD_EXAMPLE.id,
   hash: '4f69558ba5ec3c0474fba5e798c701d179ed78501cacbc936c66af8ca8b43a18',
 };
 
 const collectionEntry = {
-  kind: 'collection',
+  kind: OFFLINE_RECORD_KIND_MAP.COLLECTION,
   id: COLLECTION_EXAMPLE.id,
   hash: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
 };
 
 const EntrySchema = z
   .object({
-    kind: z.enum(['card', 'collection']).meta({
+    kind: z.enum(OFFLINE_RECORD_KIND_MAP).meta({
       description: 'Whether this entry identifies an owned card or a collection layout.',
       example: cardEntry.kind,
     }),
@@ -105,6 +105,12 @@ export const OfflineRecordsRequestSchema = z
     example: { entries: [cardEntry, collectionEntry] },
   });
 
+const OFFLINE_CARD_EXAMPLE = {
+  ...CARD_WITH_PRICE_EXAMPLE,
+  collection_id: COLLECTION_EXAMPLE.id,
+  search_identifiers: [{ set_ids: ['OP01'], collector_number: '003', printed_number: 'OP01-003' }],
+};
+
 const OfflineCollectionCardSchema = z
   .intersection(
     CardWithPriceSchema,
@@ -113,6 +119,7 @@ const OfflineCollectionCardSchema = z
   .meta({
     $id: 'OfflineCollectionCard',
     description: 'An owned card and the available catalog identifiers for local search.',
+    example: OFFLINE_CARD_EXAMPLE,
   });
 
 export const RecordsSchema = z
@@ -127,14 +134,7 @@ export const RecordsSchema = z
     title: 'Offline Collection Records',
     description: 'A batch of owned cards and collection layouts verified against the manifest.',
     example: {
-      cards: [
-        {
-          ...IMPORT_CARD_EXAMPLE,
-          collection_id: COLLECTION_EXAMPLE.id,
-          purchase_price_change_percent: null,
-          price: { card_id: cardEntry.id, status: OWNED_CARD_PRICE_STATUSES.UNAVAILABLE },
-        },
-      ],
+      cards: [OFFLINE_CARD_EXAMPLE],
       collections: [COLLECTION_EXAMPLE],
     },
   });

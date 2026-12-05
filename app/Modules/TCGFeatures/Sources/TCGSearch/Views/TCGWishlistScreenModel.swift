@@ -43,6 +43,7 @@ final class TCGWishlistScreenModel {
 
     var selected: PricedCard?
     var feedback: WishlistFeedback?
+
     private(set) var entries: [PricedCard] = []
     private(set) var hasLoaded = false
     private(set) var isLoading = false
@@ -225,7 +226,7 @@ final class TCGWishlistScreenModel {
             return wishlist.readContextAfterAccountSync() == context
         }
 
-        if debounce { try? await Task.sleep(for: .milliseconds(300)) }
+        if debounce { try? await Task.sleep(for: CardQueryConfiguration.queryDebounce) }
         guard checkLoadContext() else {
             wishlist.logger.info("wishlist.load.cancelled", fields: fields)
             return

@@ -1,4 +1,5 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES, CONTENTLESS_STATUS_CODES } from '@tcg/http/status';
 
@@ -45,9 +46,9 @@ const getOfflineManifestRoute = defineOpenAPIRoute<HonoEnvironment, typeof route
       version: 1 as const,
       account_id: getSession(c).user.id,
       entries: offlineEntriesFor(records),
-      needs_preparation: records.cards
-        .flatMap(card => (card.price.status === OWNED_CARD_PRICE_STATUSES.UNAVAILABLE ? [card.id] : []))
-        .sort(),
+      needs_preparation: compactMap(records.cards, card => {
+        return card.price.status === OWNED_CARD_PRICE_STATUSES.UNAVAILABLE ? card.id : undefined;
+      }).sort(),
     };
 
     const etag = `"${hashOfflineRecord(manifest)}"`;

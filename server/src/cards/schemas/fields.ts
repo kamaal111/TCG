@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CARD_PURCHASE_EXAMPLE, CARD_PURCHASE_INPUT_EXAMPLE, PURCHASE_DISPLAY_PRICE_EXAMPLE } from './examples.ts';
 import { CurrencySchema, NullableCurrencySchema } from '../../forex/currencies.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { CARD_CONDITIONS, CARD_GAMES, MAX_COPIES_PER_CONDITION } from '../types.ts';
@@ -58,7 +59,12 @@ export const CardPurchaseInputSchema = CardPurchaseFieldsSchema.extend({
     message: 'Automatic price date requires a purchase price on a new batch',
     path: ['automatic_price_date'],
   })
-  .meta({ $id: 'CardPurchaseInput', title: 'Card Purchase Input' });
+  .meta({
+    $id: 'CardPurchaseInput',
+    title: 'Card Purchase Input',
+    description: 'Copies and cost for a new or edited purchase batch.',
+    example: CARD_PURCHASE_INPUT_EXAMPLE,
+  });
 
 export const CardPurchaseSchema = CardPurchaseFieldsSchema.extend({
   id: UuidSchema,
@@ -78,6 +84,16 @@ export const CardPurchaseSchema = CardPurchaseFieldsSchema.extend({
       currency: CurrencySchema,
       conversion_unavailable: z.boolean(),
     })
-    .meta({ $id: 'PurchaseDisplayPrice', title: 'Purchase Display Price' })
+    .meta({
+      $id: 'PurchaseDisplayPrice',
+      title: 'Purchase Display Price',
+      description: 'Purchase cost per copy in the display currency.',
+      example: PURCHASE_DISPLAY_PRICE_EXAMPLE,
+    })
     .optional(),
-}).meta({ $id: 'CardPurchase', title: 'Card Purchase' });
+}).meta({
+  $id: 'CardPurchase',
+  title: 'Card Purchase',
+  description: 'A stored purchase batch with its stable identifier.',
+  example: CARD_PURCHASE_EXAMPLE,
+});

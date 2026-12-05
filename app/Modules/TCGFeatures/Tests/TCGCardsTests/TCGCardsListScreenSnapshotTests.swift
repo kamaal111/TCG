@@ -11,6 +11,7 @@ import TCGCurrency
 import TCGDesignSystem
 import TCGModels
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -27,7 +28,12 @@ struct TCGCardsListScreenSnapshotTests {
             .init(id: CardsTestIDs.secondary, name: "For trade", colorHex: "#172554"),
             .init(id: CardsTestIDs.third, name: "Binder project", colorHex: "#BBF7D0"),
         ]
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: [card.replacingTags(tags)])))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: [card.replacingTags(tags)])),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
         #expect(feature.cards.first?.card.tags == tags)
@@ -44,7 +50,10 @@ struct TCGCardsListScreenSnapshotTests {
                 cardsOutcome: .success(cards: [
                     purchaseCard(id: CardsTestIDs.primary, change: 25)
                 ])
-            )
+            ),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
         )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
@@ -72,7 +81,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders selected illustrator filter`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.game = .pokemon
         model.filterState.illustrators = ["Mitsuhiro Arita"]
@@ -90,7 +104,12 @@ struct TCGCardsListScreenSnapshotTests {
             purchaseCard(id: CardsTestIDs.third, change: 0),
             purchaseCard(id: CardsTestIDs.fourth, change: nil),
         ]
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: samples)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: samples)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
         #expect(feature.cards.count == 4)
@@ -144,7 +163,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders multiple selected sets`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.setNames = ["Base Set", "Romance Dawn"]
         await model.load(using: feature)
@@ -155,7 +179,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders no matching sets`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.setNames = ["Crown Zenith"]
         await model.load(using: feature)
@@ -167,7 +196,12 @@ struct TCGCardsListScreenSnapshotTests {
     #if os(iOS)
         @Test
         func `Renders selected sets with large text`() async {
-            let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+            let feature = TCGCards(
+                client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
             let model = TCGCardsListScreenModel(preferences: nil)
             model.filterState.setNames = ["Base Set", "Romance Dawn"]
             await model.load(using: feature)
@@ -186,7 +220,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders a populated collection`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
         #expect(feature.cards.count == 2)
@@ -196,7 +235,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders an empty collection`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .empty))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
         #expect(feature.cards.isEmpty)
@@ -207,7 +251,12 @@ struct TCGCardsListScreenSnapshotTests {
 
     @Test
     func `Renders a One Piece filter`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.game = .onePiece
         await model.load(using: feature)
@@ -219,7 +268,12 @@ struct TCGCardsListScreenSnapshotTests {
     #if os(iOS)
         @Test
         func `Renders the game filter with large text`() async throws {
-            let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+            let feature = TCGCards(
+                client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
             let model = TCGCardsListScreenModel(preferences: nil)
             await model.load(using: feature)
             #expect(feature.cards.count == 2)
@@ -257,7 +311,12 @@ struct TCGCardsListScreenSnapshotTests {
     }
 
     @Test func `Renders list editing controls with filters`() async {
-        let feature = TCGCards(client: .preview(hasValidCredentials: false))
+        let feature = TCGCards(
+            client: .preview(hasValidCredentials: false),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
         #expect(!feature.cards.isEmpty)
@@ -280,7 +339,12 @@ struct TCGCardsListScreenSnapshotTests {
                     searchIdentifiers: nil
                 )
             }
-        return TCGCards(client: .preview(cardsOutcome: .successWithPrices(cards)))
+        return TCGCards(
+            client: .preview(cardsOutcome: .successWithPrices(cards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
     }
 
     private func makeScreen(feature: TCGCards, model: TCGCardsListScreenModel) -> some View {

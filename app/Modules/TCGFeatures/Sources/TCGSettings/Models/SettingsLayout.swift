@@ -190,13 +190,12 @@ enum SettingsLayout {
     }
 
     private static func aboutSection(auth: KamaalAuth, versionText: String?) -> Section? {
-        var rows: [Row] = []
-        if auth.isLoggedIn {
-            rows.append(Row(id: .appLogs, content: .sheet(Text("App Logs", bundle: .module), .appLogs(auth))))
-        }
-        if let versionText {
-            rows.append(Row(id: .version, content: .version(versionText)))
-        }
+        let logsRow: Row? =
+            auth.isLoggedIn
+            ? Row(id: .appLogs, content: .sheet(Text("App Logs", bundle: .module), .appLogs(auth)))
+            : nil
+        let versionRow = versionText.map { Row(id: .version, content: .version($0)) }
+        let rows = [logsRow, versionRow].compactMap { $0 }
         guard !rows.isEmpty else { return nil }
         return Section(
             id: .about,
@@ -280,7 +279,7 @@ enum SettingsLayout {
         case .appLogs(let auth):
             if auth.isLoggedIn { TCGAppLogsScreen() }
         case .tags(let cards):
-            TCGManageCardTagsScreen().tcgCards(cards)
+            CardTagPicker().tcgCards(cards)
         case .importCards(let transfer):
             let close = { isPresented.wrappedValue = false }
             TCGCSVImportIntroduction(

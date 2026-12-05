@@ -28,6 +28,16 @@ const OPENAPI_INFO = {
   },
 };
 
+const AUTH_RESPONSE_DOCUMENTATION = {
+  SignOutResponse: {
+    description: 'Successful sign-out returns an empty JSON object.',
+  },
+  TokenResponse: {
+    description: 'A bearer token for authenticating subsequent API requests.',
+    example: { token: 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJkZW1vIn0.example-signature' },
+  },
+};
+
 const OpenAPIInfoSchema = z.object({
   title: z.string(),
   version: z.string(),
@@ -90,5 +100,18 @@ function buildSpecification<E extends Env, S extends Schema, BasePath extends st
   app: StandardOpenAPIHono<E, S, BasePath>,
   baseURL: string,
 ) {
-  return OpenAPISpecSchema.parse(app.getOpenAPIDocument({ ...OPENAPI_INFO, servers: [{ url: baseURL }] }));
+  const document = OpenAPISpecSchema.parse(app.getOpenAPIDocument({ ...OPENAPI_INFO, servers: [{ url: baseURL }] }));
+  const schemas = document.components.schemas;
+
+  if (schemas != null) {
+    for (const [name, metadata] of Object.entries(AUTH_RESPONSE_DOCUMENTATION)) {
+      const component = schemas[name];
+
+      if (component != null) {
+        schemas[name] = { ...component, ...metadata };
+      }
+    }
+  }
+
+  return document;
 }

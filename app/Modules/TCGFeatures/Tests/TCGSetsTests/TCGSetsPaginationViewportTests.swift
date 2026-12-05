@@ -2,6 +2,7 @@ import SwiftUI
 import TCGDesignSystem
 import TCGListSupport
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGClient
@@ -13,7 +14,14 @@ struct TCGSetsPaginationViewportTests {
     @Test(arguments: [false, true])
     func `Browsing sets keeps the viewport when the next page arrives`(sorted: Bool) async throws {
         let client = SetsViewportClient()
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = TCGSetsScreenModel(debounce: .zero)
         if sorted {
             model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .descending)
@@ -40,7 +48,14 @@ struct TCGSetsPaginationViewportTests {
     @Test
     func `Browsing cards in a set keeps the viewport when the next page arrives`() async throws {
         let client = SetsViewportClient()
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(
             destination: .init(game: .pokemon, set: SetsViewportClient.summary(0).set),
             sets: sets,
@@ -103,7 +118,8 @@ private struct SetsViewportClient: TCGSetsClient {
                 printedNumber: String(index),
                 name: "Card \(index)",
                 imageURL: nil,
-                owned: false
+                owned: false,
+                printing: nil
             )
         }
         return .success(

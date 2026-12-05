@@ -534,14 +534,14 @@ export class CardPricingService {
 
     const rowsById = new Map(rows.map(row => [row.id, row]));
 
-    const eligibleMatches = candidates.flatMap(candidate => {
+    const eligibleMatches = compactMap(candidates, candidate => {
       const row = rowsById.get(candidate.id);
 
       if (row == null || splitScrydexPricingId(row.pricingCardId).variantName != null) {
-        return [];
+        return undefined;
       }
 
-      return [{ candidate, row }];
+      return { candidate, row };
     });
 
     const matched =
@@ -762,7 +762,7 @@ export class CardPricingService {
   }
 
   private async registerImages(rows: CardPriceRow[]): Promise<void> {
-    const uniqueOrigins = new Set(rows.flatMap(row => (row.prices.image == null ? [] : [row.prices.image])));
+    const uniqueOrigins = new Set(compactMap(rows, row => row.prices.image));
 
     const originsToRegister = uniqueOrigins
       .values()

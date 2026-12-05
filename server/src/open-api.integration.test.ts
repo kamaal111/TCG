@@ -15,6 +15,7 @@ import { CURRENCY_CODES } from './forex/currencies.ts';
 import { sessionHeaders } from './tests/auth.ts';
 import { expectValidationIssueForFields } from './tests/auth.ts';
 import { integrationTest } from './tests/fixtures.ts';
+import { PopulatedExampleSchema } from './tests/openapi-examples.ts';
 import { WISHLIST_ROUTE_NAME } from './wishlist/constants.ts';
 
 const SpecificationDocumentSchema = z
@@ -28,6 +29,29 @@ const SpecificationDocumentSchema = z
 type SpecificationDocument = z.infer<typeof SpecificationDocumentSchema>;
 
 describe('OpenAPI specification integration', () => {
+  integrationTest(
+    'documents every named component with a populated example when it has response data',
+    async ({ app }) => {
+      const { components } = await readSpecification(app);
+      const schemas = Object.entries(components.schemas);
+
+      const undocumented = schemas.filter(
+        ([, schema]) => !z.string().trim().nonempty().safeParse(schema.description).success,
+      );
+
+      const invalidExamples = schemas.filter(([name, schema]) => {
+        if (name === 'SignOutResponse') {
+          return !z.strictObject({}).safeParse(schema.properties).success || schema.example !== undefined;
+        }
+
+        return !PopulatedExampleSchema.safeParse(schema.example).success;
+      });
+
+      expect(undocumented.map(([name]) => name)).toEqual([]);
+      expect(invalidExamples.map(([name]) => name)).toEqual([]);
+    },
+  );
+
   integrationTest('shares currency definitions across purchase and import schemas', async ({ app }) => {
     const document = await readSpecification(app);
 
@@ -211,6 +235,7 @@ describe('OpenAPI specification integration', () => {
       required: ['message'],
       title: 'Error Response',
       description: 'Error response containing error message and optional error code',
+      example: { message: 'Card not found', code: 'CARD_NOT_FOUND' },
     });
   });
 

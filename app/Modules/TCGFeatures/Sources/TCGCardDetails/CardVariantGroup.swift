@@ -8,6 +8,10 @@ package struct CardVariantGroup: Identifiable {
         case pricedCard(String)
     }
 
+    private static let maximumCollageArtworkCount = 4
+    private static let twoTileCollageFallbackCount = 3
+    private static let twoTileCollageCount = 2
+
     package let card: PricedCard
     package let variants: [PricedCard]
 
@@ -24,9 +28,10 @@ package struct CardVariantGroup: Identifiable {
         for variant in variants {
             guard let url = variant.imageURL, seen.insert(url).inserted else { continue }
             preview.append(url)
-            if preview.count == 4 { break }
+            if preview.count == Self.maximumCollageArtworkCount { break }
         }
-        return preview.count == 3 ? Array(preview.prefix(2)) : preview
+        return preview.count == Self.twoTileCollageFallbackCount
+            ? Array(preview.prefix(Self.twoTileCollageCount)) : preview
     }
 
     package var hasArtwork: Bool { variants.contains { $0.imageURL != nil } }

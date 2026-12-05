@@ -9,6 +9,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -234,7 +235,12 @@ struct TCGCardFormScreenModelTests {
         )
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: validValues)
         let original = model.values
-        let cards = TCGCards(client: try makeClient(transport: transport))
+        let cards = TCGCards(
+            client: try makeClient(transport: transport),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         #expect(!(await model.submit(using: cards)))
         #expect(model.values == original)
         #expect(model.fieldErrors[.collection] == message)
@@ -250,7 +256,11 @@ struct TCGCardFormScreenModelTests {
             fails: false,
             catalogPages: []
         )
-        let collections = TCGCollections(client: try makeClient(transport: transport), defaults: nil)
+        let collections = TCGCollections(
+            client: try makeClient(transport: transport),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let model = TCGCardFormScreenModel(
             mode: .add(PreviewTCGPricingClient.samplePricedCards[0]),
             initialValues: nil
@@ -427,7 +437,12 @@ struct TCGCardFormScreenModelTests {
     @Test(arguments: PreviewTCGPricingClient.samplePricedCards)
     func `Searched cards require a quantity before saving`(card: PricedCard) async {
         let model = TCGCardFormScreenModel(mode: .add(card), initialValues: nil)
-        let collection = TCGCards(client: .preview(cardsOutcome: .empty))
+        let collection = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         #expect(!(await model.submit(using: collection)))
         #expect(Set(model.fieldErrors.keys) == [.quantities])
         #expect(collection.cards.isEmpty)
@@ -436,7 +451,12 @@ struct TCGCardFormScreenModelTests {
     @Test(arguments: PreviewTCGPricingClient.samplePricedCards)
     func `Prefilled add saves the selected printing, quantities and notes`(card: PricedCard) async throws {
         let model = TCGCardFormScreenModel(mode: .add(card), initialValues: nil)
-        let collection = TCGCards(client: .preview(cardsOutcome: .empty))
+        let collection = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         model.values.quantities = [.nearMint: 2, .played: 1]
         model.values.notes = "  My notes  "
         #expect(await model.submit(using: collection))
@@ -464,7 +484,16 @@ struct TCGCardFormScreenModelTests {
         model.values.quantities = [.nearMint: 1]
         model.values.notes = "Keep this draft"
         let values = model.values
-        #expect(!(await model.submit(using: TCGCards(client: .preview(cardsOutcome: .serverUnavailable)))))
+        #expect(
+            !(await model.submit(
+                using: TCGCards(
+                    client: .preview(cardsOutcome: .serverUnavailable),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            ))
+        )
         #expect(model.values == values)
         #expect(model.toast != nil)
         #expect(!model.isSubmitting)
@@ -523,7 +552,14 @@ struct TCGCardFormScreenModelTests {
     func `Keeping edits preserves the draft and validation errors`() async {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         model.values.notes = "Draft"
-        let submitted = await model.submit(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        let submitted = await model.submit(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(!submitted)
         let draft = model.values
         let errors = model.fieldErrors
@@ -542,10 +578,28 @@ struct TCGCardFormScreenModelTests {
         let client = try makeClient(transport: transport)
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         model.values = validValues
-        let submission = Task { await model.submit(using: TCGCards(client: client)) }
+        let submission = Task {
+            await model.submit(
+                using: TCGCards(
+                    client: client,
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
         await transport.waitForRequest()
         #expect(model.isSubmitting)
-        #expect(!(await model.submit(using: TCGCards(client: client))))
+        #expect(
+            !(await model.submit(
+                using: TCGCards(
+                    client: client,
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            ))
+        )
         #expect(!model.requestDismissal())
         #expect(!model.isShowingDiscardConfirmation)
         await transport.failRequest()
@@ -561,7 +615,14 @@ struct TCGCardFormScreenModelTests {
     @Test
     func `Missing purchases are validated`() async {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
-        let submitted = await model.submit(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        let submitted = await model.submit(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(!submitted)
         #expect(model.fieldErrors[.quantities] != nil)
         #expect(!model.isSubmitting)
@@ -571,7 +632,16 @@ struct TCGCardFormScreenModelTests {
     func `Valid add submits successfully`() async {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         model.values = validValues
-        #expect(await model.submit(using: TCGCards(client: .preview(cardsOutcome: .empty))))
+        #expect(
+            await model.submit(
+                using: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        )
         #expect(!model.isSubmitting)
     }
 
@@ -589,13 +659,25 @@ struct TCGCardFormScreenModelTests {
         let validationModel = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         validationModel.values = validValues
         _ = await validationModel.submit(
-            using: TCGCards(client: .preview(cardsOutcome: .validationErrors([issue])))
+            using: TCGCards(
+                client: .preview(cardsOutcome: .validationErrors([issue])),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
         )
         #expect(validationModel.fieldErrors[.printing] == "Required")
 
         let unavailableModel = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         unavailableModel.values = validValues
-        _ = await unavailableModel.submit(using: TCGCards(client: .preview(cardsOutcome: .serverUnavailable)))
+        _ = await unavailableModel.submit(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .serverUnavailable),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(unavailableModel.toast != nil)
         #expect(!unavailableModel.isSubmitting)
     }

@@ -18,7 +18,10 @@ public enum ImageRequestPriority: Equatable, Sendable {
 /// Loads remote images from memory, persistent storage, or the network.
 public final class ImageLoader: Sendable {
     public static let shared = ImageLoader()
-    private static let defaultDecodedImageCapacity = 128
+    static let defaultDecodedImageCapacity = 128
+    private static let requestTimeout: TimeInterval = 15
+    private static let resourceTimeout: TimeInterval = 30
+    private static let defaultConcurrentLoads = 2
 
     // Keep the existing source label for App Logs filters.
     static let logger = TCGLogging.logger(label: "URLSessionCardImageLoader")
@@ -41,8 +44,8 @@ public final class ImageLoader: Sendable {
             let configuration = URLSessionConfiguration.default
         #endif
         configuration.urlCache = nil
-        configuration.timeoutIntervalForRequest = 15
-        configuration.timeoutIntervalForResource = 30
+        configuration.timeoutIntervalForRequest = Self.requestTimeout
+        configuration.timeoutIntervalForResource = Self.resourceTimeout
         let transport: Transport
         #if os(iOS)
             let directory =
@@ -59,49 +62,14 @@ public final class ImageLoader: Sendable {
         self.init(
             transport: transport,
             root: root,
-            maximumConcurrentLoads: 2,
+            maximumConcurrentLoads: Self.defaultConcurrentLoads,
             maximumDecodedImageCount: Self.defaultDecodedImageCapacity,
             now: Date.init,
             retryDelay: Self.waitBeforeRetry
         )
     }
 
-    convenience init(
-        session: URLSession,
-        root: URL,
-        maximumConcurrentLoads: Int,
-        maximumDecodedImageCount: Int,
-        now: @escaping @Sendable () -> Date,
-        retryDelay: @escaping @Sendable (Int, HTTPURLResponse?) async -> Void
-    ) {
-        self.init(
-            transport: .foreground(session),
-            root: root,
-            maximumConcurrentLoads: maximumConcurrentLoads,
-            maximumDecodedImageCount: maximumDecodedImageCount,
-            now: now,
-            retryDelay: retryDelay
-        )
-    }
-
     #if os(iOS)
-        convenience init(
-            background: any BackgroundImageTransferring,
-            root: URL,
-            maximumConcurrentLoads: Int,
-            now: @escaping @Sendable () -> Date,
-            retryDelay: @escaping @Sendable (Int, HTTPURLResponse?) async -> Void
-        ) {
-            self.init(
-                transport: .background(background),
-                root: root,
-                maximumConcurrentLoads: maximumConcurrentLoads,
-                maximumDecodedImageCount: Self.defaultDecodedImageCapacity,
-                now: now,
-                retryDelay: retryDelay
-            )
-        }
-
         /// Reconnects the shared session when the application delegate receives background events.
         @MainActor
         public static func handleBackgroundEvents(identifier: String, completion: @escaping () -> Void) {
@@ -120,7 +88,7 @@ public final class ImageLoader: Sendable {
         }
     #endif
 
-    private init(
+    init(
         transport: Transport,
         root: URL,
         maximumConcurrentLoads: Int,

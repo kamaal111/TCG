@@ -3,6 +3,7 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -13,13 +14,23 @@ import Testing
 struct TCGCardsImportReviewModelTests {
     @Test
     func `Export retains the collection request failure in its result`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .serverUnavailable))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .serverUnavailable),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         #expect(await feature.exportCards() == .failure(.collection(.unknown(status: 503))))
     }
 
     @Test
     func `Preparing a review does not change the collection`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .empty))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
         #expect(model.selectedCards.count == 1)
         #expect(model.selectedPurchaseCount == 2)
@@ -42,7 +53,14 @@ struct TCGCardsImportReviewModelTests {
         row[.quantity] = "3"
         row.isIncluded = true
         model.saveRow(row, cardID: draft.id)
-        await model.refreshLookups(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        await model.refreshLookups(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(model.selectedPurchaseCount == 1)
         #expect(model.selectedCards.first?.purchases.first?.quantity == 3)
         #expect(model.hasEdits)
@@ -88,7 +106,12 @@ struct TCGCardsImportReviewModelTests {
 
     @Test
     func `Confirmed import refreshes and repeats safely`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .empty))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
         await model.submit(using: feature)
         let completion = try #require(model.completion)
@@ -103,7 +126,12 @@ struct TCGCardsImportReviewModelTests {
 
     @Test
     func `Failed import keeps edits and explains safe retry`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .serverUnavailable))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .serverUnavailable),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
         await model.submit(using: feature)
         #expect(model.completion == nil)
@@ -160,7 +188,12 @@ struct TCGCardsImportReviewModelTests {
         )
         let drafts = try CardsCSV.parse(CardsCSVFixtures.reportedCSV).get()
         let source = drafts.compactMap { CardsCSV.makeCard($0, now: CardsCSVFixtures.date) }
-        let exporter = TCGCards(client: .preview(cardsOutcome: .success(cards: source)))
+        let exporter = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: source)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let file = try await exporter.exportCards().get()
         defer { try? FileManager.default.removeItem(at: file) }
         let model = TCGCardsImportReviewModel(url: file)
@@ -324,7 +357,12 @@ struct TCGCardsImportReviewModelTests {
 
     @Test
     func `Preview import replaces changes and complete purchases without duplicating cards`() async throws {
-        let collection = TCGCards(client: .preview(cardsOutcome: .empty))
+        let collection = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let original = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
         await original.submit(using: collection)
         let changed = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
@@ -393,7 +431,12 @@ struct TCGCardsImportReviewModelTests {
             return row
         }
         let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [matching, missing])
-        let collection = TCGCards(client: .preview(cardsOutcome: .empty))
+        let collection = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         await model.refreshLookups(using: collection)
         guard case .noMatch = model.lookup(for: missing) else {
             Issue.record("Expected no catalog printing")
@@ -420,7 +463,14 @@ struct TCGCardsImportReviewModelTests {
         #expect(model.cards == [draft])
         #expect(!model.canImport)
         model.retryLookup(for: draft)
-        await model.refreshLookups(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        await model.refreshLookups(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(model.canImport)
     }
 }

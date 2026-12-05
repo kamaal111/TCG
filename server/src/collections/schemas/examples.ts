@@ -1,5 +1,5 @@
+import { CATALOG_PRINTING_EXAMPLE } from '../../card-pricing/schemas/examples.ts';
 import { IMPORT_CARD_EXAMPLE } from '../../cards/schemas/examples.ts';
-import { WISHLIST_CARD_EXAMPLE } from '../../wishlist/schemas/examples.ts';
 import { COLLECTION_BACKUP_VERSION, UNALLOCATED_SLOT_QUANTITY } from '../constants.ts';
 import { COLLECTION_KIND_MAP } from '../kinds.ts';
 
@@ -18,8 +18,8 @@ export const BINDER_PAGE_EXAMPLE = {
 export const BINDER_LAYOUT_EXAMPLE = { columns: 1, rows: 4, pages: [BINDER_PAGE_EXAMPLE] };
 
 export const WISHLIST_SLOT_PREVIEW_EXAMPLE = {
-  key: WISHLIST_CARD_EXAMPLE.printing_key,
-  name: WISHLIST_CARD_EXAMPLE.name,
+  key: CATALOG_PRINTING_EXAMPLE.printing_key,
+  name: CATALOG_PRINTING_EXAMPLE.name,
   image_url: 'https://api.example.com/app-api/images/388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d',
 };
 
@@ -88,7 +88,7 @@ export const BINDER_PAGE_CARDS_EXAMPLE = {
 };
 
 export const COLLECTION_BACKUP_WISHLIST_EXAMPLE = {
-  ...WISHLIST_CARD_EXAMPLE,
+  ...CATALOG_PRINTING_EXAMPLE,
   origin_image_url: 'https://images.example.com/crown-zenith/gg69.png',
 };
 

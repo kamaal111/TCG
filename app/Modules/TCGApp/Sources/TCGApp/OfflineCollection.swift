@@ -51,41 +51,7 @@ final class OfflineCollection {
         didSet { defaults.set(policy.rawValue, forKey: "offlineCollectionPolicy") }
     }
 
-    convenience init(
-        client: TCGClient,
-        defaults: UserDefaults,
-        store: OfflineCollectionStore,
-        grant: any OfflineCollectionAccess,
-        hasFreshAuthToken: (() -> Bool)?
-    ) {
-        self.init(
-            client: client,
-            defaults: defaults,
-            store: store,
-            grant: grant,
-            hasFreshAuthToken: hasFreshAuthToken,
-            logger: TCGLogging.logger(from: OfflineCollection.self)
-        )
-    }
-
-    convenience init(
-        client: TCGClient,
-        defaults: UserDefaults,
-        store: OfflineCollectionStore,
-        grant: any OfflineCollectionAccess,
-        hasFreshAuthToken: (() -> Bool)?,
-        logger: KamaalLogger
-    ) {
-        self.init(
-            client: client,
-            defaults: defaults,
-            store: store,
-            grant: grant,
-            hasFreshAuthToken: hasFreshAuthToken,
-            logger: logger,
-            loadBrowsingCache: TCGCards.savedCollection
-        )
-    }
+    private static let imageRequestTimeout: TimeInterval = 30
 
     init(
         client: TCGClient,
@@ -107,7 +73,7 @@ final class OfflineCollection {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForRequest = Self.imageRequestTimeout
         session = URLSession(configuration: configuration)
         policy = defaults.string(forKey: "offlineCollectionPolicy").flatMap(Policy.init(rawValue:)) ?? .wifi
         restore()

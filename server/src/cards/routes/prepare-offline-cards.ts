@@ -1,4 +1,5 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
@@ -38,14 +39,14 @@ const prepareOfflineCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof rout
   handler: async c => {
     const { card_ids } = c.req.valid('json');
     const { cards } = await c.get('offlineCollectionRepository').read({ cards: card_ids, collections: [] });
-    const unresolved = cards.flatMap(card => (card.price == null ? [card.owned] : []));
+    const unresolved = compactMap(cards, card => (card.price == null ? card.owned : undefined));
 
     const prices = isNonEmpty(unresolved)
       ? await c.get('cardPricingService').priceOwnedCards(unresolved, { allowUnavailable: true })
       : [];
 
-    const retry = prices.flatMap(price => {
-      return price.status === OWNED_CARD_PRICE_STATUSES.UNAVAILABLE ? [price.card_id] : [];
+    const retry = compactMap(prices, price => {
+      return price.status === OWNED_CARD_PRICE_STATUSES.UNAVAILABLE ? price.card_id : undefined;
     });
 
     return c.json({ retry_card_ids: retry }, CONTENTFUL_STATUS_CODES.OK);

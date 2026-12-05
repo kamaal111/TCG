@@ -4,7 +4,7 @@ import SwiftSyntax
 @main
 enum DefaultArgumentLint {
     static func main() {
-        SwiftLintCommand.run(name: "DefaultArgumentLint", inspect: inspect)
+        SwiftLintCommand.run(name: "DefaultArgumentLint", scope: .allFiles, inspect: inspect)
     }
 
     static func inspect(_ tree: SourceFileSyntax) -> [LintDiagnostic] {

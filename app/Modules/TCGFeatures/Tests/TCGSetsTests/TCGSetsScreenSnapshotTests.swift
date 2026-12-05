@@ -2,6 +2,7 @@ import SwiftUI
 import TCGDesignSystem
 import TCGListSupport
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGClient
@@ -21,7 +22,14 @@ struct TCGSetsScreenSnapshotTests {
     @Test
     func `Shows centered loading before the first page of sets`() async {
         let model = TCGSetsScreenModel(debounce: .zero)
-        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
+        let sets = TCGSets(
+            client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []),
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         #expect(!model.page(for: .all).hasLoaded)
         await assertScreenSnapshot(
             testName: #function,
@@ -37,7 +45,14 @@ struct TCGSetsScreenSnapshotTests {
     @Test
     func `Shows progress in the set browser`() async {
         let model = TCGSetsScreenModel(debounce: .zero)
-        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []))
+        let sets = TCGSets(
+            client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []),
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
         #expect(model.page(for: .inProgress).entries.map(\.id) == ["me2pt5", "svp"])
         #expect(model.page(for: .all).entries.map(\.id) == ["me3"])
@@ -72,11 +87,32 @@ struct TCGSetsScreenSnapshotTests {
                 owned: false,
                 printing: .init(key: "oddish-second", variantName: nil, variantIndex: 2)
             ),
-            .init(number: "2", printedNumber: "002/217", name: "Erika’s Gloom", imageURL: imageURL, owned: false),
-            .init(number: "3", printedNumber: "003/217", name: "Erika’s Vileplume ex", imageURL: nil, owned: true),
+            .init(
+                number: "2",
+                printedNumber: "002/217",
+                name: "Erika’s Gloom",
+                imageURL: imageURL,
+                owned: false,
+                printing: nil
+            ),
+            .init(
+                number: "3",
+                printedNumber: "003/217",
+                name: "Erika’s Vileplume ex",
+                imageURL: nil,
+                owned: true,
+                printing: nil
+            ),
         ]
         let destination = CatalogSetDestination(game: .pokemon, set: ascendedHeroes.set)
-        let sets = TCGSets(client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: cards))
+        let sets = TCGSets(
+            client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: cards),
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         await model.search(model.request(collectionRevision: 0))
         #expect(model.page.entries.map(\.printedNumber) == ["001/217", "001/217", "002/217", "003/217"])

@@ -54,3 +54,31 @@ tester.run('no-default-parameters', plugin.rules['no-default-parameters'], {
     },
   ],
 });
+
+tester.run('prefer-compact-map', plugin.rules['prefer-compact-map'], {
+  valid: [
+    'pages.flatMap(page => page.slots);',
+    'entries.flatMap(entry => [entry.id, entry.source]);',
+    'values.flatMap(value => valid(value) ? [null] : []);',
+    'values.flatMap(value => [...value.items]);',
+    'values.filter(value => value.enabled).map((value, index) => [index, value.id]);',
+    'values.filter(value => value.visible).map(value => value.enabled ? value.id : null);',
+    'groups.values().filter(group => group.enabled).map(group => group.id).toArray();',
+    'Iterator.from(groups).filter(group => group.enabled).map(group => group.id);',
+  ],
+  invalid: [
+    { code: 'values.flatMap(value => valid(value) ? [value] : []);', errors: [{ messageId: 'optionalResult' }] },
+    {
+      code: 'values.flatMap(value => { if (!valid(value)) return []; const id = value.id; return [id]; });',
+      errors: [{ messageId: 'optionalResult' }],
+    },
+    {
+      code: 'values.filter(value => value.enabled).map(value => value.id);',
+      errors: [{ messageId: 'filterMap' }],
+    },
+    {
+      code: 'Object.values(records).filter(Boolean).map(value => value.id);',
+      errors: [{ messageId: 'filterMap' }],
+    },
+  ],
+});

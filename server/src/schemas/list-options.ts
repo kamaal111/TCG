@@ -9,11 +9,17 @@ export function applyListFilters<Context, Match>(
   context: Context,
   options: ListOptions,
 ) {
-  return Object.entries(filters).flatMap(([key, filter]) => {
+  const matches: Match[] = [];
+
+  for (const [key, filter] of Object.entries(filters)) {
     const values = options[key];
 
-    return values != null && values.length > 0 ? [filter.apply(context, values)] : [];
-  });
+    if (values != null && values.length > 0) {
+      matches.push(filter.apply(context, values));
+    }
+  }
+
+  return matches;
 }
 
 export function listSortRegistry<Rule>(fields: Readonly<Record<string, Rule>>) {

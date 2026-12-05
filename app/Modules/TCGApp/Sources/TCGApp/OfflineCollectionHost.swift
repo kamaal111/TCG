@@ -32,7 +32,9 @@ struct OfflineCollectionHost<Content: View>: View {
     private let offline: OfflineCollection
     private let content: (StartupCollection, @escaping () -> Void) -> Content
     private let client = TCGClient.default()
-    @State private var startup = StartupCollection()
+    @State private var startup = StartupCollection(
+        logger: TCGLogging.logger(from: StartupCollection.self)
+    )
     @Binding private var didPromptForStartupUnlock: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var connection: OfflineConnection?

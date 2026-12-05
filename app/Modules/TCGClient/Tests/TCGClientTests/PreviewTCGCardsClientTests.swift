@@ -43,7 +43,20 @@ struct PreviewTCGCardsClientTests {
         let client = TCGClient.preview(cardsOutcome: .success(cards: cards))
         let first = try await listCards(client, game: nil).get()
         let second = try await client.cards.listPage(
-            .init(game: nil, setNames: [], cursor: first.nextCursor, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: first.nextCursor,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
         #expect(first.cards.count == 50)
@@ -59,23 +72,35 @@ struct PreviewTCGCardsClientTests {
         let client = TCGClient.preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards))
         let selected = try await client.cards.listPage(
             .init(
-                game: nil,
-                setNames: ["Base Set", "Romance Dawn"],
+                filters: .init(
+                    game: nil,
+                    setNames: ["Base Set", "Romance Dawn"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
                 cursor: nil,
                 collectionID: nil,
-                query: nil,
-                illustrators: []
+                includesFilterOptions: true
             )
         )
         .get()
         let pokemon = try await client.cards.listPage(
             .init(
-                game: .pokemon,
-                setNames: ["Romance Dawn"],
+                filters: .init(
+                    game: .pokemon,
+                    setNames: ["Romance Dawn"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
                 cursor: nil,
                 collectionID: nil,
-                query: nil,
-                illustrators: []
+                includesFilterOptions: true
             )
         )
         .get()
@@ -99,11 +124,37 @@ struct PreviewTCGCardsClientTests {
         }
         let client = TCGClient.preview(cardsOutcome: .successWithPrices(cards))
         let selected = try await client.cards.listPage(
-            .init(game: nil, setNames: ["Base Set"], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: ["Base Set"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
         let differentlyCased = try await client.cards.listPage(
-            .init(game: nil, setNames: ["base set"], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: ["base set"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
 
@@ -160,7 +211,20 @@ struct PreviewTCGCardsClientTests {
     func `Empty starts with no cards`() async throws {
         #expect(
             try await TCGClient.preview(cardsOutcome: .empty).cards.listPage(
-                .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+                .init(
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: nil,
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
+                    cursor: nil,
+                    collectionID: nil,
+                    includesFilterOptions: true
+                )
             )
             .get()
             .cards == []
@@ -314,7 +378,20 @@ struct PreviewTCGCardsClientTests {
         CardCollectionPage, ListCardsErrors
     > {
         await client.cards.listPage(
-            .init(game: game, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: game,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
     }
 

@@ -13,15 +13,24 @@ import TCGCurrency
 import TCGDesignSystem
 import TCGSearch
 import TCGSets
+import TCGUtils
 import TCGWishlist
 
 public struct TCGScene: Scene {
     @State private var auth: KamaalAuth
     @State private var didPromptForStartupUnlock = false
-    @State private var currencyState = TCGCurrency(client: .default(), defaults: .standard)
+    @State private var currencyState = TCGCurrency(
+        client: .default(),
+        defaults: .standard,
+        logger: TCGLogging.logger(from: TCGCurrency.self)
+    )
     @State private var pricePrivacy = TCGPricePrivacy(defaults: .standard)
     @State private var cards = TCGCards.default()
-    @State private var collections = TCGCollections(client: .default(), defaults: .standard)
+    @State private var collections = TCGCollections(
+        client: .default(),
+        defaults: .standard,
+        logger: TCGLogging.logger(from: TCGCollections.self)
+    )
     @State private var wishlist: TCGWishlist?
     @State private var search = TCGSearch.default()
     @State private var sets: TCGSets
@@ -32,7 +41,9 @@ public struct TCGScene: Scene {
             root: URL.applicationSupportDirectory.appending(path: "OfflineCollection")
         ),
         grant: OfflineCollectionGrant(namespace: "local"),
-        hasFreshAuthToken: nil
+        hasFreshAuthToken: nil,
+        logger: TCGLogging.logger(from: OfflineCollection.self),
+        loadBrowsingCache: TCGCards.savedCollection
     )
 
     public init() {
@@ -46,10 +57,25 @@ public struct TCGScene: Scene {
         )
         _auth = State(initialValue: auth)
         let accountID = { auth.session?.email }
-        _sets = State(initialValue: TCGSets(client: client.sets, accountID: accountID, preferences: .standard))
+        _sets = State(
+            initialValue: TCGSets(
+                client: client.sets,
+                accountID: accountID,
+                cacheRoot: TCGSets.defaultCacheRoot,
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGSets.self),
+                preferences: .standard
+            )
+        )
         _wishlist = State(
             initialValue: client.wishlist.map { client in
-                TCGWishlist(client: client, accountID: accountID)
+                TCGWishlist(
+                    client: client,
+                    accountID: accountID,
+                    cacheRoot: TCGWishlist.defaultCacheRoot,
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGWishlist.self)
+                )
             }
         )
         TCGNavigationAppearance.install()

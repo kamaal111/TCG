@@ -47,14 +47,18 @@ final class TCGSearchScreenModel {
     @ObservationIgnored private let preferences: UserDefaults?
 
     let gameSelection: TCGGameSelection
-
-    convenience init(preferences: UserDefaults?, debounce: Duration) {
-        self.init(
-            preferences: preferences,
-            debounce: debounce,
-            gameSelection: TCGGameSelection(preferences: preferences)
-        )
-    }
+    var presentedDetail: CardVariantGroup?
+    var presentedImage: CardVariantGroup?
+    var pendingAddedPrintingKey: String?
+    var acquiredPrintingKey: String?
+    var wishlistFeedback: WishlistFeedback?
+    private(set) var toast: Toast?
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+    var isSearchFocused = false
+    @ObservationIgnored private var candidate: (query: String, game: ClientCardGame, mode: ClientCardSearchMode)?
+    @ObservationIgnored private var revision = UUID()
+    @ObservationIgnored private let debounce: Duration
 
     init(preferences: UserDefaults?, debounce: Duration, gameSelection: TCGGameSelection) {
         self.preferences = preferences
@@ -77,19 +81,10 @@ final class TCGSearchScreenModel {
         return selection
     }
 
-    var presentedDetail: CardVariantGroup?
-    var presentedImage: CardVariantGroup?
-
-    var pendingAddedPrintingKey: String?
-    var acquiredPrintingKey: String?
-    var wishlistFeedback: WishlistFeedback?
-
     func checkAcquiredPrinting() {
         acquiredPrintingKey = pendingAddedPrintingKey
         pendingAddedPrintingKey = nil
     }
-
-    private(set) var toast: Toast?
 
     func showDetails(of group: CardVariantGroup) {
         presentedDetail = group
@@ -99,15 +94,6 @@ final class TCGSearchScreenModel {
         guard group.hasArtwork else { return }
         presentedImage = group
     }
-
-    @ObservationIgnored private var searchTask: Task<Void, Never>?
-    @ObservationIgnored private var toastTask: Task<Void, Never>?
-
-    var isSearchFocused = false
-
-    @ObservationIgnored private var candidate: (query: String, game: ClientCardGame, mode: ClientCardSearchMode)?
-    @ObservationIgnored private var revision = UUID()
-    @ObservationIgnored private let debounce: Duration
 
     func updateQuery(_ value: String, using search: TCGSearch) {
         let previousQuery = query.trimmingByWhitespacesAndNewLines

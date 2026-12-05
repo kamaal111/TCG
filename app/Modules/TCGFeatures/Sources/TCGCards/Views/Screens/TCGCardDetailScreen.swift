@@ -79,7 +79,11 @@ struct TCGCardDetailScreen: View {
     private func editorContent(_ editor: TCGCardFormScreenModel) -> some View {
         @Bindable var editor = editor
         return ScrollView {
-            TCGCardFormFields(model: editor, submitTitle: String(localized: "Save", bundle: .module)) {
+            TCGCardFormFields(
+                model: editor,
+                submitTitle: String(localized: "Save", bundle: .module),
+                submitsOnReturn: false
+            ) {
                 Task { await model.save(using: cards) }
             }
         }

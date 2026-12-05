@@ -33,11 +33,7 @@ public final class TCGCurrency {
         DisplayIdentity(session: generation, currency: preferredCurrency)
     }
 
-    public convenience init(client: TCGClient, defaults: UserDefaults?) {
-        self.init(client: client, defaults: defaults, logger: TCGLogging.logger(from: TCGCurrency.self))
-    }
-
-    init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
+    public init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
         self.client = client.currency
         storage = defaults.map(DefaultsCacheContainer.init)
         self.logger = logger

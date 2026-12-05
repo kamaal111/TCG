@@ -9,6 +9,7 @@ import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
 import TCGCurrency
+import TCGUtils
 import Testing
 
 @testable import TCGCardDetails
@@ -27,8 +28,16 @@ struct TCGSearchFeatureTests {
             credentialsKeychainKey: "currency-search",
             credentialsStore: InMemoryCredentialsStore()
         )
-        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let feature = TCGSearch(
+            client: client,
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
         let original = Task {
             await feature.search(
@@ -58,8 +67,16 @@ struct TCGSearchFeatureTests {
             credentialsKeychainKey: "failed-currency-search",
             credentialsStore: InMemoryCredentialsStore()
         )
-        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let feature = TCGSearch(
+            client: client,
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
         try await feature.search(
             .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
@@ -82,8 +99,16 @@ struct TCGSearchFeatureTests {
             credentialsKeychainKey: "grouped-currency-search",
             credentialsStore: InMemoryCredentialsStore()
         )
-        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let feature = TCGSearch(
+            client: client,
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await feature.refreshDisplayPrices(for: currency.displayIdentity)
         try await feature.search(
             .init(game: .onePiece, query: "OP01-025", languages: [], mode: .card, cursor: nil, rarity: nil)
@@ -109,7 +134,8 @@ struct TCGSearchFeatureTests {
     func `Completed search identity is normalized retained on cancellation and reset on clearing`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         try await feature.search(
             .init(
@@ -306,7 +332,8 @@ struct TCGSearchFeatureTests {
                 credentialsKeychainKey: "pagination-search",
                 credentialsStore: InMemoryCredentialsStore()
             ),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
     }
 
@@ -314,7 +341,8 @@ struct TCGSearchFeatureTests {
     func `Search populates matching priced cards`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
 
         try await feature.search(
@@ -361,7 +389,8 @@ struct TCGSearchFeatureTests {
     func `Server unavailable maps to a feature error`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .serverUnavailable),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
 
         await #expect(throws: TCGSearchOperationError.serverUnavailable) {
@@ -380,7 +409,11 @@ struct TCGSearchFeatureTests {
             credentialsKeychainKey: "language-pricing-test-credentials",
             credentialsStore: InMemoryCredentialsStore()
         )
-        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
+        let feature = TCGSearch(
+            client: client,
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
         let first = Task {
             await feature.search(
                 .init(game: .pokemon, query: "Shiftry", languages: [.japanese], mode: .card, cursor: nil, rarity: nil)
@@ -426,7 +459,11 @@ struct TCGSearchFeatureTests {
             credentialsKeychainKey: "cancelled-pricing-test-credentials",
             credentialsStore: InMemoryCredentialsStore()
         )
-        let feature = TCGSearch(client: client, history: TCGSearchHistoryStore(defaults: nil, now: Date.init))
+        let feature = TCGSearch(
+            client: client,
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
         let task = Task {
             await feature.search(
                 .init(game: .pokemon, query: "Pikachu", languages: [], mode: .card, cursor: nil, rarity: nil)
