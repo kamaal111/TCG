@@ -1,0 +1,22 @@
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenModelTests.swift
+  s_f8d7513646927c::t_d36b2a356b0e03 564,579,586
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchFilters.swift
+  s_f8d7513646927c::t_d531a514692415 20,24-28,31-35,37-43
+  s_f8d7513646927c::t_fe63790861329b 29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11929b31df440ac97123ad40e048acfc985f0865",
+  "prompts": {},
+  "sessions": {
+    "s_f8d7513646927c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2481a-597a-7fc2-bc2e-4adfa3a99374",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
