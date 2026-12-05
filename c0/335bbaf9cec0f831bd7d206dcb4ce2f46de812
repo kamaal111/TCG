@@ -28,6 +28,7 @@ server/src/card-pricing/tests/catalog-search.integration.test.ts
 server/src/persistence/postgres/cards.ts
   s_e27d1662d97ae5::t_883cfa288e651d 509,639-640,652-653,695-696,708-709,1074
   s_e27d1662d97ae5::t_05388f2533f950 733
+  s_e27d1662d97ae5::t_bea9514a6f5547 620,658
 server/src/persistence/postgres/card-tags.ts
   s_e27d1662d97ae5::t_883cfa288e651d 175-176,188-189
 server/scripts/set-catalog-refresh.ts
@@ -38,6 +39,7 @@ server/src/db/migration-files.ts
   s_e27d1662d97ae5::t_883cfa288e651d 78
 server/src/persistence/postgres/collections.ts
   s_e27d1662d97ae5::t_883cfa288e651d 111-112,121-122,229-230,238,241-242,245-246,249-250,309-310,318-319,329,551,683-684,687-688,726-727,735-736,797,838-839,850-851,912-913,924-925,938-939,947-948,973
+  s_e27d1662d97ae5::t_0caf3e7b2cbc78 306
 server/src/sets/service.ts
   s_e27d1662d97ae5::t_883cfa288e651d 199-202
 pnpm-workspace.yaml
@@ -47,6 +49,7 @@ server/src/card-pricing/languages.ts
   s_e27d1662d97ae5::t_883cfa288e651d 21
 app/README.md
   s_e27d1662d97ae5::t_616e4f1bd9d000 34-37
+  s_e27d1662d97ae5::t_a984535506bc7e 38-39
 server/src/cards/policies.ts
   s_e27d1662d97ae5::t_883cfa288e651d 18-19
 ---
