@@ -1006,7 +1006,7 @@ public final class TCGCards {
             if let query = filters.query?.trimmingByWhitespacesAndNewLines,
                 !query.isEmpty,
                 !collectionState.serverSearchMatchIDs.contains(entry.card.id),
-                !entry.card.matchesSearch(query)
+                !entry.matchesSearch(query)
             {
                 return false
             }

@@ -230,6 +230,26 @@ struct OfflineCollectionTests {
         #expect(try fixture.store.read(.downloaded)?.cards == saved.cards)
     }
 
+    @Test func `Sync fetches enriched records instead of reusing browsing cards without search metadata`() async throws
+    {
+        let card = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let id = card.id.uuidString.lowercased()
+        let transport = RecordBatchTransport(ids: [id], interruptSecondBatch: false, cards: true, catalogSearch: true)
+        let saved = SavedCollection(
+            cards: [.init(card: card, price: nil, imageURL: nil, contentHash: String(repeating: "a", count: 64))],
+            layouts: []
+        )
+        let fixture = try makeSyncFixture(transport: transport, holder: LogHolder(max: nil), cache: saved)
+        defer { try? fixture.store.remove() }
+
+        fixture.download.sync()
+        await waitForSync(fixture.download)
+
+        #expect(await transport.batches == [[id]])
+        let downloaded = try #require(fixture.store.read(.downloaded)?.cards.first)
+        #expect(downloaded.matchesSearch("sv5m_ja #072/071"))
+    }
+
     private func waitForSync(_ download: OfflineCollection) async {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(2))
@@ -364,15 +384,21 @@ private actor RecordBatchTransport: ClientTransport {
     private var needsManifest = true
     private let interruptSecondBatch: Bool
     private let cards: Bool
+    private let catalogSearch: Bool
 
     init(ids: [String]) {
         self.init(ids: ids, interruptSecondBatch: false, cards: false)
     }
 
     init(ids: [String], interruptSecondBatch: Bool, cards: Bool) {
+        self.init(ids: ids, interruptSecondBatch: interruptSecondBatch, cards: cards, catalogSearch: false)
+    }
+
+    init(ids: [String], interruptSecondBatch: Bool, cards: Bool, catalogSearch: Bool) {
         self.ids = ids
         self.interruptSecondBatch = interruptSecondBatch
         self.cards = cards
+        self.catalogSearch = catalogSearch
     }
 
     func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (
@@ -386,11 +412,12 @@ private actor RecordBatchTransport: ClientTransport {
             needsManifest = false
             let kind = cards ? "card" : "collection"
             let hash = String(repeating: "a", count: 64)
+            let contentHash = catalogSearch ? "" : #","content_hash":"\#(hash)""#
             let entries =
                 ids
                 .map { id in
                     """
-                    {"kind":"\(kind)","id":"\(id)","hash":"\(hash)","content_hash":"\(hash)"}
+                    {"kind":"\(kind)","id":"\(id)","hash":"\(hash)"\(contentHash)}
                     """
                 }
                 .joined(separator: ",")
@@ -408,12 +435,19 @@ private actor RecordBatchTransport: ClientTransport {
                 throw URLError(.notConnectedToInternet)
             }
             if cards {
+                let game = catalogSearch ? "pokemon" : "one_piece"
+                let number = catalogSearch ? "072/071" : "OP01-001"
+                let setName = catalogSearch ? "Wild Force" : "Romance Dawn"
+                let identifiers =
+                    catalogSearch
+                    ? #","search_identifiers":[{"set_ids":["sv5m_ja"],"collector_number":"72","printed_number":"072/071"}]"#
+                    : ""
                 let rows = batch.map { id in
                     """
-                    {"id":"\(id)","game":"one_piece","name":"Saved card","set_name":"Romance Dawn",
-                    "card_number":"OP01-001","notes":null,"purchases":[],"purchase_price_change_percent":null,
+                    {"id":"\(id)","game":"\(game)","name":"Saved card","set_name":"\(setName)",
+                    "card_number":"\(number)","notes":null,"purchases":[],"purchase_price_change_percent":null,
                     "created_at":"2026-07-20T10:30:00.000Z","updated_at":"2026-07-20T10:30:00.000Z",
-                    "price":{"card_id":"\(id)","status":"no_price"}}
+                    "price":{"card_id":"\(id)","status":"no_price"}\(identifiers)}
                     """
                 }
                 return (

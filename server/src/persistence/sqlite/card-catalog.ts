@@ -13,13 +13,19 @@ import {
   scalarSubquery,
   sumExpressions,
 } from 'drizzle-extensions/sqlite';
-import { and, desc, eq, exists, getColumns, getTableName, inArray, max, type SQL } from 'drizzle-orm';
+import { and, desc, eq, exists, getColumns, getTableName, inArray, max, or, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-sqlite';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { z } from 'zod';
 
-import { CATALOG_IDENTIFIER_FIELD_MAP } from '../../card-pricing/catalog-query.ts';
-import { CatalogPrintingSchema, type CardCatalog, type CatalogSearch } from '../../card-pricing/catalog.ts';
+import { CATALOG_IDENTIFIER_FIELD_MAP, type CatalogIdentifier } from '../../card-pricing/catalog-query.ts';
+import {
+  CatalogPrintingSchema,
+  CatalogSearchIdentifierSchema,
+  type CardCatalog,
+  type CatalogSearch,
+  type CatalogSearchIdentifier,
+} from '../../card-pricing/catalog.ts';
 import type { CardLanguage } from '../../card-pricing/languages.ts';
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
@@ -33,6 +39,7 @@ export const CARD_CATALOG_SCHEMA_VERSION = { LEGACY: 1, CHECKLIST: 2, CURRENT: 3
 
 const PAGE_LOOKAHEAD = 1;
 const MIN_PREFIX_LENGTH = 2;
+const IDENTIFIER_BATCH_SIZE = 500;
 
 export const catalogPrintingTable = sqliteTable('printing', {
   id: integer().primaryKey(),
@@ -127,6 +134,12 @@ function allTerms(terms: readonly string[], nameOnly: boolean) {
     : concatWithSpace(catalogPrintingTable.nameTokens, catalogPrintingTable.setTokens);
 
   return and(...terms.map(term => containsSpaceDelimitedTerm(tokens, term)));
+}
+
+function identifierMatch(identifier: CatalogIdentifier) {
+  const sets = identifier.sets.length > 0 ? jsonEachHasAny(catalogPrintingTable.setIds, identifier.sets) : undefined;
+
+  return and(eq(IDENTIFIER_COLUMN[identifier.field], identifier.value), sets);
 }
 
 function toFtsQuery(terms: readonly string[]) {
@@ -386,6 +399,50 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       .all();
   }
 
+  matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]) {
+    if (identifiers.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .selectDistinct({ pricingId: catalogPrintingTable.pricingId })
+      .from(catalogPrintingTable)
+      .where(and(eq(catalogPrintingTable.game, game), or(...identifiers.map(identifierMatch))))
+      .all()
+      .map(row => row.pricingId);
+  }
+
+  searchIdentifiers(game: CardGame, pricingIds: readonly string[]) {
+    const printing = catalogPrintingTable;
+    const matches = new Map<string, CatalogSearchIdentifier[]>();
+
+    for (let offset = 0; offset < pricingIds.length; offset += IDENTIFIER_BATCH_SIZE) {
+      const batch = pricingIds.slice(offset, offset + IDENTIFIER_BATCH_SIZE);
+
+      const rows = this.db
+        .select({
+          pricingId: printing.pricingId,
+          setIds: printing.setIds,
+          collector_number: printing.collectorNumber,
+          printed_number: printing.printedNumber,
+        })
+        .from(printing)
+        .where(and(eq(printing.game, game), inArray(printing.pricingId, batch)))
+        .orderBy(printing.pricingId, printing.setKey)
+        .all();
+
+      for (const { pricingId, setIds, ...numbers } of rows) {
+        const identifier = CatalogSearchIdentifierSchema.parse({ ...numbers, set_ids: JSON.parse(setIds) });
+        const group = matches.get(pricingId) ?? [];
+
+        group.push(identifier);
+        matches.set(pricingId, group);
+      }
+    }
+
+    return matches;
+  }
+
   search({ game, query, languages, offset, rarities, includeIllustrators }: CatalogSearch) {
     if (rarities?.length && !this.hasRarity) {
       return { printings: [], nextOffset: undefined };
@@ -403,14 +460,10 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     const identifierTermsMatch = allTerms(query.identifierTerms, query.identifierNameOnly);
 
     const exactCandidates = query.identifiers.map(identifier => {
-      const setsMatch = identifier.sets.length === 0 ? undefined : jsonEachHasAny(printing.setIds, identifier.sets);
-
       return this.db
         .select({ id: expression<number>(printing.id).as('id'), matchPriority: sqlInteger(1n).as('match_priority') })
         .from(printing)
-        .where(
-          and(gameMatches, eq(IDENTIFIER_COLUMN[identifier.field], identifier.value), setsMatch, identifierTermsMatch),
-        );
+        .where(and(gameMatches, identifierMatch(identifier), identifierTermsMatch));
     });
 
     const textCandidates =

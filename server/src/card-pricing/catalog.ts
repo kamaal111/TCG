@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { buildCatalogQuery } from './catalog-query.ts';
+import type { buildCatalogQuery, CatalogIdentifier } from './catalog-query.ts';
 import type { CardLanguage } from './languages.ts';
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
@@ -26,6 +26,14 @@ export const CatalogPrintingSchema = z.object({
 
 export type CatalogPrinting = z.infer<typeof CatalogPrintingSchema>;
 
+export const CatalogSearchIdentifierSchema = z.object({
+  set_ids: z.array(z.string()),
+  collector_number: z.string().nonempty(),
+  printed_number: z.string().nonempty(),
+});
+
+export type CatalogSearchIdentifier = z.infer<typeof CatalogSearchIdentifierSchema>;
+
 export interface CatalogSearch {
   game: CardGame;
   query: ReturnType<typeof buildCatalogQuery>;
@@ -45,6 +53,8 @@ export interface CardCatalog {
   ): ReadonlyMap<string, Pick<SetExpansion, 'id' | 'name'>[]> | undefined;
   setInventory(game: CardGame): SetInventory | undefined;
   variantPrintings(game: CardGame, pricingIds: readonly string[]): Pick<CatalogPrinting, 'pricingId' | 'providerId'>[];
+  searchIdentifiers(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, CatalogSearchIdentifier[]>;
+  matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]): string[];
   search(search: CatalogSearch): {
     printings: (Pick<CatalogPrinting, 'pricingId' | 'providerId'> & { setName: string | null })[];
     nextOffset: number | undefined;

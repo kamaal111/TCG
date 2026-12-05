@@ -1,3 +1,4 @@
+import { cardSearchRules } from './rules.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import {
   normalizeCollectorNumber,
@@ -6,8 +7,8 @@ import {
   pokemonPrintedNumber,
 } from '../card-pricing/utils/identifiers.ts';
 
-const CARD_NUMBER_PAIR = /(?<!\S)(\d+)([\s\p{P}]+)(\d+)$/u;
-export const CARD_NUMBER_MARKER = String.raw`(?:[#＃№]\s*|[NＮnｎ][OＯoｏ](?:[.．]\s*|\s+))`;
+const CARD_NUMBER_PAIR = new RegExp(`(?<!\\S)${cardSearchRules.numberPair}$`, 'u');
+export const CARD_NUMBER_MARKER = cardSearchRules.marker;
 const MARKED_QUERY = new RegExp(`^(?:(.*\\S)\\s+)?${CARD_NUMBER_MARKER}(.+)$`, 's');
 const LEADING_MARKER = new RegExp(`^${CARD_NUMBER_MARKER}`);
 
@@ -31,24 +32,28 @@ function findCardNumberPair(query: string) {
 
 function parseOnePieceCardNumber(query: string): CardNumberAlias | undefined {
   const pair = findCardNumberPair(query);
+  const { prefix: code, setWidth, cardWidth, separator } = cardSearchRules.onePiece.pair;
 
-  if (pair == null || pair.first.length > 2 || pair.second.length > 3) {
+  if (pair == null || pair.first.length > setWidth || pair.second.length > cardWidth) {
     return undefined;
   }
 
   const { prefix, first, second } = pair;
 
-  return { prefix, number: `OP${first.padStart(2, '0')}-${second.padStart(3, '0')}`, kind: 'shorthand' };
+  const number = `${code}${first.padStart(setWidth, '0')}${separator}${second.padStart(cardWidth, '0')}`;
+
+  return { prefix, number, kind: 'shorthand' };
 }
 
 function parsePokemonCardNumber(query: string): CardNumberAlias | undefined {
   const pair = findCardNumberPair(query);
+  const { separator } = cardSearchRules.pokemon.pair;
 
-  if (pair == null || pair.separator === '/') {
+  if (pair == null || pair.separator === separator) {
     return undefined;
   }
 
-  return { prefix: pair.prefix, number: `${pair.first}/${pair.second}`, kind: 'shorthand' };
+  return { prefix: pair.prefix, number: `${pair.first}${separator}${pair.second}`, kind: 'shorthand' };
 }
 
 const CARD_NUMBER_PARSERS = {
@@ -65,23 +70,28 @@ function parseMarkedCardNumber(game: CardGame, query: string): CardNumberAlias |
 
   const prefix = qualifier ?? '';
   const number = identifier.trim().normalize('NFKC').toUpperCase();
-  const shorthand = CARD_NUMBER_PARSERS[game](number);
+  const onePiece = game === CARD_GAME_MAP.ONE_PIECE;
+  const { markedRules } = onePiece ? cardSearchRules.onePiece : cardSearchRules.pokemon;
 
-  if (shorthand?.prefix === '') {
-    return { prefix, number: shorthand.number, kind: 'printed' };
+  for (const rule of markedRules) {
+    if (rule === 'pair') {
+      const shorthand = CARD_NUMBER_PARSERS[game](number);
+
+      if (shorthand?.prefix === '') {
+        return { prefix, number: shorthand.number, kind: 'printed' };
+      }
+    } else if (rule === 'printed') {
+      const printed = onePiece ? ONE_PIECE_PRINTED_NUMBER.test(number) : pokemonPrintedNumber(number) != null;
+
+      if (printed) {
+        return { prefix, number, kind: 'printed' };
+      }
+    } else if (POKEMON_COLLECTOR_NUMBER.test(number)) {
+      return { prefix, number: normalizeCollectorNumber(number), kind: 'collector' };
+    }
   }
 
-  if (game === CARD_GAME_MAP.ONE_PIECE) {
-    return ONE_PIECE_PRINTED_NUMBER.test(number) ? { prefix, number, kind: 'printed' } : undefined;
-  }
-
-  if (pokemonPrintedNumber(number) != null) {
-    return { prefix, number, kind: 'printed' };
-  }
-
-  return POKEMON_COLLECTOR_NUMBER.test(number)
-    ? { prefix, number: normalizeCollectorNumber(number), kind: 'collector' }
-    : undefined;
+  return undefined;
 }
 
 export function parseCardNumberAlias(game: CardGame, query: string): CardNumberAlias | undefined {

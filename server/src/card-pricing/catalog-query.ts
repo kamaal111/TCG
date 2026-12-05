@@ -1,5 +1,5 @@
 import { CARD_GAME_MAP, type CardGame } from './types.ts';
-import { parseCardSearchQuery } from '../utils/card-search-query.ts';
+import { parseCardSearchQuery } from '../card-search/query.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
 import {
   normalizeCollectorNumber,
@@ -30,6 +30,22 @@ export interface CatalogIdentifier {
   readonly field: GetRecordValues<typeof CATALOG_IDENTIFIER_FIELD_MAP>;
   readonly value: string;
   readonly sets: readonly string[];
+}
+
+export function collectionCatalogQuery(query: string) {
+  const { cardQuery } = parseCardSearchQuery(CARD_GAME_MAP.POKEMON, query);
+  const terms = cardQuery.trim().split(/\s+/);
+  const scoped = pokemonSetAndNumber(terms);
+  const promo = pokemonPrintedNumber(terms.at(-1) ?? '')?.promo;
+
+  if (scoped == null && promo?.expansionId == null) {
+    return undefined;
+  }
+
+  const { identifiers } = buildCatalogQuery(CARD_GAME_MAP.POKEMON, query);
+  const qualifier = scoped == null ? terms.slice(0, -1).join(' ') : '';
+
+  return { identifiers, qualifier };
 }
 
 export function buildCatalogQuery(game: CardGame, query: string) {

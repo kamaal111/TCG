@@ -43,7 +43,16 @@ enum CollectionMapper {
         -> OfflineCollectionRecords
     {
         try OfflineCollectionRecords(
-            cards: records.cards.map { try CardMapper.makeCardWithPrice($0).get() },
+            cards: records.cards.map { record in
+                let identifiers = record.value2.searchIdentifiers?.map {
+                    CardSearchIdentifier(
+                        setIDs: Set($0.setIds),
+                        collectorNumber: $0.collectorNumber,
+                        printedNumber: $0.printedNumber
+                    )
+                }
+                return try CardMapper.makeCardWithPrice(record.value1, searchIdentifiers: identifiers).get()
+            },
             collections: records.collections.map { try makeCollection($0).get() }
         )
     }

@@ -2,8 +2,8 @@ import { compareSets, setCollectorNumber, type SetExpansion, type SetInventory, 
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../card-pricing/types.ts';
 import { printingKey } from '../card-pricing/utils/printing-key.ts';
 import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
+import { matchesCardNumber, type CardNumberAlias } from '../card-search/query.ts';
 import type { SetOwnershipCard } from '../cards/repository.ts';
-import { matchesCardNumber, type CardNumberAlias } from '../utils/card-search-query.ts';
 
 const byNumber = new Intl.Collator('en', { numeric: true });
 export const normalizeSetSearch = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');

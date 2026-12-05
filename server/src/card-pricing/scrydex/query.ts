@@ -1,6 +1,6 @@
 import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
-import { parseCardSearchQuery } from '../../utils/card-search-query.ts';
+import { parseCardSearchQuery } from '../../card-search/query.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import type { PricingSearchOptions } from '../types.ts';
 import type { CardGame } from '../types.ts';

@@ -14,7 +14,7 @@ import {
   now,
   qualifiedColumn,
 } from 'drizzle-extensions/postgres';
-import { and, eq, exists, getColumns, gt, inArray, isNotNull, isNull, notInArray, or, sum } from 'drizzle-orm';
+import { and, eq, exists, getColumns, gt, ilike, inArray, isNotNull, isNull, notInArray, or, sum } from 'drizzle-orm';
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
@@ -36,6 +36,7 @@ import {
   validateCardListSortCursor,
 } from './search-sort.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
 import {
@@ -61,6 +62,7 @@ import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '..
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { searchSortScope } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
+import { literalSubstringPattern } from '../../utils/search.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -201,7 +203,20 @@ export class PostgresCardRepository implements CardRepository {
       cardNumber: card.cardNumber,
     };
 
-    const filters = cardListPredicates(columns, options);
+    const match = options.catalogMatches;
+    const name = match?.qualifier ? literalSubstringPattern(match.qualifier) : undefined;
+
+    const catalogMatch =
+      match != null && match.pricingIds.length > 0
+        ? and(
+            eq(card.game, CARD_GAME_MAP.POKEMON),
+            eq(card.pricingSource, PRICING_SOURCES.SCRYDEX_REAL),
+            anyOf(card.pricingCardId, match.pricingIds, 'text'),
+            name != null ? or(ilike(columns.name, name), ilike(columns.englishSearchAlias, name)) : undefined,
+          )
+        : undefined;
+
+    const filters = cardListPredicates(columns, { ...options, catalogMatch });
 
     const defaultAfter =
       cursor != null
