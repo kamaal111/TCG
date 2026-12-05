@@ -1,0 +1,133 @@
+app/Modules/TCGFeatures/Package.swift
+  s_53b536f46693f7::t_cc81d88daece1a 93
+server/docs/api.md
+  s_53b536f46693f7::t_cc81d88daece1a 202-207
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPresentationTests.swift
+  s_53b536f46693f7::t_c2a84b4dcd676a 43,56,70,82,117
+app/Modules/TCGFeatures/Sources/TCGSearch/TCGSearch.swift
+  s_53b536f46693f7::t_5f28ed308b5670 22,26,128,252
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_53b536f46693f7::t_09babf44c01ce6 2209-2210,2212,2257,2259-2260
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchFilters.swift
+  s_53b536f46693f7::t_d92ea68059723c 43
+  s_53b536f46693f7::t_a6b784373f753f 7,10,40
+app/Modules/TCGFeatures/Sources/TCGSearch/Models/TCGSearchHistoryStore.swift
+  s_53b536f46693f7::t_2ec044aa4ca96b 10,15,72,76,91,110
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_53b536f46693f7::t_80c0994c8d577d 171-183
+  s_53b536f46693f7::t_6c36a6cfa664f8 170
+app/Modules/TCGClient/Tests/TCGClientTests/TCGPricingClientTests.swift
+  s_53b536f46693f7::t_958962caa64c0b 17-40
+  s_e27d1662d97ae5::t_383a632f26ff57 16
+server/src/card-pricing/utils/pagination.ts
+  s_41d6c46f7d096a::t_a252010666b263 92-94,96
+  s_53b536f46693f7::t_5c568f37ee93c8 10,29-30,33-42,79-89
+  s_53b536f46693f7::t_7ba7124017c9f7 27,31-32,90-91
+  s_53b536f46693f7::t_e09df2f797093c 28,43-46,95
+app/Modules/TCGClient/Sources/TCGClient/Models/ClientCardLanguage.swift
+  s_53b536f46693f7::t_1fcb92d781d3b5 23-24
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGPricingClient.swift
+  s_53b536f46693f7::t_1fcb92d781d3b5 17
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+CardOptions.swift
+  s_53b536f46693f7::t_564eedae672903 28,31,39,45-49
+  s_53b536f46693f7::t_a6b784373f753f 43
+server/src/card-pricing/schemas/params.ts
+  s_53b536f46693f7::t_5c568f37ee93c8 9,14,61,69
+  s_53b536f46693f7::t_75924604e83926 25-28
+server/src/card-pricing/utils/query.ts
+  s_53b536f46693f7::t_5c568f37ee93c8 52-60
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/Localizable.xcstrings
+  s_53b536f46693f7::t_7fccdcaa7ccc5a 129
+  s_53b536f46693f7::t_878a88aca87188 112-114,127-128
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/TCGSearchHelpDocument.swift
+  s_53b536f46693f7::t_cc81d88daece1a 4,13,33,69-73
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_53b536f46693f7::t_c2a84b4dcd676a 125,452,499,521,612,651,669,691,714,1086,1098,1142
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_53b536f46693f7::t_e09df2f797093c 972
+  s_41d6c46f7d096a::t_f6d8f4d65ee7c4 681
+  s_53b536f46693f7::t_dfa264a35f510e 700,702
+  s_53b536f46693f7::t_25847ec1d773f0 682-699,701,703-741,886,891,896-904,942,964
+app/Modules/TCGFeatures/Sources/TCGSearchHelp/Resources/all-games.md
+  s_53b536f46693f7::t_cc81d88daece1a 1-3
+app/Modules/TCGClient/Sources/TCGClient/TCGPricingClient.swift
+  s_53b536f46693f7::t_1fcb92d781d3b5 9,36
+app/Modules/TCGClient/Sources/TCGClient/Payloads/PricingSearchQuery.swift
+  s_53b536f46693f7::t_1fcb92d781d3b5 10,18
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPaginationViewportTests.swift
+  s_53b536f46693f7::t_c2a84b4dcd676a 32
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchScreenModel.swift
+  s_53b536f46693f7::t_5f28ed308b5670 18-23,34,37,49-51,67,75,83-84,123-126,133,135,144-147,158-175,281,319
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchScreen.swift
+  s_53b536f46693f7::t_a6b784373f753f 60,63,99,106-115,193,213-220,222-223
+  s_53b536f46693f7::t_cc81d88daece1a 101-105
+  s_f8d7513646927c::t_1654d5336479d4 100
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenModelTests.swift
+  s_53b536f46693f7::t_c2a84b4dcd676a 159,248,275,303,333,357,387,421,443,464,493,522,546,575,619,769,796,816,842,867,896,917,940,959,983,1004,1029,1053,1077
+  s_53b536f46693f7::t_9a9ea2fc0a2871 24,33-50,172-239,651-652,679,692-693,733,1106-1112
+  s_f8d7513646927c::t_a33fbab0220ebd 240,1113-1114
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchHelpDocumentTests.swift
+  s_e27d1662d97ae5::t_0ba4372494afbd 8
+  s_53b536f46693f7::t_958962caa64c0b 9-16
+app/Modules/TCGFeatures/Sources/TCGSearch/Localizable.xcstrings
+  s_53b536f46693f7::t_878a88aca87188 143-148,155-157,161-163,176
+server/src/card-pricing/service.ts
+  s_53b536f46693f7::t_c6d5d764bc9415 46,59-63,72-76,211-213,215,217-231,237-239,247,249,252-258,267-272,274,277,279-283,285-292,304,309-322,330,332-333,335-338,341,417,429
+  s_53b536f46693f7::t_7ba7124017c9f7 12,210,216,250-251,284,308,334
+  s_53b536f46693f7::t_75924604e83926 55-58,232-235,242-245,259-266
+  s_53b536f46693f7::t_e09df2f797093c 9,64-71,214,236,240,246,248,273,275-276,278
+  s_53b536f46693f7::t_b7db9dac105bde 241
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGSearchHistoryScreen.swift
+  s_53b536f46693f7::t_a6b784373f753f 3,8,31,35-42,76
+app/Modules/TCGFeatures/Sources/TCGListSupport/TCGGameSelection.swift
+  s_41d6c46f7d096a::t_f8b540fdea275d 17-18
+  s_53b536f46693f7::t_b7db9dac105bde 13,19
+  s_53b536f46693f7::t_aa7a87b94fb6f2 34-35
+  s_53b536f46693f7::t_564eedae672903 26
+  s_53b536f46693f7::t_1fcb92d781d3b5 9,11,15-16,20-25,27,32-33,36-37
+server/src/card-pricing/routes/search-pricing.ts
+  s_53b536f46693f7::t_9691ae660c7988 6,9,22,24,28,68,73-77,83-86,92-98,100-111
+  s_53b536f46693f7::t_e09df2f797093c 91,112,152-163,165
+  s_53b536f46693f7::t_75924604e83926 79-82,87-90
+  s_53b536f46693f7::t_7ba7124017c9f7 78,99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce18e0926a971ace6b2fc429d25931fcd94a8b02",
+  "prompts": {},
+  "sessions": {
+    "s_41d6c46f7d096a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24817-2629-7431-99de-40649708abc3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_53b536f46693f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2481c-d138-72e2-a732-43657c1f75a2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_e27d1662d97ae5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2478b-28be-7950-a8a8-efcf07590b9c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_f8d7513646927c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2481a-597a-7fc2-bc2e-4adfa3a99374",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
