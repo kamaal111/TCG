@@ -21,6 +21,26 @@ struct TCGOfflineCollectionClientTests {
         #expect(stored.name == "ダーテング")
     }
 
+    @Test(arguments: [
+        ("No.072", true), ("No 072", true), ("#72", true), ("№072", true), ("Ｎｏ．０７２", true),
+        ("Shiftry #072", true), ("ダーテング No.072", true), ("#072/071", true), ("072 071", true),
+        ("Pikachu #72", false), ("#172", false), ("#072/165", false), ("#072/71", false),
+        ("ProjectNo.072", false), ("#rare", false), ("No.", false), ("#OP09-072", false),
+    ])
+    func `Searches downloaded Pokémon by number format`(query: String, matches: Bool) async throws {
+        let transport = OfflineTransport(
+            status: .ok,
+            response: """
+                {"cards":[\(shiftryOwnedCardJSON)],"collections":[]}
+                """
+        )
+        let records = try await makeClient(transport).records([])
+        let card = try #require(records.cards.first?.card)
+        let stored = try JSONDecoder().decode(Card.self, from: JSONEncoder().encode(card))
+
+        #expect(stored.matchesSearch(query) == matches)
+    }
+
     @Test func `Sends the previous ETag and accepts a bodyless 304`() async throws {
         let transport = OfflineTransport(status: .notModified, response: nil)
         let client = makeClient(transport)

@@ -3,6 +3,7 @@ import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../card-pricing/t
 import { printingKey } from '../card-pricing/utils/printing-key.ts';
 import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 import type { SetOwnershipCard } from '../cards/repository.ts';
+import { matchesCardNumber, type CardNumberAlias } from '../utils/card-search-query.ts';
 
 const byNumber = new Intl.Collator('en', { numeric: true });
 export const normalizeSetSearch = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -172,8 +173,15 @@ export function matchesChecklistCard(
   slot: Slot,
   printing: SetPrinting,
   search: string,
-  inferredNumber: string | undefined,
+  alias: CardNumberAlias | undefined,
 ) {
+  if (alias != null && alias.kind !== 'shorthand') {
+    const name = normalizeSetSearch(printing.name).includes(normalizeSetSearch(alias.prefix));
+    const collector = alias.kind === 'collector' && matchesCardNumber(alias, slot.number);
+
+    return name && (matchesCardNumber(alias, printing.printedNumber) || collector);
+  }
+
   if (
     search === '' ||
     normalizeSetSearch(printing.name).includes(search) ||
@@ -186,8 +194,7 @@ export function matchesChecklistCard(
 
   const printed = normalizeSetSearch(printing.printedNumber);
   const collector = normalizeSetSearch(slot.number);
+  const inferred = alias?.prefix === '' ? normalizeSetSearch(alias.number) : undefined;
 
-  return (
-    printed.includes(search) || collector.includes(search) || printed === inferredNumber || collector === inferredNumber
-  );
+  return printed.includes(search) || collector.includes(search) || printed === inferred || collector === inferred;
 }

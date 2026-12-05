@@ -177,6 +177,14 @@ export function regexpReplaceAll(expression: SQLWrapper, pattern: string, replac
   return sql<string | null>`regexp_replace(${expression}, ${pattern}, ${replacement}, 'g')`;
 }
 
+export function normalizeNFKC(expression: SQLWrapper): SQL<string | null> {
+  return sql<string | null>`normalize(${expression}, NFKC)`;
+}
+
+export function splitPart(expression: SQLWrapper, separator: string, index: number): SQL<string | null> {
+  return sql<string | null>`split_part(${expression}, ${separator}, ${index})`;
+}
+
 export function stringPosition(expression: SQLWrapper, substring: string): SQL<number | null> {
   return sql<number | null>`strpos(${expression}, ${substring})`;
 }
