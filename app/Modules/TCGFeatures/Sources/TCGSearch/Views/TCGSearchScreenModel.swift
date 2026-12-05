@@ -15,6 +15,12 @@ import TCGListSupport
 @MainActor
 @Observable
 final class TCGSearchScreenModel {
+    enum PokemonFilter: Equatable {
+        case illustrator
+        case languages(Set<ClientCardLanguage>)
+    }
+
+    private(set) var pendingPokemonFilter: PokemonFilter?
 
     var query = ""
     var hasQuery: Bool { !query.trimmingByWhitespacesAndNewLines.isEmpty }
@@ -25,10 +31,10 @@ final class TCGSearchScreenModel {
     }
     var rarity = CardFilterSelection(labels: [])
     var setNames: Set<String> = []
-    var game: ClientCardGame {
+    var game: ClientCardGame? {
         didSet {
             if game != oldValue { rarity = .init(labels: []) }
-            if gameSelection.game != game { gameSelection.game = game }
+            if gameSelection.searchGame != game { gameSelection.searchGame = game }
             languages = loadLanguages(for: game)
             if game != .pokemon { mode = .card }
         }
@@ -40,7 +46,9 @@ final class TCGSearchScreenModel {
             {
                 rarity = .init(labels: [])
             }
-            preferences?.set(languages.map(\.rawValue).sorted(), forKey: Self.preferenceKey(for: game))
+            if let game {
+                preferences?.set(languages.map(\.rawValue).sorted(), forKey: Self.preferenceKey(for: game))
+            }
         }
     }
 
@@ -56,7 +64,7 @@ final class TCGSearchScreenModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     var isSearchFocused = false
-    @ObservationIgnored private var candidate: (query: String, game: ClientCardGame, mode: ClientCardSearchMode)?
+    @ObservationIgnored private var candidate: (query: String, game: ClientCardGame?, mode: ClientCardSearchMode)?
     @ObservationIgnored private var revision = UUID()
     @ObservationIgnored private let debounce: Duration
 
@@ -64,7 +72,7 @@ final class TCGSearchScreenModel {
         self.preferences = preferences
         self.debounce = debounce
         self.gameSelection = gameSelection
-        game = gameSelection.game
+        game = gameSelection.searchGame
         languages = loadLanguages(for: game)
     }
 
@@ -72,8 +80,8 @@ final class TCGSearchScreenModel {
         "TCGSearch.languages.\(game.rawValue)"
     }
 
-    private func loadLanguages(for game: ClientCardGame) -> Set<ClientCardLanguage> {
-        guard let codes = preferences?.stringArray(forKey: Self.preferenceKey(for: game)) else { return [] }
+    private func loadLanguages(for game: ClientCardGame?) -> Set<ClientCardLanguage> {
+        guard let game, let codes = preferences?.stringArray(forKey: Self.preferenceKey(for: game)) else { return [] }
         let parsed = codes.compactMap(ClientCardLanguage.init(rawValue:))
         guard parsed.count == codes.count else { return [] }
         let selection = Set(parsed)
@@ -112,14 +120,19 @@ final class TCGSearchScreenModel {
 
     func updateMode(_ value: ClientCardSearchMode, using search: TCGSearch) {
         guard mode != value else { return }
+        if game == nil, value == .illustrator {
+            pendingPokemonFilter = .illustrator
+            return
+        }
         finishEditing(using: search)
         mode = game == .pokemon ? value : .card
         setNames = []
         scheduleSearch(using: search)
     }
 
-    func updateGame(_ value: ClientCardGame, using search: TCGSearch) {
+    func updateGame(_ value: ClientCardGame?, using search: TCGSearch) {
         guard value != game else { return }
+        pendingPokemonFilter = nil
         finishEditing(using: search)
         setNames = []
         search.clear()
@@ -128,6 +141,10 @@ final class TCGSearchScreenModel {
     }
 
     func updateLanguages(_ value: Set<ClientCardLanguage>, using search: TCGSearch) {
+        if game == nil, !value.isEmpty {
+            pendingPokemonFilter = .languages(value)
+            return
+        }
         if ClientCardLanguage.normalized(value, for: game) == ClientCardLanguage.normalized(languages, for: game) {
             if value != languages { languages = value }
             return
@@ -136,6 +153,24 @@ final class TCGSearchScreenModel {
         setNames = []
         languages = value
         scheduleSearch(using: search)
+    }
+
+    func confirmPokemonFilter(_ filter: PokemonFilter, using search: TCGSearch) {
+        pendingPokemonFilter = nil
+        guard game == nil else { return }
+        finishEditing(using: search)
+        setNames = []
+        search.clear()
+        game = .pokemon
+        switch filter {
+        case .illustrator: mode = .illustrator
+        case .languages(let selection): languages = selection
+        }
+        scheduleSearch(using: search)
+    }
+
+    func cancelPokemonFilter() {
+        pendingPokemonFilter = nil
     }
 
     func updateRarity(_ value: CardFilterSelection, using search: TCGSearch) {
@@ -241,9 +276,9 @@ final class TCGSearchScreenModel {
         {
             setNames = []
         }
-        mode = entry.mode
         query = entry.query
         if game != entry.game { game = entry.game }
+        mode = entry.mode
         isSearchFocused = false
         await performSearch(using: search)
     }
@@ -281,7 +316,7 @@ final class TCGSearchScreenModel {
             game: game,
             query: query.trimmingByWhitespacesAndNewLines,
             languages: languages,
-            mode: game == .pokemon && mode == .card ? .all : mode,
+            mode: game != .onePiece && mode == .card ? .all : mode,
             cursor: nil,
             rarity: rarity
         )

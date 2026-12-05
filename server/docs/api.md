@@ -199,9 +199,12 @@ in older sets require a rebuild from updated source data.
 
 The app's information button beside the search field explains these formats.
 The API accepts the same plain-text input in `query` and uses it to search the
-SQLite catalog. Use `search_by=all` to include illustrator matches for Pokémon
-alongside card-name and card-number matches. `search_by=illustrator` limits Pokémon search to artist matches. Every
-request still requires one game.
+SQLite catalog. Omit `game` to search Pokémon and One Piece, or pass
+`game=pokemon` or `game=one_piece` to search one game. Use `search_by=all`
+to include Pokémon illustrator matches alongside card-name and card-number
+matches. Select `game=pokemon` for `search_by=illustrator`. Language filters
+require an explicit game and a supported language. Rarity filtering works
+across both games. Continue a page using the same game scope and filters.
 
 | Game      | Input                       | Meaning                                                |
 | --------- | --------------------------- | ------------------------------------------------------ |

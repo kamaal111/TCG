@@ -1,7 +1,7 @@
 import TCGClient
 
 package enum TCGSearchHelpContext {
-    case cardSearch(game: ClientCardGame, mode: ClientCardSearchMode)
+    case cardSearch(game: ClientCardGame?, mode: ClientCardSearchMode)
     case collection(game: ClientCardGame?, downloaded: Bool)
     case wishlist(game: ClientCardGame?)
     case sets
@@ -10,6 +10,7 @@ package enum TCGSearchHelpContext {
 
 package enum TCGSearchHelpDocument {
     enum Section: CaseIterable {
+        case allGames
         case cardName
         case checklist
         case checklistIllustrators
@@ -29,6 +30,7 @@ package enum TCGSearchHelpDocument {
 
         var bytes: [UInt8] {
             switch self {
+            case .allGames: PackageResources.all_games_md
             case .cardName: PackageResources.card_name_md
             case .checklist: PackageResources.checklist_md
             case .checklistIllustrators: PackageResources.checklist_illustrators_md
@@ -64,6 +66,11 @@ package enum TCGSearchHelpDocument {
             ]
         case .cardSearch(game: .onePiece, mode: _):
             [.cardName, .onePieceNumber, .nameAndNumber, .onePiecePricing, .pricingFilters]
+        case .cardSearch(game: nil, mode: _):
+            [
+                .allGames, .cardName, .englishNames, .pokemonNumber, .onePieceNumber,
+                .nameAndNumber, .pokemonPricing, .onePiecePricing, .illustrator, .pricingFilters,
+            ]
         case .collection(let game, let downloaded):
             savedFields(for: game) + (downloaded ? [.printedNumber] : numberSections(for: game))
                 + [.savedFilters]

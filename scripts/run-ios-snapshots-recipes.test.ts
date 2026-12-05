@@ -99,3 +99,117 @@ describe('iOS snapshot recipes', () => {
     },
   );
 });
+
+describe('iOS simulator test environment', () => {
+  const simulator = '4AD2086B-7B8F-4608-A742-AA422A0B8D74';
+  const namedDestination = 'platform=iOS Simulator,OS=27.0,name=iPhone 17';
+  const resolvedDestination = `platform=iOS Simulator,id=${simulator}`;
+
+  function runWrapper(action: string, destination: string, exitCode: number) {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tcg simulator environment-'));
+    fixtures.push(directory);
+
+    const previousSize = 'accessibility-extra-extra-extra-large';
+    const sizeFile = path.join(directory, 'size');
+    const calls = path.join(directory, 'calls');
+    fs.writeFileSync(sizeFile, previousSize);
+    fs.writeFileSync(calls, '');
+
+    fs.writeFileSync(
+      path.join(directory, 'xcrun'),
+      `#!${process.execPath}
+import fs from 'node:fs';
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.CALLS_FILE, JSON.stringify(args) + '\\n');
+if (args[1] === 'list') {
+  console.log(JSON.stringify({ devices: {
+    'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [{ name: 'iPhone 17', udid: '${simulator}', isAvailable: true }],
+    'com.apple.CoreSimulator.SimRuntime.iOS-27-2': [{ name: 'iPhone 17', udid: '911ED209-A435-4461-8DEC-984C4EBF5678', isAvailable: true }],
+  } }));
+} else if (args[1] === 'ui') {
+  if (args[4]) {
+    fs.writeFileSync(process.env.SIZE_FILE, args[4]);
+  } else {
+    console.log(fs.readFileSync(process.env.SIZE_FILE, 'utf8'));
+  }
+}
+`,
+      { mode: 0o755 },
+    );
+
+    fs.writeFileSync(
+      path.join(directory, 'xcodebuild'),
+      `#!${process.execPath}
+import fs from 'node:fs';
+const size = fs.readFileSync(process.env.SIZE_FILE, 'utf8');
+fs.appendFileSync(process.env.CALLS_FILE, JSON.stringify(['xcodebuild', size, ...process.argv.slice(2)]) + '\\n');
+process.exit(Number(process.env.XCODE_EXIT));
+`,
+      { mode: 0o755 },
+    );
+
+    const result = childProcess.spawnSync(
+      'bash',
+      ['scripts/with-ios-simulator-lock', '--locked', '-destination', destination, action],
+      {
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH ?? ''}`,
+          SIZE_FILE: sizeFile,
+          CALLS_FILE: calls,
+          XCODE_EXIT: String(exitCode),
+        },
+        encoding: 'utf8',
+      },
+    );
+
+    return {
+      result,
+      size: fs.readFileSync(sizeFile, 'utf8'),
+      calls: fs
+        .readFileSync(calls, 'utf8')
+        .trim()
+        .split('\n')
+        .map(line => z.array(z.string()).parse(JSON.parse(line))),
+    };
+  }
+
+  it('pins Dynamic Type on the exact named runtime and restores it after a failing test', () => {
+    const { result, size, calls } = runWrapper('test', namedDestination, 65);
+
+    expect(result.status).toBe(65);
+    expect(size).toBe('accessibility-extra-extra-extra-large');
+    expect(calls).toEqual([
+      ['simctl', 'list', 'devices', 'available', '--json'],
+      ['simctl', 'bootstatus', simulator, '-b'],
+      ['simctl', 'ui', simulator, 'content_size'],
+      ['simctl', 'ui', simulator, 'content_size', 'large'],
+      ['xcodebuild', 'large', '-destination', resolvedDestination, 'test'],
+      ['simctl', 'ui', simulator, 'content_size', 'accessibility-extra-extra-extra-large'],
+    ]);
+  });
+
+  it('restores Dynamic Type after a staged test selected by simulator ID', () => {
+    const { result, size, calls } = runWrapper('test-without-building', resolvedDestination, 0);
+
+    expect(result.status).toBe(0);
+    expect(size).toBe('accessibility-extra-extra-extra-large');
+    expect(calls).toEqual([
+      ['simctl', 'bootstatus', simulator, '-b'],
+      ['simctl', 'ui', simulator, 'content_size'],
+      ['simctl', 'ui', simulator, 'content_size', 'large'],
+      ['xcodebuild', 'large', '-destination', resolvedDestination, 'test-without-building'],
+      ['simctl', 'ui', simulator, 'content_size', 'accessibility-extra-extra-extra-large'],
+    ]);
+  });
+
+  it('leaves simulator preferences alone when building the test products', () => {
+    const { result, size, calls } = runWrapper('build-for-testing', namedDestination, 0);
+
+    expect(result.status).toBe(0);
+    expect(size).toBe('accessibility-extra-extra-extra-large');
+    expect(calls).toEqual([
+      ['xcodebuild', 'accessibility-extra-extra-extra-large', '-destination', namedDestination, 'build-for-testing'],
+    ]);
+  });
+});

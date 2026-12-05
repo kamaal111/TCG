@@ -285,6 +285,11 @@ serializes shared simulator access. Automation agents must run them outside a
 filesystem sandbox. Inspect destinations with `just app-destinations` and set
 `TCG_APP_IOS_TEST_DESTINATION` when the local default is unavailable. CI uses
 `iPhone 17` on iOS 27.0 and Xcode 27.2 on the `xcode-27` runner.
+Before executing iOS tests, both local and CI recipes set the selected
+simulator's system text size to Large. Native toolbar symbols can use that
+setting independently of the snapshot view's traits. The test wrapper restores
+the previous size after the run, including on failure. Select the simulator
+by its ID or by its name and exact iOS version.
 
 GitHub Actions skips the local simulator lock. Its iOS snapshot step uses
 `scripts/run-ios-snapshots-ci.ts` to supervise the recipe in a separate process

@@ -20,8 +20,8 @@ public enum ClientCardLanguage: String, Codable, Hashable, Sendable, CaseIterabl
 
     /// Returns a sorted partial selection, or an empty array for unrestricted search.
     /// For example, `normalized([.english, .japanese], for: .pokemon)` returns `[]`.
-    public static func normalized(_ selection: Set<Self>, for game: ClientCardGame) -> [Self] {
-        guard selection != Set(supported(for: game)) else { return [] }
+    public static func normalized(_ selection: Set<Self>, for game: ClientCardGame?) -> [Self] {
+        guard let game, selection != Set(supported(for: game)) else { return [] }
         return selection.sorted { $0.rawValue < $1.rawValue }
     }
 }

@@ -1,10 +1,11 @@
 import SwiftUI
 import TCGClient
+import TCGDesignSystem
 import TCGModels
 
 struct TCGSearchHistoryScreen: View {
     let history: TCGSearchHistoryStore
-    let game: ClientCardGame
+    let game: ClientCardGame?
     let onSelect: (TCGSearchHistoryEntry) -> Void
     let onRemove: (TCGSearchHistoryEntry) -> Void
     let onClear: () -> Void
@@ -27,8 +28,16 @@ struct TCGSearchHistoryScreen: View {
                     Text("Cancel", bundle: .module)
                 }
             } message: {
-                Text("This removes searches for the selected game from this device.", bundle: .module)
+                Self.clearMessage(for: game)
             }
+    }
+
+    static func clearMessage(for game: ClientCardGame?) -> Text {
+        if game == nil {
+            Text("This removes your All games searches from this device.", bundle: .module)
+        } else {
+            Text("This removes searches for the selected game from this device.", bundle: .module)
+        }
     }
 
     @ViewBuilder
@@ -64,7 +73,7 @@ struct TCGSearchHistoryScreen: View {
 
     private var historyHeader: some View {
         HStack {
-            Text(CardGame(client: game).title)
+            TCGSortFilterControls.gameLabel(game.map(CardGame.init(client:)))
                 .font(.headline)
             Spacer()
             Button {

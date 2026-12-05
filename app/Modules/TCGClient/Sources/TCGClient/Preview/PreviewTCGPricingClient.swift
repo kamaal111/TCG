@@ -14,7 +14,7 @@ struct PreviewTCGPricingClient: TCGPricingClient {
         let game = request.game
         let selected = ClientCardLanguage.normalized(request.languages, for: game)
         let scope = Self.samplePricedCards.filter {
-            $0.game == game && (selected.isEmpty || selected.contains(.english))
+            (game == nil || $0.game == game) && (selected.isEmpty || selected.contains(.english))
         }
         return switch outcome {
         case .success:

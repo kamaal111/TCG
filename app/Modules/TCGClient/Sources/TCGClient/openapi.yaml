@@ -2206,12 +2206,10 @@ paths:
               - illustrator
               - all
             description: >-
-              Search card names/numbers, illustrator names, or all matches
-              within the selected game
+              Search card names/numbers, Pokémon illustrator names, or all
+              matches
           required: true
-          description: >-
-            Search card names/numbers, illustrator names, or all matches within
-            the selected game
+          description: Search card names/numbers, Pokémon illustrator names, or all matches
           name: search_by
           in: query
         - schema:
@@ -2256,10 +2254,10 @@ paths:
             enum:
               - one_piece
               - pokemon
-            description: Trading card game to search
+            description: Trading card game to search. Omit to search both games.
             example: pokemon
-          required: true
-          description: Trading card game to search
+          required: false
+          description: Trading card game to search. Omit to search both games.
           name: game
           in: query
         - schema:
