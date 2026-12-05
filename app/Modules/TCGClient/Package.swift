@@ -31,14 +31,18 @@ let package = Package(
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 "TCGUtils",
             ],
+            exclude: ["Search/card-search-rules.json"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),
             ],
             plugins: [
-                .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")
+                .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
+                .plugin(name: "CardSearchRulesPlugin"),
             ],
         ),
+        .executableTarget(name: "EmbedCardSearchRules"),
+        .plugin(name: "CardSearchRulesPlugin", capability: .buildTool(), dependencies: ["EmbedCardSearchRules"]),
         .testTarget(
             name: "TCGClientTests",
             dependencies: [
@@ -48,6 +52,7 @@ let package = Package(
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalAuthTestSupport", package: "kamaal-auth"),
             ],
+            resources: [.copy("Fixtures/CardSearchCases.json")],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),

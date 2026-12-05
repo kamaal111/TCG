@@ -11,12 +11,12 @@ import { and, eq, ilike, inArray, isNotNull, ne, or, type SQL, type SQLWrapper }
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
+import { CARD_NUMBER_MARKER, parseCardNumberAlias } from '../../card-search/query.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
 import type { cardListOptionFilters } from '../../cards/schemas/list-filters.ts';
 import { illustratorMatchKey } from '../../schemas/illustrator-filter.ts';
 import { applyListFilters, type ListFilter } from '../../schemas/list-options.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
-import { CARD_NUMBER_MARKER, parseCardNumberAlias } from '../../utils/card-search-query.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 
 export type CardListColumns = Readonly<{
@@ -35,6 +35,7 @@ type CardListFilters = Readonly<{
   illustrators: readonly string[];
   rarities?: readonly string[];
   query?: string;
+  catalogMatch?: SQL;
 }>;
 
 const filtersByKey = {
@@ -103,14 +104,17 @@ export function cardListPredicates(columns: CardListColumns, filters: CardListFi
     illustrator: filters.illustrators,
   });
 
-  const { query } = filters;
+  const { query, catalogMatch } = filters;
 
   return {
     game: filters.game !== undefined ? eq(columns.game, filters.game) : undefined,
     setChoice: ne(columns.setName, ''),
     rarityChoice: and(isNotNull(columns.rarity), ne(columns.rarity, '')),
     illustratorChoice: (game: SQLWrapper) => and(eq(game, CARD_GAME_MAP.POKEMON), isNotNull(columns.illustrator)),
-    matches: and(...registered, query !== undefined ? cardListSearch(columns, query, filters.game) : undefined),
+    matches: and(
+      ...registered,
+      query !== undefined ? or(cardListSearch(columns, query, filters.game), catalogMatch) : undefined,
+    ),
   };
 }
 

@@ -1,0 +1,8 @@
+[
+  { "game": "pokemon", "query": "Ｎｏ．０５９", "qualifier": "", "number": "59", "stored": "059/165" },
+  { "game": "pokemon", "query": "Pikachu #025/165", "qualifier": "Pikachu", "number": "025/165", "stored": "025/165" },
+  { "game": "pokemon", "query": "No. 265/S-P", "qualifier": "", "number": "265/S-P", "stored": "265/S-P" },
+  { "game": "pokemon", "query": "246–193", "qualifier": "", "number": "246/193", "stored": "246/193" },
+  { "game": "one_piece", "query": "#9 69", "qualifier": "", "number": "OP09-069", "stored": "OP09-069" },
+  { "game": "one_piece", "query": "Nami 1 – 16", "qualifier": "Nami", "number": "OP01-016", "stored": "OP01-016" }
+]

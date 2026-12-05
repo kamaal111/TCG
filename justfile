@@ -543,14 +543,17 @@ app-destinations:
 
 # Run quality checks
 [parallel]
-quality: check-spec check-versions format-check lint typecheck
+quality: check-spec check-versions check-card-search-rules format-check lint typecheck
 
 # Run quality checks for app
-quality-app: format-check-app test-swift-lint
+quality-app: check-card-search-rules format-check-app test-swift-lint
 
 # Quality checks for server
 [parallel]
-quality-server: check-spec format-check-js lint-js typecheck-server
+quality-server: check-spec check-card-search-rules format-check-js lint-js typecheck-server
+
+check-card-search-rules:
+    node scripts/check-card-search-rules.ts
 
 # Quality checks for tools
 [parallel]
