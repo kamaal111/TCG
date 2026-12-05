@@ -1,0 +1,35 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_1a77f67aabb4b9::t_e6da519a8f8b9a 312
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchField.swift
+  s_1a77f67aabb4b9::t_c645e7bbe7bd4a 9-12,14-39,41-51,55-65,67-72
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_1a77f67aabb4b9::t_c645e7bbe7bd4a 231-234,263-289,295-299,301,338-339
+  s_1a77f67aabb4b9::t_00c3d15ce265dd 303-308,327-328,370-371
+  s_6a05261f02cf4a::t_2e72d52e085346 302
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_1a77f67aabb4b9::t_00c3d15ce265dd 117-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7f5972a13d90e36093c549ae04544d40368f35d",
+  "prompts": {},
+  "sessions": {
+    "s_1a77f67aabb4b9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246eb-10cc-7623-a736-1f44bb061885",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_6a05261f02cf4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24633-3450-7d02-a88c-2f016c8757d2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
