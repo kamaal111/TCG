@@ -1,0 +1,166 @@
+app/Modules/TCGClient/Tests/TCGClientTests/Fixtures/CardSearchCases.json
+  s_c9f947700a9659::t_f5e34e69f2bcea 1-8
+server/src/card-search/rules.ts
+  s_c9f947700a9659::t_84b89fe10e3bb0 1-4,17-46
+  s_c9f947700a9659::t_5b6c252a0e3568 5-16
+justfile
+  s_c9f947700a9659::t_a19f412bdce60d 546,549,553-556
+app/Modules/TCGApp/Tests/TCGAppTests/OfflineCollectionTests.swift
+  s_c9f947700a9659::t_c3e7e5d83462e3 150,168,217-218
+  s_c9f947700a9659::t_2e7627c9b8c0a4 236-239,249-261,396,398,402,416,421,439-445,448-449,451
+  s_c9f947700a9659::t_7341a13f7e3d6a 240-248
+  s_c9f947700a9659::t_13a4943d13165a 234-235
+  s_c9f947700a9659::t_e3b9f01a05cfbf 221
+.github/config/affected-areas.conf
+  s_c9f947700a9659::t_c1018d0aa7ff71 17
+  s_c9f947700a9659::t_762a1a0cc7e97d 11,13-16
+  s_c9f947700a9659::t_a19f412bdce60d 12
+app/Modules/TCGClient/Sources/TCGClient/Search/CardNumberSearch.swift
+  s_c9f947700a9659::t_c3e7e5d83462e3 3
+  s_c9f947700a9659::t_71cbe7becef401 89,91-92,94,103-118,120-121,123,126,128-129,145,151-153,155-162
+  s_c9f947700a9659::t_706acc4fc0693f 4-8,49-54,58-63,66-75,78-82,85-88,90
+  s_c9f947700a9659::t_5b6c252a0e3568 76-77,83-84
+  s_c9f947700a9659::t_c1018d0aa7ff71 55-57,64-65
+server/src/card-pricing/catalog-query.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 2
+  s_c9f947700a9659::t_d6bbd045e9876e 35-50
+scripts/check-card-search-rules.ts
+  s_c9f947700a9659::t_a19f412bdce60d 1,3,5-7,9-10,12-18,22
+  s_c9f947700a9659::t_3c9fe66c97e7be 2,4,8,11,19-21
+server/src/card-search/card-search-rules.json
+  s_c9f947700a9659::t_69f13314249adc 1
+server/src/card-pricing/scrydex/query.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 3
+app/Modules/TCGClient/Plugins/CardSearchRulesPlugin/CardSearchRulesPlugin.swift
+  s_c9f947700a9659::t_df8851ffce7b98 1-21
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CollectionPricing.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 74
+  s_c9f947700a9659::t_86067ddb40518f 75
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_c9f947700a9659::t_7341a13f7e3d6a 1154-1162
+  s_c9f947700a9659::t_e3b9f01a05cfbf 262-264,316-318,490-492,627,702-704
+server/src/cards/utils/offline-collection.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 26,36,45
+  s_c9f947700a9659::t_6d57aa8330a4cf 6,25,27-35,37,42-44,46-52,54,68-69
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenModelTests.swift
+  s_c9f947700a9659::t_7341a13f7e3d6a 171-177,218-226
+  s_c9f947700a9659::t_e3b9f01a05cfbf 22-24,207-209
+server/src/card-pricing/utils/identifiers.ts
+  s_c9f947700a9659::t_84b89fe10e3bb0 1,3-5,7,13,15,17
+server/src/card-pricing/tests/query.test.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 1
+server/src/card-pricing/scrydex/static-client.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 9
+server/src/persistence/sqlite/card-catalog.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 421
+  s_c9f947700a9659::t_d6bbd045e9876e 16,21-28,42,139-144,402-420,422-435,437,440-445,466
+  s_c9f947700a9659::t_c1018d0aa7ff71 436,438-439
+app/Modules/TCGFeatures/Tests/TCGCardsTests/BinderCardPaginationTests.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 182-184
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_c9f947700a9659::t_1e4d406fa8bbc5 4461,4511-4535
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsTests.swift
+  s_c9f947700a9659::t_7341a13f7e3d6a 18-24,52-58
+  s_c9f947700a9659::t_e3b9f01a05cfbf 25,51,59,84,132,222-224
+server/src/sets/service.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 21
+  s_c9f947700a9659::t_e152d29c8652a3 20
+server/src/persistence/postgres/cards.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 65,208
+  s_c9f947700a9659::t_6d57aa8330a4cf 17,39,206-207,209-219
+app/Modules/TCGClient/Sources/TCGClient/Models/CardWithPrice.swift
+  s_c9f947700a9659::t_706acc4fc0693f 16-21,26,36-37,51-55,62
+  s_c9f947700a9659::t_c3e7e5d83462e3 13,15
+  s_c9f947700a9659::t_5b6c252a0e3568 44-50
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_c9f947700a9659::t_c3e7e5d83462e3 430,464
+server/src/card-pricing/utils/query.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 1
+app/Modules/TCGClient/Tests/TCGClientTests/TCGOfflineCollectionClientTests.swift
+  s_c9f947700a9659::t_f5e34e69f2bcea 57,69-71,76-80,84,93-95
+  s_c9f947700a9659::t_5b6c252a0e3568 59-64
+  s_c9f947700a9659::t_91c0d63db88e9a 58,65-68,72-75,81-83,85-92
+server/src/cards/routes/list-cards.ts
+  s_c9f947700a9659::t_6d57aa8330a4cf 7-8,63-73,79
+server/src/cards/schemas/offline-collection.ts
+  s_c9f947700a9659::t_d8b07387584c4d 5,108,113-117,120-122
+  s_c9f947700a9659::t_24c5e19d7e6183 109-112
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsListScreenModelTests.swift
+  s_c9f947700a9659::t_7341a13f7e3d6a 15-17,35-41
+app/Modules/TCGClient/Sources/TCGClient/Search/card-search-rules.json
+  s_c9f947700a9659::t_e32a625747d8a4 1
+server/src/sets/checklist.ts
+  s_c9f947700a9659::t_ea41cf81a3e590 5
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 523-525,589-591
+app/Modules/TCGClient/Package.swift
+  s_c9f947700a9659::t_f5e34e69f2bcea 55
+  s_c9f947700a9659::t_df8851ffce7b98 34,40-41,44-45
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 77-155
+  s_c9f947700a9659::t_36c9ec5fb0d4bc 11-12,15,36,156,582
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsListScreenSnapshotTests.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 278-280
+app/Modules/TCGClient/Tests/TCGClientTests/PreviewTCGCardsClientTests.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 94-96,119-121
+server/src/card-pricing/catalog.ts
+  s_c9f947700a9659::t_d6bbd045e9876e 3,29-36,56-57
+app/Modules/TCGFeatures/Sources/TCGCards/Models/SavedCollection.swift
+  s_c9f947700a9659::t_86067ddb40518f 37
+  s_c9f947700a9659::t_e3b9f01a05cfbf 36
+server/src/card-search/query.ts
+  s_c9f947700a9659::t_762a1a0cc7e97d 10-11,35,37,43-45,50,52,56,73-91,94
+  s_c9f947700a9659::t_5b6c252a0e3568 1
+server/src/card-search/query-cases.test.ts
+  s_c9f947700a9659::t_5b6c252a0e3568 12-22
+  s_c9f947700a9659::t_3c9fe66c97e7be 1,23
+  s_c9f947700a9659::t_f5e34e69f2bcea 2-11,24-30
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCardsClient.swift
+  s_c9f947700a9659::t_7341a13f7e3d6a 92-98,350-358,371-373
+  s_c9f947700a9659::t_e3b9f01a05cfbf 315-317
+server/src/persistence/postgres/card-list-filters.ts
+  s_c9f947700a9659::t_6d57aa8330a4cf 38,107,114-117
+  s_c9f947700a9659::t_5b6c252a0e3568 14
+app/Modules/TCGClient/Sources/EmbedCardSearchRules/EmbedCardSearchRules.swift
+  s_c9f947700a9659::t_e152d29c8652a3 5-9,12,16,55
+  s_c9f947700a9659::t_71cbe7becef401 71-76,80
+  s_c9f947700a9659::t_7ea80ae52ab1cd 1-4,10-11,13-15,17-54,56-70,77-79,81-94
+server/src/cards/repository.ts
+  s_c9f947700a9659::t_6d57aa8330a4cf 40
+app/Modules/TCGClient/Sources/TCGClient/Utils/CardMapper.swift
+  s_c9f947700a9659::t_d8b07387584c4d 228-229,240
+  s_c9f947700a9659::t_e3b9f01a05cfbf 221-222
+  s_c9f947700a9659::t_706acc4fc0693f 235-239,241
+config/card-search-rules.json
+  s_c9f947700a9659::t_84b89fe10e3bb0 1-3,5-6,11-27,30-32
+  s_c9f947700a9659::t_0ed3ef77fb2af5 4,7-10,28-29
+Dockerfile
+  s_c9f947700a9659::t_762a1a0cc7e97d 35
+app/Modules/TCGClient/Sources/TCGClient/Utils/CollectionMapper.swift
+  s_c9f947700a9659::t_d8b07387584c4d 46-55
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_c9f947700a9659::t_706acc4fc0693f 1012
+  s_c9f947700a9659::t_e3b9f01a05cfbf 167,227,753
+  s_c9f947700a9659::t_86067ddb40518f 168,228,754
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_c9f947700a9659::t_e3b9f01a05cfbf 105-107,444-446,457
+  s_c9f947700a9659::t_7341a13f7e3d6a 48-54,171-177,353-355,409-411
+app/Modules/TCGClient/Tests/TCGClientTests/CardSearchRulesTests.swift
+  s_c9f947700a9659::t_f5e34e69f2bcea 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4bfd5febdb4e84ab31c8c0248dafc891dfe1d256",
+  "prompts": {},
+  "sessions": {
+    "s_c9f947700a9659": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24660-aaa1-7fd0-a449-e58be70e71e7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
