@@ -12,6 +12,7 @@ import KamaalLogger
 import OpenAPIRuntime
 import TCGCurrency
 import TCGModels
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -41,8 +42,17 @@ struct TCGCardsFeatureTests {
 
         let transport = PendingCollectionTransport(holdPrices: false)
         let client = makePendingClient(transport)
-        let cards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { now })
-        let collections = TCGCollections(client: client, defaults: defaults)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: directory),
+            now: { now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: defaults,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         collections.startSession(account: account, cards: cards, seed: ([], []))
         #expect(collections.destination == .named(binder.id))
         #expect(collections.selected == nil)
@@ -68,8 +78,17 @@ struct TCGCardsFeatureTests {
     @Test func `A summaries refresh started on a binder preserves a newer system destination`() async {
         let transport = PendingCollectionTransport(holdPrices: false)
         let client = makePendingClient(transport)
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let binder = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [])
         let first = Task { await collections.reload(using: cards, force: true, loadsList: false) }
         await transport.waitForRequest("/app-api/collections")
@@ -149,7 +168,12 @@ struct TCGCardsFeatureTests {
     @Test
     func `All cards keeps an illustrator-only match from the server`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
-        let feature = TCGCards(client: makePendingClient(transport))
+        let feature = TCGCards(
+            client: makePendingClient(transport),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.query = "aRiTa"
 
@@ -174,7 +198,11 @@ struct TCGCardsFeatureTests {
         let now = Date(timeIntervalSince1970: 1_784_548_800)
         let feature = makePendingFeature(transport, snapshot: CollectionSnapshotCache(root: directory), now: { now })
         feature.useAccount("shorthand@example.test")
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: false)
         let filters = CardListFilters(
             game: nil,
@@ -343,7 +371,11 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
         let original = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
@@ -646,8 +678,17 @@ struct TCGCardsFeatureTests {
     @Test func `Opening a fixed display uses its prefetched page without a page request`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
         let client = makePendingClient(transport)
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let display = CardsTestIDs.primary
         let pageID = CardsTestIDs.secondary
         let summaries = "/app-api/collections"
@@ -672,8 +713,17 @@ struct TCGCardsFeatureTests {
     func `Manual refresh checks an unchanged binder page once and skips the hidden list`() async throws {
         let transport = PendingCollectionTransport(holdPrices: false)
         let client = makePendingClient(transport)
-        let feature = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let feature = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let binder = CardsTestIDs.primary
         let page = CardsTestIDs.secondary
         let summaries = "/app-api/collections"
@@ -1170,7 +1220,8 @@ struct TCGCardsFeatureTests {
         let feature = TCGCards(
             client: .preview(cardsOutcome: .success(cards: cards)),
             snapshot: cache,
-            now: Date.init
+            now: Date.init,
+            logger: TCGLogging.logger(from: TCGCards.self)
         )
         feature.useAccount("collector@example.com")
         try await feature.load(filters: .unfiltered).get()
@@ -1371,7 +1422,12 @@ struct TCGCardsFeatureTests {
     }
 
     private func makeFeature(_ outcome: PreviewTCGCardsOutcome) -> TCGCards {
-        TCGCards(client: .preview(cardsOutcome: outcome))
+        TCGCards(
+            client: .preview(cardsOutcome: outcome),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
     }
 
     @Test
@@ -1576,7 +1632,11 @@ struct TCGCardsFeatureTests {
 
         let tag = CardTag(id: UUID(), name: "Trade", colorHex: "#FDE68A")
         let tagsJSON = String(decoding: try JSONEncoder().encode([tag]), as: UTF8.self)
-        let collections = TCGCollections(client: makePendingClient(transport), defaults: nil)
+        let collections = TCGCollections(
+            client: makePendingClient(transport),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let summaries = "/app-api/collections"
         let loadSummaries = Task { await collections.reload(using: feature, force: true, loadsList: false) }
         await transport.waitForRequest(summaries)
@@ -1792,7 +1852,12 @@ struct TCGCardsFeatureTests {
         snapshot: CollectionSnapshotCache,
         now: @escaping () -> Date
     ) -> TCGCards {
-        TCGCards(client: makePendingClient(transport), snapshot: snapshot, now: now)
+        TCGCards(
+            client: makePendingClient(transport),
+            snapshot: snapshot,
+            now: now,
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
     }
 
     private func makePendingClient(_ transport: PendingCollectionTransport) -> TCGClient {

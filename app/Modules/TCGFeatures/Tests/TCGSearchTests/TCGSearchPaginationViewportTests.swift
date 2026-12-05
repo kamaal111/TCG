@@ -4,6 +4,7 @@ import KamaalAuth
 import OpenAPIRuntime
 import SwiftUI
 import TCGSnapshotTesting
+import TCGUtils
 import TCGWishlist
 import Testing
 
@@ -22,9 +23,14 @@ struct TCGSearchPaginationViewportTests {
                 credentialsKeychainKey: "viewport-search-test",
                 credentialsStore: InMemoryCredentialsStore()
             ),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Pikachu"
         await model.performSearch(using: feature)
         try #require(feature.results.count == 36)
@@ -38,7 +44,13 @@ struct TCGSearchPaginationViewportTests {
     @Test
     func `Wishlist keeps the viewport when the next page arrives`() async throws {
         let client = WishlistViewportClient()
-        let wishlist = TCGWishlist(client: client, accountID: nil)
+        let wishlist = TCGWishlist(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGWishlist.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGWishlist.self)
+        )
         let model = TCGWishlistScreenModel(preferences: nil)
         await model.search(using: wishlist, currency: nil)
         try #require(model.entries.count == 36)

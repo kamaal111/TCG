@@ -71,18 +71,6 @@ public final class TCGCards {
 
     var hasLoadedCurrentCollection: Bool { collectionState.status == .loaded }
 
-    convenience init(client: TCGClient) {
-        self.init(
-            client: client,
-            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
-            now: { .now }
-        )
-    }
-
-    convenience init(client: TCGClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date) {
-        self.init(client: client, snapshot: snapshot, now: now, logger: TCGLogging.logger(from: TCGCards.self))
-    }
-
     init(client: TCGClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date, logger: KamaalLogger) {
         self.client = client
         self.logger = logger
@@ -91,7 +79,14 @@ public final class TCGCards {
         pricing = CollectionPricing(client: client.cards, snapshot: snapshot, now: now)
     }
 
-    public static func `default`() -> TCGCards { TCGCards(client: .default()) }
+    public static func `default`() -> TCGCards {
+        TCGCards(
+            client: .default(),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+    }
 
     public static func hasStartupCache(for account: String) -> Bool {
         CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot).containsSnapshot(for: account)

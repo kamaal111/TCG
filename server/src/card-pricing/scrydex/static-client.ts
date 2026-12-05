@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import {
   SCRYDEX_PRICE_TYPE_MAP,
   SCRYDEX_RAW_CONDITION_MAP,
@@ -156,9 +157,9 @@ export class StaticScrydexClient implements StaticPricingClient {
 
   availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] {
     return rarityChoices(
-      CANNED_CARDS[game]
-        .filter(card => matchesLanguage(card, languages))
-        .map(card => RarityLabelSchema.safeParse(card.rarity).data),
+      compactMap(CANNED_CARDS[game], card => {
+        return matchesLanguage(card, languages) ? RarityLabelSchema.safeParse(card.rarity).data : undefined;
+      }),
     );
   }
 

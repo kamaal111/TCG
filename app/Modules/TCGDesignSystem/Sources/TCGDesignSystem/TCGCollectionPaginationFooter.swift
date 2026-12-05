@@ -100,10 +100,10 @@ public struct TCGCollectionPagination<PageID: Hashable> {
         }
     }
 
-    fileprivate let status: Status
-    fileprivate let nextPage: () -> PageID?
-    fileprivate let load: (PageID) async -> Void
-    fileprivate let retry: () async -> Void
+    let status: Status
+    let nextPage: () -> PageID?
+    let load: (PageID) async -> Void
+    let retry: () async -> Void
 
     var hasContinuation: Bool { status.hasContinuation }
 
@@ -125,33 +125,5 @@ public struct TCGCollectionPagination<PageID: Hashable> {
         loadMore: @escaping () async -> Void
     ) {
         self.init(status: status, nextPage: nextPage, load: { _ in await loadMore() }, retry: loadMore)
-    }
-}
-
-struct TCGCollectionPaginationContent<PageID: Hashable>: View {
-    let pagination: TCGCollectionPagination<PageID>
-
-    var body: some View {
-        if pagination.status.hasContinuation {
-            TCGScrollPaginationTrigger(pageID: pagination.nextPage(), load: loadCurrentPage)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets())
-        }
-        TCGCollectionPaginationFooter(
-            loadingTitle: pagination.status.loadingTitle,
-            isLoading: pagination.status.isLoading,
-            errorDescription: pagination.status.errorDescription,
-            failureTitle: pagination.status.failureTitle
-        ) {
-            Task { await pagination.retry() }
-        }
-        .listRowSeparator(.hidden)
-    }
-
-    private func loadCurrentPage(_ page: PageID) {
-        Task {
-            guard pagination.nextPage() == page else { return }
-            await pagination.load(page)
-        }
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -27,8 +28,17 @@ struct BinderLayoutSaveFailureTests {
             credentialsKeychainKey: "binder-layout-tests",
             credentialsStore: InMemoryCredentialsStore(seed: try JSONEncoder().encode(credentials))
         )
-        let cards = TCGCards(client: .preview(hasValidCredentials: false))
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: .preview(hasValidCredentials: false),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         await collections.reload(using: cards, force: true, loadsList: true)
         await collections.select(.named(original.id), using: cards, loadsList: true)
         #expect(collections.selected == original)

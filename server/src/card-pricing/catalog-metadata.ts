@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import type { ScrydexRawCard } from '@tcg/scrydex';
 import { z } from 'zod';
 
@@ -85,9 +86,7 @@ export function catalogPrintings(
       const setName = expansion?.name ?? (code.length > 0 ? code : undefined);
       const setAlias = readEnglishSearchAlias({ game, pricingSource: source, raw: expansion });
 
-      const setIds = [
-        ...new Set([code, expansion?.id, expansion?.code].flatMap(id => (id == null ? [] : [id.toLowerCase()]))),
-      ];
+      const setIds = [...new Set(compactMap([code, expansion?.id, expansion?.code], id => id?.toLowerCase()))];
 
       const setTokens = [...new Set([setName ?? '', setAlias ?? '', ...setIds].flatMap(catalogTerms))];
       const setKey = expansion?.id.toLowerCase() ?? code.toLowerCase();

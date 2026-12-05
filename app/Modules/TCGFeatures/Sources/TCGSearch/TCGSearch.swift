@@ -64,10 +64,6 @@ public final class TCGSearch {
     private var lastSearch: SearchIdentity?
     private var pageCount = 0
 
-    convenience init(client: TCGClient, history: TCGSearchHistoryStore) {
-        self.init(client: client, history: history, logger: TCGLogging.logger(from: TCGSearch.self))
-    }
-
     init(client: TCGClient, history: TCGSearchHistoryStore, logger: KamaalLogger) {
         self.client = client
         self.logger = logger
@@ -78,7 +74,11 @@ public final class TCGSearch {
     ///
     /// - Returns: A feature whose history persists across app launches.
     public static func `default`() -> TCGSearch {
-        TCGSearch(client: .default(), history: TCGSearchHistoryStore(defaults: .standard, now: Date.init))
+        TCGSearch(
+            client: .default(),
+            history: TCGSearchHistoryStore(defaults: .standard, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
     }
 
     public func resetDisplayPrices() {

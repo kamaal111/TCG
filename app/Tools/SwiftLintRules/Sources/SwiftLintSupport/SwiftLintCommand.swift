@@ -13,7 +13,28 @@ public struct LintDiagnostic {
 }
 
 public enum SwiftLintCommand {
-    public static func run(name: String, inspect: (SourceFileSyntax) -> [LintDiagnostic]) {
+    public enum Scope {
+        case allFiles, productionAppSources
+
+        package func includes(_ file: URL) -> Bool {
+            switch self {
+            case .allFiles:
+                true
+            case .productionAppSources:
+                Self.isProductionAppSource(file)
+            }
+        }
+
+        private static func isProductionAppSource(_ file: URL) -> Bool {
+            let components = file.pathComponents
+            guard let app = components.lastIndex(of: "app") else { return false }
+            let relative = components.dropFirst(app + 1)
+            return relative.first == "TCG"
+                || (relative.first == "Modules" && relative.dropFirst(2).first == "Sources")
+        }
+    }
+
+    public static func run(name: String, scope: Scope, inspect: (SourceFileSyntax) -> [LintDiagnostic]) {
         let paths = CommandLine.arguments.dropFirst()
         guard !paths.isEmpty else {
             writeError("Usage: \(name) <file-or-directory> ...")
@@ -23,7 +44,7 @@ public enum SwiftLintCommand {
         var failed = false
         for path in paths {
             do {
-                let files = try swiftFiles(at: URL(filePath: path))
+                let files = try swiftFiles(at: URL(filePath: path)).filter(scope.includes)
                 for diagnostic in files.flatMap({ diagnostics(in: $0, inspect: inspect) }) {
                     writeError(diagnostic)
                     failed = true

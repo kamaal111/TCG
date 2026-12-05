@@ -85,7 +85,8 @@ struct PreviewTCGSetsClient: TCGSetsClient {
             printedNumber: printing.cardNumber,
             name: printing.name,
             imageURL: printing.imageURL,
-            owned: false
+            owned: false,
+            printing: nil
         )
         return (summary, card, printing)
     }

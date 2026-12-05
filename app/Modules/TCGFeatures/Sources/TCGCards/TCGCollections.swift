@@ -41,18 +41,14 @@ public final class TCGCollections {
     private weak var presentationCards: TCGCards?
     private var views: [UUID: CollectionViewMode] = [:]
     private(set) var cardFormCollectionID: UUID?
+    private(set) var selected: CardBinderCollection?
 
-    public convenience init(client: TCGClient, defaults: UserDefaults?) {
-        self.init(client: client, defaults: defaults, logger: TCGLogging.logger(from: TCGCollections.self))
-    }
-
-    init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
+    public init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
         self.client = client.collections
         self.logger = logger
         preferences = CollectionPreferences(defaults: defaults)
     }
 
-    private(set) var selected: CardBinderCollection?
     var unfiled: CardCollectionSummary? { collections.first(where: \.isUnfiled) }
     var namedCollections: [CardCollectionSummary] {
         collections.filter { downloadedCollections != nil || !$0.isUnfiled }

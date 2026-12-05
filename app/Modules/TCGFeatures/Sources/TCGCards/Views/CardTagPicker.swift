@@ -2,13 +2,9 @@ import SwiftUI
 import TCGClient
 import TCGDesignSystem
 
-public struct TCGManageCardTagsScreen: View {
-    public init() {}
+package struct CardTagPicker: View {
+    private static let queryDebounce: Duration = .milliseconds(250)
 
-    public var body: some View { CardTagPicker() }
-}
-
-struct CardTagPicker: View {
     @Environment(TCGCards.self) private var cards
     @Environment(\.dismiss) private var dismiss
     @State private var search: String
@@ -48,7 +44,7 @@ struct CardTagPicker: View {
         _needsFreshPage = State(initialValue: needsFreshPage)
     }
 
-    fileprivate init() {
+    package init() {
         title = Text("Tags", bundle: .module)
         allowsClearing = false
         selectedID = nil
@@ -71,7 +67,7 @@ struct CardTagPicker: View {
     private var request: Search { .init(query: query, revision: revision) }
     private var isManaging: Bool { onSelect == nil }
 
-    var body: some View {
+    package var body: some View {
         VStack(spacing: 0) {
             TextField(text: $search) { Text("Search tags", bundle: .module) }
                 .textFieldStyle(.roundedBorder)
@@ -154,7 +150,7 @@ struct CardTagPicker: View {
             hasError = false
             isLoading = false
             if !request.query.isEmpty && !needsFreshPage {
-                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                do { try await Task.sleep(for: Self.queryDebounce) } catch { return }
             }
             await load(request: request, cursor: nil, force: needsFreshPage)
         }

@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import {
   SCRYDEX_PRICE_TYPE_MAP,
   SCRYDEX_RAW_CONDITION_MAP,
@@ -174,18 +175,18 @@ function normalizePrinting(
     return null;
   }
 
-  const conditionPrices = QUOTED_CONDITIONS.flatMap(condition => {
+  const conditionPrices = compactMap(QUOTED_CONDITIONS, condition => {
     for (const price of variant?.prices ?? []) {
       if (price.type === SCRYDEX_PRICE_TYPE_MAP.RAW && price.condition === SCRYDEX_CONDITIONS[condition]) {
         const normalized = normalizeRawPrice(price, condition);
 
         if (normalized != null) {
-          return [normalized];
+          return normalized;
         }
       }
     }
 
-    return [];
+    return undefined;
   });
 
   const market = conditionPrices.find(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT);

@@ -170,7 +170,20 @@ struct TCGCardsClientTests {
         )
         let transport = CardsRequestTransport(status: .ok, body: body, fails: false)
         let page = try await makeClient(transport: transport).cards.listPage(
-            .init(game: .pokemon, setNames: [], cursor: nil, collectionID: nil, query: "Shiftry", illustrators: [])
+            .init(
+                filters: .init(
+                    game: .pokemon,
+                    setNames: [],
+                    illustrators: [],
+                    query: "Shiftry",
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
         let card = try #require(page.cards.first?.card)
@@ -200,12 +213,18 @@ struct TCGCardsClientTests {
         let transport = CardsRequestTransport(status: .ok, body: body, fails: false)
         let page = try await makeClient(transport: transport).cards.listPage(
             .init(
-                game: .pokemon,
-                setNames: [],
+                filters: .init(
+                    game: .pokemon,
+                    setNames: [],
+                    illustrators: ["Mitsuhiro Arita", "Akira Egawa"],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
                 cursor: nil,
                 collectionID: nil,
-                query: nil,
-                illustrators: ["Mitsuhiro Arita", "Akira Egawa"]
+                includesFilterOptions: true
             )
         )
         .get()
@@ -508,7 +527,20 @@ struct TCGCardsClientTests {
     func `Lists cards through the generated operation`() async throws {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let cards = try await makeClient(transport: transport).cards.listPage(
-            .init(game: .pokemon, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: .pokemon,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get().cards
         let request = try #require(await transport.request)
@@ -544,7 +576,8 @@ struct TCGCardsClientTests {
                     tagID: ClientTestIDs.responseCard
                 ),
                 cursor: nil,
-                collectionID: nil
+                collectionID: nil,
+                includesFilterOptions: true
             )
         )
         .get()
@@ -566,12 +599,18 @@ struct TCGCardsClientTests {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let collection = try await makeClient(transport: transport).cards.listPage(
             .init(
-                game: .pokemon,
-                setNames: ["Base Set", "Special, Set & + 日本語"],
+                filters: .init(
+                    game: .pokemon,
+                    setNames: ["Base Set", "Special, Set & + 日本語"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
                 cursor: nil,
                 collectionID: nil,
-                query: nil,
-                illustrators: []
+                includesFilterOptions: true
             )
         )
         .get()
@@ -600,7 +639,20 @@ struct TCGCardsClientTests {
     func `Empty set selection omits the query parameter`() async throws {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let collection = try await makeClient(transport: transport).cards.listPage(
-            .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
 
@@ -613,7 +665,20 @@ struct TCGCardsClientTests {
         let transport = CardsRequestTransport(status: .badRequest, body: validationJSON, fails: false)
         await #expect(throws: ListCardsErrors.unknown(status: 400, payload: nil, cause: nil)) {
             try await makeClient(transport: transport).cards.listPage(
-                .init(game: nil, setNames: [""], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+                .init(
+                    filters: .init(
+                        game: nil,
+                        setNames: [""],
+                        illustrators: [],
+                        query: nil,
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
+                    cursor: nil,
+                    collectionID: nil,
+                    includesFilterOptions: true
+                )
             )
             .get()
         }
@@ -629,12 +694,18 @@ struct TCGCardsClientTests {
         await #expect(throws: ListCardsErrors.collectionNotFound) {
             try await makeClient(transport: transport).cards.listPage(
                 .init(
-                    game: nil,
-                    setNames: [],
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: nil,
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
                     cursor: nil,
                     collectionID: ClientTestIDs.responseCard,
-                    query: nil,
-                    illustrators: []
+                    includesFilterOptions: true
                 )
             )
             .get()
@@ -710,7 +781,20 @@ struct TCGCardsClientTests {
             fails: false
         )
         let result = await makeClient(transport: transport).cards.listPage(
-            .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
 
         #expect(throws: ListCardsErrors.unauthorized) { try result.get() }
@@ -720,7 +804,20 @@ struct TCGCardsClientTests {
     func `Preserves undocumented list statuses`() async {
         let transport = CardsRequestTransport(status: .init(code: 418), body: Data("{}".utf8), fails: false)
         let result = await makeClient(transport: transport).cards.listPage(
-            .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: nil,
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
 
         await #expect(throws: ListCardsErrors.unknown(status: 418, payload: nil, cause: nil)) {
@@ -1140,12 +1237,18 @@ struct TCGCardsClientTests {
         )
         let collection = try await makeClient(transport: transport).cards.listPage(
             .init(
-                game: .pokemon,
-                setNames: ["Base Set"],
+                filters: .init(
+                    game: .pokemon,
+                    setNames: ["Base Set"],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
                 cursor: "page-two",
                 collectionID: nil,
-                query: nil,
-                illustrators: []
+                includesFilterOptions: true
             )
         )
         .get()
@@ -1172,7 +1275,20 @@ struct TCGCardsClientTests {
             cancelAfterResponse: false
         )
         let page = try await makeClient(transport: transport).cards.listPage(
-            .init(game: nil, setNames: [], cursor: "start", collectionID: nil, query: nil, illustrators: [])
+            .init(
+                filters: .init(
+                    game: nil,
+                    setNames: [],
+                    illustrators: [],
+                    query: nil,
+                    rarity: nil,
+                    sort: nil,
+                    tagID: nil
+                ),
+                cursor: "start",
+                collectionID: nil,
+                includesFilterOptions: true
+            )
         )
         .get()
         #expect(page.nextCursor == "next")
@@ -1190,7 +1306,20 @@ struct TCGCardsClientTests {
         )
         await #expect(throws: ListCardsErrors.unknown(status: 500, payload: nil, cause: nil)) {
             try await makeClient(transport: transport).cards.listPage(
-                .init(game: nil, setNames: [], cursor: nil, collectionID: nil, query: nil, illustrators: [])
+                .init(
+                    filters: .init(
+                        game: nil,
+                        setNames: [],
+                        illustrators: [],
+                        query: nil,
+                        rarity: nil,
+                        sort: nil,
+                        tagID: nil
+                    ),
+                    cursor: nil,
+                    collectionID: nil,
+                    includesFilterOptions: true
+                )
             )
             .get()
         }

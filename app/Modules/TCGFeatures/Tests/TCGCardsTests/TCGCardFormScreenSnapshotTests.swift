@@ -8,6 +8,7 @@
 import SwiftUI
 import TCGCurrency
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -77,7 +78,14 @@ struct TCGCardFormScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             TCGCardFormScreen(pricedCard: card, onAdded: {})
-                .environment(TCGCards(client: .preview(cardsOutcome: .empty)))
+                .environment(
+                    TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
         }
     }
 
@@ -88,7 +96,14 @@ struct TCGCardFormScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             TCGCardFormScreen(pricedCard: card, onAdded: {})
-                .environment(TCGCards(client: .preview(cardsOutcome: .empty)))
+                .environment(
+                    TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
         }
     }
 
@@ -103,7 +118,11 @@ struct TCGCardFormScreenSnapshotTests {
     @Test
     func `Renders an unfiled edit form before collections load`() async {
         let model = TCGCardFormScreenModel(mode: .edit(PreviewTCGCardsClient.sampleCards[0]), initialValues: nil)
-        let collections = TCGCollections(client: .preview(hasValidCredentials: false), defaults: nil)
+        let collections = TCGCollections(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         #expect(model.values.collectionID == nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -116,13 +135,27 @@ struct TCGCardFormScreenSnapshotTests {
     @Test
     func `Renders validation errors`() async {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
-        _ = await model.submit(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        _ = await model.submit(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         { makeScreen(model: model) }
     }
 
     private func makeScreen(model: TCGCardFormScreenModel) -> some View {
         TCGCardFormScreen(model: model)
-            .environment(TCGCards(client: .preview(cardsOutcome: .empty)))
+            .environment(
+                TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
     }
 }

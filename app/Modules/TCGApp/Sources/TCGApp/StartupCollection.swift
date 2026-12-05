@@ -22,11 +22,6 @@ final class StartupCollection {
         var cards: [CardWithPrice] { saved.cards }
         var collections: [CardBinderCollection] { saved.layouts }
 
-        init(account: String, cards: [CardWithPrice], collections: [CardBinderCollection], source: Source) {
-            let saved = SavedCollection(cards: cards, layouts: collections)
-            self.init(account: account, saved: saved, source: source, isPartial: source == .cache)
-        }
-
         init(account: String, saved: SavedCollection, source: Source, isPartial: Bool) {
             self.account = account
             self.saved = saved
@@ -37,20 +32,16 @@ final class StartupCollection {
 
     private let logger: KamaalLogger
 
-    convenience init() {
-        self.init(logger: TCGLogging.logger(from: StartupCollection.self))
-    }
-
-    init(logger: KamaalLogger) {
-        self.logger = logger
-    }
-
     private(set) var account: String?
     private(set) var preview: Preview?
     private(set) var needsUnlockHelp = false
     private(set) var didOffer = false
     var isCollectionsTabSelected = true
     private var context: LAContext?
+
+    init(logger: KamaalLogger) {
+        self.logger = logger
+    }
 
     var isUnlocking: Bool { context != nil }
 

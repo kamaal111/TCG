@@ -1,3 +1,5 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
+
 import { compareSets, setCollectorNumber, type SetExpansion, type SetInventory, type SetPrinting } from './catalog.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../card-pricing/types.ts';
 import { printingKey } from '../card-pricing/utils/printing-key.ts';
@@ -147,10 +149,12 @@ class SetChecklists {
   }
 
   memberships(key: string) {
-    return Array.from(new Set((this.byPrintingKey.get(key) ?? []).map(({ slot }) => slot.setId))).flatMap(id => {
+    const setIds = new Set((this.byPrintingKey.get(key) ?? []).map(({ slot }) => slot.setId));
+
+    return compactMap([...setIds], id => {
       const expansion = this.byId.get(id)?.expansion;
 
-      return expansion == null ? [] : [{ id, name: expansion.name }];
+      return expansion != null ? { id, name: expansion.name } : undefined;
     });
   }
 }

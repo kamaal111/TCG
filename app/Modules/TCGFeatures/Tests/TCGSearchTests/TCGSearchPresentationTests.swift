@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import TCGListSupport
+import TCGUtils
 import Testing
 
 @testable import TCGCardDetails
@@ -28,14 +29,19 @@ struct TCGSearchPresentationTests {
     func `Opening details retains the selected card after clearing search`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         try await feature.search(
             .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         let card = try #require(feature.results.first)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.showDetails(of: .init(card: card, variants: [card]))
         feature.clear()
         #expect(model.presentedDetail?.card == card)
@@ -44,7 +50,11 @@ struct TCGSearchPresentationTests {
 
     @Test
     func `Opening and closing the image preserves the selected detail`() {
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.showDetails(of: .init(card: card, variants: [card]))
         model.exploreImage(of: .init(card: card, variants: [card]))
         #expect(model.presentedImage?.card == card)
@@ -54,7 +64,11 @@ struct TCGSearchPresentationTests {
 
     @Test
     func `Opening the image directly does not open details`() {
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.exploreImage(of: .init(card: card, variants: [card]))
         #expect(model.presentedImage?.directArtworkURL == card.imageURL)
         #expect(model.presentedDetail == nil)
@@ -62,7 +76,11 @@ struct TCGSearchPresentationTests {
 
     @Test
     func `Missing artwork does not open exploration`() {
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         let card = PricedCard(
             id: "no-image",
             printingKey: nil,
@@ -93,7 +111,11 @@ struct TCGSearchPresentationTests {
     @Test
     func `Grouped presentation retains every variant and resolves only the selected artwork`() throws {
         let group = try #require(SearchVariantFixtures.groups(count: 5).first)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.showDetails(of: group)
         model.exploreImage(of: group)
         let image = try #require(model.presentedImage)

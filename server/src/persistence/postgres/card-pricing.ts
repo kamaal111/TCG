@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import {
   anyOf,
   coalesce,
@@ -95,7 +96,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
       })
       .from(latest);
 
-    return new Map(rows.flatMap(({ id, amount }) => (amount == null ? [] : [[id, amount] as const])));
+    return new Map(compactMap(rows, ({ id, amount }) => (amount != null ? ([id, amount] as const) : undefined)));
   }
 
   getCachedCardPricesById(pricingSource: PricingSource, ids: readonly string[]): Promise<CardPriceRow[]> {

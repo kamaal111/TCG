@@ -23,9 +23,7 @@ struct RequestDiagnosticsMiddleware: ClientMiddleware {
     private let logger: KamaalLogger
     private let waitForSlowRequest: @Sendable () async throws -> Void
 
-    init(logger: KamaalLogger) {
-        self.init(logger: logger, waitForSlowRequest: { try await Task.sleep(for: .seconds(5)) })
-    }
+    static let slowRequestThreshold: Duration = .seconds(5)
 
     init(logger: KamaalLogger, waitForSlowRequest: @escaping @Sendable () async throws -> Void) {
         self.logger = logger

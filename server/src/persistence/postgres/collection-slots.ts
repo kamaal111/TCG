@@ -1,10 +1,13 @@
+import crypto from 'node:crypto';
+
 import { caseOn, cast, jsonText } from 'drizzle-extensions/postgres';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, or } from 'drizzle-orm';
 
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
-import { bumpCollections, type Transaction } from './collection-transactions.ts';
+import { bumpCollections, ensureUnfiled, type Transaction } from './collection-transactions.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import { UNALLOCATED_SLOT_QUANTITY } from '../../collections/constants.ts';
+import { BinderFull, CollectionNotFound } from '../../collections/exceptions.ts';
 import { COLLECTION_KIND_RULES } from '../../collections/kinds.ts';
 import type { CollectionWishlistPreview } from '../../collections/types.ts';
 import type { Database } from '../../db/index.ts';
@@ -12,6 +15,14 @@ import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { binderPage, card, cardCollection, collectionSlot } from '../../db/schema/cards.ts';
 import { wishlist } from '../../db/schema/wishlist.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
+
+interface PlacementOptions {
+  tx: Transaction;
+  collectionId: string | null;
+  cardId: string;
+  quantity: number;
+  maximumPages: number;
+}
 
 interface Acquisition {
   card: Pick<typeof card.$inferSelect, 'id' | 'game' | 'pricingSource' | 'pricingCardId' | 'collectionId'>;
@@ -24,6 +35,70 @@ export class PostgresCollectionSlotRepository {
 
   constructor(identity: AuthenticatedIdentity) {
     this.identity = identity;
+  }
+
+  async placeCardInBinder({ tx, collectionId, cardId, quantity, maximumPages }: PlacementOptions) {
+    const [collection] =
+      collectionId == null
+        ? [await ensureUnfiled(tx, this.identity)]
+        : await tx
+            .select()
+            .from(cardCollection)
+            .where(and(eq(cardCollection.id, collectionId), eq(cardCollection.userId, this.identity.requireUserId())));
+
+    if (collection == null) {
+      throw new CollectionNotFound();
+    }
+
+    const [lastOccupied] = await tx
+      .select({ position: binderPage.position, row: collectionSlot.row, column: collectionSlot.column })
+      .from(binderPage)
+      .innerJoin(collectionSlot, eq(collectionSlot.pageId, binderPage.id))
+      .where(
+        and(
+          eq(binderPage.collectionId, collection.id),
+          or(
+            isNotNull(collectionSlot.cardId),
+            isNotNull(collectionSlot.label),
+            isNotNull(collectionSlot.wishlistPrintingKey),
+          ),
+        ),
+      )
+      .orderBy(desc(binderPage.position), desc(collectionSlot.row), desc(collectionSlot.column))
+      .limit(1);
+
+    const capacity = collection.rows * collection.columns;
+    const nextSlot = lastOccupied == null ? 0 : (lastOccupied.row - 1) * collection.columns + lastOccupied.column;
+    const position = (lastOccupied?.position ?? 0) + Math.floor(nextSlot / capacity);
+    const slotIndex = nextSlot % capacity;
+    const row = Math.floor(slotIndex / collection.columns) + 1;
+    const column = (slotIndex % collection.columns) + 1;
+
+    const [page] = await tx
+      .select({ id: binderPage.id })
+      .from(binderPage)
+      .where(and(eq(binderPage.collectionId, collection.id), eq(binderPage.position, position)))
+      .limit(1);
+
+    if (page != null) {
+      await tx
+        .insert(collectionSlot)
+        .values({ pageId: page.id, cardId, row, column, quantity })
+        .onConflictDoUpdate({
+          target: [collectionSlot.pageId, collectionSlot.row, collectionSlot.column],
+          set: { cardId, quantity },
+        });
+
+      return;
+    }
+
+    if (position >= maximumPages) {
+      throw new BinderFull();
+    }
+
+    const pageId = crypto.randomUUID();
+    await tx.insert(binderPage).values({ id: pageId, collectionId: collection.id, position });
+    await tx.insert(collectionSlot).values({ pageId, cardId, row, column, quantity });
   }
 
   async wishlistPreviews(

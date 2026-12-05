@@ -3,6 +3,7 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGUtils
 
 @testable import TCGCards
 @testable import TCGClient
@@ -26,7 +27,14 @@ enum CSVImportTestClient {
         -> TCGCardsImportReviewModel
     {
         let model = TCGCardsImportReviewModel(filename: filename, cards: [draft])
-        await model.refreshLookups(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        await model.refreshLookups(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         return model
     }
 

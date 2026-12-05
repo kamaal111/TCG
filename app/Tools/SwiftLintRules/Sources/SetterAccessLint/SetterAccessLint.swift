@@ -4,7 +4,7 @@ import SwiftSyntax
 @main
 enum SetterAccessLint {
     static func main() {
-        SwiftLintCommand.run(name: "SetterAccessLint", inspect: inspect)
+        SwiftLintCommand.run(name: "SetterAccessLint", scope: .allFiles, inspect: inspect)
     }
 
     static func inspect(_ tree: SourceFileSyntax) -> [LintDiagnostic] {

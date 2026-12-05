@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import TCGModels
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -119,9 +120,18 @@ struct TCGCollectionsTests {
         let saved = try #require(await cache.savedCollection(for: account))
 
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
-        let cards = TCGCards(client: client)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         cards.useDownloadedCards(saved.cards)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         collections.useDownload(saved)
 
         #expect(Set(collections.namedCollections) == Set(summaries))
@@ -168,8 +178,17 @@ struct TCGCollectionsTests {
         let directory = URL.temporaryDirectory.appending(path: suite, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: directory) }
         let client = TCGClient.preview(hasValidCredentials: false)
-        let cards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
-        let collections = TCGCollections(client: client, defaults: defaults)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: directory),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: defaults,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let account = "wishlist@example.test"
         collections.startSession(account: account, cards: cards, seed: ([], []))
         #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
@@ -182,8 +201,17 @@ struct TCGCollectionsTests {
         #expect(cards.selectedCollection == nil)
         collections.stopLiveLoading(using: cards)
 
-        let reopenedCards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
-        let reopened = TCGCollections(client: client, defaults: defaults)
+        let reopenedCards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: directory),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let reopened = TCGCollections(
+            client: client,
+            defaults: defaults,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         reopened.startSession(account: "other@example.test", cards: reopenedCards, seed: ([], []))
         #expect(reopened.destination == .allCards)
         reopened.startSession(account: account, cards: reopenedCards, seed: ([], []))
@@ -206,15 +234,33 @@ struct TCGCollectionsTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let client = TCGClient.preview(hasValidCredentials: false)
         let account = "favorites@example.test"
-        let cards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
-        let collections = TCGCollections(client: client, defaults: defaults)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: directory),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: defaults,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         collections.startSession(account: account, cards: cards, seed: ([], []))
         #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let binder = try #require(collections.selected)
         collections.stopLiveLoading(using: cards)
 
-        let reopenedCards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
-        let reopened = TCGCollections(client: client, defaults: defaults)
+        let reopenedCards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: directory),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let reopened = TCGCollections(
+            client: client,
+            defaults: defaults,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         reopened.startSession(account: account, cards: reopenedCards, seed: ([], []))
         #expect(reopened.destination == .named(binder.id))
         #expect(reopened.selected == binder)
@@ -225,7 +271,12 @@ struct TCGCollectionsTests {
 
     @Test func `Downloaded collections include empty binders and Unfiled and load binder pages locally`() async throws {
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
-        let cards = TCGCards(client: client)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let holder = LogHolder(max: nil)
         let collections = TCGCollections(
             client: client,

@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -14,7 +15,15 @@ struct TCGCardsImportReviewSnapshotTests {
         #expect(model.selectedPurchaseCount == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(TCGCards(client: .preview(cardsOutcome: .empty)))
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(
+                    TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
         }
     }
 
@@ -27,19 +36,33 @@ struct TCGCardsImportReviewSnapshotTests {
         #expect(model.invalidRowCount == 1)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(TCGCards(client: .preview(cardsOutcome: .empty)))
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(
+                    TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
         }
     }
 
     @Test
     func `Renders unmatched rows with catalog feedback`() async {
-        let cards = TCGCards(client: .preview(pricingOutcome: .empty))
+        let cards = TCGCards(
+            client: .preview(pricingOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsImportReviewModel(filename: "my-cards.csv", cards: [CardsCSVFixtures.draft])
         await model.refreshLookups(using: cards)
         #expect(!model.canImport)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(cards)
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(cards)
         }
     }
 
@@ -58,7 +81,15 @@ struct TCGCardsImportReviewSnapshotTests {
         #expect(model.completion?.result.importedCount == 1)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(TCGCards(client: .preview(cardsOutcome: .empty)))
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(
+                    TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
         }
     }
 
@@ -69,13 +100,19 @@ struct TCGCardsImportReviewSnapshotTests {
             path: ["cards", "0", "purchases", "0", "automatic_price_date"],
             message: "Invalid ISO date"
         )
-        let collection = TCGCards(client: .preview(cardsOutcome: .validationErrors([issue])))
+        let collection = TCGCards(
+            client: .preview(cardsOutcome: .validationErrors([issue])),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
         await model.submit(using: collection)
         #expect(model.serverIssues.first?.row == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(collection)
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(collection)
         }
     }
 
@@ -88,7 +125,8 @@ struct TCGCardsImportReviewSnapshotTests {
         #expect(model.submissionError?.contains("couldn’t accept this import") == true)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(collection)
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(collection)
         }
     }
 
@@ -101,7 +139,8 @@ struct TCGCardsImportReviewSnapshotTests {
         #expect(model.submissionError?.contains("couldn’t read the import confirmation") == true)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            TCGCardsImportReviewScreen(model: model).tcgCards(collection)
+            TCGCardsImportReviewScreen(model: model)
+                .tcgCards(collection)
         }
     }
 
@@ -112,10 +151,17 @@ struct TCGCardsImportReviewSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
-                ScrollView { TCGCardFormFields(model: model, onSubmit: {}) }
+                ScrollView { TCGCardFormFields(model: model, submitTitle: nil, submitsOnReturn: false, onSubmit: {}) }
                     .navigationTitle(Text("Edit Import Card"))
             }
-            .tcgCards(TCGCards(client: .preview(cardsOutcome: .empty)))
+            .tcgCards(
+                TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
         }
     }
 }

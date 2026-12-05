@@ -5,6 +5,7 @@ import KamaalLogger
 import LocalAuthentication
 import OpenAPIRuntime
 import TCGCards
+import TCGUtils
 import Testing
 
 @testable import TCGApp
@@ -183,7 +184,9 @@ struct OfflineCollectionTests {
             defaults: try #require(UserDefaults(suiteName: UUID().uuidString)),
             store: fixture.store,
             grant: fixture.grant,
-            hasFreshAuthToken: { false }
+            hasFreshAuthToken: { false },
+            logger: TCGLogging.logger(from: OfflineCollection.self),
+            loadBrowsingCache: TCGCards.savedCollection
         )
         let attempt = Task { await restored.open(reason: "Unlock") }
         let unlock = try #require(await fixture.grant.nextUnlock())

@@ -1,3 +1,4 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import {
   caseWhen,
   cast,
@@ -57,10 +58,10 @@ function sortExchangeRates({ currency, snapshot }: ForexDisplayContext) {
     return { rates: JSON.stringify({ [currency]: '1' }), target: '1' };
   }
 
-  const rates = Object.entries(snapshot?.rates ?? {}).flatMap(([source, rate]) => {
+  const rates = compactMap(Object.entries(snapshot?.rates ?? {}), ([source, rate]) => {
     const units = exchangeRateUnits(rate);
 
-    return units != null ? [[source, units.toString()] as const] : [];
+    return units != null ? ([source, units.toString()] as const) : undefined;
   });
 
   return { rates: JSON.stringify(Object.fromEntries(rates)), target: target.toString() };

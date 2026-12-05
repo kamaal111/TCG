@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CATALOG_PRINTING_EXAMPLE } from '../../card-pricing/schemas/examples.ts';
 import { PricedCardSchema, PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { IllustratorNameSchema } from '../../card-pricing/utils/illustrator.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
@@ -15,7 +16,11 @@ const SetSummarySchema = ProgressSchema.extend({
   release_date: z.string().optional(),
   logo: z.url().optional(),
   symbol: z.url().optional(),
-}).meta({ $id: 'SetSummary' });
+}).meta({
+  $id: 'SetSummary',
+  description: 'Catalog set and the account’s checklist progress.',
+  example: { id: 'swsh12pt5', name: CATALOG_PRINTING_EXAMPLE.set_name, code: 'CRZ', collected: 37, total: 230 },
+});
 
 const ChecklistCardSchema = z
   .object({
@@ -35,7 +40,17 @@ const ChecklistCardSchema = z
       })
       .optional(),
   })
-  .meta({ $id: 'SetChecklistCard' });
+  .meta({
+    $id: 'SetChecklistCard',
+    description: 'A catalog checklist slot with its printing and ownership state.',
+    example: {
+      number: CATALOG_PRINTING_EXAMPLE.card_number,
+      printed_number: CATALOG_PRINTING_EXAMPLE.card_number,
+      name: CATALOG_PRINTING_EXAMPLE.name,
+      owned: true,
+      printing_key: CATALOG_PRINTING_EXAMPLE.printing_key,
+    },
+  });
 
 export const SetListResponseSchema = paginatedResponseSchema(SetSummarySchema);
 

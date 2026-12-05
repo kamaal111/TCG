@@ -81,31 +81,9 @@ public final class TCGWishlist {
     @ObservationIgnored private var snapshots: [Snapshot] = []
     package private(set) var revision = UUID()
 
-    public convenience init(client: TCGWishlistClient, accountID: (() -> String?)?) {
-        self.init(
-            client: client,
-            accountID: accountID,
-            cacheRoot: .cachesDirectory.appending(path: "Wishlist-v1", directoryHint: .isDirectory),
-            now: { .now }
-        )
-    }
+    public static let defaultCacheRoot = URL.cachesDirectory.appending(path: "Wishlist-v1", directoryHint: .isDirectory)
 
-    package convenience init(
-        client: TCGWishlistClient,
-        accountID: (() -> String?)?,
-        cacheRoot: URL,
-        now: @escaping () -> Date
-    ) {
-        self.init(
-            client: client,
-            accountID: accountID,
-            cacheRoot: cacheRoot,
-            now: now,
-            logger: TCGLogging.logger(from: TCGWishlist.self)
-        )
-    }
-
-    package init(
+    public init(
         client: TCGWishlistClient,
         accountID: (() -> String?)?,
         cacheRoot: URL,

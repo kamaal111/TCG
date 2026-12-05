@@ -9,6 +9,7 @@ import KamaalLogger
 import SwiftUI
 import TCGCurrency
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -26,7 +27,12 @@ struct TCGSettingsScreenSnapshotTests {
         )
         try await auth.signIn(email: "john.doe@example.com", password: "Example-password1").get()
         #expect(auth.isLoggedIn)
-        let cards = TCGCards(client: .preview(hasValidCredentials: true))
+        let cards = TCGCards(
+            client: .preview(hasValidCredentials: true),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
@@ -133,7 +139,11 @@ struct TCGSettingsScreenSnapshotTests {
     @Test
     func `Renders preferred currency settings`() async {
         let auth = KamaalAuth(client: PreviewKamaalAuthClient(), configuration: .init(appName: "Mintomo"))
-        let currency = TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil)
+        let currency = TCGCurrency(
+            client: .preview(hasValidCredentials: false),
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCurrency.self)
+        )
         await currency.refresh(locale: .current)
         #expect(await currency.save(.eur))
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)

@@ -2,6 +2,7 @@ import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
 import type { z } from 'zod';
 
+import { OFFLINE_RECORD_KIND_MAP } from '../constants.ts';
 import { ownedCardContentHash, serializeCardWithPrice } from './cards.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
@@ -72,14 +73,14 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
 export function offlineEntriesFor(records: Awaited<ReturnType<typeof readOfflineRecords>>) {
   return [
     ...records.cards.map(card => ({
-      kind: 'card' as const,
+      kind: OFFLINE_RECORD_KIND_MAP.CARD,
       id: card.id,
       hash: hashOfflineRecord(card),
       // Browse-cached cards don't carry the offline search metadata.
       content_hash: card.search_identifiers == null ? records.cardContentHashes.get(card.id) : undefined,
     })),
     ...records.collections.map(collection => ({
-      kind: 'collection' as const,
+      kind: OFFLINE_RECORD_KIND_MAP.COLLECTION,
       id: collection.id,
       layout_revision: collection.revision,
       hash: hashOfflineRecord(collection),

@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
+import { CARD_TAG_EXAMPLE, NEW_CARD_TAG_EXAMPLE } from './examples.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { base64UrlCursorPattern, decodeCursor, paginationCursor } from '../../utils/pagination.ts';
-import { MAX_CARD_TAGS } from '../constants.ts';
+import { DEFAULT_CARD_PAGE_SIZE, MAX_CARD_PAGE_SIZE, MAX_CARD_TAGS } from '../constants.ts';
 
 const MAX_TAG_NAME_LENGTH = 60;
 
@@ -31,15 +32,21 @@ export const NewCardTagSchema = z
     name: TagNameSchema,
     color_hex: TagColorSchema,
   })
-  .meta({ $id: 'NewCardTag' });
+  .meta({ $id: 'NewCardTag', description: 'Name and color for a new owned-card tag.', example: NEW_CARD_TAG_EXAMPLE });
 
-export const CardTagSchema = NewCardTagSchema.extend({ id: UuidSchema }).meta({ $id: 'CardTag' });
+export const CardTagSchema = NewCardTagSchema.extend({ id: UuidSchema }).meta({
+  $id: 'CardTag',
+  description: 'A saved owned-card tag.',
+  example: CARD_TAG_EXAMPLE,
+});
 
 export type CardTag = z.infer<typeof CardTagSchema>;
 
-export const CardTagSelectionSchema = z
-  .union([z.strictObject({ id: UuidSchema }), NewCardTagSchema])
-  .meta({ $id: 'CardTagSelection' });
+export const CardTagSelectionSchema = z.union([z.strictObject({ id: UuidSchema }), NewCardTagSchema]).meta({
+  $id: 'CardTagSelection',
+  description: 'Select a saved tag by ID or define a new tag by name and color.',
+  example: { id: CARD_TAG_EXAMPLE.id },
+});
 
 export type CardTagSelection = z.infer<typeof CardTagSelectionSchema>;
 
@@ -57,7 +64,7 @@ export const CardTagsQuerySchema = z.object({
     .max(120)
     .refine(value => !value.includes('\0'))
     .optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  limit: z.coerce.number().int().min(1).max(MAX_CARD_PAGE_SIZE).default(DEFAULT_CARD_PAGE_SIZE),
   cursor: paginationCursor(z.string().nonempty().max(2048).regex(base64UrlCursorPattern), value => {
     return decodeCursor(value, TagCursorSchema);
   })
@@ -67,4 +74,8 @@ export const CardTagsQuerySchema = z.object({
 
 export type CardTagsQuery = z.infer<typeof CardTagsQuerySchema>;
 
-export const CardTagsResponseSchema = paginatedResponseSchema(CardTagSchema).meta({ $id: 'CardTagsResponse' });
+export const CardTagsResponseSchema = paginatedResponseSchema(CardTagSchema).meta({
+  $id: 'CardTagsResponse',
+  description: 'A page of saved owned-card tags.',
+  example: { entries: [CARD_TAG_EXAMPLE], next_cursor: null },
+});

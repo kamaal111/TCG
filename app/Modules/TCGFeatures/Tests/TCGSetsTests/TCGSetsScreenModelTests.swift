@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import TCGUtils
 import Testing
 
 @testable import TCGClient
@@ -12,7 +13,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Shows the empty state only when neither set section has results`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = TCGSetsScreenModel(debounce: .zero)
         #expect(!model.showsNoSets)
         #expect(model.showsOtherSets)
@@ -58,7 +66,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Loads one flat list for sorting and ownership and restores both sections when cleared`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = TCGSetsScreenModel(debounce: .zero)
 
         model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .ascending)
@@ -106,7 +121,14 @@ struct TCGSetsScreenModelTests {
     func `Discards an older continuation after switching to owned sets`() async throws {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         await client.pauseFlatContinuation()
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = TCGSetsScreenModel(debounce: .zero)
         model.options.sort = .init(field: CatalogSetListOptions.ownedCount, direction: .ascending)
         let sorted = model.request(game: .pokemon, collectionRevision: 0)
@@ -148,7 +170,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Retries a failed continuation and keeps existing sets`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = TCGSetsScreenModel(debounce: .zero)
         model.query = "  Ascended  "
         let request = model.request(game: .pokemon, collectionRevision: 0)
@@ -180,7 +209,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Changing checklist sort replaces its cursor and isolates cached pages`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
 
         model.resultOrder = .priceDescending
@@ -210,7 +246,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Checklist appends the next page and stops at the end`() async {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let request = model.request(collectionRevision: 0)
 
@@ -231,7 +274,14 @@ struct TCGSetsScreenModelTests {
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         let price = try #require(PreviewTCGPricingClient.samplePricedCards.first)
         await client.showSiblingPrintings(detail: price)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let request = model.request(collectionRevision: 0)
 
@@ -254,7 +304,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Checklist pauses automatic pagination until a failed page is retried`() async {
         let client = SetsModelTestClient(checklistContinuation: .failOnce)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let request = model.request(collectionRevision: 0)
 
@@ -279,7 +336,8 @@ struct TCGSetsScreenModelTests {
             accountID: nil,
             cacheRoot: .temporaryDirectory,
             now: { .now },
-            logger: KamaalLogger(from: TCGSets.self, holder: holder)
+            logger: KamaalLogger(from: TCGSets.self, holder: holder),
+            preferences: nil
         )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let all = model.request(collectionRevision: 0)
@@ -314,7 +372,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Changes checklist order and rarity without applying an older continuation`() async {
         let client = SetsModelTestClient(checklistContinuation: .pause)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let ascending = model.request(collectionRevision: 0)
         await model.search(ascending)
@@ -336,7 +401,14 @@ struct TCGSetsScreenModelTests {
     @Test
     func `Changing checklist illustrators isolates cached pages and discards a pending continuation`() async {
         let client = SetsModelTestClient(checklistContinuation: .pause)
-        let sets = TCGSets(client: client)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
         let model = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         let unfiltered = model.request(collectionRevision: 0)
         await model.search(unfiltered)
@@ -367,21 +439,44 @@ struct TCGSetsScreenModelTests {
         defer { preferences.removePersistentDomain(forName: suite) }
         let client = SetsModelTestClient(checklistContinuation: .succeed)
         let anotherSet = CatalogSetDestination(game: .onePiece, set: .init(id: "op01", name: "Romance Dawn"))
-        let sets = TCGSets(client: client, accountID: nil, preferences: preferences)
+        let sets = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: preferences
+        )
         let first = SetChecklistScreenModel(destination: destination, sets: sets, debounce: .zero)
         #expect(first.request(collectionRevision: 0).sort == .collectorNumberAscending)
 
         first.order = .descending
         let second = SetChecklistScreenModel(destination: anotherSet, sets: sets, debounce: .zero)
         #expect(second.request(collectionRevision: 0).sort == .collectorNumberDescending)
-        let reopened = TCGSets(client: client, accountID: nil, preferences: preferences)
+        let reopened = TCGSets(
+            client: client,
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: preferences
+        )
         let reopenedModel = SetChecklistScreenModel(destination: destination, sets: reopened, debounce: .zero)
         #expect(reopenedModel.request(collectionRevision: 0).sort == .collectorNumberDescending)
 
         second.order = .ascending
         #expect(first.request(collectionRevision: 0).sort == .collectorNumberAscending)
         preferences.set("unknown", forKey: "TCGSets.checklistOrder")
-        #expect(TCGSets(client: client, accountID: nil, preferences: preferences).checklistOrder == .ascending)
+        #expect(
+            TCGSets(
+                client: client,
+                accountID: nil,
+                cacheRoot: TCGSets.defaultCacheRoot,
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGSets.self),
+                preferences: preferences
+            ).checklistOrder == .ascending
+        )
     }
 
     @Test
@@ -609,11 +704,25 @@ private final class SetsCacheFixture {
     }
 
     func makeSets() -> TCGSets {
-        TCGSets(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now })
+        TCGSets(
+            client: client,
+            accountID: { self.account },
+            cacheRoot: root,
+            now: { self.now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
     }
 
     func makeSets(logger: KamaalLogger) -> TCGSets {
-        TCGSets(client: client, accountID: { self.account }, cacheRoot: root, now: { self.now }, logger: logger)
+        TCGSets(
+            client: client,
+            accountID: { self.account },
+            cacheRoot: root,
+            now: { self.now },
+            logger: logger,
+            preferences: nil
+        )
     }
 
     func makeList() -> TCGSetsScreenModel {
@@ -797,7 +906,8 @@ private actor SetsModelTestClient: TCGSetsClient {
             printedNumber: "00\(number)",
             name: "Card",
             imageURL: nil,
-            owned: isAll
+            owned: isAll,
+            printing: nil
         )
         return .success(
             .init(

@@ -9,4 +9,5 @@ export const CardNotFoundErrorResponseSchema = z
     $id: 'CardNotFoundErrorResponse',
     title: 'Card Not Found Error Response',
     description: 'Error response for a missing or inaccessible owned card entry',
+    example: { message: 'Card not found', code: 'CARD_NOT_FOUND' },
   });

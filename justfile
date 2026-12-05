@@ -576,9 +576,7 @@ lint: lint-js lint-app
 # Check Swift syntax rules
 lint-app:
     {{ PNX }} kqc swift-lint app
-    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" DefaultArgumentLint app
-    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" SetterAccessLint app
-    swift run --package-path "{{ SWIFT_LINT_PACKAGE }}" SwitchAssignmentLint app
+    bash scripts/run-swift-lint-rules.sh "{{ SWIFT_LINT_PACKAGE }}" app
 
 # Test the custom Swift lint rules
 test-swift-lint:

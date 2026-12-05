@@ -1,4 +1,5 @@
 import Foundation
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -137,8 +138,17 @@ struct BinderSlotEditorModelTests {
             )
         }
         let client = TCGClient.preview(cardsOutcome: .success(cards: entries))
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         await collections.reload(using: cards, force: true, loadsList: true)
         #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let collection = try #require(collections.selected)
@@ -186,7 +196,7 @@ struct BinderSlotEditorModelTests {
         let unfiledID = try #require(context.collections.unfiled?.id)
         let unfiled = try await context.cards
             .cardPage(
-                .init(game: nil, setNames: [], cursor: nil, collectionID: unfiledID, query: nil, illustrators: [])
+                .init(filters: .unfiltered, cursor: nil, collectionID: unfiledID, includesFilterOptions: true)
             )
             .get()
         #expect(unfiled.cards.contains { $0.card.id == card.card.id })
@@ -213,8 +223,17 @@ struct BinderSlotEditorModelTests {
 
     @Test func `Loading failure can retry without enabling an empty save`() async {
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let collection = CollectionTestFixtures.binder(columns: 3, rows: 3)
         let model = BinderSlotEditorModel(
             collection: collection,

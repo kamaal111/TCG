@@ -303,7 +303,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
     const priorPages = await tx.select().from(binderPage).where(eq(binderPage.collectionId, id));
     const priorById = new Map(priorPages.map(page => [page.id, page]));
     const retainedPageIds = new Set(values.pages.map(page => page.id));
-    const removed = priorPages.filter(page => !retainedPageIds.has(page.id)).map(page => page.id);
+    const removed = compactMap(priorPages, page => (retainedPageIds.has(page.id) ? undefined : page.id));
 
     const priorSlots =
       priorPages.length === 0
@@ -738,15 +738,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
       const cardsBySource = firstMatchIndex(ownedCards);
       const incomingByOwnedId = Map.groupBy(backup.cards, c => cardsBySource.get(c.id)?.id);
 
-      const matchedIds = [
-        ...new Set(
-          backup.cards.flatMap(source => {
-            const owned = cardsBySource.get(source.id);
-
-            return owned != null ? [owned.id] : [];
-          }),
-        ),
-      ];
+      const matchedIds = [...new Set(compactMap(backup.cards, source => cardsBySource.get(source.id)?.id))];
 
       const purchases = [];
 
@@ -760,10 +752,10 @@ export class PostgresCollectionRepository implements CollectionRepository {
           .where(and(eq(card.userId, this.identity.requireUserId()), inArray(card.id, ids)))
           .groupBy(card.id);
 
-        const comparableIds = counts.flatMap(c => {
+        const comparableIds = compactMap(counts, c => {
           const inputs = incomingByOwnedId.get(c.id) ?? [];
 
-          return inputs.some(input => input.purchases.length === c.quantity) ? [c.id] : [];
+          return inputs.some(input => input.purchases.length === c.quantity) ? c.id : undefined;
         });
 
         if (comparableIds.length > 0) {
@@ -790,7 +782,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
       const unfiled = ownedCollections.find(c => c.isUnfiled);
 
       const dependencies = new Set(
-        backup.collections.filter(source => source.dependency_only).map(source => source.id),
+        compactMap(backup.collections, source => (source.dependency_only ? source.id : undefined)),
       );
 
       for (const source of backup.collections) {
@@ -909,10 +901,12 @@ export class PostgresCollectionRepository implements CollectionRepository {
         }
 
         const dependencies = new Set(
-          backup.collections.filter(source => source.dependency_only).map(source => source.id),
+          compactMap(backup.collections, source => (source.dependency_only ? source.id : undefined)),
         );
 
-        const sourceIds = backup.cards.filter(entry => dependencies.has(entry.collection_id)).map(entry => entry.id);
+        const sourceIds = compactMap(backup.cards, entry => {
+          return dependencies.has(entry.collection_id) ? entry.id : undefined;
+        });
 
         const existingDependencies =
           sourceIds.length === 0
@@ -1001,13 +995,15 @@ export class PostgresCollectionRepository implements CollectionRepository {
 
         await bumpCollections(tx, this.identity, [...previousCollections]);
 
-        const names = backup.collections
-          .filter(source => !source.dependency_only)
-          .map(source => {
-            const id = mapping.get(source.id);
+        const names = compactMap(backup.collections, source => {
+          if (source.dependency_only) {
+            return undefined;
+          }
 
-            return { when: cast<string>(id ?? null, 'uuid'), result: source.is_unfiled ? 'Unfiled' : source.name };
-          });
+          const id = mapping.get(source.id);
+
+          return { when: cast<string>(id ?? null, 'uuid'), result: source.is_unfiled ? 'Unfiled' : source.name };
+        });
 
         if (names.length > 0) {
           await tx

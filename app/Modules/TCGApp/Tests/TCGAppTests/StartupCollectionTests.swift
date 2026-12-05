@@ -1,5 +1,6 @@
 import KamaalLogger
 import LocalAuthentication
+import TCGUtils
 import Testing
 
 @testable import TCGApp
@@ -7,7 +8,9 @@ import Testing
 @MainActor
 struct StartupCollectionTests {
     @Test func `A session that finishes before device unlock skips the prompt`() async {
-        let startup = StartupCollection()
+        let startup = StartupCollection(
+            logger: TCGLogging.logger(from: StartupCollection.self)
+        )
         #expect(startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, _ in
@@ -37,7 +40,7 @@ struct StartupCollectionTests {
         #expect(!startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, account in
-            .init(account: account, cards: [], collections: [], source: .cache)
+            .init(account: account, saved: .init(cards: [], layouts: []), source: .cache, isPartial: true)
         } canReveal: { _ in
             true
         }
@@ -56,7 +59,9 @@ struct StartupCollectionTests {
     }
 
     @Test func `Cancelling device unlock keeps the cache hidden and permits a manual retry`() async {
-        let startup = StartupCollection()
+        let startup = StartupCollection(
+            logger: TCGLogging.logger(from: StartupCollection.self)
+        )
         #expect(startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, _ in
@@ -73,12 +78,14 @@ struct StartupCollectionTests {
     }
 
     @Test func `An unlock finishing after the live session is ready is discarded`() async {
-        let startup = StartupCollection()
+        let startup = StartupCollection(
+            logger: TCGLogging.logger(from: StartupCollection.self)
+        )
         #expect(startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, account in
             startup.cancelUnlock()
-            return .init(account: account, cards: [], collections: [], source: .cache)
+            return .init(account: account, saved: .init(cards: [], layouts: []), source: .cache, isPartial: true)
         } canReveal: { _ in
             true
         }
@@ -88,12 +95,14 @@ struct StartupCollectionTests {
     }
 
     @Test func `An unlock finishing after account rejection cannot reveal cached cards`() async {
-        let startup = StartupCollection()
+        let startup = StartupCollection(
+            logger: TCGLogging.logger(from: StartupCollection.self)
+        )
         #expect(startup.offer(for: "owner@example.test"))
 
         await startup.unlock { _, account in
             startup.dismiss()
-            return .init(account: account, cards: [], collections: [], source: .cache)
+            return .init(account: account, saved: .init(cards: [], layouts: []), source: .cache, isPartial: true)
         } canReveal: { _ in
             true
         }
@@ -103,10 +112,12 @@ struct StartupCollectionTests {
     }
 
     @Test func `Temporary unavailability leaves the preview open until the user dismisses it`() async {
-        let startup = StartupCollection()
+        let startup = StartupCollection(
+            logger: TCGLogging.logger(from: StartupCollection.self)
+        )
         #expect(startup.offer(for: "owner@example.test"))
         await startup.unlock { _, account in
-            .init(account: account, cards: [], collections: [], source: .cache)
+            .init(account: account, saved: .init(cards: [], layouts: []), source: .cache, isPartial: true)
         } canReveal: { _ in
             true
         }

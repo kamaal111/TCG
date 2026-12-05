@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGDesignSystem
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -10,7 +11,12 @@ import Testing
 @MainActor
 struct TCGCollectionsSnapshotTests {
     @Test func `Centers the collection loading indicator`() async {
-        let cards = TCGCards(client: .preview(cardsOutcome: .empty))
+        let cards = TCGCards(
+            client: .preview(cardsOutcome: .empty),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
 
         await assertCollectionSnapshot(testName: #function) {
             TCGCollectionsScreen()
@@ -151,8 +157,17 @@ struct TCGCollectionsSnapshotTests {
 
     @Test func `Renders a retry when slot card loading fails`() async {
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
-        let cards = TCGCards(client: client)
-        let collections = TCGCollections(client: client, defaults: nil)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+        let collections = TCGCollections(
+            client: client,
+            defaults: nil,
+            logger: TCGLogging.logger(from: TCGCollections.self)
+        )
         let collection = CollectionTestFixtures.binder(columns: 3, rows: 3)
         let model = BinderSlotEditorModel(
             collection: collection,
@@ -230,7 +245,12 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }
                 .environment(
-                    TCGCards(client: .preview(hasValidCredentials: false))
+                    TCGCards(
+                        client: .preview(hasValidCredentials: false),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
                 )
         }
     }
@@ -245,7 +265,12 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }
                 .environment(
-                    TCGCards(client: .preview(hasValidCredentials: false))
+                    TCGCards(
+                        client: .preview(hasValidCredentials: false),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
                 )
         }
     }
@@ -256,7 +281,12 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }
                 .environment(
-                    TCGCards(client: .preview(hasValidCredentials: false))
+                    TCGCards(
+                        client: .preview(hasValidCredentials: false),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
                 )
         }
     }
@@ -267,7 +297,12 @@ struct TCGCollectionsSnapshotTests {
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }
                 .environment(
-                    TCGCards(client: .preview(hasValidCredentials: false))
+                    TCGCards(
+                        client: .preview(hasValidCredentials: false),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
                 )
         }
     }
@@ -277,14 +312,26 @@ struct TCGCollectionsSnapshotTests {
         #expect(collection.pages.count == 1)
         await assertCollectionSnapshot(testName: #function) {
             NavigationStack { TCGBinderScreen(collection: collection) }
-                .environment(TCGCards(client: .preview(hasValidCredentials: false)))
+                .environment(
+                    TCGCards(
+                        client: .preview(hasValidCredentials: false),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
                 .environment(\.isEditingCollection, true)
         }
     }
 
     @Test func `Renders read only binder pages without mutation controls`() async {
         let collection = CollectionTestFixtures.binder(columns: 2, rows: 2)
-        let cards = TCGCards(client: .preview(hasValidCredentials: false))
+        let cards = TCGCards(
+            client: .preview(hasValidCredentials: false),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         cards.useDownloadedCards([])
         #expect(cards.isReadOnly)
         await assertCollectionSnapshot(testName: #function) {
@@ -381,8 +428,22 @@ struct TCGCollectionsSnapshotTests {
         let collection = CollectionTestFixtures.collection(columns: 1, rows: 4, pages: [])
         #expect(collection.rows == 4)
         await assertCollectionSnapshot(testName: #function) {
-            BinderLayoutEditor(collection: collection, collections: TCGCollections(client: client, defaults: nil))
-                .environment(TCGCards(client: client))
+            BinderLayoutEditor(
+                collection: collection,
+                collections: TCGCollections(
+                    client: client,
+                    defaults: nil,
+                    logger: TCGLogging.logger(from: TCGCollections.self)
+                )
+            )
+            .environment(
+                TCGCards(
+                    client: client,
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
         }
     }
 
@@ -447,8 +508,22 @@ struct TCGCollectionsSnapshotTests {
         let backup = CollectionBackup(version: 1, collections: [collection], cards: [], wishlist: nil)
         #expect(backup.collections.count == 1)
         await assertCollectionSnapshot(testName: #function) {
-            CollectionImportScreen(backup: backup, collections: TCGCollections(client: client, defaults: nil))
-                .environment(TCGCards(client: client))
+            CollectionImportScreen(
+                backup: backup,
+                collections: TCGCollections(
+                    client: client,
+                    defaults: nil,
+                    logger: TCGLogging.logger(from: TCGCollections.self)
+                )
+            )
+            .environment(
+                TCGCards(
+                    client: client,
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
         }
     }
 

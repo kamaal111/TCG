@@ -4,7 +4,7 @@ import SwiftSyntax
 @main
 enum SwitchAssignmentLint {
     static func main() {
-        SwiftLintCommand.run(name: "SwitchAssignmentLint", inspect: inspect)
+        SwiftLintCommand.run(name: "SwitchAssignmentLint", scope: .allFiles, inspect: inspect)
     }
 
     static func inspect(_ tree: SourceFileSyntax) -> [LintDiagnostic] {

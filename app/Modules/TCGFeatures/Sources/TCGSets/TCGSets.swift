@@ -88,53 +88,9 @@ public final class TCGSets {
         didSet { preferences?.set(checklistOrder.rawValue, forKey: Self.checklistOrderKey) }
     }
 
-    public convenience init(client: TCGSetsClient) {
-        self.init(client: client, accountID: nil)
-    }
+    public static let defaultCacheRoot = URL.cachesDirectory.appending(path: "Sets-v3", directoryHint: .isDirectory)
 
-    public convenience init(client: TCGSetsClient, accountID: (() -> String?)?) {
-        self.init(client: client, accountID: accountID, preferences: nil)
-    }
-
-    public convenience init(client: TCGSetsClient, accountID: (() -> String?)?, preferences: UserDefaults?) {
-        self.init(
-            client: client,
-            accountID: accountID,
-            cacheRoot: .cachesDirectory.appending(path: "Sets-v3", directoryHint: .isDirectory),
-            now: { .now },
-            logger: TCGLogging.logger(from: TCGSets.self),
-            preferences: preferences
-        )
-    }
-
-    convenience init(client: TCGSetsClient, accountID: (() -> String?)?, cacheRoot: URL, now: @escaping () -> Date) {
-        self.init(
-            client: client,
-            accountID: accountID,
-            cacheRoot: cacheRoot,
-            now: now,
-            logger: TCGLogging.logger(from: TCGSets.self)
-        )
-    }
-
-    convenience init(
-        client: TCGSetsClient,
-        accountID: (() -> String?)?,
-        cacheRoot: URL,
-        now: @escaping () -> Date,
-        logger: KamaalLogger
-    ) {
-        self.init(
-            client: client,
-            accountID: accountID,
-            cacheRoot: cacheRoot,
-            now: now,
-            logger: logger,
-            preferences: nil
-        )
-    }
-
-    private init(
+    public init(
         client: TCGSetsClient,
         accountID: (() -> String?)?,
         cacheRoot: URL,

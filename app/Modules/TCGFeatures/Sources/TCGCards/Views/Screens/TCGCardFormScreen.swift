@@ -83,7 +83,7 @@ public struct TCGCardFormScreen: View {
 
     private var formScrollView: some View {
         ScrollView {
-            TCGCardFormFields(model: model, submitsOnReturn: true, onSubmit: submit)
+            TCGCardFormFields(model: model, submitTitle: nil, submitsOnReturn: true, onSubmit: submit)
         }
     }
 

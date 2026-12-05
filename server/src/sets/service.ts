@@ -282,10 +282,7 @@ export class SetsService {
         cursor == null && game === CARD_GAME_MAP.POKEMON
           ? [
               ...new Set(
-                checklist.slots
-                  .values()
-                  .flatMap(slot => slot.printings)
-                  .flatMap(({ illustrator }) => (illustrator == null ? [] : [illustrator])),
+                checklist.slots.values().flatMap(slot => compactMap(slot.printings, ({ illustrator }) => illustrator)),
               ),
             ].sort()
           : undefined,

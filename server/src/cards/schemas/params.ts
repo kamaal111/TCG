@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { DEFAULT_CARD_PAGE_SIZE, MAX_CARD_PAGE_SIZE } from '../constants.ts';
 import { CardCoreFieldsSchema } from './fields.ts';
 import {
   CardListFiltersSchema,
@@ -19,7 +20,7 @@ export const CardIdParamsSchema = z.object({
 });
 
 export const CardsPaginationQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50).meta({
+  limit: z.coerce.number().int().min(1).max(MAX_CARD_PAGE_SIZE).default(DEFAULT_CARD_PAGE_SIZE).meta({
     description: 'Maximum cards per page; defaults to 50 and cannot exceed 100',
     example: 50,
   }),

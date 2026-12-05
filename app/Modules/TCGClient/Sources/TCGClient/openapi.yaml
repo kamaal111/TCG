@@ -2997,6 +2997,7 @@ components:
         - ZAR
       title: Currency
       description: ISO 4217 currency supported by ECB conversion.
+      example: USD
     ValidationErrorResponse:
       type: object
       properties:
@@ -3047,6 +3048,17 @@ components:
       description: >-
         Error response for invalid request payloads, optionally including
         field-level validation issues
+      example:
+        message: Invalid payload
+        code: INVALID_PAYLOAD
+        context:
+          validations:
+            - code: too_small
+              path:
+                - purchases
+                - '0'
+                - quantity
+              message: Number must be greater than 0
     ErrorResponse:
       type: object
       properties:
@@ -3060,6 +3072,9 @@ components:
         - message
       title: Error Response
       description: Error response containing error message and optional error code
+      example:
+        message: Card not found
+        code: CARD_NOT_FOUND
     EmailPasswordSignUp:
       type: object
       properties:
@@ -3129,7 +3144,7 @@ components:
       type: object
       properties: {}
       title: Sign Out Response
-      description: Successful signout response
+      description: Successful sign-out returns an empty JSON object.
     SessionResponse:
       type: object
       properties:
@@ -3182,6 +3197,9 @@ components:
           example: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9...
       required:
         - token
+      description: A bearer token for authenticating subsequent API requests.
+      example:
+        token: eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJkZW1vIn0.example-signature
     ForexSnapshot:
       type: object
       properties:
@@ -3204,6 +3222,14 @@ components:
         - date
         - rates
       title: Forex Snapshot
+      description: Daily exchange rates for one euro.
+      example:
+        base: EUR
+        date: '2026-07-23'
+        rates:
+          EUR: 1
+          USD: 1.16
+          JPY: 174.35
     ExportCardsResponse:
       type: object
       properties:
@@ -3223,7 +3249,6 @@ components:
       title: Export Cards Response
       description: One page of the authenticated user's owned cards and purchase history
       example:
-        next_cursor: null
         entries:
           - id: 550e8400-e29b-41d4-a716-446655440000
             game: one_piece
@@ -3231,16 +3256,22 @@ components:
             set_name: Romance Dawn
             card_number: OP01-003
             notes: Alternate art
-            purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
-                quantity: 2
-                purchase_price: '2.500000'
-                currency: USD
-                automatic_price_date: '2026-07-20'
-            purchase_price_change_percent: null
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
+            purchases:
+              - condition: near_mint
+                quantity: 2
+                purchase_price: '2.50'
+                currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
+                automatic_price_date: '2026-07-20'
+                display_price:
+                  amount: '2.500000'
+                  amount_text: $2.50
+                  currency: USD
+                  conversion_unavailable: false
+            purchase_price_change_percent: null
+        next_cursor: null
     CardTag:
       type: object
       properties:
@@ -3259,6 +3290,11 @@ components:
         - name
         - color_hex
         - id
+      description: A saved owned-card tag.
+      example:
+        name: Trade binder
+        color_hex: '#1A73E8'
+        id: 550e8400-e29b-41d4-a716-446655440040
     NullableCurrency:
       type:
         - 'null'
@@ -3296,6 +3332,8 @@ components:
         - ZAR
         - null
       title: Nullable Currency
+      description: Purchase currency when a cost is known, or null when the cost is absent.
+      example: USD
     PurchaseDisplayPrice:
       type: object
       properties:
@@ -3317,6 +3355,12 @@ components:
         - currency
         - conversion_unavailable
       title: Purchase Display Price
+      description: Purchase cost per copy in the display currency.
+      example:
+        amount: '2.500000'
+        amount_text: $2.50
+        currency: USD
+        conversion_unavailable: false
     CardPurchase:
       type: object
       properties:
@@ -3368,6 +3412,14 @@ components:
         - currency
         - automatic_price_date
       title: Card Purchase
+      description: A stored purchase batch with its stable identifier.
+      example:
+        condition: near_mint
+        quantity: 2
+        purchase_price: '2.50'
+        currency: USD
+        id: 550e8400-e29b-41d4-a716-446655440001
+        automatic_price_date: '2026-07-20'
     Card:
       type: object
       properties:
@@ -3467,17 +3519,22 @@ components:
         name: Monkey D. Luffy
         set_name: Romance Dawn
         card_number: OP01-003
-        notes: null
-        purchases:
-          - id: 550e8400-e29b-41d4-a716-446655440001
-            condition: near_mint
-            quantity: 2
-            purchase_price: null
-            currency: null
-            automatic_price_date: null
-        purchase_price_change_percent: null
+        notes: Alternate art
         created_at: '2026-07-20T10:30:00.000Z'
         updated_at: '2026-07-20T10:30:00.000Z'
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+            display_price:
+              amount: '2.500000'
+              amount_text: $2.50
+              currency: USD
+              conversion_unavailable: false
+        purchase_price_change_percent: null
     ImportCardsResponse:
       type: object
       properties:
@@ -3530,17 +3587,17 @@ components:
         entry
       example:
         cards:
-          - id: 550e8400-e29b-41d4-a716-446655440000
-            notes: Alternate art
-            created_at: '2026-07-20T10:30:00.000Z'
-            updated_at: '2026-07-20T10:30:00.000Z'
+          - notes: Alternate art
             purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
+              - condition: near_mint
                 quantity: 2
                 purchase_price: '2.50'
                 currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
                 automatic_price_date: '2026-07-20'
+            id: 550e8400-e29b-41d4-a716-446655440000
+            created_at: '2026-07-20T10:30:00.000Z'
+            updated_at: '2026-07-20T10:30:00.000Z'
             priced_card_id: 550e8400-e29b-41d4-a716-446655440010
     ImportedCardPurchase:
       type: object
@@ -3593,6 +3650,14 @@ components:
         - condition
         - quantity
       title: Imported Card Purchase
+      description: A purchase batch restored with its original identifier and cost.
+      example:
+        condition: near_mint
+        quantity: 2
+        purchase_price: '2.50'
+        currency: USD
+        id: 550e8400-e29b-41d4-a716-446655440001
+        automatic_price_date: '2026-07-20'
     CSVImportCard:
       type: object
       properties:
@@ -3641,6 +3706,20 @@ components:
         - updated_at
         - priced_card_id
       title: CSV Import Card
+      description: A CSV row resolved to a catalog printing with purchases.
+      example:
+        notes: Alternate art
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+        id: 550e8400-e29b-41d4-a716-446655440000
+        created_at: '2026-07-20T10:30:00.000Z'
+        updated_at: '2026-07-20T10:30:00.000Z'
+        priced_card_id: 550e8400-e29b-41d4-a716-446655440010
     CardWithPrice:
       allOf:
         - $ref: '#/components/schemas/Card'
@@ -3658,20 +3737,25 @@ components:
         name: Monkey D. Luffy
         set_name: Romance Dawn
         card_number: OP01-003
-        notes: null
-        purchases:
-          - id: 550e8400-e29b-41d4-a716-446655440001
-            condition: near_mint
-            quantity: 2
-            purchase_price: null
-            currency: null
-            automatic_price_date: null
-        purchase_price_change_percent: null
+        notes: Alternate art
         created_at: '2026-07-20T10:30:00.000Z'
         updated_at: '2026-07-20T10:30:00.000Z'
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+            display_price:
+              amount: '2.500000'
+              amount_text: $2.50
+              currency: USD
+              conversion_unavailable: false
+        purchase_price_change_percent: null
         price:
           card_id: 550e8400-e29b-41d4-a716-446655440000
-          status: priced
+          status: unavailable
     PriceHeadline:
       type: object
       properties:
@@ -3755,9 +3839,6 @@ components:
         trend_7d:
           price_change: 7.36
           percent_change: 4.46
-        trend_30d:
-          price_change: 13.88
-          percent_change: 8.75
     ConditionPrice:
       type: object
       properties:
@@ -3785,6 +3866,15 @@ components:
         - condition
         - currency
       title: Condition Price
+      description: Raw market quotes for one card condition.
+      example:
+        condition: excellent
+        currency: USD
+        low: 112.35
+        market: 128.5
+        trend_7d:
+          price_change: 7.36
+          percent_change: 4.46
     ConditionValue:
       type: object
       properties:
@@ -3817,6 +3907,12 @@ components:
         - amount
         - basis
       title: Condition Value
+      description: Estimated value per raw card for a given condition and basis.
+      example:
+        condition: excellent
+        currency: USD
+        amount: 128.5
+        basis: market
     GradedPrice:
       type: object
       properties:
@@ -3844,6 +3940,14 @@ components:
         - grade
         - currency
       title: Graded Price
+      description: Market quotes and population for a grading company and grade.
+      example:
+        company: PSA
+        grade: 9
+        currency: USD
+        low: 165
+        market: 180
+        population: 1200
     DisplayPriceHeadline:
       allOf:
         - $ref: '#/components/schemas/PriceHeadline'
@@ -3856,6 +3960,12 @@ components:
           required:
             - amount_text
       title: Display Price Headline
+      description: Market headline with its localized display amount.
+      example:
+        amount: 146.69
+        currency: USD
+        metric: lowest_near_mint
+        amount_text: $146.69
     PriceMovementText:
       type: object
       properties:
@@ -3868,6 +3978,9 @@ components:
       required:
         - price_change_text
       title: Price Movement Text
+      description: A localized monetary change for a pricing period.
+      example:
+        price_change_text: +$7.36
     PriceQuoteText:
       type: object
       properties:
@@ -3888,16 +4001,46 @@ components:
         trend_30d:
           $ref: '#/components/schemas/PriceMovementText'
       title: Price Quote Text
+      description: Localized labels for low, market, and historical price quotes.
+      example:
+        low_text: $146.69
+        market_text: $172.42
+        trend_7d:
+          price_change_text: +$7.36
     DisplayMarketPrice:
       allOf:
         - $ref: '#/components/schemas/MarketPrice'
         - $ref: '#/components/schemas/PriceQuoteText'
       title: Display Market Price
+      description: Raw Near Mint market prices with localized display labels.
+      example:
+        condition: near_mint
+        currency: USD
+        low: 146.69
+        market: 172.42
+        trend_7d:
+          price_change: 7.36
+          percent_change: 4.46
+          price_change_text: +$7.36
+        low_text: $146.69
+        market_text: $172.42
     DisplayConditionPrice:
       allOf:
         - $ref: '#/components/schemas/ConditionPrice'
         - $ref: '#/components/schemas/PriceQuoteText'
       title: Display Condition Price
+      description: A raw condition quote with localized display labels.
+      example:
+        condition: excellent
+        currency: USD
+        low: 112.35
+        market: 128.5
+        trend_7d:
+          price_change: 7.36
+          percent_change: 4.46
+          price_change_text: +$7.36
+        low_text: $112.35
+        market_text: $128.50
     DisplayConditionValue:
       allOf:
         - $ref: '#/components/schemas/ConditionValue'
@@ -3912,6 +4055,13 @@ components:
           required:
             - amount_text
       title: Display Condition Value
+      description: Estimated condition value with a localized display amount.
+      example:
+        condition: excellent
+        currency: USD
+        amount: 128.5
+        basis: market
+        amount_text: $128.50
     DisplayGradedPrice:
       allOf:
         - $ref: '#/components/schemas/GradedPrice'
@@ -3930,6 +4080,16 @@ components:
                 market quote exists
               example: $172.42
       title: Display Graded Price
+      description: A graded market quote with localized display labels.
+      example:
+        company: PSA
+        grade: 9
+        currency: USD
+        low: 165
+        market: 180
+        population: 1200
+        low_text: $165.00
+        market_text: $180.00
     PricedCardDisplay:
       type: object
       properties:
@@ -3975,6 +4135,54 @@ components:
         - priced_on_text
         - fetched_at_text
       title: Priced Card Display
+      description: Localized amounts and dates for a priced printing.
+      example:
+        preferred_currency: USD
+        conversion_unavailable: false
+        headline:
+          amount: 146.69
+          currency: USD
+          metric: lowest_near_mint
+          amount_text: $146.69
+        priced_on_text: Jul 23, 2026
+        fetched_at_text: Jul 23, 2026, 10:30 AM
+        market:
+          condition: near_mint
+          currency: USD
+          low: 146.69
+          market: 172.42
+          trend_7d:
+            price_change: 7.36
+            percent_change: 4.46
+            price_change_text: +$7.36
+          low_text: $146.69
+          market_text: $172.42
+        condition_prices:
+          - condition: excellent
+            currency: USD
+            low: 112.35
+            market: 128.5
+            trend_7d:
+              price_change: 7.36
+              percent_change: 4.46
+              price_change_text: +$7.36
+            low_text: $112.35
+            market_text: $128.50
+        condition_values:
+          - condition: excellent
+            currency: USD
+            amount: 128.5
+            basis: market
+            amount_text: $128.50
+        graded_prices:
+          - company: PSA
+            grade: 9
+            currency: USD
+            low: 165
+            market: 180
+            population: 1200
+            low_text: $165.00
+            market_text: $180.00
     PricedCard:
       type: object
       properties:
@@ -4103,10 +4311,14 @@ components:
       title: Priced Card
       description: A trading card with normalized daily market pricing
       example:
-        id: 550e8400-e29b-41d4-a716-446655440000
+        id: 550e8400-e29b-41d4-a716-446655440030
+        printing_key: 388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d
         game: pokemon
         name: Giratina VSTAR
+        set_name: Crown Zenith
         card_number: GG69
+        priced_on: '2026-07-23T00:00:00.000Z'
+        fetched_at: '2026-07-23T10:30:00.000Z'
         rarity: Secret Rare
         headline:
           amount: 146.69
@@ -4120,11 +4332,6 @@ components:
           trend_7d:
             price_change: 7.36
             percent_change: 4.46
-          trend_30d:
-            price_change: 13.88
-            percent_change: 8.75
-        priced_on: '2026-07-23T00:00:00.000Z'
-        fetched_at: '2026-07-23T10:30:00.000Z'
     OwnedValuation:
       type: object
       properties:
@@ -4150,6 +4357,13 @@ components:
         - estimated
         - conversion_unavailable
       title: Owned Valuation
+      description: Estimated total value of the owned copies in the display currency.
+      example:
+        amount: 257
+        amount_text: $257.00
+        currency: USD
+        estimated: true
+        conversion_unavailable: false
     OwnedCardPrice:
       type: object
       properties:
@@ -4249,6 +4463,10 @@ components:
       required:
         - name
         - color_hex
+      description: Name and color for a new owned-card tag.
+      example:
+        name: Trade binder
+        color_hex: '#1A73E8'
     CardTagSelection:
       anyOf:
         - type: object
@@ -4261,6 +4479,9 @@ components:
           required:
             - id
         - $ref: '#/components/schemas/NewCardTag'
+      description: Select a saved tag by ID or define a new tag by name and color.
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440040
     CardPurchaseInput:
       type: object
       properties:
@@ -4309,6 +4530,12 @@ components:
         - purchase_price
         - currency
       title: Card Purchase Input
+      description: Copies and cost for a new or edited purchase batch.
+      example:
+        condition: near_mint
+        quantity: 2
+        purchase_price: '2.50'
+        currency: USD
     CardsListResponse:
       type: object
       properties:
@@ -4359,9 +4586,34 @@ components:
         One page of the authenticated user's card collection with complete
         game-scoped set choices
       example:
-        entries: []
-        available_set_names: []
-        available_illustrators: []
+        entries:
+          - id: 550e8400-e29b-41d4-a716-446655440000
+            game: one_piece
+            name: Monkey D. Luffy
+            set_name: Romance Dawn
+            card_number: OP01-003
+            notes: Alternate art
+            created_at: '2026-07-20T10:30:00.000Z'
+            updated_at: '2026-07-20T10:30:00.000Z'
+            purchases:
+              - condition: near_mint
+                quantity: 2
+                purchase_price: '2.50'
+                currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
+                automatic_price_date: '2026-07-20'
+                display_price:
+                  amount: '2.500000'
+                  amount_text: $2.50
+                  currency: USD
+                  conversion_unavailable: false
+            purchase_price_change_percent: null
+            artwork_url: https://api.example.com/app-api/images/388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d
+            illustrator: Eiichiro Oda
+        available_set_names:
+          - Romance Dawn
+        available_illustrators:
+          - Eiichiro Oda
         next_cursor: null
     OwnedCardDetails:
       allOf:
@@ -4374,6 +4626,30 @@ components:
             content_hash:
               type: string
               format: sha256_hex
+      description: An owned card with its cached artwork when available.
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        game: one_piece
+        name: Monkey D. Luffy
+        set_name: Romance Dawn
+        card_number: OP01-003
+        notes: Alternate art
+        created_at: '2026-07-20T10:30:00.000Z'
+        updated_at: '2026-07-20T10:30:00.000Z'
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+            display_price:
+              amount: '2.500000'
+              amount_text: $2.50
+              currency: USD
+              conversion_unavailable: false
+        purchase_price_change_percent: null
+        artwork_url: https://api.example.com/app-api/images/388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d
     CardTagsResponse:
       type: object
       properties:
@@ -4390,6 +4666,13 @@ components:
       required:
         - entries
         - next_cursor
+      description: A page of saved owned-card tags.
+      example:
+        entries:
+          - name: Trade binder
+            color_hex: '#1A73E8'
+            id: 550e8400-e29b-41d4-a716-446655440040
+        next_cursor: null
     CardNotFoundErrorResponse:
       type: object
       properties:
@@ -4406,6 +4689,9 @@ components:
         - code
       title: Card Not Found Error Response
       description: Error response for a missing or inaccessible owned card entry
+      example:
+        message: Card not found
+        code: CARD_NOT_FOUND
     UpdateCard:
       type: object
       properties:
@@ -4440,6 +4726,13 @@ components:
         - purchases
       title: Update Card
       description: Replace ownership details for an existing card
+      example:
+        notes: Alternate art
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
     DeleteCardsResponse:
       type: object
       properties:
@@ -4461,6 +4754,12 @@ components:
         - deleted_ids
         - not_found_ids
       title: Delete Cards Response
+      description: Owned-card IDs deleted and requested IDs that were unavailable.
+      example:
+        deleted_ids:
+          - 550e8400-e29b-41d4-a716-446655440000
+        not_found_ids:
+          - 550e8400-e29b-41d4-a716-446655440013
     DeleteCards:
       type: object
       properties:
@@ -4475,6 +4774,10 @@ components:
       required:
         - card_ids
       title: Delete Cards
+      description: Identifiers of owned cards to delete.
+      example:
+        card_ids:
+          - 550e8400-e29b-41d4-a716-446655440000
     OfflineCollectionManifest:
       type: object
       properties:
@@ -4598,17 +4901,27 @@ components:
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
             purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
+              - condition: near_mint
                 quantity: 2
                 purchase_price: '2.50'
                 currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
                 automatic_price_date: '2026-07-20'
-            collection_id: 550e8400-e29b-41d4-a716-446655440010
+                display_price:
+                  amount: '2.500000'
+                  amount_text: $2.50
+                  currency: USD
+                  conversion_unavailable: false
             purchase_price_change_percent: null
             price:
               card_id: 550e8400-e29b-41d4-a716-446655440000
               status: unavailable
+            collection_id: 550e8400-e29b-41d4-a716-446655440010
+            search_identifiers:
+              - set_ids:
+                  - OP01
+                collector_number: '003'
+                printed_number: OP01-003
         collections:
           - id: 550e8400-e29b-41d4-a716-446655440010
             name: Favorites
@@ -4649,6 +4962,37 @@ components:
                   - collector_number
                   - printed_number
       description: An owned card and the available catalog identifiers for local search.
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        game: one_piece
+        name: Monkey D. Luffy
+        set_name: Romance Dawn
+        card_number: OP01-003
+        notes: Alternate art
+        created_at: '2026-07-20T10:30:00.000Z'
+        updated_at: '2026-07-20T10:30:00.000Z'
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+            display_price:
+              amount: '2.500000'
+              amount_text: $2.50
+              currency: USD
+              conversion_unavailable: false
+        purchase_price_change_percent: null
+        price:
+          card_id: 550e8400-e29b-41d4-a716-446655440000
+          status: unavailable
+        collection_id: 550e8400-e29b-41d4-a716-446655440010
+        search_identifiers:
+          - set_ids:
+              - OP01
+            collector_number: '003'
+            printed_number: OP01-003
     CollectionKind:
       type: string
       enum:
@@ -4879,6 +5223,27 @@ components:
             $ref: '#/components/schemas/OwnedCardPriceUpdate'
       required:
         - prices
+      description: Daily price updates for the requested owned cards.
+      example:
+        prices:
+          - id: 550e8400-e29b-41d4-a716-446655440000
+            updated_at: '2026-07-20T10:30:00.000Z'
+            purchase_price_change_percent: null
+            purchases:
+              - condition: near_mint
+                quantity: 2
+                purchase_price: '2.50'
+                currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
+                automatic_price_date: '2026-07-20'
+                display_price:
+                  amount: '2.500000'
+                  amount_text: $2.50
+                  currency: USD
+                  conversion_unavailable: false
+            price:
+              card_id: 550e8400-e29b-41d4-a716-446655440000
+              status: unavailable
     OwnedCardPriceUpdate:
       type: object
       properties:
@@ -4912,6 +5277,26 @@ components:
         - purchase_price_change_percent
         - purchases
         - price
+      description: Refreshed price and purchase presentation for an owned card.
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        updated_at: '2026-07-20T10:30:00.000Z'
+        purchase_price_change_percent: null
+        purchases:
+          - condition: near_mint
+            quantity: 2
+            purchase_price: '2.50'
+            currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
+            automatic_price_date: '2026-07-20'
+            display_price:
+              amount: '2.500000'
+              amount_text: $2.50
+              currency: USD
+              conversion_unavailable: false
+        price:
+          card_id: 550e8400-e29b-41d4-a716-446655440000
+          status: unavailable
     OwnedCardPricesRequest:
       type: object
       properties:
@@ -4926,6 +5311,10 @@ components:
           maxItems: 100
       required:
         - card_ids
+      description: Distinct owned-card IDs for a price refresh.
+      example:
+        card_ids:
+          - 550e8400-e29b-41d4-a716-446655440000
     CollectionBackupPreview:
       type: object
       properties:
@@ -5055,11 +5444,11 @@ components:
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
             purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
+              - condition: near_mint
                 quantity: 2
                 purchase_price: '2.50'
                 currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
                 automatic_price_date: '2026-07-20'
             collection_id: 550e8400-e29b-41d4-a716-446655440010
     CollectionBackupWishlistPrinting:
@@ -5240,11 +5629,11 @@ components:
         created_at: '2026-07-20T10:30:00.000Z'
         updated_at: '2026-07-20T10:30:00.000Z'
         purchases:
-          - id: 550e8400-e29b-41d4-a716-446655440001
-            condition: near_mint
+          - condition: near_mint
             quantity: 2
             purchase_price: '2.50'
             currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
             automatic_price_date: '2026-07-20'
     CollectionBackupCard:
       allOf:
@@ -5272,11 +5661,11 @@ components:
         created_at: '2026-07-20T10:30:00.000Z'
         updated_at: '2026-07-20T10:30:00.000Z'
         purchases:
-          - id: 550e8400-e29b-41d4-a716-446655440001
-            condition: near_mint
+          - condition: near_mint
             quantity: 2
             purchase_price: '2.50'
             currency: USD
+            id: 550e8400-e29b-41d4-a716-446655440001
             automatic_price_date: '2026-07-20'
         collection_id: 550e8400-e29b-41d4-a716-446655440010
     CardCollections:
@@ -5424,11 +5813,11 @@ components:
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
             purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
+              - condition: near_mint
                 quantity: 2
                 purchase_price: '2.50'
                 currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
                 automatic_price_date: '2026-07-20'
             collection_id: 550e8400-e29b-41d4-a716-446655440010
     ExportCollections:
@@ -5626,11 +6015,11 @@ components:
             created_at: '2026-07-20T10:30:00.000Z'
             updated_at: '2026-07-20T10:30:00.000Z'
             purchases:
-              - id: 550e8400-e29b-41d4-a716-446655440001
-                condition: near_mint
+              - condition: near_mint
                 quantity: 2
                 purchase_price: '2.50'
                 currency: USD
+                id: 550e8400-e29b-41d4-a716-446655440001
                 automatic_price_date: '2026-07-20'
             collection_id: 550e8400-e29b-41d4-a716-446655440010
             purchase_price_change_percent: 12.5
@@ -5712,8 +6101,31 @@ components:
       title: Pricing Search Response
       description: Card pricing search results in match order
       example:
-        entries: []
+        entries:
+          - id: 550e8400-e29b-41d4-a716-446655440030
+            printing_key: 388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d
+            game: pokemon
+            name: Giratina VSTAR
+            set_name: Crown Zenith
+            card_number: GG69
+            priced_on: '2026-07-23T00:00:00.000Z'
+            fetched_at: '2026-07-23T10:30:00.000Z'
+            rarity: Secret Rare
+            headline:
+              amount: 146.69
+              currency: USD
+              metric: lowest_near_mint
+            market:
+              condition: near_mint
+              currency: USD
+              low: 146.69
+              market: 172.42
+              trend_7d:
+                price_change: 7.36
+                percent_change: 4.46
         next_cursor: null
+        available_rarities:
+          - Secret Rare
     SetSummary:
       type: object
       properties:
@@ -5746,6 +6158,13 @@ components:
         - total
         - id
         - name
+      description: Catalog set and the account’s checklist progress.
+      example:
+        id: swsh12pt5
+        name: Crown Zenith
+        code: CRZ
+        collected: 37
+        total: 230
     SetChecklistCard:
       type: object
       properties:
@@ -5774,6 +6193,13 @@ components:
         - printed_number
         - name
         - owned
+      description: A catalog checklist slot with its printing and ownership state.
+      example:
+        number: GG69
+        printed_number: GG69
+        name: Giratina VSTAR
+        owned: true
+        printing_key: 388ea8083139de09f6374e248a853ecc948fe558f745a9262531eab57e52d11d
   securitySchemes:
     bearerAuth:
       type: http

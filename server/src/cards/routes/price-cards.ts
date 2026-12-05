@@ -9,18 +9,25 @@ import { logDisplayPrices } from '../../forex/logging.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { isNonEmpty } from '../../utils/type-utils.ts';
 import { authenticated, invalid, unauthorized } from '../offline-route-dependencies.ts';
+import { IMPORT_CARD_EXAMPLE } from '../schemas/examples.ts';
 import { OwnedCardPricesSchema } from '../schemas/responses.ts';
 import { serializeOwnedPriceUpdate } from '../utils/cards.ts';
+
+const MAX_PRICE_REFRESH_BATCH_SIZE = 100;
 
 const request = z
   .object({
     card_ids: z
       .array(UuidSchema)
       .nonempty()
-      .max(100)
+      .max(MAX_PRICE_REFRESH_BATCH_SIZE)
       .refine(ids => new Set(ids.map(id => id.toLowerCase())).size === ids.length, 'Card IDs must be distinct'),
   })
-  .meta({ $id: 'OwnedCardPricesRequest' });
+  .meta({
+    $id: 'OwnedCardPricesRequest',
+    description: 'Distinct owned-card IDs for a price refresh.',
+    example: { card_ids: [IMPORT_CARD_EXAMPLE.id] },
+  });
 
 const route = createRoute({
   ...authenticated,

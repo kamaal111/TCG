@@ -2,6 +2,7 @@ import SwiftUI
 import TCGCurrency
 import TCGDesignSystem
 import TCGSnapshotTesting
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -57,9 +58,25 @@ struct TCGCardDetailScreenSnapshotTests {
         #expect(model.card.card.totalQuantity == 3)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty)))
-                .environment(\.tcgPricePrivacy, privacy)
-                .environment(\.tcgCurrency, TCGCurrency(client: .preview(hasValidCredentials: false), defaults: nil))
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+            .environment(\.tcgPricePrivacy, privacy)
+            .environment(
+                \.tcgCurrency,
+                TCGCurrency(
+                    client: .preview(hasValidCredentials: false),
+                    defaults: nil,
+                    logger: TCGLogging.logger(from: TCGCurrency.self)
+                )
+            )
         }
     }
 
@@ -71,8 +88,17 @@ struct TCGCardDetailScreenSnapshotTests {
         #expect(model.card.price?.status == .unavailable)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty)))
-                .environment(\.tcgPricePrivacy, privacy)
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+            .environment(\.tcgPricePrivacy, privacy)
         }
     }
 
@@ -109,21 +135,54 @@ struct TCGCardDetailScreenSnapshotTests {
         )
         #expect(model.card.card.illustrator == "Mitsuhiro Arita")
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
     func `Renders the English name below illustrator`() async {
         let model = makeJapaneseCardModel(illustrator: "Mitsuhiro Arita")
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
     func `Renders the English name when illustrator is unavailable`() async {
         let model = makeJapaneseCardModel(illustrator: nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -178,7 +237,18 @@ struct TCGCardDetailScreenSnapshotTests {
         )
         #expect(model.card.card.purchases.count == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -186,7 +256,18 @@ struct TCGCardDetailScreenSnapshotTests {
         let model = makeModel(status: .priced)
         #expect(model.editor == nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -194,7 +275,18 @@ struct TCGCardDetailScreenSnapshotTests {
         let model = makeModel(status: .noPrice)
         #expect(model.card.price?.price == nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -246,7 +338,18 @@ struct TCGCardDetailScreenSnapshotTests {
         let model = makeModel(status: .unavailable)
         #expect(model.card.price?.status == .unavailable)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -255,7 +358,18 @@ struct TCGCardDetailScreenSnapshotTests {
         model.edit()
         #expect(model.editor != nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: true, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: true,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test
@@ -264,17 +378,46 @@ struct TCGCardDetailScreenSnapshotTests {
         model.edit()
         let editor = try #require(model.editor)
         editor.values.batches = []
-        await model.save(using: TCGCards(client: .preview(cardsOutcome: .empty)))
+        await model.save(
+            using: TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
+        )
         #expect(editor.fieldErrors[.quantities] != nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: true, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: true,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     @Test func `Renders card editing access in collection edit mode`() async {
         let model = makeModel(status: .priced)
         #expect(model.editor == nil)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
-        { makeScreen(model, isEditingCollection: true, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+        {
+            makeScreen(
+                model,
+                isEditingCollection: true,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
+        }
     }
 
     #if os(iOS)
@@ -288,12 +431,28 @@ struct TCGCardDetailScreenSnapshotTests {
                 file: #filePath,
                 line: #line,
                 column: #column
-            ) { makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty))) }
+            ) {
+                makeScreen(
+                    model,
+                    isEditingCollection: false,
+                    cards: TCGCards(
+                        client: .preview(cardsOutcome: .empty),
+                        snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                        now: { .now },
+                        logger: TCGLogging.logger(from: TCGCards.self)
+                    )
+                )
+            }
         }
 
         @Test func `Renders downloaded card details without editing controls`() async {
             let model = makeModel(status: .priced)
-            let cards = TCGCards(client: .preview(cardsOutcome: .empty))
+            let cards = TCGCards(
+                client: .preview(cardsOutcome: .empty),
+                snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                now: { .now },
+                logger: TCGLogging.logger(from: TCGCards.self)
+            )
             cards.useDownloadedCards([model.card])
             #expect(cards.isReadOnly)
             await assertScreenSnapshot(
@@ -361,7 +520,16 @@ struct TCGCardDetailScreenSnapshotTests {
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty)))
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
         }
     }
 
@@ -417,7 +585,16 @@ struct TCGCardDetailScreenSnapshotTests {
 
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
-            makeScreen(model, isEditingCollection: false, cards: TCGCards(client: .preview(cardsOutcome: .empty)))
+            makeScreen(
+                model,
+                isEditingCollection: false,
+                cards: TCGCards(
+                    client: .preview(cardsOutcome: .empty),
+                    snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+                    now: { .now },
+                    logger: TCGLogging.logger(from: TCGCards.self)
+                )
+            )
         }
     }
 

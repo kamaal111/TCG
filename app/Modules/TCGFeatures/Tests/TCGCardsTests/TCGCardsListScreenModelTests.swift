@@ -1,5 +1,6 @@
 import Foundation
 import TCGModels
+import TCGUtils
 import Testing
 
 @testable import TCGCards
@@ -10,7 +11,12 @@ import Testing
 struct TCGCardsListScreenModelTests {
     @Test
     func `Downloaded cards can change and clear alphabetical order`() async {
-        let feature = TCGCards(client: .preview(hasValidCredentials: true))
+        let feature = TCGCards(
+            client: .preview(hasValidCredentials: true),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         let source = PreviewTCGCardsClient.sampleCards.map {
             CardWithPrice(card: $0, price: nil, imageURL: nil, contentHash: nil, searchIdentifiers: nil)
@@ -87,7 +93,12 @@ struct TCGCardsListScreenModelTests {
                 .init(code: "binder_full", path: ["collection_id"], message: "The binder is full.")
             ])
         )
-        let cards = TCGCards(client: client)
+        let cards = TCGCards(
+            client: client,
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         let destination = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: []).summary
         await model.load(using: cards)
@@ -109,7 +120,12 @@ struct TCGCardsListScreenModelTests {
         model.filterState.illustrators = ["Mitsuhiro Arita"]
         let restored = TCGCardsListScreenModel(preferences: preferences)
         #expect(restored.filterState.illustrators == ["Mitsuhiro Arita"])
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         await restored.load(using: feature)
         #expect(feature.cards.count == 1)
         #expect(feature.availableIllustrators == ["Mitsuhiro Arita"])
@@ -125,7 +141,12 @@ struct TCGCardsListScreenModelTests {
         let model = TCGCardsListScreenModel(preferences: preferences)
         model.filterState.game = .pokemon
         model.filterState.setNames = ["Base Set"]
-        let feature = TCGCards(client: .preview(cardsOutcome: .serverUnavailable))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .serverUnavailable),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
 
         await model.load(using: feature)
 
@@ -148,7 +169,12 @@ struct TCGCardsListScreenModelTests {
         let restored = TCGCardsListScreenModel(preferences: preferences)
         #expect(restored.filterState.game == .pokemon)
         #expect(restored.filterState.setNames == ["Base Set"])
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         await restored.resumeLoadIfNeeded(using: feature)
         #expect(feature.cards.map(\.card.id) == [CardsTestIDs.secondary])
     }
@@ -258,7 +284,12 @@ struct TCGCardsListScreenModelTests {
         model.filterState.game = .pokemon
         model.filterState.setNames = ["Crown Zenith"]
         let restored = TCGCardsListScreenModel(preferences: preferences)
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
 
         await restored.resumeLoadIfNeeded(using: feature)
 
@@ -270,7 +301,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Combines game and set selections without narrowing the choices`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.setNames = ["Base Set"]
         await model.load(using: feature)
@@ -295,7 +331,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Filtered deletion removes the displayed card and retains its selection`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.setNames = ["Base Set"]
         await model.load(using: feature)
@@ -313,7 +354,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Multiple deletion offsets are captured before reloading the collection`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         await model.load(using: feature)
 
@@ -325,7 +371,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Adding outside the selected set refreshes choices without showing the new card`() async throws {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
         model.filterState.game = .pokemon
         model.filterState.setNames = ["Base Set"]
@@ -344,7 +395,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Loads all games by default`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
 
         await model.load(using: feature)
@@ -355,7 +411,12 @@ struct TCGCardsListScreenModelTests {
 
     @Test
     func `Switches games and restores the complete collection`() async {
-        let feature = TCGCards(client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)))
+        let feature = TCGCards(
+            client: .preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards)),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
         let model = TCGCardsListScreenModel(preferences: nil)
 
         model.filterState.game = .pokemon

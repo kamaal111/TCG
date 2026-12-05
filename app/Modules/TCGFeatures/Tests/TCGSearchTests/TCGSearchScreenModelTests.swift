@@ -4,6 +4,7 @@ import KamaalAuth
 import OpenAPIRuntime
 import TCGCardDetails
 import TCGListSupport
+import TCGUtils
 import Testing
 
 @testable import TCGClient
@@ -133,7 +134,11 @@ struct TCGSearchScreenModelTests {
     func `Default Pokémon search requests all matches within Pokémon`() async {
         let transport = HistoryPricingTransport(suspended: false)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Akira Egawa"
 
         await model.performSearch(using: feature)
@@ -149,7 +154,11 @@ struct TCGSearchScreenModelTests {
     func `An old card response cannot replace an illustrator search with identical text`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .seconds(60))
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .seconds(60),
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Akira Egawa"
         let first = Task { await model.performSearch(using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -169,9 +178,14 @@ struct TCGSearchScreenModelTests {
     func `Replays illustrator searches and resets mode when switching to One Piece`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .seconds(60))
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .seconds(60),
+            gameSelection: .init(preferences: nil)
+        )
         let entry = TCGSearchHistoryEntry(
             id: UUID(),
             game: .pokemon,
@@ -195,7 +209,11 @@ struct TCGSearchScreenModelTests {
         let transport = HistoryPricingTransport(suspended: false)
         await transport.setOutcome(.sets, for: 1)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         let results = feature.results
@@ -221,7 +239,11 @@ struct TCGSearchScreenModelTests {
         await transport.setOutcome(.firstPage, for: 1)
         await transport.setOutcome(.sets, for: 2)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.setNames = ["Crown Zenith"]
@@ -238,9 +260,14 @@ struct TCGSearchScreenModelTests {
     func `Effective query game and language changes immediately reset selected sets`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .seconds(60))
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .seconds(60),
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.setNames = ["Crown Zenith"]
@@ -263,9 +290,14 @@ struct TCGSearchScreenModelTests {
     func `Unchanged inputs refreshing and returning preserve selected sets`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.setNames = ["Crown Zenith"]
@@ -290,8 +322,16 @@ struct TCGSearchScreenModelTests {
         let different = try #require(history.entries.first)
         history.record(query: "Pikachu", game: .onePiece, mode: .card)
         let otherGame = try #require(history.entries.first)
-        let feature = TCGSearch(client: .preview(pricingOutcome: .success), history: history)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let feature = TCGSearch(
+            client: .preview(pricingOutcome: .success),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = " Giratina "
         model.setNames = ["Crown Zenith"]
         await model.selectHistory(same, using: feature)
@@ -309,7 +349,11 @@ struct TCGSearchScreenModelTests {
         let transport = HistoryPricingTransport(suspended: false)
         await transport.setOutcome(.sets, for: 1)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.setNames = ["Crown Zenith"]
@@ -326,7 +370,11 @@ struct TCGSearchScreenModelTests {
     func `Unchanged effective inputs retain cards and the pending history candidate`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: feature)
         await transport.waitUntilStarted(count: 1)
         model.updateQuery("  Giratina  ", using: feature)
@@ -351,7 +399,11 @@ struct TCGSearchScreenModelTests {
     func `Refreshing the same search retains cards until their replacement arrives`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await completeSearch(model: model, feature: feature, transport: transport)
         let cards = feature.results
@@ -376,7 +428,11 @@ struct TCGSearchScreenModelTests {
     func `An empty refresh clears retained cards after the response arrives`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await completeSearch(model: model, feature: feature, transport: transport)
         let entries = feature.history.entries
@@ -396,7 +452,11 @@ struct TCGSearchScreenModelTests {
     func `A failed refresh retains matching cards without updating history`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await completeSearch(model: model, feature: feature, transport: transport)
         let cards = feature.results
@@ -418,9 +478,14 @@ struct TCGSearchScreenModelTests {
     func `Changed query game and language inputs clear cards immediately`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .seconds(60))
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .seconds(60),
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         await model.performSearch(using: feature)
         model.updateQuery("Pikachu", using: feature)
@@ -455,8 +520,16 @@ struct TCGSearchScreenModelTests {
         let history = TCGSearchHistoryStore(defaults: nil, now: Date.init)
         history.record(query: "Giratina", game: .pokemon, mode: .card)
         let entry = try #require(history.entries.first)
-        let feature = TCGSearch(client: .preview(pricingOutcome: .success), history: history)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let feature = TCGSearch(
+            client: .preview(pricingOutcome: .success),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.languages = [.japanese]
 
         await model.selectHistory(entry, using: feature)
@@ -479,16 +552,25 @@ struct TCGSearchScreenModelTests {
         defer { preferences.removePersistentDomain(forName: suiteName) }
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
         #expect(model.game == .pokemon)
         model.languages = [.english, .japanese]
         model.updateGame(.onePiece, using: feature)
         #expect(model.languages.isEmpty)
         model.languages = [.english]
 
-        let restored = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let restored = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
         #expect(restored.game == .onePiece)
         #expect(restored.languages == [.english])
         #expect(!feature.hasSearched)
@@ -496,7 +578,8 @@ struct TCGSearchScreenModelTests {
         restored.updateGame(.pokemon, using: feature)
         let switchedBack = TCGSearchScreenModel(
             preferences: preferences,
-            debounce: CardQueryConfiguration.queryDebounce
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
         )
         #expect(switchedBack.game == .pokemon)
         #expect(switchedBack.languages == [.english, .japanese])
@@ -510,7 +593,11 @@ struct TCGSearchScreenModelTests {
         preferences.set("unknown", forKey: "TCGSearch.game")
         preferences.set(["ja"], forKey: "TCGSearch.languages.pokemon")
 
-        let model = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
 
         #expect(model.game == .pokemon)
         #expect(model.languages == [.japanese])
@@ -524,13 +611,25 @@ struct TCGSearchScreenModelTests {
         let history = TCGSearchHistoryStore(defaults: nil, now: Date.init)
         history.record(query: "Luffy", game: .onePiece, mode: .card)
         let entry = try #require(history.entries.first)
-        let feature = TCGSearch(client: .preview(pricingOutcome: .success), history: history)
-        let model = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let feature = TCGSearch(
+            client: .preview(pricingOutcome: .success),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let model = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
 
         await model.selectHistory(entry, using: feature)
 
         #expect(
-            TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce).game
+            TCGSearchScreenModel(
+                preferences: preferences,
+                debounce: CardQueryConfiguration.queryDebounce,
+                gameSelection: .init(preferences: preferences)
+            ).game
                 == .onePiece
         )
     }
@@ -541,7 +640,11 @@ struct TCGSearchScreenModelTests {
         let preferences = try #require(UserDefaults(suiteName: suiteName))
         defer { preferences.removePersistentDomain(forName: suiteName) }
         preferences.set(codes, forKey: "TCGSearch.languages.pokemon")
-        let model = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
 
         #expect(model.languages.isEmpty)
     }
@@ -552,7 +655,11 @@ struct TCGSearchScreenModelTests {
         let preferences = try #require(UserDefaults(suiteName: suiteName))
         defer { preferences.removePersistentDomain(forName: suiteName) }
         preferences.set(["ja"], forKey: "TCGSearch.languages.one_piece")
-        let model = TCGSearchScreenModel(preferences: preferences, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: preferences,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: preferences)
+        )
         model.game = .onePiece
 
         #expect(model.languages.isEmpty)
@@ -562,9 +669,14 @@ struct TCGSearchScreenModelTests {
     func `Submitting forwards the current language filter`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         model.languages = [.japanese]
         await model.performSearch(using: feature)
@@ -580,13 +692,18 @@ struct TCGSearchScreenModelTests {
     func `Short queries clear results even with a language filter`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         try await feature.search(
             .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "x"
         model.languages = [.japanese]
         model.scheduleSearch(using: feature)
@@ -599,9 +716,14 @@ struct TCGSearchScreenModelTests {
     func `Explicit submission saves a trimmed query only after matching cards arrive`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "  Giratina  "
         await model.performSearch(using: feature)
 
@@ -615,13 +737,19 @@ struct TCGSearchScreenModelTests {
     func `Empty results errors and short terms never enter history`() async {
         let empty = TCGSearch(
             client: .preview(pricingOutcome: .noResults),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         let failure = TCGSearch(
             client: .preview(pricingOutcome: .serverUnavailable),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Missing card"
         await model.performSearch(using: empty)
         model.finishEditing(using: empty)
@@ -639,9 +767,14 @@ struct TCGSearchScreenModelTests {
     func `Automatic results save only the final query when clearing the field`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Gira", using: feature)
         await waitForResults(feature)
         #expect(feature.history.entries.isEmpty)
@@ -656,9 +789,21 @@ struct TCGSearchScreenModelTests {
     @Test
     func `Editing invalidates a previous matching query when the final query has no results`() async {
         let history = TCGSearchHistoryStore(defaults: nil, now: Date.init)
-        let matches = TCGSearch(client: .preview(pricingOutcome: .success), history: history)
-        let empty = TCGSearch(client: .preview(pricingOutcome: .noResults), history: history)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let matches = TCGSearch(
+            client: .preview(pricingOutcome: .success),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let empty = TCGSearch(
+            client: .preview(pricingOutcome: .noResults),
+            history: history,
+            logger: TCGLogging.logger(from: TCGSearch.self)
+        )
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: matches)
         await waitForResults(matches)
         model.updateQuery("Missing", using: empty)
@@ -672,9 +817,14 @@ struct TCGSearchScreenModelTests {
     func `Changing games records the old game and leaving records the new game`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: feature)
         await waitForResults(feature)
         model.updateGame(.onePiece, using: feature)
@@ -690,9 +840,14 @@ struct TCGSearchScreenModelTests {
     func `Clearing history discards a pending candidate so leaving does not restore it`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: feature)
         await waitForResults(feature)
         model.clearHistory(using: feature)
@@ -707,7 +862,11 @@ struct TCGSearchScreenModelTests {
         let feature = makeFeature(transport: transport)
         feature.history.record(query: "Giratina", game: .pokemon, mode: .card)
         let entry = try #require(feature.history.entries.first)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .seconds(30))
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .seconds(30),
+            gameSelection: .init(preferences: nil)
+        )
         model.isSearchFocused = true
         let selection = Task { await model.selectHistory(entry, using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -727,7 +886,11 @@ struct TCGSearchScreenModelTests {
     func `Leaving while a response is in flight prevents it from populating results or history`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         let task = Task { await model.performSearch(using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -744,7 +907,11 @@ struct TCGSearchScreenModelTests {
     func `A superseded response cannot replace or record the newer query`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Old query"
         let first = Task { await model.performSearch(using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -765,7 +932,11 @@ struct TCGSearchScreenModelTests {
     func `A cancelled request never records a successful response`() async {
         let transport = HistoryPricingTransport(suspended: true)
         let feature = makeFeature(transport: transport)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: CardQueryConfiguration.queryDebounce)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: CardQueryConfiguration.queryDebounce,
+            gameSelection: .init(preferences: nil)
+        )
         model.query = "Giratina"
         let task = Task { await model.performSearch(using: feature) }
         await transport.waitUntilStarted(count: 1)
@@ -782,9 +953,14 @@ struct TCGSearchScreenModelTests {
     func `Returning to search resumes an unfinished query`() async {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: feature)
         model.finishEditing(using: feature)
         model.resumeSearchIfNeeded(using: feature)
@@ -799,11 +975,16 @@ struct TCGSearchScreenModelTests {
     func `Removing a different history entry preserves the final matching query`() async throws {
         let feature = TCGSearch(
             client: .preview(pricingOutcome: .success),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
         feature.history.record(query: "Pikachu", game: .pokemon, mode: .card)
         let entry = try #require(feature.history.entries.first)
-        let model = TCGSearchScreenModel(preferences: nil, debounce: .zero)
+        let model = TCGSearchScreenModel(
+            preferences: nil,
+            debounce: .zero,
+            gameSelection: .init(preferences: nil)
+        )
         model.updateQuery("Giratina", using: feature)
         await waitForResults(feature)
         model.removeHistory(entry, using: feature)
@@ -825,7 +1006,8 @@ struct TCGSearchScreenModelTests {
                 credentialsKeychainKey: "history-test-credentials",
                 credentialsStore: InMemoryCredentialsStore()
             ),
-            history: TCGSearchHistoryStore(defaults: nil, now: Date.init)
+            history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
+            logger: TCGLogging.logger(from: TCGSearch.self)
         )
     }
 }

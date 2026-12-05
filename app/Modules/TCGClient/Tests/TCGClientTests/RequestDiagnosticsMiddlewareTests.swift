@@ -26,7 +26,10 @@ struct RequestDiagnosticsMiddlewareTests {
         status: Int
     ) async throws {
         let holder = LogHolder(max: nil)
-        let middleware = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: Self.self, holder: holder))
+        let middleware = RequestDiagnosticsMiddleware(
+            logger: KamaalLogger(from: Self.self, holder: holder),
+            waitForSlowRequest: { try await Task.sleep(for: RequestDiagnosticsMiddleware.slowRequestThreshold) }
+        )
         let baseURL = try #require(URL(string: "https://example.com"))
         let header = try #require(HTTPField.Name("tcg-request-id"))
         let result = try await middleware.intercept(
@@ -65,7 +68,10 @@ struct RequestDiagnosticsMiddlewareTests {
         event: String
     ) async throws {
         let holder = LogHolder(max: nil)
-        let middleware = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: Self.self, holder: holder))
+        let middleware = RequestDiagnosticsMiddleware(
+            logger: KamaalLogger(from: Self.self, holder: holder),
+            waitForSlowRequest: { try await Task.sleep(for: RequestDiagnosticsMiddleware.slowRequestThreshold) }
+        )
         let baseURL = try #require(URL(string: "https://example.com"))
         await #expect(throws: URLError.self) {
             _ = try await middleware.intercept(
@@ -108,7 +114,10 @@ struct RequestDiagnosticsMiddlewareTests {
     @Test(arguments: [200, 304])
     func `Successful responses preserve the status and report receipt`(status: Int) async throws {
         let holder = LogHolder(max: nil)
-        let middleware = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: Self.self, holder: holder))
+        let middleware = RequestDiagnosticsMiddleware(
+            logger: KamaalLogger(from: Self.self, holder: holder),
+            waitForSlowRequest: { try await Task.sleep(for: RequestDiagnosticsMiddleware.slowRequestThreshold) }
+        )
         let baseURL = try #require(URL(string: "https://example.com"))
         let header = try #require(HTTPField.Name("tcg-request-id"))
         let result = try await middleware.intercept(
@@ -128,7 +137,10 @@ struct RequestDiagnosticsMiddlewareTests {
     @Test(arguments: [nil, "", "Bearer secret", "duplicate, header", String(repeating: "a", count: 256)] as [String?])
     func `Missing or invalid server request IDs are omitted`(identifier: String?) async throws {
         let holder = LogHolder(max: nil)
-        let middleware = RequestDiagnosticsMiddleware(logger: KamaalLogger(from: Self.self, holder: holder))
+        let middleware = RequestDiagnosticsMiddleware(
+            logger: KamaalLogger(from: Self.self, holder: holder),
+            waitForSlowRequest: { try await Task.sleep(for: RequestDiagnosticsMiddleware.slowRequestThreshold) }
+        )
         let baseURL = try #require(URL(string: "https://example.com"))
         let header = try #require(HTTPField.Name("tcg-request-id"))
         _ = try await middleware.intercept(

@@ -59,6 +59,7 @@ export default defineConfig({
       files: ['server/src/**'],
       excludeFiles: ['server/src/tests/**', 'server/src/**/tests/**', 'server/src/**/*.test.ts'],
       rules: {
+        'tcg/prefer-compact-map': 'error',
         'no-restricted-imports': [
           importSeverity,
           {
