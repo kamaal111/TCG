@@ -6,7 +6,7 @@
 import OpenAPIRuntime
 
 public protocol TCGPricingClient: Sendable {
-    /// Searches using an explicit game, query, language selection, and search mode.
+    /// Omit the game to search both supported games.
     func search(_ request: PricingSearchQuery) async -> Result<
         CardSearchResult, SearchPricingErrors
     >
@@ -33,7 +33,7 @@ struct TCGPricingClientImpl: TCGPricingClient {
                     languages: languageQuery,
                     rarity: request.rarity?.queryParameters,
                     cursor: request.cursor,
-                    game: Self.makeSearchGame(game),
+                    game: game.map(Self.makeSearchGame),
                     query: request.query
                 )
             )

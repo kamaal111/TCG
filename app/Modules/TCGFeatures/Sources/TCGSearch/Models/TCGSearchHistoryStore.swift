@@ -7,12 +7,12 @@ import TCGUtils
 
 struct TCGSearchHistoryEntry: Codable, Equatable, Identifiable {
     let id: UUID
-    let game: ClientCardGame
+    let game: ClientCardGame?
     let query: String
     let lastUsedAt: Date
     let mode: ClientCardSearchMode
 
-    init(id: UUID, game: ClientCardGame, query: String, lastUsedAt: Date, mode: ClientCardSearchMode) {
+    init(id: UUID, game: ClientCardGame?, query: String, lastUsedAt: Date, mode: ClientCardSearchMode) {
         self.id = id
         self.game = game
         self.query = query
@@ -69,11 +69,11 @@ final class TCGSearchHistoryStore {
         entries = retained
     }
 
-    func entries(for game: ClientCardGame) -> [TCGSearchHistoryEntry] {
+    func entries(for game: ClientCardGame?) -> [TCGSearchHistoryEntry] {
         entries.filter { $0.game == game }
     }
 
-    func suggestions(for query: String, game: ClientCardGame, mode: ClientCardSearchMode)
+    func suggestions(for query: String, game: ClientCardGame?, mode: ClientCardSearchMode)
         -> [TCGSearchHistoryEntry]
     {
         let query = query.trimmingByWhitespacesAndNewLines
@@ -88,7 +88,7 @@ final class TCGSearchHistoryStore {
         )
     }
 
-    func record(query: String, game: ClientCardGame, mode: ClientCardSearchMode) {
+    func record(query: String, game: ClientCardGame?, mode: ClientCardSearchMode) {
         let query = query.trimmingByWhitespacesAndNewLines
         guard query.count >= 2 else { return }
         let existing = entries.first { $0.game == game && $0.mode == mode && Self.matches($0.query, query) }
@@ -107,7 +107,7 @@ final class TCGSearchHistoryStore {
         persist()
     }
 
-    func clear(game: ClientCardGame) {
+    func clear(game: ClientCardGame?) {
         entries.removeAll { $0.game == game }
         persist()
     }

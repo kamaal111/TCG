@@ -168,6 +168,20 @@ describe('Card pricing integration', () => {
   });
 
   integrationTest(
+    'uses both games for an unrestricted search in static mode',
+    async ({ app, authenticatedHeaders }) => {
+      const response = await app.request(`${SEARCH_PRICING_ROUTE_PATH}?search_by=all&query=Sample`, {
+        headers: authenticatedHeaders,
+      });
+
+      expect(response.status).toBe(CONTENTFUL_STATUS_CODES.OK);
+      const result = PricingSearchResponseSchema.parse(await response.json());
+      expect(result.entries.map(card => card.game)).toEqual(['pokemon', 'one_piece']);
+      expect(result.next_cursor).toBeNull();
+    },
+  );
+
+  integrationTest(
     'returns One Piece set metadata from fresh and cached pricing',
     async ({ app, authenticatedHeaders }) => {
       const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=one_piece&query=OP09-093`;

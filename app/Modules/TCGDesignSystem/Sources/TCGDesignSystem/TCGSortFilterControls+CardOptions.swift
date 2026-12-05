@@ -25,24 +25,28 @@ extension TCGSortFilterControls.Control {
         ) { TCGSortFilterControls.gameLabel(cardGame($0)) }
     }
 
-    public static func languages(for game: ClientCardGame, selection: Binding<Set<ClientCardLanguage>>) -> Self {
+    public static func languages(for game: ClientCardGame?, selection: Binding<Set<ClientCardLanguage>>) -> Self {
         .multiple(
             id: "language",
-            title: Text("Languages", bundle: .module),
-            choices: ClientCardLanguage.supported(for: game),
+            title: game == nil ? Text("Languages (Pokémon only)", bundle: .module) : Text("Languages", bundle: .module),
+            choices: ClientCardLanguage.supported(for: game ?? .pokemon),
             selection: selection,
             clearLabel: nil,
             label: TCGSortFilterControls.languageLabel
         )
     }
 
-    public static func searchMode(for game: ClientCardGame, selection: Binding<ClientCardSearchMode>) -> Self {
+    public static func searchMode(for game: ClientCardGame?, selection: Binding<ClientCardSearchMode>) -> Self {
         .single(
             id: "search-mode",
             title: Text("Search by", bundle: .module),
-            choices: game == .pokemon ? [.card, .illustrator] : [],
+            choices: game == .onePiece ? [] : [.card, .illustrator],
             selection: selection,
-            label: TCGSortFilterControls.searchModeLabel
+            label: { mode in
+                game == nil && mode == .illustrator
+                    ? Text("Illustrator (Pokémon only)", bundle: .module)
+                    : TCGSortFilterControls.searchModeLabel(mode)
+            }
         )
     }
 

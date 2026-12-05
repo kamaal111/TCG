@@ -123,7 +123,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Giratina"
         try await feature.search(
@@ -450,7 +450,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.mode = .illustrator
         model.query = "Akira Egawa"
@@ -497,7 +497,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Giratina"
         let initial = Task { await model.performSearch(using: feature) }
@@ -519,7 +519,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Giratina"
         model.game = .pokemon
@@ -610,7 +610,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Giratina"
         await model.performSearch(using: feature)
@@ -649,7 +649,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.game = .onePiece
 
@@ -667,7 +667,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Missing card"
         try await feature.search(
@@ -689,7 +689,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.game = .onePiece
         model.query = "OP99-999"
@@ -712,7 +712,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.languages = [.japanese]
 
@@ -1084,7 +1084,7 @@ struct TCGSearchScreenSnapshotTests {
                 model: TCGSearchScreenModel(
                     preferences: nil,
                     debounce: CardQueryConfiguration.queryDebounce,
-                    gameSelection: .init(preferences: nil)
+                    gameSelection: .pokemonForSearchTests()
                 )
             )
         }
@@ -1096,7 +1096,7 @@ struct TCGSearchScreenSnapshotTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Gira"
         model.isSearchFocused = true
@@ -1140,7 +1140,7 @@ struct TCGSearchScreenSnapshotTests {
                 model: TCGSearchScreenModel(
                     preferences: nil,
                     debounce: CardQueryConfiguration.queryDebounce,
-                    gameSelection: .init(preferences: nil)
+                    gameSelection: .pokemonForSearchTests()
                 )
             )
             .environment(\.dynamicTypeSize, .accessibility3)

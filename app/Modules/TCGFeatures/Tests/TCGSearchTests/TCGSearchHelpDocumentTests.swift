@@ -6,6 +6,15 @@ import Testing
 @Suite("Search help documents")
 struct TCGSearchHelpDocumentTests {
     @Test
+    func `All games help shows both formats and explains the Pokémon confirmation`() {
+        let help = TCGSearchHelpDocument.markdown(for: .cardSearch(game: nil, mode: .card))
+        #expect(help.contains("## All games"))
+        #expect(help.contains("sv5m 072/071"))
+        #expect(help.contains("Nami OP01-016"))
+        #expect(help.contains("confirm the switch to Pokémon"))
+    }
+
+    @Test
     func `Card Search documents show examples for the selected game and mode`() {
         let pokemon = TCGSearchHelpDocument.markdown(for: .cardSearch(game: .pokemon, mode: .card))
         #expect(pokemon.contains("Charizard ex 199"))

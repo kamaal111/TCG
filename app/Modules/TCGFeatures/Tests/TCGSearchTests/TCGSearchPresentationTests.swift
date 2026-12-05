@@ -40,7 +40,7 @@ struct TCGSearchPresentationTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.showDetails(of: .init(card: card, variants: [card]))
         feature.clear()
@@ -53,7 +53,7 @@ struct TCGSearchPresentationTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.showDetails(of: .init(card: card, variants: [card]))
         model.exploreImage(of: .init(card: card, variants: [card]))
@@ -67,7 +67,7 @@ struct TCGSearchPresentationTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.exploreImage(of: .init(card: card, variants: [card]))
         #expect(model.presentedImage?.directArtworkURL == card.imageURL)
@@ -79,7 +79,7 @@ struct TCGSearchPresentationTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         let card = PricedCard(
             id: "no-image",
@@ -114,7 +114,7 @@ struct TCGSearchPresentationTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: CardQueryConfiguration.queryDebounce,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.showDetails(of: group)
         model.exploreImage(of: group)

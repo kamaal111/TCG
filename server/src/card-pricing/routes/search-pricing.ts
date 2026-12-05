@@ -3,8 +3,10 @@ import { ErrorResponseSchema, ValidationErrorResponseSchema } from '@tcg/http/er
 import { InvalidValidation } from '@tcg/http/exceptions';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
+import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
 import { requireSessionMiddleware } from '../../auth/module.ts';
+import { CARD_GAMES } from '../../cards/types.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { logDisplayPrices } from '../../forex/logging.ts';
@@ -17,11 +19,13 @@ import { pricingSearchOptions, PricingSearchQuerySchema } from '../schemas/param
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
 import { PRICING_SEARCH_MODE_MAP, PRICING_SOURCES } from '../types.ts';
 import {
+  ALL_GAMES_SEARCH_CURSOR_VERSION,
   CATALOG_SEARCH_CURSOR_VERSION,
+  encodeAllGamesSearchCursor,
   encodeCatalogSearchCursor,
   encodeNextSearchCursor,
 } from '../utils/pagination.ts';
-import { queryKey } from '../utils/query.ts';
+import { searchScopeKey } from '../utils/query.ts';
 
 const routeConfig = createRoute({
   method: 'get',
@@ -60,18 +64,52 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
     const input = c.req.valid('query');
     const { cursor, game, query, search_by } = input;
     const options = pricingSearchOptions(input);
-    const offset = cursor?.offset ?? 0;
-
     const service = c.get('cardPricingService');
-    const key = queryKey(game, query, options);
+    const key = searchScopeKey(game, query, options);
 
     const catalogSearch = c.get('pricingClient').source === PRICING_SOURCES.SCRYDEX_REAL;
 
-    if (cursor != null && (cursor.version === CATALOG_SEARCH_CURSOR_VERSION) !== catalogSearch) {
-      throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
-    }
-
     const results = async () => {
+      if (game == null) {
+        if (
+          cursor != null &&
+          (cursor.version !== ALL_GAMES_SEARCH_CURSOR_VERSION ||
+            (cursor.generation != null) !== catalogSearch ||
+            (cursor.pokemon == null && cursor.one_piece == null) ||
+            (!catalogSearch &&
+              [cursor.pokemon, cursor.one_piece].some(
+                offset => offset != null && offset % SCRYDEX_SEARCH_PAGE_SIZE !== 0,
+              )))
+        ) {
+          throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
+        }
+
+        const offsets =
+          cursor == null
+            ? { pokemon: 0, one_piece: 0 }
+            : { pokemon: cursor.pokemon ?? null, one_piece: cursor.one_piece ?? null };
+
+        const result = catalogSearch
+          ? await service.searchAllGamesCatalogAndPrice(query, options, offsets, cursor?.generation)
+          : await service.searchAllGamesStaticAndPrice(query, options, offsets);
+
+        return {
+          matches: result.matches,
+          rangeMatches: result.rangeMatches,
+          nextCursor: encodeAllGamesSearchCursor(key, result.offsets, result.generation),
+        };
+      }
+
+      if (
+        cursor != null &&
+        (cursor.version === ALL_GAMES_SEARCH_CURSOR_VERSION ||
+          (cursor.version === CATALOG_SEARCH_CURSOR_VERSION) !== catalogSearch)
+      ) {
+        throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
+      }
+
+      const offset = cursor?.offset ?? 0;
+
       if (catalogSearch) {
         const generation = cursor?.version === CATALOG_SEARCH_CURSOR_VERSION ? cursor.generation : undefined;
         const result = await service.searchCatalogAndPrice(game, query, options, offset, generation);
@@ -111,10 +149,20 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
       owned_condition_quantities: ownership.get(card.id) ?? [],
     }));
 
+    const raritiesFor = (selectedGame: (typeof CARD_GAMES)[number]) => {
+      return service.availableRarities(selectedGame, normalizeCardLanguages(selectedGame, options.languages));
+    };
+
+    const searchRarities = () => {
+      if (game != null) {
+        return raritiesFor(game);
+      }
+
+      return [...new Set(CARD_GAMES.flatMap(selectedGame => raritiesFor(selectedGame) ?? []))].toSorted();
+    };
+
     const availableRarities =
-      cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR
-        ? service.availableRarities(game, normalizeCardLanguages(game, options.languages))
-        : undefined;
+      cursor == null && search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR ? searchRarities() : undefined;
 
     const response = {
       ...serializePage(entries, result.nextCursor),

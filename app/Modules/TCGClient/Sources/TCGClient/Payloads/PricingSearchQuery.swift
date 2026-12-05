@@ -7,7 +7,7 @@ public enum ClientCardSearchMode: String, Codable, Hashable, Sendable, CaseItera
 }
 
 public struct PricingSearchQuery: Equatable, Sendable {
-    public let game: ClientCardGame
+    public let game: ClientCardGame?
     public private(set) var query: String
     public private(set) var languages: Set<ClientCardLanguage>
     public let mode: ClientCardSearchMode
@@ -15,7 +15,7 @@ public struct PricingSearchQuery: Equatable, Sendable {
     public let rarity: CardFilterSelection?
 
     public init(
-        game: ClientCardGame,
+        game: ClientCardGame?,
         query: String,
         languages: Set<ClientCardLanguage>,
         mode: ClientCardSearchMode,

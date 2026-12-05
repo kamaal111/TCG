@@ -90,6 +90,7 @@ let package = Package(
                 .product(name: "Textual", package: "textual"),
             ],
             resources: [
+                .embedInCode("Resources/all-games.md"),
                 .embedInCode("Resources/card-name.md"),
                 .embedInCode("Resources/checklist.md"),
                 .embedInCode("Resources/checklist-illustrators.md"),

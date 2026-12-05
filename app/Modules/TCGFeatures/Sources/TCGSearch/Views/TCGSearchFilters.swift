@@ -4,10 +4,10 @@ import TCGDesignSystem
 import TCGModels
 
 struct TCGSearchFilters: View {
-    let game: ClientCardGame
+    let game: ClientCardGame?
     @Binding var mode: ClientCardSearchMode
     @Binding var languages: Set<ClientCardLanguage>
-    @Binding var gameSelection: CardGame
+    @Binding var gameSelection: CardGame?
 
     let availableSetNames: [String]
     @Binding var setNames: Set<String>
@@ -22,14 +22,14 @@ struct TCGSearchFilters: View {
     }
 
     private var showsLanguageFilter: Bool {
-        ClientCardLanguage.supported(for: game).count > 1
+        ClientCardLanguage.supported(for: game ?? .pokemon).count > 1
     }
 
     private var filterControls: [TCGSortFilterControls.Control] {
         let languageControls: [TCGSortFilterControls.Control] =
             showsLanguageFilter
             ? [.languages(for: game, selection: $languages)] : []
-        return [.game(selection: $gameSelection)] + languageControls + [
+        return [.allGames(selection: $gameSelection)] + languageControls + [
             .rarity(available: availableRarities, selection: $rarity),
             .setNames(choices: availableSetNames, selection: $setNames),
             .searchMode(for: game, selection: $mode),
@@ -38,7 +38,7 @@ struct TCGSearchFilters: View {
 
     private var filterSummary: [Text] {
         var summary = [TCGSortFilterControls.gameLabel(gameSelection)]
-        if showsLanguageFilter {
+        if let game, showsLanguageFilter {
             summary.append(TCGSortFilterControls.languageSummary(for: languages, game: game))
         }
         if game == .pokemon { summary.append(TCGSortFilterControls.searchModeLabel(mode)) }

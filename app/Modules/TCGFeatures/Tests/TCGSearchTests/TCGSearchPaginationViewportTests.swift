@@ -30,7 +30,7 @@ struct TCGSearchPaginationViewportTests {
         let model = TCGSearchScreenModel(
             preferences: nil,
             debounce: .zero,
-            gameSelection: .init(preferences: nil)
+            gameSelection: .pokemonForSearchTests()
         )
         model.query = "Pikachu"
         await model.performSearch(using: feature)

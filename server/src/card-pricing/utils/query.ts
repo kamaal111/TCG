@@ -49,6 +49,15 @@ export function queryKey(game: CardGame, query: string, options: PricingSearchOp
   return `${game}|${version}|${languageScope}${rarityScope}${identifierScope}${normalized}`;
 }
 
+export function searchScopeKey(game: CardGame | undefined, query: string, options: PricingSearchOptions): string {
+  return game == null
+    ? JSON.stringify([
+        queryKey(CARD_GAME_MAP.POKEMON, query, options),
+        queryKey(CARD_GAME_MAP.ONE_PIECE, query, options),
+      ])
+    : queryKey(game, query, options);
+}
+
 export function todayUTC(): string {
   return toISO8601String(new Date()).slice(0, 10);
 }

@@ -14,6 +14,31 @@ import Testing
 @Suite("TCGClient Pricing Tests")
 struct TCGPricingClientTests {
     @Test
+    func `All games omits the game filter and decodes both games`() async throws {
+        let body = Data(
+            """
+            {"entries":[
+              {"id":"one","game":"one_piece","name":"Nami","card_number":"OP01-016",
+               "priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"},
+              {"id":"two","game":"pokemon","name":"Nami","card_number":"19",
+               "priced_on":"2026-10-16T00:00:00.000Z","fetched_at":"2026-10-16T10:00:00.000Z"}
+            ],"next_cursor":"mixed-page","available_rarities":["Super Rare","Special Illustration Rare"]}
+            """.utf8
+        )
+        let transport = PricingRequestTransport(status: .ok, body: body)
+        let result = try await makeClient(transport: transport).pricing.search(
+            .init(game: nil, query: "Nami", languages: [], mode: .all, cursor: nil, rarity: nil)
+        )
+        .get()
+        let request = try #require(await transport.request)
+
+        #expect(request.path == "/app-api/pricing/search?search_by=all&query=Nami")
+        #expect(result.matches.map(\.game) == [.onePiece, .pokemon])
+        #expect(result.nextCursor == "mixed-page")
+        #expect(result.availableRarities == ["Super Rare", "Special Illustration Rare"])
+    }
+
+    @Test
     func `Decodes a One Piece alternate art through the generated search client`() async throws {
         let body = Data(
             """

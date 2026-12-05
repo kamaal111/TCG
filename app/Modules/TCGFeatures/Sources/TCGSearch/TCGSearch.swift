@@ -19,11 +19,11 @@ public final class TCGSearch {
     private var rarityChoices: [RarityScope: Set<String>] = [:]
 
     struct RarityScope: Hashable {
-        let game: ClientCardGame
+        let game: ClientCardGame?
         let languages: [ClientCardLanguage]
     }
 
-    func availableRarities(game: ClientCardGame, languages: Set<ClientCardLanguage>) -> Set<String> {
+    func availableRarities(game: ClientCardGame?, languages: Set<ClientCardLanguage>) -> Set<String> {
         rarityChoices[.init(game: game, languages: ClientCardLanguage.normalized(languages, for: game))] ?? []
     }
 
@@ -125,7 +125,7 @@ public final class TCGSearch {
         let searchID = UUID()
         let context: [LogField] = [
             .init("attempt_id", searchID.uuidString, privacy: .public),
-            .init("game", game.rawValue, privacy: .public),
+            .init("game", game?.rawValue ?? "all", privacy: .public),
             .init("page", request.cursor == nil ? "first" : "next", privacy: .public),
         ]
         logger.info("pricing.search.started", fields: context)
@@ -249,7 +249,7 @@ public final class TCGSearch {
         let pageID = UUID()
         let fields: [LogField] = [
             .init("attempt_id", pageID.uuidString, privacy: .public),
-            .init("game", request.game.rawValue, privacy: .public),
+            .init("game", request.game?.rawValue ?? "all", privacy: .public),
             .init("page", "next", privacy: .public),
         ]
         logger.info("pricing.search.started", fields: fields)

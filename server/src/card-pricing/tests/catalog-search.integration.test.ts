@@ -679,6 +679,67 @@ describe('Catalog search through the authenticated pricing API', () => {
   });
 
   integrationTest(
+    'fills a mixed page from both games and continues only in the game with remaining printings',
+    async ({ createApp, user }) => {
+      const feed = new CatalogTransport();
+      const pokemonRarity = 'Special Illustration Rare';
+      const onePieceRarity = 'Super Rare';
+      feed.cards = Array.from({ length: 24 }, (_, index) => {
+        const number = String(index + 30);
+
+        return { ...pokemonCard(VSTAR, number, number, 'Nami', 'JA', undefined), rarity: pokemonRarity };
+      });
+      feed.onePieceCards = [{ ...NAMI, rarity: onePieceRarity, variants: [{ name: 'foil' }] }];
+      const pricingClient = createTestScrydexClient(feed.fetch, {});
+      const cardCatalog = await openCatalog(feed.cards, undefined, feed.onePieceCards);
+      const app = createApp({ config, pricingClient, cardCatalog });
+      const search = searchAs(user.sessionToken);
+
+      const first = await page(search(app, 'Nami', undefined));
+      expect(first.entries.map(card => card.game)).toEqual([
+        CARD_GAME_MAP.POKEMON,
+        CARD_GAME_MAP.ONE_PIECE,
+        ...Array(18).fill(CARD_GAME_MAP.POKEMON),
+      ]);
+      expect(first.available_rarities).toEqual([pokemonRarity, onePieceRarity]);
+      expect(feed.requestedPriceIds).toHaveLength(20);
+      expect(feed.metadataRequests).toBe(0);
+      assert(first.next_cursor != null);
+
+      const second = await page(search(app, 'Nami', undefined, { cursor: first.next_cursor }));
+      expect(second.entries.map(card => card.game)).toEqual(Array(5).fill(CARD_GAME_MAP.POKEMON));
+      expect(second.next_cursor).toBeNull();
+      expect(new Set([...first.entries, ...second.entries].map(card => card.id)).size).toBe(25);
+      expect(feed.requestedPriceIds).toHaveLength(25);
+      expect((await search(app, 'Nami', CARD_GAME_MAP.POKEMON, { cursor: first.next_cursor })).status).toBe(400);
+
+      const updatedCatalog = await openCatalog(feed.cards, undefined, feed.onePieceCards);
+      const updated = createApp({ config, pricingClient, cardCatalog: updatedCatalog });
+      expect((await search(updated, 'Nami', undefined, { cursor: first.next_cursor })).status).toBe(400);
+
+      const filtered = await page(search(app, 'Nami', undefined, { rarity: onePieceRarity }));
+      expect(filtered.entries.map(card => card.game)).toEqual([CARD_GAME_MAP.ONE_PIECE]);
+      expect(filtered.next_cursor).toBeNull();
+    },
+  );
+
+  integrationTest('applies each game’s card number syntax when game is omitted', async ({ createApp, user }) => {
+    const feed = new CatalogTransport();
+    const cardCatalog = await openCatalog(feed.cards, undefined, feed.onePieceCards);
+    const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+    const search = searchAs(user.sessionToken);
+
+    const pokemon = await page(search(app, 'sv5m 072/071', undefined));
+    const onePiece = await page(search(app, 'Nami OP01-016', undefined));
+
+    expect(pokemon.entries).toMatchObject([{ game: 'pokemon', card_number: '072/071' }]);
+    expect(onePiece.entries.length).toBeGreaterThan(0);
+    expect(onePiece.entries.map(card => card.game)).toEqual(onePiece.entries.map(() => CARD_GAME_MAP.ONE_PIECE));
+    expect((await search(app, 'Nami', undefined, { languages: 'ja' })).status).toBe(400);
+    expect((await search(app, 'Akira Egawa', undefined, { searchBy: 'illustrator' })).status).toBe(400);
+  });
+
+  integrationTest(
     'returns the same complete headline range on both pages of a variant group',
     async ({ createApp, user }) => {
       const feed = new CatalogTransport();
@@ -822,16 +883,25 @@ function searchAs(sessionToken: string) {
   return (
     app: { request(path: string, options: RequestInit): Response | Promise<Response> },
     query: string,
-    game: CardGame,
+    game: CardGame | undefined,
     options?: {
       languages?: string;
       acceptLanguage?: string;
       cursor?: string;
+      rarity?: string;
       signal?: AbortSignal;
       searchBy?: PricingSearchMode;
     },
   ) => {
-    const params = new URLSearchParams({ game, query, search_by: options?.searchBy ?? PRICING_SEARCH_MODE_MAP.CARD });
+    const params = new URLSearchParams({ query, search_by: options?.searchBy ?? PRICING_SEARCH_MODE_MAP.CARD });
+
+    if (game != null) {
+      params.set('game', game);
+    }
+
+    if (options?.rarity != null) {
+      params.append('rarity', options.rarity);
+    }
 
     if (options?.languages != null) {
       params.set('languages', options.languages);
@@ -869,6 +939,7 @@ class CatalogTransport {
   metadataRequests = 0;
   priceRequests = 0;
   readonly directPriceIds: string[] = [];
+  readonly requestedPriceIds: string[] = [];
   failPrices = false;
 
   readonly fetch: typeof fetch = async input => {
@@ -890,6 +961,7 @@ class CatalogTransport {
         assert.equal(query, null);
         const id = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
         this.directPriceIds.push(id);
+        this.requestedPriceIds.push(id);
         const card = cards.find(card => card.id === id);
 
         return card == null ? new Response(null, { status: 404 }) : Response.json({ data: card });
@@ -897,6 +969,7 @@ class CatalogTransport {
 
       assert(query != null && /^!id:[\w-]+(?: OR !id:[\w-]+)*$/.test(query));
       const ids = [...query.matchAll(/!id:([\w-]+)(?: OR |$)/g)].map(match => match[1]);
+      this.requestedPriceIds.push(...ids.flatMap(id => (id != null ? [id] : [])));
       const data = cards.filter(card => ids.includes(String(card.id)));
 
       return Response.json({ data, totalCount: data.length });

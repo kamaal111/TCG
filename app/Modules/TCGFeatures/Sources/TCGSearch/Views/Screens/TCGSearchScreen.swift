@@ -57,10 +57,10 @@ public struct TCGSearchScreen<AddForm: View>: View {
         collectionList
             .tcgRootSettingsButton()
             .onAppear {
-                model.updateGame(model.gameSelection.game, using: search)
+                model.updateGame(model.gameSelection.searchGame, using: search)
                 model.resumeSearchIfNeeded(using: search)
             }
-            .onChange(of: model.gameSelection.game) { _, game in
+            .onChange(of: model.gameSelection.searchGame) { _, game in
                 model.updateGame(game, using: search)
             }
             .onDisappear(perform: finishEditing)
@@ -96,7 +96,23 @@ public struct TCGSearchScreen<AddForm: View>: View {
                     Text("Cancel", bundle: .module)
                 }
             } message: {
-                Text("This removes searches for the selected game from this device.", bundle: .module)
+                TCGSearchHistoryScreen.clearMessage(for: model.game)
+            }
+            .alert(
+                Text("Switch to Pokémon?", bundle: .module),
+                isPresented: isConfirmingPokemonFilter,
+                presenting: model.pendingPokemonFilter
+            ) { filter in
+                Button {
+                    model.confirmPokemonFilter(filter, using: search)
+                } label: {
+                    Text("Switch to Pokémon", bundle: .module)
+                }
+                Button(role: .cancel, action: model.cancelPokemonFilter) {
+                    Text("Cancel", bundle: .module)
+                }
+            } message: { _ in
+                Text("This filter is available for Pokémon. Applying it changes Game to Pokémon.", bundle: .module)
             }
             .toast(model.toast, type: .error, dismiss: model.dismissToast)
             .onChange(of: search.displayRefreshError) { _, error in
@@ -174,7 +190,7 @@ public struct TCGSearchScreen<AddForm: View>: View {
         Text(
             model.mode == .illustrator
                 ? LocalizedStringKey("Illustrator name")
-                : model.game == .pokemon
+                : model.game != .onePiece
                     ? LocalizedStringKey("Card, number, or illustrator")
                     : LocalizedStringKey("Card name or number"),
             bundle: .module
@@ -194,10 +210,17 @@ public struct TCGSearchScreen<AddForm: View>: View {
         Binding(get: { model.mode }, set: { model.updateMode($0, using: search) })
     }
 
-    private var gameBinding: Binding<CardGame> {
+    private var gameBinding: Binding<CardGame?> {
         Binding(
-            get: { CardGame(client: model.game) },
-            set: { newValue in model.updateGame(newValue.clientGame, using: search) }
+            get: { model.game.map(CardGame.init(client:)) },
+            set: { newValue in model.updateGame(newValue?.clientGame, using: search) }
+        )
+    }
+
+    private var isConfirmingPokemonFilter: Binding<Bool> {
+        Binding(
+            get: { model.pendingPokemonFilter != nil },
+            set: { if !$0 { model.cancelPokemonFilter() } }
         )
     }
 

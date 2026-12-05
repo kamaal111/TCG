@@ -6,8 +6,10 @@ import { InvalidValidation } from '@tcg/http/exceptions';
 import { SCRYDEX_FIRST_PAGE, SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
 import { buildCatalogQuery, catalogTerms } from './catalog-query.ts';
+import type { CardCatalog } from './catalog.ts';
 import {
   PRICING_PROVIDER_OPERATION_MAP,
+  type LivePricingClient,
   type PricingClient,
   type PricingClientError,
   type PricingProviderOperation,
@@ -41,7 +43,7 @@ import type { HonoContext } from '../context.ts';
 import { isNonEmpty, type NonEmptyArray } from '../utils/type-utils.ts';
 import { StaticScrydexClient } from './scrydex/static-client.ts';
 import { cachedIllustrator } from './utils/illustrator.ts';
-import { searchPageKey } from './utils/pagination.ts';
+import { CATALOG_PAGE_SIZE, type GameSearchOffsets, searchPageKey } from './utils/pagination.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from './utils/pricing.ts';
 import { printingKey } from './utils/printing-key.ts';
 import { buildSearchQuery, normalizeCardNumber, normalizeName, queryKey, todayUTC } from './utils/query.ts';
@@ -49,6 +51,28 @@ import { splitScrydexPricingId, variantGroupKey } from './utils/variant-identity
 import type { WishlistEntry } from '../wishlist/repository.ts';
 
 const PRICING_LOOKUP_CONCURRENCY = 4;
+
+function interleaveMatches(
+  first: readonly (PricedCardResponse | undefined)[],
+  second: readonly (PricedCardResponse | undefined)[],
+) {
+  const matches: PricedCardResponse[] = [];
+
+  for (let index = 0; index < Math.max(first.length, second.length); index += 1) {
+    const firstMatch = first[index];
+    const secondMatch = second[index];
+
+    if (firstMatch != null) {
+      matches.push(firstMatch);
+    }
+
+    if (secondMatch != null) {
+      matches.push(secondMatch);
+    }
+  }
+
+  return matches;
+}
 
 export class CardPricingService {
   private readonly c: HonoContext;
@@ -183,10 +207,91 @@ export class CardPricingService {
     offset: number,
     requestedGeneration: string | undefined,
   ) {
+    const { catalog, client } = this.requireSearchCatalog(
+      game === CARD_GAME_MAP.POKEMON && options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD,
+      requestedGeneration,
+    );
+
+    const page = this.catalogPage(catalog, game, query, options, offset);
+    const priced = await this.priceCatalogPrintings(catalog, client, game, page.printings);
+
+    return {
+      matches: compactMap(priced.matches, card => card),
+      rangeMatches: priced.rangeMatches,
+      generation: catalog.version,
+      nextOffset: page.nextOffset,
+    };
+  }
+
+  async searchAllGamesCatalogAndPrice(
+    query: string,
+    options: PricingSearchOptions,
+    offsets: GameSearchOffsets,
+    requestedGeneration?: string,
+  ) {
+    const { catalog, client } = this.requireSearchCatalog(
+      options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD,
+      requestedGeneration,
+    );
+
+    const { POKEMON, ONE_PIECE } = CARD_GAME_MAP;
+    const pokemon = this.catalogPage(catalog, POKEMON, query, options, offsets.pokemon);
+    const onePiece = this.catalogPage(catalog, ONE_PIECE, query, options, offsets.one_piece);
+
+    // Give each game half the page and let the other game fill any unused slots.
+    const pokemonCount = Math.min(
+      pokemon.printings.length,
+      Math.max(CATALOG_PAGE_SIZE / 2, CATALOG_PAGE_SIZE - onePiece.printings.length),
+    );
+
+    const onePieceCount = Math.min(onePiece.printings.length, CATALOG_PAGE_SIZE - pokemonCount);
+
+    const [pricedPokemon, pricedOnePiece] = await Promise.all([
+      this.priceCatalogPrintings(catalog, client, POKEMON, pokemon.printings.slice(0, pokemonCount)),
+      this.priceCatalogPrintings(catalog, client, ONE_PIECE, onePiece.printings.slice(0, onePieceCount)),
+    ]);
+
+    return {
+      matches: interleaveMatches(pricedPokemon.matches, pricedOnePiece.matches),
+      rangeMatches: [...pricedPokemon.rangeMatches, ...pricedOnePiece.rangeMatches],
+      generation: catalog.version,
+      offsets: {
+        pokemon:
+          pokemonCount < pokemon.printings.length
+            ? (offsets.pokemon ?? 0) + pokemonCount
+            : (pokemon.nextOffset ?? null),
+        one_piece:
+          onePieceCount < onePiece.printings.length
+            ? (offsets.one_piece ?? 0) + onePieceCount
+            : (onePiece.nextOffset ?? null),
+      },
+    };
+  }
+
+  async searchAllGamesStaticAndPrice(query: string, options: PricingSearchOptions, offsets: GameSearchOffsets) {
+    const { POKEMON, ONE_PIECE } = CARD_GAME_MAP;
+
+    const [pokemon, onePiece] = await Promise.all([
+      offsets.pokemon != null ? this.searchStaticAndPrice(POKEMON, query, options, offsets.pokemon) : undefined,
+      offsets.one_piece != null ? this.searchStaticAndPrice(ONE_PIECE, query, options, offsets.one_piece) : undefined,
+    ]);
+
+    const matches = interleaveMatches(pokemon?.matches ?? [], onePiece?.matches ?? []);
+
+    return {
+      matches,
+      rangeMatches: matches,
+      generation: undefined,
+      offsets: {
+        pokemon: pokemon?.hasMore ? (offsets.pokemon ?? 0) + SCRYDEX_SEARCH_PAGE_SIZE : null,
+        one_piece: onePiece?.hasMore ? (offsets.one_piece ?? 0) + SCRYDEX_SEARCH_PAGE_SIZE : null,
+      },
+    };
+  }
+
+  private requireSearchCatalog(needsIllustrators: boolean, requestedGeneration: string | undefined) {
     const catalog = this.c.get('cardCatalog');
     const client = this.client;
-
-    const needsIllustrators = game === CARD_GAME_MAP.POKEMON && options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD;
 
     if (
       catalog == null ||
@@ -196,13 +301,25 @@ export class CardPricingService {
       throw new PricingCatalogUnavailable(this.c);
     }
 
-    const generation = catalog.version;
-
-    if (requestedGeneration != null && requestedGeneration !== generation) {
+    if (requestedGeneration != null && requestedGeneration !== catalog.version) {
       throw new InvalidValidation(this.c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
     }
 
-    const page = catalog.search({
+    return { catalog, client };
+  }
+
+  private catalogPage(
+    catalog: CardCatalog,
+    game: CardGame,
+    query: string,
+    options: PricingSearchOptions,
+    offset: number | null,
+  ): ReturnType<CardCatalog['search']> {
+    if (offset == null) {
+      return { printings: [], nextOffset: undefined };
+    }
+
+    return catalog.search({
       game,
       query: buildCatalogQuery(game, query),
       searchBy: options.searchBy,
@@ -210,11 +327,18 @@ export class CardPricingService {
       rarities: options.rarities,
       offset,
     });
+  }
 
-    const pageIds = page.printings.map(printing => printing.pricingId);
+  private async priceCatalogPrintings(
+    catalog: CardCatalog,
+    client: LivePricingClient,
+    game: CardGame,
+    printings: ReturnType<CardCatalog['search']>['printings'],
+  ) {
+    const pageIds = printings.map(printing => printing.pricingId);
 
     if (pageIds.length === 0) {
-      return { matches: [], rangeMatches: [], generation, nextOffset: page.nextOffset };
+      return { matches: [], rangeMatches: [] };
     }
 
     const pricingPrintings = catalog.variantPrintings(game, pageIds);
@@ -290,7 +414,7 @@ export class CardPricingService {
     const pricedRows = compactMap(ids, id => rows.get(id));
     const pricedCards = new Map(pricedRows.map(row => [row.pricingCardId, serialize(row)] as const));
 
-    const matches = compactMap(page.printings, printing => {
+    const matches = printings.map(printing => {
       const card = pricedCards.get(printing.pricingId);
 
       if (card == null) {
@@ -302,7 +426,7 @@ export class CardPricingService {
 
     const rangeMatches = [...pricedCards.values()];
 
-    return { matches, rangeMatches, generation, nextOffset: page.nextOffset };
+    return { matches, rangeMatches };
   }
 
   /**

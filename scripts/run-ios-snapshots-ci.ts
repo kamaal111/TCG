@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import stringDecoder from 'node:string_decoder';
 
-import z from 'zod';
+import { resolveSimulator } from './resolve-ios-simulator.ts';
 
 const gracePeriodMs = 2000;
 
@@ -13,50 +13,6 @@ const shutdownTimeoutMs = 2000;
 
 function log(message: string): void {
   console.error(`[iOS snapshots ${new Date().toISOString()}] ${message}`);
-}
-
-const SimulatorDestinationSchema = z.strictObject({
-  platform: z.literal('iOS Simulator'),
-  OS: z.string().regex(/^\d+(?:\.\d+)+$/),
-  name: z.string().nonempty(),
-});
-
-const SimulatorInventorySchema = z.object({
-  devices: z.record(z.string(), z.array(z.object({ name: z.string(), udid: z.uuid(), isAvailable: z.boolean() }))),
-});
-
-function resolveSimulator(destination: string): string {
-  const fields = destination.split(',').map(field => {
-    const separator = field.indexOf('=');
-    assert(separator > 0, 'Invalid iOS Simulator destination.');
-
-    return [field.slice(0, separator), field.slice(separator + 1)];
-  });
-
-  const selected = SimulatorDestinationSchema.parse(Object.fromEntries(fields));
-
-  const inventory = SimulatorInventorySchema.parse(
-    JSON.parse(
-      childProcess.execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], {
-        encoding: 'utf8',
-        timeout: 10_000,
-      }),
-    ),
-  );
-
-  const runtime = `com.apple.CoreSimulator.SimRuntime.iOS-${selected.OS.replaceAll('.', '-')}`;
-
-  const matches = (inventory.devices[runtime] ?? []).filter(
-    device => device.name === selected.name && device.isAvailable,
-  );
-
-  const [simulator] = matches;
-  assert(
-    matches.length === 1 && simulator,
-    `Expected one available ${selected.name} on iOS ${selected.OS}; found ${matches.length}.`,
-  );
-
-  return simulator.udid;
 }
 
 function signalGroup(child: childProcess.ChildProcess | undefined, signal: NodeJS.Signals): void {

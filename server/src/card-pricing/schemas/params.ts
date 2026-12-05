@@ -6,12 +6,12 @@ import { paginationCursor } from '../../utils/pagination.ts';
 import { CardLanguageSchema, parseCardLanguages, SUPPORTED_CARD_LANGUAGES } from '../languages.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP } from '../types.ts';
 import { decodeSearchCursor, searchCursorIdentity } from '../utils/pagination.ts';
-import { queryKey } from '../utils/query.ts';
+import { searchScopeKey } from '../utils/query.ts';
 
 const SearchQuerySchema = z.object({
   search_by: z
     .enum(PRICING_SEARCH_MODE_MAP)
-    .meta({ description: 'Search card names/numbers, illustrator names, or all matches within the selected game' }),
+    .meta({ description: 'Search card names/numbers, Pokémon illustrator names, or all matches' }),
   languages: z.string().optional().meta({
     description:
       'Comma-separated language codes: en, ja for Pokémon; en for One Piece. Empty or all supported languages means unrestricted.',
@@ -22,7 +22,10 @@ const SearchQuerySchema = z.object({
     type: 'string',
     description: 'Opaque next_cursor from the preceding page for the same search. Omit for the first page.',
   }),
-  game: z.enum(CARD_GAMES).meta({ description: 'Trading card game to search', example: 'pokemon' }),
+  game: z
+    .enum(CARD_GAMES)
+    .optional()
+    .meta({ description: 'Trading card game to search. Omit to search both games.', example: 'pokemon' }),
   query: z.string().trim().min(2).max(200).meta({
     description: 'Card name/number, or illustrator name when search_by is illustrator or all (Pokémon)',
     example: 'Charizard ex 199',
@@ -55,7 +58,7 @@ export const PricingSearchQuerySchema = SearchQuerySchema.superRefine((input, ct
   for (const value of languageCodes) {
     const parsed = CardLanguageSchema.safeParse(value);
 
-    if (!parsed.success || !SUPPORTED_CARD_LANGUAGES[game].includes(parsed.data)) {
+    if (!parsed.success || game == null || !SUPPORTED_CARD_LANGUAGES[game].includes(parsed.data)) {
       ctx.addIssue({ code: 'custom', path: ['languages'], message: 'Unsupported language for the selected game' });
 
       return;
@@ -63,7 +66,7 @@ export const PricingSearchQuerySchema = SearchQuerySchema.superRefine((input, ct
   }
 
   if (cursor != null) {
-    const key = queryKey(game, query, pricingSearchOptions(input));
+    const key = searchScopeKey(game, query, pricingSearchOptions(input));
 
     if (cursor.identity !== searchCursorIdentity(key)) {
       ctx.addIssue({ code: 'custom', path: ['cursor'], message: 'Invalid pagination cursor for this search' });

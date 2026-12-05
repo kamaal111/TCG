@@ -141,13 +141,25 @@
     "See all" : {
 
     },
+    "Switch to Pokémon" : {
+
+    },
+    "Switch to Pokémon?" : {
+
+    },
     "Tap the heart in a search result’s details to save the card." : {
 
     },
     "The server is unavailable. Please try again." : {
 
     },
+    "This filter is available for Pokémon. Applying it changes Game to Pokémon." : {
+
+    },
     "This removes searches for the selected game from this device." : {
+
+    },
+    "This removes your All games searches from this device." : {
 
     },
     "View set checklist" : {
