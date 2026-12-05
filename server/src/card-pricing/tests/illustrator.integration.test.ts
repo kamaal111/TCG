@@ -1,7 +1,5 @@
 import { eq } from 'drizzle-orm';
-import z from 'zod';
 
-import { createTestScrydexClient } from './utils.ts';
 import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
 import { CardsListResponseSchema } from '../../cards/schemas/responses.ts';
 import { createTestCard, validCardPayload } from '../../cards/tests/utils.ts';
@@ -9,16 +7,7 @@ import { card, cardMetadata } from '../../db/schema/cards.ts';
 import { PostgresCardPricingRepository } from '../../persistence/postgres/card-pricing.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
-import { PricingSearchResponseSchema } from '../schemas/responses.ts';
 import { CARD_GAME_MAP } from '../types.ts';
-
-const ARITA_CARD = {
-  id: 'base1-4',
-  name: 'Charizard',
-  number: '4',
-  artist: '  Mitsuhiro Arita  ',
-  language_code: 'EN',
-};
 
 describe('Illustrator search and owned filtering', () => {
   integrationTest(
@@ -68,85 +57,6 @@ describe('Illustrator search and owned filtering', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ context: { validations: [{ path: ['search_by'] }] } });
   });
-  integrationTest(
-    'searches artist phrases with languages and caches independently from card names',
-    async ({ createApp, authenticatedHeaders, db }) => {
-      const queries: (string | null)[] = [];
-
-      const app = createApp({
-        pricingClient: createTestScrydexClient(async input => {
-          const url = z.instanceof(URL).parse(input);
-          queries.push(url.searchParams.get('q'));
-
-          return Response.json({ data: [ARITA_CARD] });
-        }, {}),
-      });
-
-      const illustratorURL = `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&query=Mitsuhiro%20Arita&search_by=illustrator&languages=en`;
-      const first = await app.request(illustratorURL, { headers: authenticatedHeaders });
-      expect(first.status).toBe(200);
-      expect(PricingSearchResponseSchema.parse(await first.json()).entries[0]).toMatchObject({
-        illustrator: 'Mitsuhiro Arita',
-        name: 'Charizard',
-      });
-      const cached = await app.request(illustratorURL, { headers: authenticatedHeaders });
-      expect(cached.status).toBe(200);
-
-      const byName = await app.request(
-        `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Mitsuhiro%20Arita&languages=en`,
-        { headers: authenticatedHeaders },
-      );
-
-      expect(byName.status).toBe(200);
-      expect(queries).toEqual([
-        '(artist:"Mitsuhiro Arita") AND (!language_code:EN)',
-        '((name:"Mitsuhiro Arita" OR name:"Mitsuhiro-Arita")) AND (!language_code:EN)',
-      ]);
-      expect(await db.query.cardPriceSearch.findMany()).toHaveLength(2);
-      expect(await db.query.cardMetadata.findMany()).toMatchObject([
-        {
-          pricingSource: 'scrydex_real',
-          game: 'pokemon',
-          pricingCardId: 'base1-4',
-          illustrator: 'Mitsuhiro Arita',
-        },
-      ]);
-    },
-  );
-
-  integrationTest(
-    'combines card and artist clauses without a catalog and keeps illustrator-only scoped',
-    async ({ createApp, authenticatedHeaders }) => {
-      const name = 'Mitsuhiro Arita';
-      const sameName = { ...ARITA_CARD, id: 'base1-7', name, artist: 'Another Artist' };
-      const queries: (string | null)[] = [];
-
-      const app = createApp({
-        pricingClient: createTestScrydexClient(async input => {
-          const query = z.instanceof(URL).parse(input).searchParams.get('q');
-          queries.push(query);
-
-          return Response.json({ data: query?.includes('name:') ? [ARITA_CARD, sameName] : [ARITA_CARD] });
-        }, {}),
-      });
-
-      const search = async (searchBy: string) => {
-        const params = new URLSearchParams({ game: 'pokemon', query: name, search_by: searchBy });
-        const response = await app.request(`${SEARCH_PRICING_ROUTE_PATH}?${params}`, { headers: authenticatedHeaders });
-        expect(response.status).toBe(200);
-
-        return PricingSearchResponseSchema.parse(await response.json()).entries.map(card => card.name);
-      };
-
-      expect(await search('all')).toEqual(['Charizard', name]);
-      expect(await search('illustrator')).toEqual(['Charizard']);
-      expect(queries).toEqual([
-        '((name:"Mitsuhiro Arita" OR name:"Mitsuhiro-Arita")) OR (artist:"Mitsuhiro Arita")',
-        'artist:"Mitsuhiro Arita"',
-      ]);
-    },
-  );
-
   integrationTest(
     'updates shared metadata in batches and preserves credits when a response omits the artist',
     async ({ db, user }) => {

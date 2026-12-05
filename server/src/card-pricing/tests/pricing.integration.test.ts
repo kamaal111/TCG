@@ -7,7 +7,7 @@ import { Client } from 'pg';
 
 import { imageKeyForOriginURL } from '../../card-images/keys.ts';
 import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
-import { createTestCard, requestOwnedPrices, createCardRequest } from '../../cards/tests/utils.ts';
+import { createTestCard, requestOwnedPrices } from '../../cards/tests/utils.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
 import { cardImage } from '../../db/schema/card-images.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
@@ -16,7 +16,7 @@ import { deferred } from '../../tests/async.ts';
 import { expectErrorResponse, expectValidationIssueForField, sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
-import { PRICING_CLIENT_ERROR_REASONS, type PricingClient } from '../client.ts';
+import { PRICING_CLIENT_ERROR_REASONS, type StaticPricingClient } from '../client.ts';
 import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
 import { StaticScrydexClient } from '../scrydex/static-client.ts';
@@ -87,7 +87,7 @@ describe('Card pricing integration', () => {
   integrationTest(
     'separates filtered caches and reuses equivalent unrestricted selections',
     async ({ db, createApp, authenticatedHeaders: headers }) => {
-      const pricingClient = new CountingPricingClient('scrydex_static');
+      const pricingClient = new CountingPricingClient();
       const app = createApp({ pricingClient });
 
       const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina`;
@@ -381,38 +381,6 @@ describe('Card pricing integration', () => {
   );
 
   integrationTest(
-    'relinks an owned card when the active pricing source changes',
-    async ({ db, createApp, user, authenticatedHeaders }) => {
-      const staticClient = new CountingPricingClient('scrydex_static');
-      const staticApp = createApp({ pricingClient: staticClient });
-
-      const created = await createCardRequest(staticApp, user.sessionToken, {
-        game: 'pokemon',
-        name: 'Giratina VSTAR',
-        set_name: 'Crown Zenith',
-        card_number: 'GG69',
-        purchases: [{ condition: 'near_mint', quantity: 1, purchase_price: null, currency: null }],
-      });
-
-      expect(created.status).toBe(CONTENTFUL_STATUS_CODES.CREATED);
-      const ownedCard = await db.query.card.findFirst({ where: { userId: user.userId } });
-      assert(ownedCard != null);
-      expect(ownedCard).toMatchObject({ pricingCardId: 'crown-zenith-GG69', pricingSource: 'scrydex_static' });
-
-      const realModeClient = new CountingPricingClient('scrydex_real');
-      const realModeApp = createApp({ pricingClient: realModeClient });
-      const listed = await requestOwnedPrices(realModeApp, authenticatedHeaders, [ownedCard.id]);
-
-      expect(listed.status).toBe(CONTENTFUL_STATUS_CODES.OK);
-      await expect(db.query.card.findFirst({ where: { id: ownedCard.id } })).resolves.toMatchObject({
-        pricingCardId: 'crown-zenith-GG69',
-        pricingSource: 'scrydex_real',
-      });
-      expect(realModeClient.searchCallCount).toBe(1);
-    },
-  );
-
-  integrationTest(
     'logs one redacted lock-completion event',
     async ({ app, getLogsForRequestId, withRequestId, authenticatedHeaders }) => {
       const { headers, requestId } = withRequestId(authenticatedHeaders, createTestRequestId());
@@ -468,7 +436,7 @@ describe('Card pricing integration', () => {
   integrationTest(
     'returns a retryable 503 when the pricing lock times out',
     async ({ connectionString, createApp, authenticatedHeaders }) => {
-      const pricingClient = new CountingPricingClient('scrydex_static');
+      const pricingClient = new CountingPricingClient();
       const app = createApp({ pricingClient });
 
       const query = 'Charizard ex 199';
@@ -503,7 +471,7 @@ describe('Card pricing integration', () => {
   integrationTest(
     'releases the lock after an upstream failure',
     async ({ createApp, createUser, authenticatedHeaders }) => {
-      const pricingClient = new FailOncePricingClient('scrydex_static');
+      const pricingClient = new FailOncePricingClient();
       const firstApp = createApp({ pricingClient });
       const secondApp = createApp({ pricingClient });
 
@@ -557,7 +525,7 @@ describe('Card pricing integration', () => {
   integrationTest(
     'allows different pricing keys to proceed concurrently',
     async ({ createApp, createUser, authenticatedHeaders }) => {
-      const pricingClient = new TwoCallBarrierPricingClient('scrydex_static');
+      const pricingClient = new TwoCallBarrierPricingClient();
       const firstApp = createApp({ pricingClient });
       const secondApp = createApp({ pricingClient });
 
@@ -588,20 +556,16 @@ describe('Card pricing integration', () => {
   );
 });
 
-class CountingPricingClient implements PricingClient {
-  readonly source: PricingClient['source'];
+class CountingPricingClient implements StaticPricingClient {
+  readonly source = 'scrydex_static';
+  private readonly client = new StaticScrydexClient();
   searchCallCount = 0;
   getByIdCallCount = 0;
-  private readonly client = new StaticScrydexClient();
-
-  constructor(source: PricingClient['source']) {
-    this.source = source;
-  }
 
   searchCards(
-    game: Parameters<PricingClient['searchCards']>[0],
+    game: Parameters<StaticPricingClient['searchCards']>[0],
     query: string,
-    languages: Parameters<PricingClient['searchCards']>[2],
+    languages: Parameters<StaticPricingClient['searchCards']>[2],
     page: number,
   ) {
     this.searchCallCount += 1;
@@ -609,7 +573,7 @@ class CountingPricingClient implements PricingClient {
     return this.client.searchCards(game, query, languages, page);
   }
 
-  getCardById(game: Parameters<PricingClient['getCardById']>[0], id: string) {
+  getCardById(game: Parameters<StaticPricingClient['getCardById']>[0], id: string) {
     this.getByIdCallCount += 1;
 
     return this.client.getCardById(game, id);
@@ -628,7 +592,7 @@ class UnavailablePricingClient extends StaticScrydexClient {
 }
 
 class DuplicateSearchPricingClient extends StaticScrydexClient {
-  override async searchCards(game: Parameters<PricingClient['searchCards']>[0], query: string) {
+  override async searchCards(game: Parameters<StaticPricingClient['searchCards']>[0], query: string) {
     const result = await super.searchCards(game, query, { languages: [], searchBy: 'card' }, 1);
 
     return result.map(search => ({
@@ -644,10 +608,10 @@ class BlockingPricingClient extends CountingPricingClient {
   readonly started = this.startedGate.promise;
 
   constructor(private readonly method: 'card' | 'search') {
-    super('scrydex_static');
+    super();
   }
 
-  override async searchCards(game: Parameters<PricingClient['searchCards']>[0], query: string) {
+  override async searchCards(game: Parameters<StaticPricingClient['searchCards']>[0], query: string) {
     if (this.method === 'search' && this.searchCallCount === 0) {
       this.startedGate.resolve(undefined);
       await this.gate.promise;
@@ -656,7 +620,7 @@ class BlockingPricingClient extends CountingPricingClient {
     return super.searchCards(game, query, { languages: [], searchBy: 'card' }, 1);
   }
 
-  override async getCardById(game: Parameters<PricingClient['getCardById']>[0], id: string) {
+  override async getCardById(game: Parameters<StaticPricingClient['getCardById']>[0], id: string) {
     if (this.method === 'card' && this.getByIdCallCount === 0) {
       this.startedGate.resolve(undefined);
       await this.gate.promise;
@@ -671,7 +635,7 @@ class BlockingPricingClient extends CountingPricingClient {
 }
 
 class FailOncePricingClient extends CountingPricingClient {
-  override async searchCards(game: Parameters<PricingClient['searchCards']>[0], query: string) {
+  override async searchCards(game: Parameters<StaticPricingClient['searchCards']>[0], query: string) {
     if (this.searchCallCount === 0) {
       this.searchCallCount += 1;
       throw new Error('Simulated upstream failure');
@@ -686,7 +650,7 @@ class TwoCallBarrierPricingClient extends CountingPricingClient {
   private readonly startedGate = deferred<undefined>();
   readonly bothStarted = this.startedGate.promise;
 
-  override async searchCards(game: Parameters<PricingClient['searchCards']>[0], query: string) {
+  override async searchCards(game: Parameters<StaticPricingClient['searchCards']>[0], query: string) {
     this.searchCallCount += 1;
 
     if (this.searchCallCount === 2) {

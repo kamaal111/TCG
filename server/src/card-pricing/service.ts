@@ -5,7 +5,7 @@ import { sha256Hex } from '@tcg/crypto/sha256';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import { SCRYDEX_FIRST_PAGE, SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
-import { buildCatalogQuery } from './catalog-query.ts';
+import { buildCatalogQuery, catalogTerms } from './catalog-query.ts';
 import {
   PRICING_PROVIDER_OPERATION_MAP,
   type PricingClient,
@@ -39,7 +39,6 @@ import type { CardWithPurchases } from '../cards/repository.ts';
 import type { CatalogPrinting } from '../cards/types.ts';
 import type { HonoContext } from '../context.ts';
 import { isNonEmpty, type NonEmptyArray } from '../utils/type-utils.ts';
-import { RealScrydexClient } from './scrydex/real-client.ts';
 import { StaticScrydexClient } from './scrydex/static-client.ts';
 import { cachedIllustrator } from './utils/illustrator.ts';
 import { searchPageKey } from './utils/pagination.ts';
@@ -73,18 +72,21 @@ export class CardPricingService {
   }
 
   /**
-   * Searches the configured pricing provider and serves daily cached results when available.
+   * Searches synthetic development data and serves daily cached results when available.
    *
    * @param game Card game to search within.
    * @param query Raw search query text.
    * @returns The normalized query and priced matches.
    */
-  async searchAndPrice(
+  async searchStaticAndPrice(
     game: CardGame,
     query: string,
     options: PricingSearchOptions,
     offset: number,
   ): Promise<{ normalizedQuery: string; matches: PricedCardResponse[]; hasMore: boolean }> {
+    const client = this.client;
+    assert(client.source === PRICING_SOURCES.SCRYDEX_STATIC, 'Synthetic search requires the static pricing client');
+
     const normalizedQuery = normalizeName(query);
     const selectedLanguages = normalizeCardLanguages(game, options.languages);
     const normalizedQueryKey = searchPageKey(queryKey(game, normalizedQuery, options), offset);
@@ -113,7 +115,7 @@ export class CardPricingService {
 
         const providerStartedAt = performance.now();
 
-        const searchResult = await this.client.searchCards(
+        const searchResult = await client.searchCards(
           game,
           normalizedQuery,
           { ...options, languages: selectedLanguages },
@@ -184,7 +186,13 @@ export class CardPricingService {
     const catalog = this.c.get('cardCatalog');
     const client = this.client;
 
-    if (catalog == null || !(client instanceof RealScrydexClient)) {
+    const needsIllustrators = game === CARD_GAME_MAP.POKEMON && options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD;
+
+    if (
+      catalog == null ||
+      client.source !== PRICING_SOURCES.SCRYDEX_REAL ||
+      (needsIllustrators && !catalog.supportsIllustratorSearch)
+    ) {
       throw new PricingCatalogUnavailable(this.c);
     }
 
@@ -197,7 +205,7 @@ export class CardPricingService {
     const page = catalog.search({
       game,
       query: buildCatalogQuery(game, query),
-      includeIllustrators: options.searchBy === PRICING_SEARCH_MODE_MAP.ALL && game === CARD_GAME_MAP.POKEMON,
+      searchBy: options.searchBy,
       languages: normalizeCardLanguages(game, options.languages),
       rarities: options.rarities,
       offset,
@@ -371,7 +379,7 @@ export class CardPricingService {
     );
 
     const pending = misses.values();
-    const searches = new Map<string, ReturnType<CardPricingService['searchAndPrice']>>();
+    const searches = new Map<string, ReturnType<CardPricingService['searchStaticAndPrice']>>();
 
     const worker = async () => {
       for (const { card, pricingIdentity } of pending) {
@@ -380,6 +388,23 @@ export class CardPricingService {
 
           if (pricingIdentity?.pricingSource === this.client.source) {
             price = await this.fetchPrintingById(card.game, pricingIdentity.pricingCardId, pricedOn);
+          } else if (pricingIdentity == null && this.client.source === PRICING_SOURCES.SCRYDEX_REAL) {
+            const pricingId = this.c
+              .get('cardCatalog')
+              ?.printingCandidates(card.game, card.card_number)
+              .find(({ pricingId }) => {
+                return (
+                  printingKey({
+                    game: card.game,
+                    pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+                    pricingCardId: pricingId,
+                  }) === card.printing_key
+                );
+              })?.pricingId;
+
+            if (pricingId != null) {
+              price = await this.fetchPrintingById(card.game, pricingId, pricedOn);
+            }
           } else if (pricingIdentity == null) {
             const query = buildSearchQuery(card.name, card.card_number);
             const options = { languages: [], searchBy: PRICING_SEARCH_MODE_MAP.CARD } as const;
@@ -387,7 +412,7 @@ export class CardPricingService {
             let search = searches.get(key);
 
             if (search == null) {
-              search = this.searchAndPrice(card.game, query, options, 0);
+              search = this.searchStaticAndPrice(card.game, query, options, 0);
               searches.set(key, search);
             }
 
@@ -446,9 +471,46 @@ export class CardPricingService {
       return this.priceOwnedCardById({ ...card, pricingCardId: cachedIdentity });
     }
 
+    if (this.client.source === PRICING_SOURCES.SCRYDEX_STATIC) {
+      return await this.priceUnlinkedStaticCard(card);
+    }
+
+    const catalog = this.c.get('cardCatalog');
+
+    if (catalog == null) {
+      throw new PricingCatalogUnavailable(this.c);
+    }
+
+    const name = catalogTerms(card.name).join(' ');
+    const setName = normalizeName(card.setName).toLowerCase();
+    const matches = new Set<string>();
+
+    for (const candidate of catalog.printingCandidates(card.game, card.cardNumber)) {
+      if (
+        candidate.pricingId === candidate.providerId &&
+        candidate.names.includes(name) &&
+        (candidate.setIds.includes(setName) ||
+          (candidate.setName != null && normalizeName(candidate.setName).toLowerCase() === setName))
+      ) {
+        matches.add(candidate.pricingId);
+      }
+    }
+
+    const pricingId = matches.size === 1 ? matches.values().next().value : undefined;
+
+    if (pricingId == null) {
+      return { card_id: card.id, status: OWNED_CARD_PRICE_STATUSES.NO_MATCH };
+    }
+
+    await this.repository.setOwnedCardPricingIdentity(card, pricingId, this.client.source);
+
+    return await this.priceOwnedCardById({ ...card, pricingCardId: pricingId });
+  }
+
+  private async priceUnlinkedStaticCard(card: CardWithPurchases): Promise<OwnedCardPriceResponse> {
     const query = buildSearchQuery(card.name, card.cardNumber);
 
-    const search = await this.searchAndPrice(
+    const search = await this.searchStaticAndPrice(
       card.game,
       query,
       { languages: [], searchBy: PRICING_SEARCH_MODE_MAP.CARD },

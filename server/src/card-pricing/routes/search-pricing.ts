@@ -1,5 +1,6 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
 import { ErrorResponseSchema, ValidationErrorResponseSchema } from '@tcg/http/error-schemas';
+import { InvalidValidation } from '@tcg/http/exceptions';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
@@ -14,7 +15,7 @@ import { normalizeCardLanguages } from '../languages.ts';
 import { PRICING_EVENT_MAP, pricingLogger } from '../logging.ts';
 import { pricingSearchOptions, PricingSearchQuerySchema } from '../schemas/params.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
-import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP } from '../types.ts';
+import { PRICING_SEARCH_MODE_MAP, PRICING_SOURCES } from '../types.ts';
 import {
   CATALOG_SEARCH_CURSOR_VERSION,
   encodeCatalogSearchCursor,
@@ -64,15 +65,11 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
     const service = c.get('cardPricingService');
     const key = queryKey(game, query, options);
 
-    const catalog = c.get('cardCatalog');
-    const includeIllustrators = search_by === PRICING_SEARCH_MODE_MAP.ALL && game === CARD_GAME_MAP.POKEMON;
+    const catalogSearch = c.get('pricingClient').source === PRICING_SOURCES.SCRYDEX_REAL;
 
-    const catalogSearch =
-      cursor?.version === CATALOG_SEARCH_CURSOR_VERSION ||
-      (cursor == null &&
-        catalog != null &&
-        search_by !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR &&
-        (!includeIllustrators || catalog.supportsIllustratorSearch));
+    if (cursor != null && (cursor.version === CATALOG_SEARCH_CURSOR_VERSION) !== catalogSearch) {
+      throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
+    }
 
     const results = async () => {
       if (catalogSearch) {
@@ -87,7 +84,7 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
         };
       }
 
-      const result = await service.searchAndPrice(game, query, options, offset);
+      const result = await service.searchStaticAndPrice(game, query, options, offset);
 
       return {
         matches: result.matches,

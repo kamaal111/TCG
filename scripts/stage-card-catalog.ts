@@ -79,10 +79,20 @@ if (mode === 'fixture') {
     return undefined;
   }
 
+  function verifyPinnedCatalog(catalog: SQLiteCardCatalog) {
+    verifyReleaseSetInventory(catalog);
+
+    if (!catalog.supportsIllustratorSearch) {
+      throw new InternalServerError(undefined, {
+        diagnosticMessage: 'Pinned card catalog is missing the Pokémon illustrator index',
+      });
+    }
+  }
+
   using cached = await openPinnedCatalog(file);
 
   if (cached != null) {
-    verifyReleaseSetInventory(cached);
+    verifyPinnedCatalog(cached);
   } else {
     const temporary = await fs.mkdtemp(path.join(destination, '.download-'));
     let container: string | undefined;
@@ -105,7 +115,7 @@ if (mode === 'fixture') {
         });
       }
 
-      verifyReleaseSetInventory(catalog);
+      verifyPinnedCatalog(catalog);
 
       await fs.chmod(staged, 0o600);
       await fs.rename(staged, file);

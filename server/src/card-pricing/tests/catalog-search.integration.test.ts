@@ -4,19 +4,23 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { SCRYDEX_PRICE_TYPE_MAP, SCRYDEX_RAW_CONDITION_MAP, type ScrydexRawCard } from '@tcg/scrydex';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { createTestScrydexClient, XERNEAS } from './utils.ts';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { ManifestSchema, RecordsSchema } from '../../cards/schemas/offline-collection.ts';
-import { CardsListResponseSchema } from '../../cards/schemas/responses.ts';
+import { OwnedCardPricesSchema, CardsListResponseSchema } from '../../cards/schemas/responses.ts';
+import { createTestCard, requestOwnedPrices, validCardPayload } from '../../cards/tests/utils.ts';
 import { ApplicationConfigSchema } from '../../config.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
+import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import type { SetInventory } from '../../sets/catalog.ts';
-import { sessionHeaders } from '../../tests/auth.ts';
+import { expectErrorResponse, expectValidationIssueForField, sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
+import { WishlistPageSchema } from '../../wishlist/schemas/responses.ts';
 import { catalogExpansions, catalogPrintings } from '../catalog-metadata.ts';
 import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
@@ -27,6 +31,8 @@ import {
   type CardGame,
   type PricingSearchMode,
 } from '../types.ts';
+import { encodeNextSearchCursor } from '../utils/pagination.ts';
+import { queryKey, todayUTC } from '../utils/query.ts';
 
 const VSTAR = { id: 'swsh12a_ja', code: 'S12A', name: 'VSTAR Universe' };
 const VS = { id: 'vs1_ja', name: 'Pokémon VS' };
@@ -182,17 +188,6 @@ describe('Catalog search through the authenticated pricing API', () => {
       ]);
       expect((await page(search(app, '#72', 'one_piece'))).entries).toEqual([]);
       expect(feed.metadataRequests).toBe(0);
-
-      const providerClient = createTestScrydexClient(async input => {
-        const url = new URL(input instanceof Request ? input.url : input.toString());
-        expect(url.searchParams.get('q')).toBe('name:"Shiftry" AND !number:72');
-
-        return Response.json({ data: [SHIFTRY], totalCount: 1 });
-      }, {});
-
-      const providerApp = createApp({ config, pricingClient: providerClient });
-      const fallback = await page(search(providerApp, 'Shiftry #072', 'pokemon'));
-      expect(fallback.entries.map(card => card.card_number)).toEqual(['072/071']);
     },
   );
 
@@ -339,7 +334,7 @@ describe('Catalog search through the authenticated pricing API', () => {
     async ({ createApp, user }) => {
       const feed = new CatalogTransport();
       const artist = 'Akira Egawa';
-      const named = { ...UNRELATED, name: artist, artist };
+      const named = { ...UNRELATED, name: artist, artist: 'Another Artist' };
       const illustrated = { ...CHARIZARD, artist };
       feed.cards = [named, illustrated];
 
@@ -353,6 +348,18 @@ describe('Catalog search through the authenticated pricing API', () => {
       expect(combined.available_rarities).toContain('Special Illustration Rare');
       const byName = await page(search(app, artist, CARD_GAME_MAP.POKEMON));
       expect(byName.entries.map(card => card.card_number)).toEqual(['025/165']);
+      const illustrator = { searchBy: PRICING_SEARCH_MODE_MAP.ILLUSTRATOR, languages: 'en' };
+      const requestsAfterCombined = feed.priceRequests;
+      const byIllustrator = await page(search(app, artist, CARD_GAME_MAP.POKEMON, illustrator));
+      expect(byIllustrator.entries).toMatchObject([{ card_number: '199/165', illustrator: artist }]);
+      expect(byIllustrator.available_rarities).toBeUndefined();
+      expect(await page(search(app, artist, CARD_GAME_MAP.POKEMON, { ...illustrator, languages: 'ja' }))).toMatchObject(
+        {
+          entries: [],
+          next_cursor: null,
+        },
+      );
+      expect(feed.priceRequests).toBe(requestsAfterCombined);
       const otherGame = await page(search(app, artist, CARD_GAME_MAP.ONE_PIECE, defaults));
       expect(otherGame.entries).toEqual([]);
       expect(feed.metadataRequests).toBe(0);
@@ -378,24 +385,215 @@ describe('Catalog search through the authenticated pricing API', () => {
   );
 
   integrationTest(
-    'finds artist matches when the packaged catalog has no illustrator entries',
+    'reports unavailable for a missing illustrator index and keeps card search local',
     async ({ createApp, user }) => {
-      const catalog = await openCatalog([CHARIZARD]);
-      const artist = 'Akira Egawa';
-      const queries: (string | null)[] = [];
-
-      const client = createTestScrydexClient(async input => {
-        queries.push(z.instanceof(URL).parse(input).searchParams.get('q'));
-
-        return Response.json({ data: [{ ...CHARIZARD, artist }] });
-      }, {});
-
-      const app = createApp({ config, pricingClient: client, cardCatalog: catalog });
+      const feed = new CatalogTransport();
+      feed.cards = [CHARIZARD];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
       const search = searchAs(user.sessionToken);
-      const result = await page(search(app, artist, CARD_GAME_MAP.POKEMON, { searchBy: PRICING_SEARCH_MODE_MAP.ALL }));
 
-      expect(result.entries.map(card => card.illustrator)).toEqual([artist]);
-      expect(queries).toEqual([expect.stringContaining('artist:"Akira Egawa"')]);
+      for (const searchBy of ['illustrator', 'all'] as const) {
+        const response = await search(app, 'Akira Egawa', CARD_GAME_MAP.POKEMON, { searchBy });
+        expect(await expectErrorResponse(response, 503)).toMatchObject({ code: 'PRICING_CATALOG_UNAVAILABLE' });
+      }
+
+      expect(feed.priceRequests).toBe(0);
+      expect((await page(search(app, 'Charizard', CARD_GAME_MAP.POKEMON))).entries).toMatchObject([
+        { card_number: '199/165' },
+      ]);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest('paginates illustrator results and expires a former provider cursor', async ({ createApp, user }) => {
+    const feed = new CatalogTransport();
+    const artist = 'Akira Egawa';
+    const game = CARD_GAME_MAP.POKEMON;
+    const searchBy = PRICING_SEARCH_MODE_MAP.ILLUSTRATOR;
+    feed.cards = Array.from({ length: 21 }, (_, index) => {
+      const number = String(index + 1);
+
+      return { ...pokemonCard(SET_151, number, number, 'Bulbasaur', 'EN', undefined), artist };
+    });
+    const cardCatalog = await openCatalog(feed.cards);
+    const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+    const search = searchAs(user.sessionToken);
+    const first = await page(search(app, artist, game, { searchBy }));
+    expect(first.entries).toHaveLength(20);
+    assert(first.next_cursor != null);
+    const last = await page(search(app, artist, game, { searchBy, cursor: first.next_cursor }));
+    expect(last.entries).toHaveLength(1);
+    expect(last.next_cursor).toBeNull();
+    expect(new Set([...first.entries, ...last.entries].map(entry => entry.card_number)).size).toBe(21);
+    const oldCursor = encodeNextSearchCursor(queryKey(game, artist, { searchBy, languages: [] }), 0);
+    await expectValidationIssueForField(await search(app, artist, game, { searchBy, cursor: oldCursor }), 'cursor');
+    expect(feed.priceRequests).toBe(2);
+    expect(feed.metadataRequests).toBe(0);
+  });
+
+  integrationTest(
+    'relinks a saved card to a unique live identity without searching Scrydex',
+    async ({ app: staticApp, createApp, db, user, authenticatedHeaders }) => {
+      const feed = new CatalogTransport();
+      const liveCard = pokemonCard(VSTAR, '19', '019/172', 'Giratina VSTAR', 'EN', undefined);
+      feed.cards = [liveCard];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+
+      const owned = await createTestCard(staticApp, user.sessionToken, {
+        ...validCardPayload,
+        game: CARD_GAME_MAP.POKEMON,
+        name: 'Giratina VSTAR',
+        set_name: 'S12A',
+        card_number: '019',
+      });
+
+      await db
+        .update(card)
+        .set({ pricingSource: PRICING_SOURCES.SCRYDEX_STATIC, pricingCardId: 'old-id' })
+        .where(eq(card.id, owned.id));
+      const first = await requestOwnedPrices(app, authenticatedHeaders, [owned.id]);
+      expect(first.status).toBe(200);
+      expect(OwnedCardPricesSchema.parse(await first.json()).prices).toMatchObject([
+        { id: owned.id, price: { priced_card: { name: 'Giratina VSTAR', card_number: '019/172' } } },
+      ]);
+      expect(await db.query.card.findFirst({ where: { id: owned.id } })).toMatchObject({
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+        pricingCardId: liveCard.id,
+      });
+      const again = await requestOwnedPrices(app, authenticatedHeaders, [owned.id]);
+      expect(again.status).toBe(200);
+      expect(feed.directPriceIds).toEqual([liveCard.id]);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'leaves ambiguous and missing owned identities unlinked',
+    async ({ app: staticApp, createApp, user, db, authenticatedHeaders }) => {
+      const feed = new CatalogTransport();
+      const name = 'Bulbasaur';
+      const printing = pokemonCard(SET_151, '19', '019/165', name, 'EN', undefined);
+      feed.cards = [printing, { ...printing, id: 'alternate-19', language_code: 'JA' }];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+
+      const ambiguous = await createTestCard(staticApp, user.sessionToken, {
+        ...validCardPayload,
+        game: CARD_GAME_MAP.POKEMON,
+        name,
+        set_name: SET_151.name,
+        card_number: '019/165',
+      });
+
+      const missing = await createTestCard(staticApp, user.sessionToken, {
+        ...validCardPayload,
+        game: CARD_GAME_MAP.POKEMON,
+        name,
+        set_name: SET_151.name,
+        card_number: '019/166',
+      });
+
+      for (const id of [ambiguous.id, missing.id]) {
+        await db.update(card).set({ pricingSource: null, pricingCardId: null }).where(eq(card.id, id));
+        const response = await requestOwnedPrices(app, authenticatedHeaders, [id]);
+        expect(response.status).toBe(200);
+        expect(OwnedCardPricesSchema.parse(await response.json()).prices).toMatchObject([
+          { id, price: { status: 'no_match' } },
+        ]);
+        expect(await db.query.card.findFirst({ where: { id } })).toMatchObject({ pricingCardId: null });
+      }
+
+      expect(feed.priceRequests).toBe(0);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'recovers the exact wishlist variant after the originating price row is gone',
+    async ({ createApp, db, user, authenticatedHeaders }) => {
+      const feed = new CatalogTransport();
+      feed.cards = [XERNEAS];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const results = await page(searchAs(user.sessionToken)(app, XERNEAS.printed_number, CARD_GAME_MAP.POKEMON));
+      const reverse = results.entries.find(entry => entry.variant_name === 'reverseHolofoil');
+      assert(reverse != null);
+      const path = '/app-api/wishlist';
+
+      const saved = await app.request(path, {
+        method: 'POST',
+        headers: authenticatedHeaders,
+        body: JSON.stringify({ priced_card_id: reverse.id }),
+      });
+
+      expect(saved.status).toBe(204);
+      await db.delete(cardPrice).where(eq(cardPrice.id, reverse.id));
+
+      const sorted = await app.request(path + '?sort=price_asc', { headers: authenticatedHeaders });
+      expect(sorted.status).toBe(200);
+      expect(feed.directPriceIds).toEqual([]);
+      const recovered = await app.request(path, { headers: authenticatedHeaders });
+      expect(recovered.status).toBe(200);
+      expect(WishlistPageSchema.parse(await recovered.json()).entries).toMatchObject([
+        { printing_key: reverse.printing_key, variant_name: 'reverseHolofoil', market: { market: 9 } },
+      ]);
+      const again = await app.request(path, { headers: authenticatedHeaders });
+      expect(again.status).toBe(200);
+      expect(feed.directPriceIds).toEqual([XERNEAS.id]);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'refreshes only the Pokémon finish selected by each signed-in owner',
+    async ({ createApp, db, createUser, user, authenticatedHeaders }) => {
+      const feed = new CatalogTransport();
+      feed.cards = [XERNEAS];
+      const cardCatalog = await openCatalog(feed.cards);
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const search = searchAs(user.sessionToken);
+      const other = await createUser({});
+
+      const lookup = (searchFor: ReturnType<typeof searchAs>) => {
+        return page(searchFor(app, XERNEAS.printed_number, CARD_GAME_MAP.POKEMON));
+      };
+
+      const { entries } = await lookup(search);
+      const [holofoil, reverse] = entries;
+      assert(holofoil != null && reverse != null);
+      expect(holofoil.variant_name).toBe('holofoil');
+      expect(reverse.variant_name).toBe('reverseHolofoil');
+      expect(reverse.printing_key).not.toBe(holofoil.printing_key);
+
+      const payload = {
+        ...validCardPayload,
+        game: CARD_GAME_MAP.POKEMON,
+        name: XERNEAS.name,
+        set_name: XERNEAS.expansion.name,
+        card_number: XERNEAS.printed_number,
+      };
+
+      const saved = await createTestCard(app, user.sessionToken, { ...payload, priced_card_id: reverse.id });
+      await createTestCard(app, other.sessionToken, { ...payload, priced_card_id: holofoil.id });
+      expect((await lookup(search)).entries.map(entry => entry.owned_condition_quantities)).toEqual([
+        [],
+        validCardPayload.purchases.map(({ condition, quantity }) => ({ condition, quantity })),
+      ]);
+      expect(await db.query.card.findFirst({ where: { id: saved.id } })).toMatchObject({
+        pricingCardId: 'swsh8a_ja-12|variant|reverseholofoil',
+      });
+      expect(feed.priceRequests).toBe(1);
+
+      await db.update(cardPrice).set({ pricedOn: '2025-01-01' }).where(eq(cardPrice.pricedOn, todayUTC()));
+      const refreshed = await requestOwnedPrices(app, authenticatedHeaders, [saved.id]);
+      expect(refreshed.status).toBe(200);
+      expect(OwnedCardPricesSchema.parse(await refreshed.json()).prices).toMatchObject([
+        { id: saved.id, price: { priced_card: { variant_name: 'reverseHolofoil', market: { market: 9 } } } },
+      ]);
+      expect(feed.directPriceIds).toEqual([XERNEAS.id]);
+      expect(feed.metadataRequests).toBe(0);
     },
   );
 
@@ -670,6 +868,7 @@ class CatalogTransport {
   onePieceCards: ScrydexRawCard[] = [NAMI];
   metadataRequests = 0;
   priceRequests = 0;
+  readonly directPriceIds: string[] = [];
   failPrices = false;
 
   readonly fetch: typeof fetch = async input => {
@@ -685,7 +884,18 @@ class CatalogTransport {
         return new Response(null, { status: 503 });
       }
 
-      const query = url.searchParams.get('q') ?? '';
+      const query = url.searchParams.get('q');
+
+      if (!url.pathname.endsWith('/cards')) {
+        assert.equal(query, null);
+        const id = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
+        this.directPriceIds.push(id);
+        const card = cards.find(card => card.id === id);
+
+        return card == null ? new Response(null, { status: 404 }) : Response.json({ data: card });
+      }
+
+      assert(query != null && /^!id:[\w-]+(?: OR !id:[\w-]+)*$/.test(query));
       const ids = [...query.matchAll(/!id:([\w-]+)(?: OR |$)/g)].map(match => match[1]);
       const data = cards.filter(card => ids.includes(String(card.id)));
 

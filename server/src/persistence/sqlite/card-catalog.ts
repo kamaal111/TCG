@@ -27,8 +27,10 @@ import {
   type CatalogSearchIdentifier,
 } from '../../card-pricing/catalog.ts';
 import type { CardLanguage } from '../../card-pricing/languages.ts';
-import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
+import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, type CardGame } from '../../card-pricing/types.ts';
+import { normalizeCollectorNumber } from '../../card-pricing/utils/identifiers.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
+import { normalizeCardNumber } from '../../card-pricing/utils/query.ts';
 import { VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
@@ -112,6 +114,14 @@ const CatalogResultSchema = z.array(
   }),
 );
 
+const PrintingCandidateSchema = CatalogPrintingSchema.pick({
+  pricingId: true,
+  providerId: true,
+  names: true,
+  setName: true,
+  setIds: true,
+});
+
 const CatalogVersionSchema = z.uuid();
 
 const ExpansionAliasesJSONSchema = z.string();
@@ -183,7 +193,8 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
       this.db.select().from(catalogFtsTable).where(ftsMatch(catalogFtsTable, 'catalog')).limit(1).get();
       this.version = version;
-      this.supportsIllustratorSearch = this.hasCatalogTable('catalog_illustrator_complete');
+      this.supportsIllustratorSearch =
+        this.hasCatalogTable('catalog_illustrator_complete') && this.hasCatalogTable(getTableName(illustratorFtsTable));
       this.hasSetSchema = schema !== CARD_CATALOG_SCHEMA_VERSION.LEGACY;
       this.hasProviderRecords = schema === CARD_CATALOG_SCHEMA_VERSION.CURRENT;
       this.hasRarity = this.hasCatalogTable(getTableName(printingRarityTable));
@@ -399,6 +410,30 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       .all();
   }
 
+  printingCandidates(game: CardGame, cardNumber: string) {
+    const printing = catalogPrintingTable;
+    const number = normalizeCardNumber(cardNumber);
+
+    const collectorMatch = /^\d+$/.test(number)
+      ? eq(printing.collectorNumber, normalizeCollectorNumber(number))
+      : undefined;
+
+    return this.db
+      .select({
+        pricingId: printing.pricingId,
+        providerId: printing.providerId,
+        names: printing.names,
+        setName: printing.setName,
+        setIds: printing.setIds,
+      })
+      .from(printing)
+      .where(and(eq(printing.game, game), or(eq(printing.printedNumber, number), collectorMatch)))
+      .all()
+      .map(row => {
+        return PrintingCandidateSchema.parse({ ...row, names: JSON.parse(row.names), setIds: JSON.parse(row.setIds) });
+      });
+  }
+
   matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]) {
     if (identifiers.length === 0) {
       return [];
@@ -445,7 +480,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     return matches;
   }
 
-  search({ game, query, languages, offset, rarities, includeIllustrators }: CatalogSearch) {
+  search({ game, query, languages, offset, rarities, searchBy }: CatalogSearch) {
     if (rarities?.length && !this.hasRarity) {
       return { printings: [], nextOffset: undefined };
     }
@@ -461,7 +496,9 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     const gameMatches = eq(printing.game, game);
     const identifierTermsMatch = allTerms(query.identifierTerms, query.identifierNameOnly);
 
-    const exactCandidates = query.identifiers.map(identifier => {
+    const cardSearch = searchBy !== PRICING_SEARCH_MODE_MAP.ILLUSTRATOR;
+
+    const exactCandidates = (cardSearch ? query.identifiers : []).map(identifier => {
       return this.db
         .select({ id: expression<number>(printing.id).as('id'), matchPriority: sqlInteger(1n).as('match_priority') })
         .from(printing)
@@ -469,7 +506,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     });
 
     const textCandidates =
-      query.requireIdentifier || query.terms.length === 0
+      !cardSearch || query.requireIdentifier || query.terms.length === 0
         ? []
         : [
             this.db
@@ -482,7 +519,10 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           ];
 
     const illustratorCandidates =
-      includeIllustrators && this.supportsIllustratorSearch && query.illustratorTerms.length > 0
+      game === CARD_GAME_MAP.POKEMON &&
+      searchBy !== PRICING_SEARCH_MODE_MAP.CARD &&
+      this.supportsIllustratorSearch &&
+      query.illustratorTerms.length > 0
         ? [
             this.db
               .select({

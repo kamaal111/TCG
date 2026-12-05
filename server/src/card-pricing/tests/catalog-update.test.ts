@@ -116,6 +116,7 @@ it('merges local rows into a new snapshot without duplicating printings or chang
   const query = {
     game: CARD_GAME_MAP.ONE_PIECE,
     query: buildCatalogQuery(CARD_GAME_MAP.ONE_PIECE, 'nami premium'),
+    searchBy: 'card' as const,
     languages: [],
     offset: 0,
   };
@@ -160,6 +161,7 @@ it('upgrades a version-one copy without changing the parent or its search result
   const query = {
     game: CARD_GAME_MAP.ONE_PIECE,
     query: buildCatalogQuery(CARD_GAME_MAP.ONE_PIECE, 'nami romance'),
+    searchBy: 'card' as const,
     languages: [],
     offset: 0,
   };
@@ -233,6 +235,7 @@ it('backfills full expansion records from two requests and preserves the v2 pare
   const search = {
     game: CARD_GAME_MAP.ONE_PIECE,
     query: buildCatalogQuery(CARD_GAME_MAP.ONE_PIECE, 'nami romance'),
+    searchBy: 'card' as const,
     languages: [],
     offset: 0,
   };
@@ -317,7 +320,7 @@ it('refreshes set records, rarity, and illustrator search in one provider pass',
       query: buildCatalogQuery(CARD_GAME_MAP.POKEMON, 'Ken Sugimori'),
       languages: [],
       offset: 0,
-      includeIllustrators: true,
+      searchBy: 'all',
     }).printings,
   ).toMatchObject([{ pricingId: 'base-1' }]);
 });
@@ -447,6 +450,7 @@ it('adds a scoped One Piece reprint to search and checklists with the same card 
     catalog.search({
       game: CARD_GAME_MAP.ONE_PIECE,
       query: buildCatalogQuery(CARD_GAME_MAP.ONE_PIECE, 'nami romance'),
+      searchBy: 'card',
       languages: [],
       offset: 0,
     }).printings,

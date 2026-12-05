@@ -165,67 +165,59 @@ describe('Scrydex owned-card pricing', () => {
     },
   );
 
-  for (const operation of ['card_lookup', 'search'] as const) {
-    integrationTest(
-      `keeps cards visible and logs provider failures during ${operation}`,
-      async ({ app, db, withRequestId, getLogsForRequestId, createApp, user, authenticatedHeaders }) => {
-        const failed = await createTestCard(app, user.sessionToken, validCardPayload);
-        const successful = await createTestCard(app, user.sessionToken, validCardPayload);
-        await db
-          .update(card)
-          .set({
-            pricingCardId: operation === 'card_lookup' ? 'bad' : null,
-            pricingSource: operation === 'card_lookup' ? 'scrydex_real' : null,
-          })
-          .where(eq(card.id, failed.id));
-        await db
-          .update(card)
-          .set({ game: 'pokemon', pricingCardId: providerCard.id, pricingSource: 'scrydex_real' })
-          .where(eq(card.id, successful.id));
+  integrationTest(
+    'keeps cards visible and logs provider failures during a price lookup',
+    async ({ app, db, withRequestId, getLogsForRequestId, createApp, user, authenticatedHeaders }) => {
+      const failed = await createTestCard(app, user.sessionToken, validCardPayload);
+      const successful = await createTestCard(app, user.sessionToken, validCardPayload);
+      await db.update(card).set({ pricingCardId: 'bad', pricingSource: 'scrydex_real' }).where(eq(card.id, failed.id));
+      await db
+        .update(card)
+        .set({ game: 'pokemon', pricingCardId: providerCard.id, pricingSource: 'scrydex_real' })
+        .where(eq(card.id, successful.id));
 
-        const pricingClient = createTestScrydexClient(async input => {
-          const url = new URL(input instanceof Request ? input.url : input.toString());
+      const pricingClient = createTestScrydexClient(async input => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
 
-          return url.pathname.endsWith(providerCard.id)
-            ? Response.json({ data: providerCard })
-            : Response.json({ data: null });
-        }, {});
+        return url.pathname.endsWith(providerCard.id)
+          ? Response.json({ data: providerCard })
+          : Response.json({ data: null });
+      }, {});
 
-        const realApp = createApp({ pricingClient });
-        const { headers, requestId } = withRequestId(authenticatedHeaders, createTestRequestId());
-        const response = await requestOwnedPrices(realApp, headers, [failed.id, successful.id]);
-        expect(response.status).toBe(200);
-        const body = OwnedCardPricesSchema.parse(await response.json());
-        expect(new Set(body.prices.map(value => value.id))).toEqual(new Set([successful.id, failed.id]));
-        expect(body.prices.find(value => value.id === successful.id)?.price.status).toBe('priced');
-        expect(body.prices.find(value => value.id === failed.id)?.price).toEqual({
-          card_id: failed.id,
-          status: 'unavailable',
-        });
-        expect(await db.query.cardPrice.findMany({ where: { pricingSource: 'scrydex_real' } })).toHaveLength(1);
-        const logs = getLogsForRequestId(requestId);
-        expect(logs).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({
-              event: 'pricing.provider.request_completed',
-              outcome: 'failure',
-              provider_operation: operation,
-              error_code: 'PRICING_PROVIDER_UNAVAILABLE',
-            }),
-            expect.objectContaining({
-              event: 'pricing.lock.completed',
-              outcome: 'failure',
-              lock_status: 'acquired',
-              error_code: 'PRICING_PROVIDER_UNAVAILABLE',
-            }),
-          ]),
-        );
-        expect(logs).not.toEqual(
-          expect.arrayContaining([expect.objectContaining({ error_code: 'PRICING_LOCK_UNAVAILABLE' })]),
-        );
-      },
-    );
-  }
+      const realApp = createApp({ pricingClient });
+      const { headers, requestId } = withRequestId(authenticatedHeaders, createTestRequestId());
+      const response = await requestOwnedPrices(realApp, headers, [failed.id, successful.id]);
+      expect(response.status).toBe(200);
+      const body = OwnedCardPricesSchema.parse(await response.json());
+      expect(new Set(body.prices.map(value => value.id))).toEqual(new Set([successful.id, failed.id]));
+      expect(body.prices.find(value => value.id === successful.id)?.price.status).toBe('priced');
+      expect(body.prices.find(value => value.id === failed.id)?.price).toEqual({
+        card_id: failed.id,
+        status: 'unavailable',
+      });
+      expect(await db.query.cardPrice.findMany({ where: { pricingSource: 'scrydex_real' } })).toHaveLength(1);
+      const logs = getLogsForRequestId(requestId);
+      expect(logs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            event: 'pricing.provider.request_completed',
+            outcome: 'failure',
+            provider_operation: 'card_lookup',
+            error_code: 'PRICING_PROVIDER_UNAVAILABLE',
+          }),
+          expect.objectContaining({
+            event: 'pricing.lock.completed',
+            outcome: 'failure',
+            lock_status: 'acquired',
+            error_code: 'PRICING_PROVIDER_UNAVAILABLE',
+          }),
+        ]),
+      );
+      expect(logs).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ error_code: 'PRICING_LOCK_UNAVAILABLE' })]),
+      );
+    },
+  );
 });
 
 class UnexpectedPricingClient extends StaticScrydexClient {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { buildCatalogQuery, CatalogIdentifier } from './catalog-query.ts';
 import type { CardLanguage } from './languages.ts';
-import { CARD_GAME_MAP, type CardGame } from './types.ts';
+import { CARD_GAME_MAP, type CardGame, type PricingSearchOptions } from './types.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
 import type { SetExpansion, SetInventory } from '../sets/catalog.ts';
 
@@ -40,7 +40,7 @@ export interface CatalogSearch {
   languages: readonly CardLanguage[];
   offset: number;
   rarities?: readonly string[];
-  includeIllustrators?: boolean;
+  searchBy: PricingSearchOptions['searchBy'];
 }
 
 export interface CardCatalog {
@@ -54,6 +54,10 @@ export interface CardCatalog {
   setInventory(game: CardGame): SetInventory | undefined;
   variantPrintings(game: CardGame, pricingIds: readonly string[]): Pick<CatalogPrinting, 'pricingId' | 'providerId'>[];
   searchIdentifiers(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, CatalogSearchIdentifier[]>;
+  printingCandidates(
+    game: CardGame,
+    cardNumber: string,
+  ): Pick<CatalogPrinting, 'pricingId' | 'providerId' | 'names' | 'setName' | 'setIds'>[];
   matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]): string[];
   search(search: CatalogSearch): {
     printings: (Pick<CatalogPrinting, 'pricingId' | 'providerId'> & { setName: string | null })[];
