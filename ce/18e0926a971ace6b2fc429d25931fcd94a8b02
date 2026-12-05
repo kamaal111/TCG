@@ -11,6 +11,7 @@ app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
 app/Modules/TCGFeatures/Sources/TCGSearch/Views/TCGSearchFilters.swift
   s_53b536f46693f7::t_d92ea68059723c 43
   s_53b536f46693f7::t_a6b784373f753f 7,10,40
+  s_53b536f46693f7::t_bc23cedbb4fde7 25,32,41
 app/Modules/TCGFeatures/Sources/TCGSearch/Models/TCGSearchHistoryStore.swift
   s_53b536f46693f7::t_2ec044aa4ca96b 10,15,72,76,91,110
 server/src/card-pricing/tests/pricing.integration.test.ts
@@ -31,6 +32,7 @@ app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGPricingClient.swift
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+CardOptions.swift
   s_53b536f46693f7::t_564eedae672903 28,31,39,45-49
   s_53b536f46693f7::t_a6b784373f753f 43
+  s_53b536f46693f7::t_bc23cedbb4fde7 32
 server/src/card-pricing/schemas/params.ts
   s_53b536f46693f7::t_5c568f37ee93c8 9,14,61,69
   s_53b536f46693f7::t_75924604e83926 25-28
