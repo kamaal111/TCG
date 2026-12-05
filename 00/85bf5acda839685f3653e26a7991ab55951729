@@ -1,0 +1,19 @@
+app/Modules/TCGFeatures/Sources/TCGSnapshotTesting/ScreenSnapshotAssertion.swift
+  s_e27d1662d97ae5::t_9ee46b47e519bf 216,219-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0085bf5acda839685f3653e26a7991ab55951729",
+  "prompts": {},
+  "sessions": {
+    "s_e27d1662d97ae5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2478b-28be-7950-a8a8-efcf07590b9c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
