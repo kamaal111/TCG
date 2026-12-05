@@ -561,7 +561,7 @@ struct TCGSearchScreenModelTests {
             gameSelection: .init(preferences: preferences)
         )
         #expect(model.game == .pokemon)
-        model.languages = [.english, .japanese]
+        model.languages = [.japanese]
         model.updateGame(.onePiece, using: feature)
         #expect(model.languages.isEmpty)
         model.languages = [.english]
@@ -576,13 +576,14 @@ struct TCGSearchScreenModelTests {
         #expect(!feature.hasSearched)
 
         restored.updateGame(.pokemon, using: feature)
+        #expect(restored.languages == [.japanese])
         let switchedBack = TCGSearchScreenModel(
             preferences: preferences,
             debounce: CardQueryConfiguration.queryDebounce,
             gameSelection: .init(preferences: preferences)
         )
         #expect(switchedBack.game == .pokemon)
-        #expect(switchedBack.languages == [.english, .japanese])
+        #expect(switchedBack.languages == [.japanese])
     }
 
     @Test
