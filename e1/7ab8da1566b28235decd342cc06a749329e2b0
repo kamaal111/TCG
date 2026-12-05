@@ -1,0 +1,75 @@
+server/src/persistence/postgres/collection-transactions.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 78
+server/src/persistence/postgres/collection-export.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 50-51,72-73
+server/src/card-pricing/service.ts
+  s_e27d1662d97ae5::t_698627d6e2377a 765
+  s_e27d1662d97ae5::t_883cfa288e651d 377
+scripts/app-release/setup.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 95-97,108-110,123-125
+pnpm-lock.yaml
+  s_e27d1662d97ae5::t_62ef491c982e19 198-199,394,1339-1340,5134
+server/src/card-pricing/catalog-metadata.ts
+  s_e27d1662d97ae5::t_e231061bb1d40a 60,89
+scripts/build-server-image.ts
+  s_e27d1662d97ae5::t_633efa202ffa75 115
+server/devportal/setup.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 77-79,90-92
+server/src/persistence/sqlite/card-catalog.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 510,518-519
+server/src/cards/schemas/payloads.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 20
+  s_e27d1662d97ae5::t_05388f2533f950 37
+server/src/card-pricing/utils/pricing.ts
+  s_e27d1662d97ae5::t_05388f2533f950 95
+server/src/persistence/postgres/collection-slots.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 134,144
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 695-696,703-704
+server/src/persistence/postgres/cards.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 511,620,639-640,652-653,658,695-696,708-709,1075-1076,1088-1089
+  s_e27d1662d97ae5::t_05388f2533f950 602,712,733,975
+server/src/persistence/postgres/card-tags.ts
+  s_e27d1662d97ae5::t_a6bfa3f152c158 167
+  s_e27d1662d97ae5::t_883cfa288e651d 174-175,187-188
+server/scripts/set-catalog-refresh.ts
+  s_e27d1662d97ae5::t_3f2d9812f21ae9 120
+scripts/git.ts
+  s_e27d1662d97ae5::t_1fdab380542e58 58-59
+server/src/persistence/postgres/card-pricing.ts
+  s_e27d1662d97ae5::t_05388f2533f950 98
+server/src/db/migration-files.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 78
+server/src/persistence/postgres/collections.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 111-112,121-122,229-230,238,241-242,245-246,249-250,309-310,318-319,329,551,683-684,687-688,726-727,735-736,805,846-847,858-859,918-919,930-931,944-945,953-954,979
+server/src/sets/service.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 199-202
+  s_e27d1662d97ae5::t_05388f2533f950 288
+server/src/sets/checklist.ts
+  s_e27d1662d97ae5::t_458507fc13997b 153
+pnpm-workspace.yaml
+  s_e27d1662d97ae5::t_97027a09f6fe86 64
+  s_e27d1662d97ae5::t_b62e962d0b00f6 21
+server/src/card-pricing/languages.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 21
+app/README.md
+  s_e27d1662d97ae5::t_616e4f1bd9d000 34-39
+server/src/cards/policies.ts
+  s_e27d1662d97ae5::t_883cfa288e651d 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e17ab8da1566b28235decd342cc06a749329e2b0",
+  "prompts": {},
+  "sessions": {
+    "s_e27d1662d97ae5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2478b-28be-7950-a8a8-efcf07590b9c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
