@@ -114,12 +114,21 @@ public struct TCGCardsListScreen: View {
     }
 
     private var content: some View {
-        collectionList
-            .collectionPriceStatus(
-                isVisible: binder == nil && model.showsPriceProgress(using: cardCollection)
-                    && cardCollection.displayRefreshError == nil && pricePrivacy?.hidePrices != true,
-                bottomInset: 8
-            )
+        #if os(iOS)
+            collectionList
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if showsPriceStatus {
+                        CollectionPriceStatus().padding(.bottom, 8)
+                    }
+                }
+        #else
+            collectionList.collectionPriceStatus(isVisible: showsPriceStatus, bottomInset: 8)
+        #endif
+    }
+
+    private var showsPriceStatus: Bool {
+        binder == nil && model.showsPriceProgress(using: cardCollection)
+            && cardCollection.displayRefreshError == nil && pricePrivacy?.hidePrices != true
     }
 
     private var collectionList: some View {
