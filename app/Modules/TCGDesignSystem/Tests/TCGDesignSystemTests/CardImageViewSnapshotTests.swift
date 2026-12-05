@@ -1,10 +1,11 @@
 import SnapshotTesting
 import SwiftUI
+import TCGTestUtils
 import Testing
 
 @testable import TCGDesignSystem
 
-@Suite("Card Image View Snapshot Tests")
+@Suite("Card Image View Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct CardImageViewSnapshotTests {
     @Test

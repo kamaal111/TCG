@@ -1,11 +1,12 @@
 import SwiftUI
 import TCGCurrency
 import TCGSnapshotTesting
+import TCGTestUtils
 import Testing
 
 @testable import TCGClient
 
-@Suite("Currency amount snapshots")
+@Suite("Currency amount snapshots", .tags(.snapshot))
 @MainActor
 struct TCGCurrencyAmountSnapshotTests {
     @Test

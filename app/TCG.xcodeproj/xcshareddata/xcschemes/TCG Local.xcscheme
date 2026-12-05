@@ -32,6 +32,12 @@
             reference = "container:TCG.xctestplan"
             default = "YES">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TCG Snapshots macOS.xctestplan">
+         </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TCG Snapshots iOS.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

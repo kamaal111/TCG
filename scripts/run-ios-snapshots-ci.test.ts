@@ -60,7 +60,7 @@ if (process.argv[2] === 'build-snapshots-ios') {
   fs.mkdirSync(products, { recursive: true });
   fs.writeFileSync(process.env.FIXTURE + '/derived-data.txt', derivedData);
   if (process.env.MODE !== 'missing-manifest') {
-    fs.writeFileSync(products + '/TCG_Test Scheme Action_iphonesimulator27.0-arm64.xctestrun', 'fixture');
+    fs.writeFileSync(products + '/TCG_TCG Snapshots iOS_iphonesimulator27.0-arm64.xctestrun', 'fixture');
   }
   if (process.env.MODE === 'ambiguous-manifest') {
     fs.writeFileSync(products + '/TCG_Other_iphonesimulator27.0-arm64.xctestrun', 'fixture');
@@ -394,7 +394,7 @@ describe('iOS snapshot CI supervisor', () => {
     const derivedData = fs.readFileSync(path.join(directory, 'derived-data.txt'), 'utf8');
     expect(path.dirname(derivedData)).toBe(directory);
     expect(fs.readFileSync(path.join(directory, 'test-manifest.txt'), 'utf8')).toBe(
-      path.join(derivedData, 'Build/Products/TCG_Test Scheme Action_iphonesimulator27.0-arm64.xctestrun'),
+      path.join(derivedData, 'Build/Products/TCG_TCG Snapshots iOS_iphonesimulator27.0-arm64.xctestrun'),
     );
   });
 
@@ -474,7 +474,7 @@ describe('iOS snapshot CI supervisor', () => {
     const derivedData = fs.readFileSync(path.join(spacedDirectory, 'derived-data.txt'), 'utf8');
     expect(path.dirname(derivedData)).toBe(spacedDirectory);
     expect(fs.readFileSync(path.join(spacedDirectory, 'test-manifest.txt'), 'utf8')).toBe(
-      path.join(derivedData, 'Build/Products/TCG_Test Scheme Action_iphonesimulator27.0-arm64.xctestrun'),
+      path.join(derivedData, 'Build/Products/TCG_TCG Snapshots iOS_iphonesimulator27.0-arm64.xctestrun'),
     );
   });
 

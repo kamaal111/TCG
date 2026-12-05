@@ -2,13 +2,14 @@ import SwiftUI
 import TCGCurrency
 import TCGDesignSystem
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
 @testable import TCGCards
 @testable import TCGClient
 
-@Suite("Collection Detail Screen Snapshot Tests")
+@Suite("Collection Detail Screen Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct TCGCardDetailScreenSnapshotTests {
     @Test

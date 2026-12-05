@@ -9,6 +9,7 @@ import KamaalLogger
 import SwiftUI
 import TCGCurrency
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
@@ -16,7 +17,7 @@ import Testing
 @testable import TCGClient
 @testable import TCGSettings
 
-@Suite("TCGSettings Screen Snapshot Tests")
+@Suite("TCGSettings Screen Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct TCGSettingsScreenSnapshotTests {
     @Test

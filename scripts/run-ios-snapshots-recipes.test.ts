@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe('iOS snapshot recipes', () => {
   it('runs a built manifest without project or package resolution arguments', () => {
-    const manifest = '/tmp/built tests/TCG_iphonesimulator27.0-arm64.xctestrun';
+    const manifest = '/tmp/built tests/TCG_TCG Snapshots iOS_iphonesimulator27.0-arm64.xctestrun';
     const { result, output } = invoke('test-built-snapshots-ios', manifest);
 
     expect(result.status).toBe(0);
@@ -66,24 +66,8 @@ describe('iOS snapshot recipes', () => {
     expect(args).not.toContain('-project');
     expect(args).not.toContain('-scheme');
     expect(args).not.toContain('-clonedSourcePackagesDirPath');
-    expect(args.filter(argument => argument.startsWith('-only-testing:'))).toEqual([
-      '-only-testing:TCGAppTests/SettingsSheetSnapshotTests',
-      '-only-testing:TCGCardsTests/ScreenSnapshotSettlingTests',
-      '-only-testing:TCGCardsTests/TCGCardsListScreenSnapshotTests',
-      '-only-testing:TCGCardsTests/TCGCollectionsSnapshotTests',
-      '-only-testing:TCGCardsTests/TCGCardFormScreenSnapshotTests',
-      '-only-testing:TCGCardsTests/TCGCurrencyAmountSnapshotTests',
-      '-only-testing:TCGCardsTests/TCGCardDetailScreenSnapshotTests',
-      '-only-testing:TCGCardsTests/TCGCardsImportReviewSnapshotTests',
-      '-only-testing:TCGSearchTests/TCGSearchScreenSnapshotTests',
-      '-only-testing:TCGSetsTests/TCGSetsScreenSnapshotTests',
-      '-only-testing:TCGSettingsTests/TCGSettingsScreenSnapshotTests',
-      '-only-testing:TCGDesignSystemTests/CardImageViewSnapshotTests',
-      '-only-testing:TCGDesignSystemTests/TCGCollectionPaginationScrollTests',
-      '-only-testing:TCGCardsTests/TCGCardsPaginationViewportTests',
-      '-only-testing:TCGSearchTests/TCGSearchPaginationViewportTests',
-      '-only-testing:TCGSetsTests/TCGSetsPaginationViewportTests',
-    ]);
+    expect(args).not.toContain('-testPlan');
+    expect(args.some(argument => argument.startsWith('-only-testing'))).toBe(false);
     expect(args.slice(-5)).toEqual([
       '-resultBundlePath',
       '/tmp/results with spaces.xcresult',
@@ -94,20 +78,24 @@ describe('iOS snapshot recipes', () => {
   });
 
   it.each(['test-snapshots-ios', 'build-snapshots-ios', 'test-built-snapshots-ios'])(
-    'retains project and package arguments for %s without a manifest',
+    'selects the iOS snapshot plan for %s without a manifest',
     recipe => {
       const { result, output } = invoke(recipe, '');
 
       expect(result.status).toBe(0);
-      expect(argumentsFrom(output).slice(0, 6)).toEqual([
+      const args = argumentsFrom(output);
+      expect(args.slice(0, 8)).toEqual([
         '-clonedSourcePackagesDirPath',
         '/tmp/source packages',
         '-project',
         'TCG.xcodeproj',
         '-scheme',
         'TCG',
+        '-testPlan',
+        'TCG Snapshots iOS',
       ]);
-      expect(argumentsFrom(output)).not.toContain('-xctestrun');
+      expect(args).not.toContain('-xctestrun');
+      expect(args.some(argument => argument.startsWith('-only-testing'))).toBe(false);
     },
   );
 });

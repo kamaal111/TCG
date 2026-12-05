@@ -1,13 +1,14 @@
 import SwiftUI
 import TCGDesignSystem
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
 @testable import TCGCards
 @testable import TCGClient
 
-@Suite("TCG Collections Snapshot Tests")
+@Suite("TCG Collections Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct TCGCollectionsSnapshotTests {
     @Test func `Centers the collection loading indicator`() async {

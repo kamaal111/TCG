@@ -3,6 +3,7 @@
     import SwiftUI
     import TCGCurrency
     import TCGSnapshotTesting
+    import TCGTestUtils
     import Testing
     import TCGUtils
 
@@ -10,6 +11,7 @@
     @testable import TCGCards
     @testable import TCGClient
 
+    @Suite(.tags(.snapshotIOSOnly))
     @MainActor
     struct SettingsSheetSnapshotTests {
         @Test

@@ -17,6 +17,7 @@ let package = Package(
         .package(path: "../TCGModels"),
         .package(path: "../TCGClient"),
         .package(path: "../TCGImageLoading"),
+        .package(path: "../TCGUtils"),
     ],
     targets: [
         .target(
@@ -47,6 +48,7 @@ let package = Package(
             dependencies: [
                 "TCGDesignSystem",
                 "TCGScrollTesting",
+                .product(name: "TCGTestUtils", package: "TCGUtils"),
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
             exclude: ["__Snapshots__"],

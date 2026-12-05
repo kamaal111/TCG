@@ -11,13 +11,14 @@ import TCGCurrency
 import TCGDesignSystem
 import TCGModels
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
 @testable import TCGCards
 @testable import TCGClient
 
-@Suite("TCGCards List Screen Snapshot Tests")
+@Suite("TCGCards List Screen Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct TCGCardsListScreenSnapshotTests {
     @Test

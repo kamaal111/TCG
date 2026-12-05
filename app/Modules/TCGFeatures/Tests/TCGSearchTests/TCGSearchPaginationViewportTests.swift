@@ -4,6 +4,7 @@ import KamaalAuth
 import OpenAPIRuntime
 import SwiftUI
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import TCGWishlist
 import Testing
@@ -12,7 +13,7 @@ import Testing
 @testable import TCGSearch
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .tags(.snapshotIOSOnly))
 struct TCGSearchPaginationViewportTests {
     @Test
     func `Search keeps the viewport when the next page arrives`() async throws {

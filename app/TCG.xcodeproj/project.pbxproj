@@ -14,6 +14,8 @@
 		000000000000000000000120 /* Mintomo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mintomo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C2F3432300BDB5B005F8F89 /* TCG.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TCG.entitlements; sourceTree = "<group>"; };
 		2C553C282FF941AD0030B3A0 /* TCG.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TCG.xctestplan; sourceTree = "<group>"; };
+		2C553C292FF941AD0030B3A0 /* TCG Snapshots macOS.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "TCG Snapshots macOS.xctestplan"; sourceTree = "<group>"; };
+		2C553C2A2FF941AD0030B3A0 /* TCG Snapshots iOS.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "TCG Snapshots iOS.xctestplan"; sourceTree = "<group>"; };
 		F00000000000000000000001 /* Configuration/ProjectDebug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/ProjectDebug.xcconfig; sourceTree = "<group>"; };
 		F00000000000000000000002 /* Configuration/ProjectRelease.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/ProjectRelease.xcconfig; sourceTree = "<group>"; };
 		F00000000000000000000003 /* Configuration/Remote.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Remote.xcconfig; sourceTree = "<group>"; };
@@ -52,6 +54,8 @@
 				F00000000000000000000002 /* Configuration/ProjectRelease.xcconfig */,
 				F00000000000000000000003 /* Configuration/Remote.xcconfig */,
 				2C553C282FF941AD0030B3A0 /* TCG.xctestplan */,
+				2C553C292FF941AD0030B3A0 /* TCG Snapshots macOS.xctestplan */,
+				2C553C2A2FF941AD0030B3A0 /* TCG Snapshots iOS.xctestplan */,
 				2CDD18A42FF1860400D5D03D /* Frameworks */,
 				2C61CFCD2FF17F8200B44EDB /* Modules */,
 				000000000000000000000020 /* Products */,
