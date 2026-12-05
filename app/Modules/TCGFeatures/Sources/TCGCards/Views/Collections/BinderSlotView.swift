@@ -18,28 +18,32 @@ struct BinderSlotView: View {
         let slot: BinderSlot?
         let card: CardWithPrice?
         let width: CGFloat
+        let wishlist: WishlistSlotPreview?
+    }
+
+    struct Arrangement {
+        let payload: BinderSlotDragPayload?
+        let interactionSession: BinderInteractionSession
+        let moveSlot: (BinderSlotDragPayload, BinderPosition) -> Bool
     }
 
     let content: Content
+    let arrangement: Arrangement?
     let select: () -> Void
-    var dragPayload: BinderSlotDragPayload?
-    var interactionSession: BinderInteractionSession?
-    var canDrop = false
-    var moveSlot: (BinderSlotDragPayload, BinderPosition) -> Bool = { _, _ in false }
     @State private var isTargeted = false
 
     var body: some View {
         draggableSlot
             .dropDestination(for: BinderSlotDragPayload.self) { items, _ in
-                guard canDrop else { return false }
+                guard let arrangement else { return false }
                 guard items.count == 1, let payload = items.first else { return false }
-                interactionSession?.end()
-                return moveSlot(payload, content.position)
+                arrangement.interactionSession.end()
+                return arrangement.moveSlot(payload, content.position)
             } isTargeted: {
                 isTargeted = $0
             }
             .overlay {
-                if canDrop && isTargeted {
+                if arrangement != nil && isTargeted {
                     Rectangle().strokeBorder(.tint, lineWidth: 3).allowsHitTesting(false)
                 }
             }
@@ -47,10 +51,10 @@ struct BinderSlotView: View {
 
     @ViewBuilder
     private var draggableSlot: some View {
-        if let dragPayload {
+        if let arrangement, let dragPayload = arrangement.payload {
             slotButton.onDrag {
                 guard let data = try? JSONEncoder().encode(dragPayload) else { return NSItemProvider() }
-                interactionSession?.payload = dragPayload
+                arrangement.interactionSession.payload = dragPayload
                 let provider = NSItemProvider()
                 provider.registerDataRepresentation(
                     forTypeIdentifier: BinderSlotDragPayload.contentType.identifier,
@@ -70,36 +74,54 @@ struct BinderSlotView: View {
         Button(action: select) {
             ZStack(alignment: .bottomTrailing) {
                 Rectangle().fill(.background)
-                if let slot = content.slot {
-                    if let card = content.card {
-                        CardImageView(
-                            url: card.imageURL,
-                            size: CGSize(width: content.width, height: height)
-                        )
-                        if card.imageURL == nil {
-                            Text(verbatim: card.card.name).font(.caption).padding(Metrics.badgePadding)
+                if let card = content.card {
+                    CardImageView(url: card.imageURL, size: CGSize(width: content.width, height: height))
+                    if card.imageURL == nil {
+                        Text(verbatim: card.card.name).font(.caption).padding(Metrics.badgePadding)
+                    }
+                    if let quantity = content.slot?.quantity, quantity > 0 {
+                        Text("×\(quantity)")
+                            .font(.caption.bold())
+                            .padding(Metrics.badgePadding)
+                            .background(.regularMaterial, in: Capsule())
+                    }
+                } else if let printing = content.wishlist {
+                    ChecklistCardArtwork(imageURL: printing.imageURL, owned: false)
+                    VStack(alignment: .trailing) {
+                        if printing.imageURL == nil { Text(verbatim: printing.name) }
+                        if let home = printing.ownedIn {
+                            Text("Owned in \(home)", bundle: .module)
+                        } else {
+                            Text("Missing", bundle: .module)
                         }
-                    } else if cards?.isReadOnly == true {
+                    }
+                    .font(.caption)
+                    .padding(Metrics.badgePadding)
+                    .background(.regularMaterial, in: Capsule())
+                } else if let label = content.slot?.label {
+                    Text(verbatim: label)
+                        .font(.caption)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if content.slot?.cardID != nil {
+                    if cards?.isReadOnly == true {
                         Image(systemName: "photo.badge.exclamationmark")
                             .foregroundStyle(.secondary)
                             .accessibilityLabel(Text("Card unavailable offline", bundle: .module))
                     } else {
                         ProgressView()
                     }
-                    Text("×\(slot.quantity)")
-                        .font(.caption.bold())
-                        .padding(Metrics.badgePadding)
-                        .background(
-                            .regularMaterial,
-                            in: Capsule()
-                        )
                 } else {
                     Image(systemName: "plus")
                         .foregroundStyle(.secondary)
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity
-                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let label = content.slot?.label, content.slot?.cardID != nil || content.wishlist != nil {
+                    Text(verbatim: label)
+                        .font(.caption)
+                        .padding(Metrics.badgePadding)
+                        .background(.regularMaterial, in: Capsule())
                 }
             }
             .frame(width: content.width, height: height)
@@ -116,8 +138,10 @@ struct BinderSlotView: View {
         }
         .buttonStyle(.plain)
         .help(helpText)
-        .disabled(content.slot != nil && content.card == nil)
-        .accessibilityValue(Text(verbatim: content.card?.card.name ?? ""))
+        .disabled(content.slot?.cardID != nil && content.card == nil)
+        .accessibilityValue(
+            Text(verbatim: content.card?.card.name ?? content.wishlist?.name ?? content.slot?.label ?? "")
+        )
         .accessibilityLabel(
             Text(
                 "Row \(content.position.row), column \(content.position.column), \(content.slot?.quantity ?? 0) copies",

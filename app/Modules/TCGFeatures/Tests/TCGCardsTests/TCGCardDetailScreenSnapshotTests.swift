@@ -200,7 +200,12 @@ struct TCGCardDetailScreenSnapshotTests {
     @Test
     func `Renders the card collection name after saving a move from All Cards`() async throws {
         let context = await CollectionTestFixtures.loadedContext()
-        try #require(await context.collections.create(name: "Favorites", using: context.cards))
+        try #require(
+            await context.collections.createAndSelect(
+                .init(name: "Favorites", kind: .regular, layout: nil),
+                using: context.cards
+            )
+        )
         let favorites = try #require(context.collections.selected)
         await context.collections.select(.allCards, using: context.cards, loadsList: true)
         let sourceID = PreviewTCGCardsClient.sampleCards[0].id

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { omit } from '@kamaalio/kamaal/objects';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import type { CardImportProgress } from '@tcg/http/progress';
 import {
   anyOf,
+  caseOn,
   cast,
   descNullsLast,
   excluded,
@@ -20,6 +22,7 @@ import { aggregateCardListChoices, cardListChoices, cardListPredicates } from '.
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
 import { PostgresCardTagRepository, selectCardTags } from './card-tags.ts';
 import { placeCardInBinder } from './collection-placement.ts';
+import { PostgresCollectionSlotRepository } from './collection-slots.ts';
 import {
   bumpCollections,
   clearPlacements,
@@ -83,6 +86,7 @@ export class PostgresCardRepository implements CardRepository {
   private readonly db: Database;
   private readonly metadata: PostgresCardMetadataRepository;
   private readonly tagRepository: PostgresCardTagRepository;
+  private readonly slotRepository: PostgresCollectionSlotRepository;
   private readonly identity: AuthenticatedIdentity;
   private readonly diagnostics: RepositoryDiagnostics;
   private readonly config: CardPolicy;
@@ -91,6 +95,7 @@ export class PostgresCardRepository implements CardRepository {
     this.db = db;
     this.metadata = new PostgresCardMetadataRepository(db, identity);
     this.tagRepository = new PostgresCardTagRepository(db, identity);
+    this.slotRepository = new PostgresCollectionSlotRepository(identity);
     this.identity = identity;
     this.diagnostics = diagnostics;
     this.config = config;
@@ -441,7 +446,11 @@ export class PostgresCardRepository implements CardRepository {
    * @param values Card fields and purchases to persist.
    * @returns The created card with its purchases.
    */
-  create(values: UpdateCard, { illustrator, ...identity }: CatalogPrinting): Promise<CardWithPurchases> {
+  create(
+    values: UpdateCard,
+    { illustrator, ...identity }: CatalogPrinting,
+    automaticPlacement?: boolean,
+  ): Promise<CardWithPurchases> {
     if (values.purchases.some(batch => batch.id != null)) {
       throw new CardNotFound();
     }
@@ -466,15 +475,36 @@ export class PostgresCardRepository implements CardRepository {
         .values(values.purchases.map(batch => purchaseBatchFields(createdCard.id, batch)))
         .returning();
 
-      await placeCardInBinder({
-        tx,
-        identity: this.identity,
-        collectionId,
-        cardId: createdCard.id,
-        quantity: values.purchases.reduce((total, purchase) => total + purchase.quantity, 0),
-        maximumPages: this.config.COLLECTION_MAX_PAGES,
-      });
-      await bumpCollections(tx, this.identity, [collectionId]);
+      const quantity = values.purchases.reduce((total, purchase) => total + purchase.quantity, 0);
+
+      const placements = await this.slotRepository.fillWishlistSlots(tx, [
+        {
+          card: createdCard,
+          quantity,
+          explicitHome: automaticPlacement == null ? values.collection_id !== undefined : !automaticPlacement,
+        },
+      ]);
+
+      const home = placements.get(createdCard.id);
+
+      if (home !== undefined) {
+        if (home !== collectionId) {
+          await tx
+            .update(card)
+            .set({ collectionId: home, updatedAt: createdCard.updatedAt })
+            .where(eq(card.id, createdCard.id));
+        }
+      } else {
+        await placeCardInBinder({
+          tx,
+          identity: this.identity,
+          collectionId,
+          cardId: createdCard.id,
+          quantity,
+          maximumPages: this.config.COLLECTION_MAX_PAGES,
+        });
+        await bumpCollections(tx, this.identity, [collectionId]);
+      }
 
       const selection = values.tags ?? [];
 
@@ -482,7 +512,13 @@ export class PostgresCardRepository implements CardRepository {
 
       await this.tagRepository.writeChanges(tx, [{ cardId: createdCard.id, before: [], after: tags }]);
 
-      return { ...createdCard, illustrator, purchaseBatches, tags };
+      return {
+        ...createdCard,
+        collectionId: home === undefined ? collectionId : home,
+        illustrator,
+        purchaseBatches,
+        tags,
+      };
     });
   }
 
@@ -778,6 +814,49 @@ export class PostgresCardRepository implements CardRepository {
             await tx.insert(cardConditionQuantity).values(quantities);
           }
 
+          if (transaction == null) {
+            const placements = await this.slotRepository.fillWishlistSlots(
+              tx,
+              compactMap(candidates, input => {
+                const entry = createdBySource.get(input.id);
+
+                return entry != null
+                  ? {
+                      card: entry,
+                      quantity: input.purchases.reduce((sum, purchase) => sum + purchase.quantity, 0),
+                    }
+                  : undefined;
+              }),
+            );
+
+            const destinations = [...placements].filter(([, home]) => home != null);
+
+            if (destinations.length > 0) {
+              await tx
+                .update(card)
+                .set({
+                  updatedAt: card.updatedAt,
+                  collectionId: caseOn<string>(
+                    card.id,
+                    destinations.map(([id, home]) => ({
+                      when: cast<string>(id, 'uuid'),
+                      result: cast<string>(home, 'uuid'),
+                    })),
+                    card.collectionId,
+                  ),
+                })
+                .where(
+                  and(
+                    eq(card.userId, this.userId),
+                    inArray(
+                      card.id,
+                      destinations.map(([id]) => id),
+                    ),
+                  ),
+                );
+            }
+          }
+
           importedCount += created.length;
           updatedCount += batchUpdatedCount;
           skippedCount += batchSkippedCount;
@@ -866,9 +945,10 @@ export class PostgresCardRepository implements CardRepository {
           ? ownedCard.collectionId
           : await collectionMembership(tx, this.identity, values.collection_id);
 
+      const referencedCollections = await this.slotRepository.collectionsReferencingCards(tx, [cardId]);
+
       if (collectionId !== ownedCard.collectionId) {
         await clearPlacements(tx, this.identity, [cardId]);
-        await bumpCollections(tx, this.identity, [ownedCard.collectionId]);
       }
 
       const previousBatches = await tx.select().from(cardPurchaseBatch).where(eq(cardPurchaseBatch.cardId, cardId));
@@ -933,7 +1013,11 @@ export class PostgresCardRepository implements CardRepository {
         });
       }
 
-      await bumpCollections(tx, this.identity, [collectionId]);
+      await bumpCollections(tx, this.identity, [
+        ownedCard.collectionId,
+        collectionId,
+        ...referencedCollections.map(reference => reference.id),
+      ]);
 
       if (values.tags !== undefined) {
         await this.tagRepository.writeChanges(tx, [{ cardId, before: previousTags, after: tags }]);
@@ -1120,11 +1204,13 @@ export class PostgresCardRepository implements CardRepository {
         .from(card)
         .where(and(inArray(card.id, ids), eq(card.userId, this.userId)));
 
-      await bumpCollections(
-        tx,
-        this.identity,
-        owned.map(c => c.collectionId),
-      );
+      const ownedIds = owned.map(entry => entry.id);
+      const references = await this.slotRepository.collectionsReferencingCards(tx, ownedIds);
+      await clearPlacements(tx, this.identity, ownedIds);
+      await bumpCollections(tx, this.identity, [
+        ...owned.map(c => c.collectionId),
+        ...references.map(entry => entry.id),
+      ]);
 
       return tx
         .delete(card)

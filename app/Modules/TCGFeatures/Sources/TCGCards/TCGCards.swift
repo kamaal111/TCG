@@ -887,12 +887,12 @@ public final class TCGCards {
                 ]
             )
         case .failure(let error):
-            let reason: String
-            switch error {
-            case .validation: reason = "validation"
-            case .notFound: reason = "not_found"
-            case .serverUnavailable: reason = "unavailable"
-            }
+            let reason: String =
+                switch error {
+                case .validation: "validation"
+                case .notFound: "not_found"
+                case .serverUnavailable: "unavailable"
+                }
             logger.warning(
                 "cards.mutation.failed",
                 fields: [

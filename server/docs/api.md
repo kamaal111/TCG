@@ -296,35 +296,30 @@ of logs.
 
 ## Collections and complete backups
 
-Authenticated `/app-api/collections` operations create, list, and manage owned
-collections. Listing returns summaries without binder pages or slots.
-`GET /app-api/collections/{collectionId}` retrieves one selected layout, and
-page-card reads query only that page. Layout and page reads use read-only
-snapshots without the account write lock. Listing creates Unfiled only when it
-is missing. Binder/List selection is local UI state and is
-absent from the database, API payloads, and backups.
+Authenticated `/app-api/collections` operations manage regular collections and
+fixed displays. Collection summaries include the kind and revision. Unfiled is
+the system regular collection and is represented by null card membership.
 
-Unfiled is an immutable system collection; null card membership
-means Unfiled. Existing unfiltered card-list and CSV operations remain compatible.
+`GET /app-api/collections/{collectionId}?include_layout=false` returns the page
+directory without slots. The page route returns only that page's slots, distinct
+owned cards, and compact Wishlist previews. Structural editing can fetch the full
+layout. `PUT /app-api/collections/{collectionId}/pages/{pageId}/slot` replaces
+one position using the current collection revision. A stale revision or insufficient
+binder copies returns HTTP 409. Inaccessible resources return HTTP 404.
 
-Card, purchase, collection, and binder-page identities are UUIDs. Requests accept
-either UUID letter case and normalize it before matching identities. PostgreSQL
-stores UUID-backed identities in native UUID columns.
+Binder slots allocate copies. Display slots use quantity zero and can reference
+owned cards from any home collection on the account. Displays have one explicit
+page, with half-column positions to center cards. A slot can also have a label or
+hold a Wishlist printing. Acquisition and newly created CSV entries fill all
+matching display slots and select one regular slot. An explicit home selection
+takes precedence over the oldest waiting slot. Removing a Wishlist item clears
+its waiting references and preserves positions, labels, and fulfilled slots.
 
-Binder layouts store integer `columns` and `rows` from 1 through 20, ordered pages, and
-occupied slots identified by one-based `row` and `column`. Empty pages are real
-records and missing slot records mean empty positions. Each slot references an
-owned card entry and quantity; aggregate allocations cannot exceed purchases.
-Layout updates require the current `revision`; HTTP 409 signals stale state or
-insufficient copies. Inaccessible resources return HTTP 404.
-
-`POST /app-api/collections/export` accepts optional `collection_ids` (omit for
-all collections) and returns a version-1 JSON backup. The file includes card
-purchases and collection membership alongside complete layouts.
-`POST /app-api/collections/import-preview` validates it and reports planned
-changes without importing. `POST /app-api/collections/import` merges it atomically,
-resolves source identities within the authenticated account, maps Unfiled to that
-account's system collection, and preserves unrelated cards and collections.
+Collection export and restore use version 1 JSON. A selected display export
+includes its referenced owned cards, regular home dependencies, and referenced
+Wishlist printings. Restore merges within the authenticated account and preserves
+the home of any already-owned dependency entry. Regular collection layouts and
+purchase history remain part of the backup.
 
 ### Illustrator metadata and search
 

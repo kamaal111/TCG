@@ -37,7 +37,7 @@ struct TCGCardsPaginationViewportTests {
         await model.load(using: cards, collections: context.collections)
         try #require(model.availableCards.count == 36)
 
-        let screen = NavigationStack { BinderSlotEditor(model: model, collections: context.collections) }
+        let screen = NavigationStack { BinderSlotEditor(model: model, collections: context.collections, onSaved: {}) }
             .environment(cards)
         try await assertPaginationPreservesViewport(screen, gate: transport.gate) { model.availableCards.count == 72 }
     }

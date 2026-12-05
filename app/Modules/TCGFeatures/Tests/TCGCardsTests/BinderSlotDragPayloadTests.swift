@@ -20,9 +20,29 @@ struct BinderSlotDragPayloadTests {
         missing.pages = []
         #expect(!payload.matches(missing))
         var changed = collection()
-        changed.pages[0].slots = [.init(row: 1, column: 1, cardID: CardsTestIDs.splitCard, quantity: 2)]
+        changed.pages[0].slots = [
+            .init(
+                row: 1,
+                column: 1,
+                cardID: CardsTestIDs.splitCard,
+                quantity: 2,
+                id: nil,
+                label: nil,
+                wishlistPrintingKey: nil
+            )
+        ]
         #expect(!payload.matches(changed))
-        changed.pages[0].slots = [.init(row: 1, column: 1, cardID: CardsTestIDs.overflowCard, quantity: 3)]
+        changed.pages[0].slots = [
+            .init(
+                row: 1,
+                column: 1,
+                cardID: CardsTestIDs.overflowCard,
+                quantity: 3,
+                id: nil,
+                label: nil,
+                wishlistPrintingKey: nil
+            )
+        ]
         #expect(!payload.matches(changed))
         let foreign = BinderSlotDragPayload(
             collectionID: CardsTestIDs.third,
@@ -41,7 +61,17 @@ struct BinderSlotDragPayloadTests {
             pages: [
                 .init(
                     id: CardsTestIDs.secondary,
-                    slots: [.init(row: 1, column: 1, cardID: CardsTestIDs.splitCard, quantity: 3)]
+                    slots: [
+                        .init(
+                            row: 1,
+                            column: 1,
+                            cardID: CardsTestIDs.splitCard,
+                            quantity: 3,
+                            id: nil,
+                            label: nil,
+                            wishlistPrintingKey: nil
+                        )
+                    ]
                 )
             ]
         )

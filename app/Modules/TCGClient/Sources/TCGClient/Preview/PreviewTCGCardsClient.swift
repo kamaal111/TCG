@@ -15,13 +15,13 @@ struct PreviewTCGCardsClient: TCGCardsClient {
 
     init(outcome: PreviewTCGCardsOutcome) {
         self.outcome = outcome
-        let cards: [Card]
-        switch outcome {
-        case .success(let success): cards = success
-        case .successWithPrices(let success): cards = success.map(\.card)
-        case .empty, .serverUnavailable: cards = []
-        case .validationErrors, .notFound: cards = Self.sampleCards
-        }
+        let cards: [Card] =
+            switch outcome {
+            case .success(let success): success
+            case .successWithPrices(let success): success.map(\.card)
+            case .empty, .serverUnavailable: []
+            case .validationErrors, .notFound: Self.sampleCards
+            }
         state = PreviewTCGCardsState(cards: cards)
     }
 

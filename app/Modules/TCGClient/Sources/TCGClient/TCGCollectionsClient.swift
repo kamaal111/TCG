@@ -44,9 +44,12 @@ public enum CollectionsError: LocalizedError, Equatable, Sendable {
 public protocol TCGCollectionsClient: Sendable {
     func list() async -> Result<[CardCollectionSummary], CollectionsError>
 
-    func get(id: UUID) async -> Result<CardBinderCollection, CollectionsError>
+    func get(id: UUID, includeLayout: Bool) async -> Result<CollectionRead, CollectionsError>
 
-    func create(name: String) async -> Result<CardBinderCollection, CollectionsError>
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot) async
+        -> Result<CardBinderCollection, CollectionsError>
+
+    func create(_ payload: CreateCollectionPayload) async -> Result<CardBinderCollection, CollectionsError>
 
     func update(_ collection: CardBinderCollection) async -> Result<CardBinderCollection, CollectionsError>
 
@@ -143,16 +146,19 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
         }
     }
 
-    func get(id: UUID) async -> Result<CardBinderCollection, CollectionsError> {
+    func get(id: UUID, includeLayout: Bool) async -> Result<CollectionRead, CollectionsError> {
         let output: Operations.GetAppApiCollectionsCollectionId.Output
         do {
-            output = try await client.getAppApiCollectionsCollectionId(path: .init(collectionId: UUIDCoding.encode(id)))
+            output = try await client.getAppApiCollectionsCollectionId(
+                path: .init(collectionId: UUIDCoding.encode(id)),
+                query: .init(includeLayout: includeLayout ? nil : ._false)
+            )
         } catch { return .failure(.unavailable) }
 
         switch output {
         case .ok(let response):
             do {
-                return CollectionMapper.makeCollection(try response.body.json)
+                return CollectionMapper.makeCollectionRead(try response.body.json)
                     .mapError { _ in .unavailable }
             } catch {
                 return .failure(.unavailable)
@@ -173,10 +179,10 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
         }
     }
 
-    func create(name: String) async -> Result<CardBinderCollection, CollectionsError> {
+    func create(_ payload: CreateCollectionPayload) async -> Result<CardBinderCollection, CollectionsError> {
         let output: Operations.PostAppApiCollections.Output
         do {
-            output = try await client.postAppApiCollections(body: .json(.init(name: name)))
+            output = try await client.postAppApiCollections(body: .json(CollectionMapper.makeCreateCollection(payload)))
         } catch { return .failure(.unavailable) }
 
         switch output {
@@ -208,8 +214,8 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
                 path: .init(collectionId: UUIDCoding.encode(collection.id)),
                 body: .json(
                     .init(
-                        value1: .init(name: collection.name),
-                        value2: .init(revision: collection.revision)
+                        name: collection.name,
+                        revision: collection.revision
                     )
                 )
             )
@@ -260,6 +266,35 @@ struct TCGCollectionsClientImpl: TCGCollectionsClient {
             } catch {
                 return .failure(.unavailable)
             }
+        case .badRequest(let response):
+            return .failure(.validation(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
+        case .unauthorized: return .failure(.unauthorized)
+        case .notFound: return .failure(.notFound)
+        case .conflict: return .failure(.conflict)
+        case .contentTooLarge: return .failure(.requestTooLarge)
+        case .requestTimeout: return .failure(.timedOut)
+        case .tooManyRequests: return .failure(.busy)
+        case .serviceUnavailable(let response):
+            return .failure(Self.serviceError(code: (try? response.body.json)?.code))
+        case .internalServerError, .undocumented: return .failure(.unavailable)
+        }
+    }
+
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot) async
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        let output: Operations.PutAppApiCollectionsCollectionIdPagesPageIdSlot.Output
+        do {
+            output = try await client.putAppApiCollectionsCollectionIdPagesPageIdSlot(
+                path: .init(collectionId: UUIDCoding.encode(collectionID), pageId: UUIDCoding.encode(pageID)),
+                body: .json(.init(revision: revision, slot: CollectionMapper.makeGeneratedSlot(slot)))
+            )
+        } catch { return .failure(.unavailable) }
+
+        switch output {
+        case .ok(let response):
+            guard let body = try? response.body.json else { return .failure(.unavailable) }
+            return CollectionMapper.makeCollection(body).mapError { _ in .unavailable }
         case .badRequest(let response):
             return .failure(.validation(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))
         case .unauthorized: return .failure(.unauthorized)

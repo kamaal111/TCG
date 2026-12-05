@@ -2,8 +2,8 @@ import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
-import { serializeOwnedCardDetails } from '../../cards/utils/cards.ts';
 import type { HonoEnvironment } from '../../context.ts';
+import { serializeCollectionPage } from '../page-cards.ts';
 import type { CollectionRouteDependencies } from '../route-dependencies.ts';
 import { PageParamsSchema } from '../schemas/params.ts';
 import { BinderPageCardsSchema } from '../schemas/responses.ts';
@@ -33,9 +33,8 @@ export function createGetPageRoute({ common, errors }: CollectionRouteDependenci
     handler: async c => {
       const { collectionId, pageId } = c.req.valid('param');
       const result = await c.get('collectionRepository').page(collectionId, pageId);
-      const cards = await serializeOwnedCardDetails(c, result.cards);
 
-      return c.json({ cards }, { status: CONTENTFUL_STATUS_CODES.OK });
+      return c.json(await serializeCollectionPage(c, result), { status: CONTENTFUL_STATUS_CODES.OK });
     },
   });
 }

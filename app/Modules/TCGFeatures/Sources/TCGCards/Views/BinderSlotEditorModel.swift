@@ -61,8 +61,8 @@ final class BinderSlotEditorModel {
     init(collection: CardBinderCollection, position: BinderPosition, card: CardWithPrice?) {
         self.collection = collection
         self.position = position
-        screen = existing == nil ? .collectionCards : .contents
-        quantity = existing?.quantity ?? 1
+        screen = existing?.cardID == nil ? .collectionCards : .contents
+        quantity = max(existing?.quantity ?? 0, 1)
         selectedCard = card?.card.id == existing?.cardID ? card : nil
         isLoading = selectedCard == nil
     }
@@ -201,8 +201,8 @@ final class BinderSlotEditorModel {
         collection = latest
         selectedCard = nil
         moveFromUnfiledCardID = nil
-        quantity = existing?.quantity ?? 1
-        screen = existing == nil ? .collectionCards : .contents
+        quantity = max(existing?.quantity ?? 0, 1)
+        screen = existing?.cardID == nil ? .collectionCards : .contents
         needsReload = false
         await load(using: cards, collections: collections)
     }
@@ -215,18 +215,24 @@ final class BinderSlotEditorModel {
         isSaving = true
         defer { isSaving = false }
         error = nil
-        var updated = collection
-        updated.pages[index].slots.removeAll { $0.row == position.row && $0.column == position.column }
-        if !clear, let selectedCard {
-            updated.pages[index].slots.append(
-                .init(row: position.row, column: position.column, cardID: selectedCard.card.id, quantity: quantity)
-            )
-        }
-        let payload = SaveBinderLayoutPayload(
-            collection: updated,
-            moveFromUnfiledCardID: clear ? nil : moveFromUnfiledCardID
+        let replacement = BinderSlot(
+            row: position.row,
+            column: position.column,
+            cardID: clear ? nil : selectedCard?.card.id,
+            quantity: clear ? 0 : quantity,
+            id: existing?.id,
+            label: existing?.label,
+            wishlistPrintingKey: nil
         )
-        if await collections.save(payload, using: cards) { return true }
+        if let moveFromUnfiledCardID, !clear {
+            var updated = collection
+            updated.pages[index].slots.removeAll { $0.row == position.row && $0.column == position.column }
+            updated.pages[index].slots.append(replacement)
+            let payload = SaveBinderLayoutPayload(collection: updated, moveFromUnfiledCardID: moveFromUnfiledCardID)
+            if await collections.save(payload, using: cards) { return true }
+        } else if await collections.saveSlot(replacement, at: position, in: collection, using: cards) {
+            return true
+        }
         error = collections.error?.localizedDescription
         needsReload = collections.error == .conflict || collections.error == .notFound
         return false

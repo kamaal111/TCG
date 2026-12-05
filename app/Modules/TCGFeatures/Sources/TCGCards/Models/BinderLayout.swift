@@ -54,22 +54,12 @@ enum BinderLayout {
             }
             if pageID == destination.pageID {
                 updated.pages[index].slots.append(
-                    BinderSlot(
-                        row: destination.row,
-                        column: destination.column,
-                        cardID: moved.cardID,
-                        quantity: moved.quantity
-                    )
+                    moved.placed(row: destination.row, column: destination.column)
                 )
             }
             if pageID == source.pageID, let displaced {
                 updated.pages[index].slots.append(
-                    BinderSlot(
-                        row: source.row,
-                        column: source.column,
-                        cardID: displaced.cardID,
-                        quantity: displaced.quantity
-                    )
+                    displaced.placed(row: source.row, column: source.column)
                 )
             }
         }
@@ -105,12 +95,7 @@ enum BinderLayout {
             for overflow in moved.chunked(capacity) {
                 let slots = overflow.enumerated()
                     .map { index, slot in
-                        BinderSlot(
-                            row: index / columns + 1,
-                            column: index % columns + 1,
-                            cardID: slot.cardID,
-                            quantity: slot.quantity
-                        )
+                        slot.placed(row: index / columns + 1, column: index % columns + 1)
                     }
                 updated.pages.append(BinderPage(id: UUID(), slots: slots))
             }

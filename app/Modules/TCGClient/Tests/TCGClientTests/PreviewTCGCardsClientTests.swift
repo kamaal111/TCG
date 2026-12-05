@@ -23,7 +23,8 @@ struct PreviewTCGCardsClientTests {
             tags: [.new(draft)]
         )
         let printingID = previewCreatePayload.pricedCardID
-        let card = try await client.cards.create(with: .init(pricedCardID: printingID, ownership: ownership)).get().card
+        let payload = CreateCardPayload(pricedCardID: printingID, ownership: ownership, automaticPlacement: nil)
+        let card = try await client.cards.create(with: payload).get().card
         let tag = try #require(card.tags.first)
         let imported = try await client.cards.importCards(.init(cards: [.init(card: card, pricedCardID: printingID)]))
             .get()
@@ -321,7 +322,8 @@ struct PreviewTCGCardsClientTests {
 
 private let previewCreatePayload = CreateCardPayload(
     pricedCardID: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)),
-    ownership: previewPayload
+    ownership: previewPayload,
+    automaticPlacement: nil
 )
 
 private let previewPayload = UpdateCardPayload(

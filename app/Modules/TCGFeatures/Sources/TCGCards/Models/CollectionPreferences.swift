@@ -18,11 +18,11 @@ struct CollectionPreferences {
     }
 
     func saveDestination(_ destination: CollectionDestination, account: String) {
-        let value: String
-        switch destination {
-        case .system(let id): value = "system:\(id.rawValue)"
-        case .named(let id): value = "named:\(id.uuidString)"
-        }
+        let value: String =
+            switch destination {
+            case .system(let id): "system:\(id.rawValue)"
+            case .named(let id): "named:\(id.uuidString)"
+            }
         defaults?.set(value, forKey: destinationKey(account: account))
     }
 

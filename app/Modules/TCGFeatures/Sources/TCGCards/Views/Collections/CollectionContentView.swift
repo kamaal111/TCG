@@ -58,18 +58,28 @@ struct CollectionContentView: View {
     private var collectionContent: some View {
         Group {
             if let selected = collections.selected {
-                TCGCardsListScreen(
-                    model: TCGCardsListScreenModel(preferences: cards.isReadOnly ? nil : .standard),
-                    hidesScrollBackground: true,
-                    binder: collections.view(for: selected.id) == .binder ? selected : nil,
-                    extraControls: CollectionListControls(
+                switch selected.kind.layoutStyle {
+                case .display:
+                    CollectionDisplayScreen(
                         collection: selected,
                         collections: collections,
-                        isEditing: isEditing,
                         editLayout: actions.editLayout
                     )
-                )
-                .id(selected.id)
+                    .id(selected.id)
+                case .binder:
+                    TCGCardsListScreen(
+                        model: TCGCardsListScreenModel(preferences: cards.isReadOnly ? nil : .standard),
+                        hidesScrollBackground: true,
+                        binder: collections.view(for: selected.id) == .binder ? selected : nil,
+                        extraControls: CollectionListControls(
+                            collection: selected,
+                            collections: collections,
+                            isEditing: isEditing,
+                            editLayout: actions.editLayout
+                        )
+                    )
+                    .id(selected.id)
+                }
             } else if cards.isReadOnly, let summary = collections.selectedSummary {
                 if collections.hasSavedCards(in: summary) {
                     TCGCardsListScreen(
@@ -93,24 +103,6 @@ struct CollectionContentView: View {
                     hidesScrollBackground: false
                 )
             }
-        }
-    }
-}
-
-struct CollectionListControls: View {
-    let collection: CardBinderCollection
-    let collections: TCGCollections
-    let isEditing: Bool
-    let editLayout: () -> Void
-
-    var body: some View {
-        CollectionViewPicker(collection: collection, collections: collections)
-            .padding(.horizontal)
-            .padding(.top)
-        if isEditing {
-            CollectionEditingControls(editLayout: editLayout)
-                .padding(.horizontal)
-                .padding(.top)
         }
     }
 }

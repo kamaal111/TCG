@@ -9,6 +9,7 @@ import { validCardPayload, createTestCard } from '../../cards/tests/utils.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { binderPage, card, cardCollection, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
+import { COLLECTION_KIND_MAP } from '../kinds.ts';
 import { BackupSchema, CollectionsSchema } from '../schemas/responses.ts';
 
 const EMPTY_BACKUP = { version: 1, collections: [], cards: [] };
@@ -273,6 +274,7 @@ for (const policy of [
             id: crypto.randomUUID(),
             name: 'Slow',
             is_unfiled: false,
+            kind: COLLECTION_KIND_MAP.REGULAR,
             revision: 0,
             columns: 1,
             rows: 4,

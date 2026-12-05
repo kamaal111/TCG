@@ -324,7 +324,8 @@ struct TCGCardFormScreenModelTests {
             .create(
                 with: .init(
                     pricedCardID: CardsTestIDs.addPrintingID,
-                    ownership: model.values.payload(includesTags: false)
+                    ownership: model.values.payload(includesTags: false),
+                    automaticPlacement: nil
                 )
             )
             .get()

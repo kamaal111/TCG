@@ -53,6 +53,11 @@ const SelectedPrintingSchema = UuidSchema.meta({ description: 'UUID of the selec
 
 export const CreateCardSchema = CardOwnershipSchema.extend({
   priced_card_id: SelectedPrintingSchema,
+  automatic_placement: z.boolean().optional().meta({
+    description:
+      'Allow a matching Wishlist slot to choose the owning collection. Use false to keep the specified home. On omission, an explicitly supplied collection_id is kept.',
+    example: true,
+  }),
 })
   .superRefine(validatePurchases)
   .meta({
@@ -61,6 +66,7 @@ export const CreateCardSchema = CardOwnershipSchema.extend({
     description: 'Create an owned card from the selected catalog printing',
     example: {
       priced_card_id: '550e8400-e29b-41d4-a716-446655440000',
+      automatic_placement: true,
       notes: 'Alternate art',
       purchases: [{ condition: 'near_mint', quantity: 2, purchase_price: null, currency: null }],
     },

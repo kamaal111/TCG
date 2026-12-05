@@ -40,7 +40,19 @@ struct BinderSlotEditorModelTests {
         model.quantity = 1
         #expect(await model.save(clear: false, using: context.cards, collections: context.collections))
         let result = try #require(context.collections.selected)
-        #expect(result.pages.first?.slots == [.init(row: 1, column: 2, cardID: selected.card.id, quantity: 1)])
+        #expect(
+            result.pages.first?.slots == [
+                .init(
+                    row: 1,
+                    column: 2,
+                    cardID: selected.card.id,
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
+                )
+            ]
+        )
         #expect(context.cards.cards.first?.card.collectionID == result.id)
         await model.showCards(unfiled: true, using: context.cards, collections: context.collections)
         #expect(!model.availableCards.contains { $0.card.id == selected.card.id })
@@ -51,7 +63,20 @@ struct BinderSlotEditorModelTests {
         let card = try #require(context.cards.cards.first)
         var collection = try #require(context.collections.selected)
         collection.pages = [
-            .init(id: CardsTestIDs.secondary, slots: [.init(row: 1, column: 1, cardID: card.card.id, quantity: 2)])
+            .init(
+                id: CardsTestIDs.secondary,
+                slots: [
+                    .init(
+                        row: 1,
+                        column: 1,
+                        cardID: card.card.id,
+                        quantity: 2,
+                        id: nil,
+                        label: nil,
+                        wishlistPrintingKey: nil
+                    )
+                ]
+            )
         ]
         let model = BinderSlotEditorModel(
             collection: collection,
@@ -115,7 +140,7 @@ struct BinderSlotEditorModelTests {
         let cards = TCGCards(client: client)
         let collections = TCGCollections(client: client, defaults: nil)
         await collections.reload(using: cards, force: true, loadsList: true)
-        #expect(await collections.create(name: "Favorites", using: cards))
+        #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let collection = try #require(collections.selected)
         var values = CardFormValues(card: entries[0])
         values.collectionID = collection.id

@@ -15,7 +15,11 @@ struct OfflineCollectionSnapshot: Codable, Sendable {
 
     var grantIdentity: String { "\(owner)|\(accountID)" }
 
-    var imageURLs: [URL] { cards.compactMap { $0.imageURL } }
+    var wishlistImageURLs: [URL] {
+        collections.flatMap { $0.wishlistPreviews?.compactMap(\.imageURL) ?? [] }
+    }
+
+    var imageURLs: [URL] { cards.compactMap(\.imageURL) + wishlistImageURLs }
 
     var imageKeys: Set<String> { Set(imageURLs.compactMap(OfflineCollectionStore.imageKey)) }
 }
@@ -72,10 +76,16 @@ struct OfflineCollectionStore {
     }
 
     func missingImageCount(for snapshot: OfflineCollectionSnapshot) -> Int {
-        snapshot.cards.count { card in
+        let missingOwned = snapshot.cards.count { card in
             guard let url = card.imageURL, let key = Self.imageKey(url) else { return true }
             return !hasImage(key)
         }
+        let wishlistOnly = Set(snapshot.wishlistImageURLs).subtracting(snapshot.cards.compactMap(\.imageURL))
+        return missingOwned
+            + wishlistOnly.count { url in
+                guard let key = Self.imageKey(url) else { return true }
+                return !hasImage(key)
+            }
     }
 
     func imagesToDownload(_ urls: [URL], excluding unavailable: Set<String>) -> [String: URL] {

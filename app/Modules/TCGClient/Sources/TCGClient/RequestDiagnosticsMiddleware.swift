@@ -68,13 +68,13 @@ struct RequestDiagnosticsMiddleware: ClientMiddleware {
             let cause = (error as? ClientError)?.underlyingError ?? error
             let code = (cause as? URLError)?.code
             let cancelled = Task.isCancelled || cause is CancellationError || code == .cancelled
-            let reason: String
-            switch code {
-            case .notConnectedToInternet: reason = "offline"
-            case .timedOut: reason = "timeout"
-            case .networkConnectionLost: reason = "connection_lost"
-            default: reason = "transport_failed"
-            }
+            let reason: String =
+                switch code {
+                case .notConnectedToInternet: "offline"
+                case .timedOut: "timeout"
+                case .networkConnectionLost: "connection_lost"
+                default: "transport_failed"
+                }
             let fields =
                 context + [
                     .init("reason", cancelled ? "cancelled" : reason, privacy: .public),

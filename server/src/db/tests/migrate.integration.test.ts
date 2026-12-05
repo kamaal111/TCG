@@ -4,6 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 import { migrationFixture, repositoryMigrationFixture } from './migration-fixture.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
 import { createTestDatabase } from '../../tests/utils.ts';
 import { migrateDatabase } from '../migrate.ts';
 import { readMigrationCatalog, squashMigrations } from '../migration-files.ts';
@@ -213,7 +214,7 @@ test('preserves real users, cards, collections, binder slots, quantities and pur
       VALUES ('22222222-2222-4222-8222-222222222222', 'mint', 2, 12.345678, 'EUR');
     INSERT INTO binder_page (id, collection_id, position)
       VALUES ('33333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 1);
-    INSERT INTO binder_slot (page_id, card_id, "row", "column", quantity)
+    INSERT INTO collection_slot (page_id, card_id, "row", "column", quantity)
       VALUES ('33333333-3333-4333-8333-333333333333', '22222222-2222-4222-8222-222222222222', 1, 1, 2);
   `);
 
@@ -225,7 +226,7 @@ test('preserves real users, cards, collections, binder slots, quantities and pur
       database.db.$client.query('SELECT to_jsonb(t) AS record, tableoid FROM card_condition_quantity t ORDER BY id'),
       database.db.$client.query('SELECT to_jsonb(t) AS record, tableoid FROM card_purchase_batch t ORDER BY id'),
       database.db.$client.query('SELECT to_jsonb(t) AS record, tableoid FROM binder_page t ORDER BY id'),
-      database.db.$client.query('SELECT to_jsonb(t) AS record, tableoid FROM binder_slot t ORDER BY id'),
+      database.db.$client.query('SELECT to_jsonb(t) AS record, tableoid FROM collection_slot t ORDER BY id'),
     ]).then(results => results.map(result => result.rows));
   };
 
@@ -248,4 +249,52 @@ test('preserves real users, cards, collections, binder slots, quantities and pur
 
   expect((await fresh.db.$client.query(columns)).rows).toEqual((await database.db.$client.query(columns)).rows);
   expect((await fresh.db.$client.query(constraints)).rows).toEqual((await database.db.$client.query(constraints)).rows);
+});
+
+test('upgrades a populated binder slot in place', async t => {
+  const { root, folder } = await repositoryMigrationFixture(t);
+  const catalog = await readMigrationCatalog(folder);
+  const migration = catalog.active.find(entry => entry.name.endsWith('_collection_slots'));
+  expect(migration).toBeDefined();
+  const before = path.join(root, 'before-collection-slots');
+  await fs.mkdir(before);
+
+  for (const entry of catalog.active) {
+    if (entry.name === migration?.name) {
+      break;
+    }
+
+    await fs.cp(path.join(folder, entry.name), path.join(before, entry.name), { recursive: true });
+  }
+
+  const database = await createTestDatabase(before);
+  t.onTestFinished(database.cleanup);
+  await database.db.$client.query(`
+    INSERT INTO "user" (id, name, email) VALUES ('before-slots', 'Collector', 'before-slots@example.com');
+    INSERT INTO card_collection (id, user_id, name) VALUES ('11111111-1111-4111-8111-111111111111', 'before-slots', 'Favorites');
+    INSERT INTO card (id, user_id, collection_id, game, name, set_name, card_number)
+      VALUES ('22222222-2222-4222-8222-222222222222', 'before-slots', '11111111-1111-4111-8111-111111111111', 'pokemon', 'Pikachu', 'Base Set', '58');
+    INSERT INTO card_purchase_batch (card_id, condition, quantity)
+      VALUES ('22222222-2222-4222-8222-222222222222', 'mint', 2);
+    INSERT INTO binder_page (id, collection_id, position)
+      VALUES ('33333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 0);
+    INSERT INTO binder_slot (id, page_id, card_id, "row", "column", quantity)
+      VALUES ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', '22222222-2222-4222-8222-222222222222', 1, 2, 2);
+  `);
+
+  const previous = await database.db.$client.query(
+    'SELECT tableoid, id, card_id, "row", "column", quantity FROM binder_slot',
+  );
+
+  await migrateDatabase({ folder, connectionString: database.connectionString });
+
+  const result = await database.db.$client.query(
+    'SELECT tableoid, id, card_id, "row", "column", quantity FROM collection_slot',
+  );
+
+  expect(result.rows).toEqual(previous.rows);
+  expect((await database.db.$client.query('SELECT kind FROM card_collection')).rows).toEqual([
+    { kind: COLLECTION_KIND_MAP.REGULAR },
+  ]);
+  expect((await database.db.$client.query('SELECT quantity FROM card_purchase_batch')).rows).toEqual([{ quantity: 2 }]);
 });

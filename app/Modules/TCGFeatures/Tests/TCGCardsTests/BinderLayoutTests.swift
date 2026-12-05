@@ -14,25 +14,37 @@ struct BinderLayoutTests {
                     row: 1,
                     column: 1,
                     cardID: CardsTestIDs.splitCard,
-                    quantity: 3
+                    quantity: 3,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
                 .init(
                     row: 1,
                     column: 2,
                     cardID: CardsTestIDs.overflowCard,
-                    quantity: 1
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
                 .init(
                     row: 2,
                     column: 1,
                     cardID: CardsTestIDs.splitCard,
-                    quantity: 1
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
                 .init(
                     row: 3,
                     column: 3,
                     cardID: CardsTestIDs.secondOverflowCard,
-                    quantity: 1
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
             ]
         )
@@ -59,13 +71,19 @@ struct BinderLayoutTests {
                     row: 1,
                     column: 1,
                     cardID: CardsTestIDs.overflowCard,
-                    quantity: 1
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
                 .init(
                     row: 2,
                     column: 1,
                     cardID: CardsTestIDs.secondOverflowCard,
-                    quantity: 1
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 ),
             ]
         )
@@ -88,7 +106,10 @@ struct BinderLayoutTests {
                     row: 2,
                     column: 2,
                     cardID: CardsTestIDs.splitCard,
-                    quantity: 3
+                    quantity: 3,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
                 )
             ]
         )
@@ -150,7 +171,15 @@ struct BinderLayoutTests {
                 BinderPage(
                     id: CardsTestIDs.secondary,
                     slots: [
-                        .init(row: 3, column: 3, cardID: CardsTestIDs.splitCard, quantity: 3)
+                        .init(
+                            row: 3,
+                            column: 3,
+                            cardID: CardsTestIDs.splitCard,
+                            quantity: 3,
+                            id: nil,
+                            label: nil,
+                            wishlistPrintingKey: nil
+                        )
                     ]
                 )
             ]

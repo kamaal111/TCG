@@ -23,12 +23,21 @@ struct TCGCollectionsSnapshotTests {
         let context = await CollectionTestFixtures.loadedContext()
         let card = try #require(context.cards.cards.first)
         let position = BinderPosition(pageID: CardsTestIDs.secondary, row: 1, column: 1)
-        let slot = BinderSlot(row: 1, column: 1, cardID: card.card.id, quantity: 2)
+        let slot = BinderSlot(
+            row: 1,
+            column: 1,
+            cardID: card.card.id,
+            quantity: 2,
+            id: nil,
+            label: nil,
+            wishlistPrintingKey: nil
+        )
         await assertCollectionSnapshot(testName: #function) {
             HStack(alignment: .top) {
                 ForEach([80.0, 160.0], id: \.self) { width in
                     BinderSlotView(
-                        content: .init(position: position, slot: slot, card: card, width: width),
+                        content: .init(position: position, slot: slot, card: card, width: width, wishlist: nil),
+                        arrangement: nil,
                         select: {}
                     )
                 }
@@ -101,7 +110,7 @@ struct TCGCollectionsSnapshotTests {
         await model.load(using: context.cards, collections: context.collections)
         #expect(model.screen == .collectionCards)
         await assertCollectionSnapshot(testName: #function) {
-            BinderSlotEditor(model: model, collections: context.collections)
+            BinderSlotEditor(model: model, collections: context.collections, onSaved: {})
                 .environment(context.cards)
         }
     }
@@ -117,7 +126,7 @@ struct TCGCollectionsSnapshotTests {
         await model.showCards(unfiled: true, using: context.cards, collections: context.collections)
         #expect(model.availableCards.count == 2)
         await assertCollectionSnapshot(testName: #function) {
-            BinderSlotEditor(model: model, collections: context.collections)
+            BinderSlotEditor(model: model, collections: context.collections, onSaved: {})
                 .environment(context.cards)
         }
     }
@@ -135,7 +144,7 @@ struct TCGCollectionsSnapshotTests {
         model.choose(card)
         #expect(model.canSave)
         await assertCollectionSnapshot(testName: #function) {
-            BinderSlotEditor(model: model, collections: context.collections)
+            BinderSlotEditor(model: model, collections: context.collections, onSaved: {})
                 .environment(context.cards)
         }
     }
@@ -153,7 +162,7 @@ struct TCGCollectionsSnapshotTests {
         await model.load(using: cards, collections: collections)
         #expect(model.error != nil)
         await assertCollectionSnapshot(testName: #function) {
-            BinderSlotEditor(model: model, collections: collections).environment(cards)
+            BinderSlotEditor(model: model, collections: collections, onSaved: {}).environment(cards)
         }
     }
 
@@ -176,8 +185,8 @@ struct TCGCollectionsSnapshotTests {
         let model = TCGCardFormScreenModel(mode: .add(CardsTestIDs.addPrinting), initialValues: nil)
         #expect(context.collections.collections.count == 1)
         await assertCollectionSnapshot(testName: #function) {
-            NewCollectionScreen { name in
-                await model.createCollection(name: name, using: context.collections)
+            NewCollectionScreen(allowsDisplays: false) { payload in
+                await model.createCollection(name: payload.name, using: context.collections)
             }
         }
     }
@@ -381,7 +390,7 @@ struct TCGCollectionsSnapshotTests {
         let context = await CollectionTestFixtures.loadedContext()
         let cards = context.cards
         let collections = context.collections
-        #expect(await collections.create(name: "Favorites", using: cards))
+        #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         await assertCollectionSnapshot(testName: #function) {
             CollectionExportScreen(collections: collections)
         }
@@ -393,19 +402,30 @@ struct TCGCollectionsSnapshotTests {
         let collections = context.collections
         let page = BinderPage(
             id: CardsTestIDs.secondary,
-            slots: [.init(row: 1, column: 1, cardID: PreviewTCGCardsClient.sampleCards[0].id, quantity: 2)]
+            slots: [
+                .init(
+                    row: 1,
+                    column: 1,
+                    cardID: PreviewTCGCardsClient.sampleCards[0].id,
+                    quantity: 2,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
+                )
+            ]
         )
         var collection = try #require(context.collections.selected)
         collection.pages = [page]
         #expect(collection.allocatedCopies(of: PreviewTCGCardsClient.sampleCards[0].id) == 2)
         await assertCollectionSnapshot(testName: #function) {
             BinderSlotEditor(
-                content: .init(
+                model: .init(
                     collection: collection,
                     position: .init(pageID: page.id, row: 1, column: 1),
                     card: context.cards.cards.first
                 ),
-                collections: collections
+                collections: collections,
+                onSaved: {}
             )
             .environment(\.isEditingCollection, true)
             .environment(cards)
@@ -424,11 +444,63 @@ struct TCGCollectionsSnapshotTests {
                 )
             ]
         )
-        let backup = CollectionBackup(version: 1, collections: [collection], cards: [])
+        let backup = CollectionBackup(version: 1, collections: [collection], cards: [], wishlist: nil)
         #expect(backup.collections.count == 1)
         await assertCollectionSnapshot(testName: #function) {
             CollectionImportScreen(backup: backup, collections: TCGCollections(client: client, defaults: nil))
                 .environment(TCGCards(client: client))
+        }
+    }
+
+    @Test func `Renders a diamond display with owned planned labelled and empty slots`() async throws {
+        let context = await CollectionTestFixtures.loadedContext()
+        let card = try #require(context.cards.cards.first)
+        let draft = DisplayLayoutDraft(shape: .diamond)
+        let planned = WishlistSlotPreview(
+            key: "palkia",
+            name: "Origin Forme Palkia VSTAR",
+            imageURL: card.imageURL,
+            ownedIn: nil
+        )
+        let slots = [
+            BinderSlot(
+                row: 1,
+                column: 2,
+                cardID: card.card.id,
+                quantity: 0,
+                id: nil,
+                label: nil,
+                wishlistPrintingKey: nil
+            ),
+            BinderSlot(
+                row: 2,
+                column: 1,
+                cardID: nil,
+                quantity: 0,
+                id: nil,
+                label: nil,
+                wishlistPrintingKey: planned.key
+            ),
+            BinderSlot(row: 2, column: 3, cardID: nil, quantity: 0, id: nil, label: "Dialga", wishlistPrintingKey: nil),
+            BinderSlot(row: 3, column: 2, cardID: nil, quantity: 0, id: nil, label: nil, wishlistPrintingKey: nil),
+        ]
+        let collection = CollectionTestFixtures.collection(
+            columns: draft.columns,
+            rows: draft.rows,
+            pages: [.init(id: draft.page.id, slots: slots)]
+        )
+        await assertCollectionSnapshot(testName: #function) {
+            NavigationStack {
+                CollectionDisplayGrid(
+                    collection: collection,
+                    pageID: draft.page.id,
+                    slots: slots,
+                    ownedCards: [card],
+                    wishlistCards: [planned],
+                    select: { _ in }
+                )
+                .navigationTitle("VSTAR")
+            }
         }
     }
 

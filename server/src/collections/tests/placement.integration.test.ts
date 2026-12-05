@@ -9,6 +9,7 @@ import { readCollection, createTestCollection, saveLayout } from './utils.ts';
 import { createCardRequest, validCardPayload, createTestCard, ownershipPayload } from '../../cards/tests/utils.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { card, cardPurchaseBatch } from '../../db/schema/cards.ts';
+import { COLLECTION_KIND_MAP } from '../kinds.ts';
 import { CollectionsSchema, CollectionSummarySchema } from '../schemas/responses.ts';
 
 integrationTest(
@@ -192,7 +193,7 @@ integrationTest(
 );
 
 async function createBinder(app: Hono<HonoEnvironment>, headers: Headers, rows: number, columns: number) {
-  const collection = await createTestCollection(app, headers, { name: 'Favorites' });
+  const collection = await createTestCollection(app, headers, { name: 'Favorites', kind: COLLECTION_KIND_MAP.REGULAR });
 
   return saveLayout(app, headers, collection.id, { revision: collection.revision, rows, columns, pages: [] });
 }

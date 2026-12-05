@@ -86,6 +86,9 @@
         }
       }
     },
+    "2×2 square" : {
+
+    },
     "A tag with this name already exists." : {
 
     },
@@ -107,6 +110,9 @@
     "Add card" : {
 
     },
+    "Add from Wishlist" : {
+
+    },
     "Add more" : {
 
     },
@@ -123,6 +129,9 @@
 
     },
     "Add page before page %lld" : {
+
+    },
+    "Add slot" : {
 
     },
     "Add to collection" : {
@@ -231,13 +240,22 @@
     "Choose a collection" : {
 
     },
+    "Choose a destination for the slot" : {
+
+    },
     "Choose another file and discard these edits?" : {
 
     },
     "Choose between 1 and %lld columns and rows. Cards that no longer fit move to extra pages; gaps are preserved." : {
 
     },
+    "Choose owned card" : {
+
+    },
     "Choose the printing again from Search or Wishlist." : {
+
+    },
+    "Clear card from slot" : {
 
     },
     "Clear slot" : {
@@ -258,6 +276,9 @@
     "Collection transfer" : {
 
     },
+    "Collection type" : {
+
+    },
     "Collection unavailable" : {
 
     },
@@ -268,6 +289,9 @@
 
     },
     "Columns" : {
+
+    },
+    "Columns: %lld" : {
 
     },
     "Copies in this slot: %lld" : {
@@ -306,6 +330,9 @@
     "Currency" : {
 
     },
+    "Custom" : {
+
+    },
     "Custom color" : {
 
     },
@@ -336,6 +363,9 @@
     "Details for %@" : {
 
     },
+    "Diamond" : {
+
+    },
     "Discard Changes" : {
 
     },
@@ -349,6 +379,9 @@
 
     },
     "Dismiss" : {
+
+    },
+    "Display" : {
 
     },
     "Done" : {
@@ -385,6 +418,9 @@
 
     },
     "Edit collection" : {
+
+    },
+    "Edit layout" : {
 
     },
     "Edit purchase at row %lld" : {
@@ -511,6 +547,9 @@
     "Large backups may require increased server limits to import." : {
 
     },
+    "Layout" : {
+
+    },
     "Layouts to restore" : {
 
     },
@@ -518,6 +557,9 @@
 
     },
     "Load More" : {
+
+    },
+    "Load more" : {
 
     },
     "Load more cards" : {
@@ -538,7 +580,13 @@
     "Matching IDs and printings update the complete purchase history. Unchanged cards and excluded rows are skipped." : {
 
     },
+    "Missing" : {
+
+    },
     "Missing columns: %@. Download the CSV template and copy your data into its columns." : {
+
+    },
+    "Move slot" : {
 
     },
     "Move to another collection" : {
@@ -571,6 +619,9 @@
     "No catalog printing matches these rows. Correct the card fields or exclude the rows." : {
 
     },
+    "No matching cards" : {
+
+    },
     "No pages" : {
 
     },
@@ -599,6 +650,9 @@
 
     },
     "Optional price" : {
+
+    },
+    "Owned in %@" : {
 
     },
     "Page" : {
@@ -678,10 +732,16 @@
     "Refresh" : {
 
     },
+    "Regular" : {
+
+    },
     "Remove" : {
 
     },
     "Remove purchase batch" : {
+
+    },
+    "Remove slot" : {
 
     },
     "Remove tag %@" : {
@@ -741,6 +801,16 @@
         }
       }
     },
+    "Row %lld, column %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Row %1$lld, column %2$lld"
+          }
+        }
+      }
+    },
     "Row %lld, column %lld, %lld copies" : {
       "localizations" : {
         "en" : {
@@ -764,10 +834,16 @@
     "Rows" : {
 
     },
+    "Rows: %lld" : {
+
+    },
     "Save" : {
 
     },
     "Save Changes" : {
+
+    },
+    "Save label" : {
 
     },
     "Search cards" : {
@@ -792,6 +868,9 @@
 
     },
     "Slot contents" : {
+
+    },
+    "Slot label" : {
 
     },
     "Some column names appear more than once. Keep one of each column, using the CSV template as a guide." : {

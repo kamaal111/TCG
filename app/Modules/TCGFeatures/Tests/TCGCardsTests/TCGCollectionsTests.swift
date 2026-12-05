@@ -90,10 +90,27 @@ struct TCGCollectionsTests {
             columns: 1,
             rows: 1,
             revision: 1,
-            pages: []
+            pages: [],
+            kind: .regular,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
-        let list = CardCollectionSummary(id: CardsTestIDs.third, name: "Unfiled", isUnfiled: true, revision: 0)
-        let summaryOnly = CardCollectionSummary(id: UUID(), name: "Unopened", isUnfiled: false, revision: 0)
+        let list = CardCollectionSummary(
+            id: CardsTestIDs.third,
+            name: "Unfiled",
+            isUnfiled: true,
+            revision: 0,
+            kind: .regular,
+            dependencyOnly: nil
+        )
+        let summaryOnly = CardCollectionSummary(
+            id: UUID(),
+            name: "Unopened",
+            isUnfiled: false,
+            revision: 0,
+            kind: .regular,
+            dependencyOnly: nil
+        )
         let summaries = [first.summary, second.summary, list, summaryOnly]
         cache.useAccount(account)
         cache.save([row], for: .allCards)
@@ -155,7 +172,7 @@ struct TCGCollectionsTests {
         let collections = TCGCollections(client: client, defaults: defaults)
         let account = "wishlist@example.test"
         collections.startSession(account: account, cards: cards, seed: ([], []))
-        #expect(await collections.create(name: "Favorites", using: cards))
+        #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let favorites = try #require(collections.selectedID)
 
         await collections.select(.system(.wishlist), using: cards, loadsList: true)
@@ -192,7 +209,7 @@ struct TCGCollectionsTests {
         let cards = TCGCards(client: client, snapshot: CollectionSnapshotCache(root: directory), now: { .now })
         let collections = TCGCollections(client: client, defaults: defaults)
         collections.startSession(account: account, cards: cards, seed: ([], []))
-        #expect(await collections.create(name: "Favorites", using: cards))
+        #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let binder = try #require(collections.selected)
         collections.stopLiveLoading(using: cards)
 
@@ -227,7 +244,17 @@ struct TCGCollectionsTests {
         let first = try #require(savedCards.first)
         let page = BinderPage(
             id: CardsTestIDs.secondary,
-            slots: [.init(row: 0, column: 0, cardID: first.card.id, quantity: 1)]
+            slots: [
+                .init(
+                    row: 0,
+                    column: 0,
+                    cardID: first.card.id,
+                    quantity: 1,
+                    id: nil,
+                    label: nil,
+                    wishlistPrintingKey: nil
+                )
+            ]
         )
         let favorites = CollectionTestFixtures.collection(columns: 3, rows: 3, pages: [page])
         let empty = CardBinderCollection(
@@ -237,7 +264,10 @@ struct TCGCollectionsTests {
             columns: 3,
             rows: 3,
             revision: 0,
-            pages: [CollectionTestFixtures.emptyPage]
+            pages: [CollectionTestFixtures.emptyPage],
+            kind: .regular,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
         let unfiled = CardBinderCollection(
             id: CardsTestIDs.secondary,
@@ -246,7 +276,10 @@ struct TCGCollectionsTests {
             columns: 3,
             rows: 3,
             revision: 0,
-            pages: []
+            pages: [],
+            kind: .regular,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
         cards.useDownloadedCards(savedCards)
         collections.useDownload(cards: savedCards, collections: [favorites, empty, unfiled])
@@ -308,7 +341,7 @@ struct TCGCollectionsTests {
         let collections = context.collections
         await collections.select(.allCards, using: cards, loadsList: true)
         #expect(collections.selected == nil)
-        #expect(await collections.create(name: "Favorites", using: cards))
+        #expect(await collections.createAndSelect(.init(name: "Favorites", kind: .regular, layout: nil), using: cards))
         let favorites = try #require(collections.selected)
         #expect(favorites.name == "Favorites")
         await collections.reload(using: cards, force: true, loadsList: true)
@@ -325,7 +358,7 @@ struct TCGCollectionsTests {
             defaults: nil,
             logger: KamaalLogger(from: TCGCollections.self, holder: holder)
         )
-        let binder = try await collections.create(name: "Private binder").get()
+        let binder = try await collections.create(.init(name: "Private binder", kind: .regular, layout: nil)).get()
 
         let messages = await holder.logs
         #expect(messages.map(\.message) == ["collections.mutation.completed"])
@@ -359,7 +392,15 @@ struct TCGCollectionsTests {
             .init(
                 id: CardsTestIDs.third,
                 slots: [
-                    .init(row: 2, column: 1, cardID: PreviewTCGCardsClient.sampleCards[0].id, quantity: 2)
+                    .init(
+                        row: 2,
+                        column: 1,
+                        cardID: PreviewTCGCardsClient.sampleCards[0].id,
+                        quantity: 2,
+                        id: nil,
+                        label: nil,
+                        wishlistPrintingKey: nil
+                    )
                 ]
             ),
             .init(id: CardsTestIDs.secondary, slots: []),
@@ -391,8 +432,34 @@ struct TCGCollectionsTests {
         let first = CardsTestIDs.secondary
         let second = CardsTestIDs.third
         binder.pages = [
-            .init(id: first, slots: [.init(row: 1, column: 1, cardID: firstCard.card.id, quantity: 1)]),
-            .init(id: second, slots: [.init(row: 2, column: 2, cardID: lastCard.card.id, quantity: 1)]),
+            .init(
+                id: first,
+                slots: [
+                    .init(
+                        row: 1,
+                        column: 1,
+                        cardID: firstCard.card.id,
+                        quantity: 1,
+                        id: nil,
+                        label: nil,
+                        wishlistPrintingKey: nil
+                    )
+                ]
+            ),
+            .init(
+                id: second,
+                slots: [
+                    .init(
+                        row: 2,
+                        column: 2,
+                        cardID: lastCard.card.id,
+                        quantity: 1,
+                        id: nil,
+                        label: nil,
+                        wishlistPrintingKey: nil
+                    )
+                ]
+            ),
         ]
         #expect(await context.collections.save(binder, using: context.cards))
         let saved = try #require(context.collections.selected)
@@ -425,7 +492,12 @@ struct TCGCollectionsTests {
         #expect(context.collections.namedCollections.isEmpty)
         let allIDs = Set(context.cards.cards.map(\.card.id))
         let card = try #require(context.cards.cards.first)
-        #expect(await context.collections.create(name: "Favorites", using: context.cards))
+        #expect(
+            await context.collections.createAndSelect(
+                .init(name: "Favorites", kind: .regular, layout: nil),
+                using: context.cards
+            )
+        )
         let collection = try #require(context.collections.selected)
         var values = CardFormValues(card: card.card)
         values.collectionID = collection.id

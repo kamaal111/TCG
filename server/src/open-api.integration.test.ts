@@ -123,6 +123,7 @@ describe('OpenAPI specification integration', () => {
       '/app-api/collections/import',
       '/app-api/collections/{collectionId}',
       '/app-api/collections/{collectionId}/layout',
+      '/app-api/collections/{collectionId}/pages/{pageId}/slot',
       '/app-api/collections/{collectionId}/pages/{pageId}',
       '/app-api/pricing/search',
       '/app-api/sets',
@@ -133,7 +134,7 @@ describe('OpenAPI specification integration', () => {
     ]);
     expect(document.paths['/app-api/collections/{collectionId}']?.get).toMatchObject({
       responses: {
-        200: { content: { [MIME_TYPES.JSON]: { schema: { $ref: '#/components/schemas/CardCollection' } } } },
+        200: { content: { [MIME_TYPES.JSON]: { schema: { $ref: '#/components/schemas/CollectionRead' } } } },
       },
     });
   });
@@ -238,8 +239,10 @@ describe('OpenAPI specification integration', () => {
         example: expect.any(Object),
       });
       expect(document.components.schemas.CardCollection).not.toHaveProperty('properties');
+      expect(document.components.schemas.CardCollectionSummary?.required).toContain('kind');
+      expect(document.components.schemas.CreateCollection?.required).toContain('kind');
       expect(document.components.schemas.UpdateCollection).toMatchObject({
-        allOf: [{ $ref: '#/components/schemas/CreateCollection' }, { required: ['revision'] }],
+        required: ['name', 'revision'],
       });
       expect(document.components.schemas.BinderLayout).toMatchObject({
         properties: {

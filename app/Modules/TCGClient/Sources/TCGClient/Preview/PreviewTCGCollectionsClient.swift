@@ -19,29 +19,56 @@ actor PreviewTCGCollectionsClient: TCGCollectionsClient {
             columns: PreviewTCGCollectionsClient.defaultBinderColumns,
             rows: PreviewTCGCollectionsClient.defaultBinderRows,
             revision: 0,
-            pages: []
+            pages: [],
+            kind: .regular,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
     ]
 
     func list() -> Result<[CardCollectionSummary], CollectionsError> { .success(collections.map(\.summary)) }
 
-    func get(id: UUID) -> Result<CardBinderCollection, CollectionsError> {
-        guard let collection = collections.first(where: { $0.id == id }) else { return .failure(.notFound) }
-        return .success(collection)
+    func get(id: UUID, includeLayout: Bool) -> Result<CollectionRead, CollectionsError> {
+        guard var collection = collections.first(where: { $0.id == id }) else { return .failure(.notFound) }
+        if includeLayout {
+            return .success(CollectionRead(collection: collection, initialPage: nil))
+        }
+        let initialPage = collection.kind.layoutStyle == .display ? collection.pages.first.map(pageDetails) : nil
+        collection.pages = collection.pages.map { BinderPage(id: $0.id, slots: []) }
+        return .success(CollectionRead(collection: collection, initialPage: initialPage))
     }
 
-    func create(name: String) -> Result<CardBinderCollection, CollectionsError> {
+    func create(_ payload: CreateCollectionPayload) -> Result<CardBinderCollection, CollectionsError> {
         let collection = CardBinderCollection(
             id: UUID(),
-            name: name,
+            name: payload.name,
             isUnfiled: false,
-            columns: PreviewTCGCollectionsClient.defaultBinderColumns,
-            rows: PreviewTCGCollectionsClient.defaultBinderRows,
+            columns: payload.layout?.columns ?? Self.defaultBinderColumns,
+            rows: payload.layout?.rows ?? Self.defaultBinderRows,
             revision: 0,
-            pages: []
+            pages: payload.layout?.pages ?? [],
+            kind: payload.kind,
+            dependencyOnly: nil,
+            wishlistPreviews: nil
         )
         collections.append(collection)
         return .success(collection)
+    }
+
+    func saveSlot(collectionID: UUID, pageID: UUID, revision: Int, slot: BinderSlot)
+        -> Result<CardBinderCollection, CollectionsError>
+    {
+        guard var collection = collections.first(where: { $0.id == collectionID }),
+            let page = collection.pages.firstIndex(where: { $0.id == pageID })
+        else { return .failure(.notFound) }
+        guard revision == collection.revision else { return .failure(.conflict) }
+        collection.pages[page].slots.removeAll { $0.row == slot.row && $0.column == slot.column }
+        if collection.kind.layoutStyle == .display || slot.cardID != nil || slot.wishlistPrintingKey != nil
+            || slot.label != nil
+        {
+            collection.pages[page].slots.append(slot)
+        }
+        return save(collection)
     }
 
     func update(_ collection: CardBinderCollection) -> Result<CardBinderCollection, CollectionsError> {
@@ -85,9 +112,13 @@ actor PreviewTCGCollectionsClient: TCGCollectionsClient {
     }
 
     func page(collectionID: UUID, pageID: UUID) -> Result<BinderPageCards, CollectionsError> {
-        guard collections.first(where: { $0.id == collectionID })?.pages.contains(where: { $0.id == pageID }) == true
+        guard let page = collections.first(where: { $0.id == collectionID })?.pages.first(where: { $0.id == pageID })
         else { return .failure(.notFound) }
-        return .success(.init(cards: []))
+        return .success(pageDetails(page))
+    }
+
+    private func pageDetails(_ page: BinderPage) -> BinderPageCards {
+        BinderPageCards(cards: [], slots: page.slots, wishlist: [])
     }
 
     func export(ids: [UUID]?) -> Result<CollectionBackup, CollectionsError> {
@@ -95,7 +126,8 @@ actor PreviewTCGCollectionsClient: TCGCollectionsClient {
             .init(
                 version: CollectionBackup.currentVersion,
                 collections: collections.filter { ids?.contains($0.id) ?? true },
-                cards: []
+                cards: [],
+                wishlist: nil
             )
         )
     }

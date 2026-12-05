@@ -4,7 +4,7 @@ import { user } from './better-auth.ts';
 import { cardPrice } from './card-pricing.ts';
 import {
   binderPage,
-  binderSlot,
+  collectionSlot,
   card,
   cardCollection,
   cardConditionQuantity,
@@ -26,7 +26,7 @@ export const cardsRelations = defineRelationsPart(
     cardPrice,
     cardCollection,
     binderPage,
-    binderSlot,
+    collectionSlot,
   },
   r => ({
     card: {
@@ -53,10 +53,10 @@ export const cardsRelations = defineRelationsPart(
       pages: r.many.binderPage({ from: r.cardCollection.id, to: r.binderPage.collectionId }),
     },
     binderPage: {
-      slots: r.many.binderSlot({ from: r.binderPage.id, to: r.binderSlot.pageId }),
+      slots: r.many.collectionSlot({ from: r.binderPage.id, to: r.collectionSlot.pageId }),
     },
-    binderSlot: {
-      card: r.one.card({ from: r.binderSlot.cardId, to: r.card.id }),
+    collectionSlot: {
+      card: r.one.card({ from: r.collectionSlot.cardId, to: r.card.id }),
     },
     cardMetadata: {},
     cardTag: {},

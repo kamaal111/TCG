@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, or } from 'drizzle-orm';
 
 import { ensureUnfiled, type Transaction } from './collection-transactions.ts';
 import { BinderFull, CollectionNotFound } from '../../collections/exceptions.ts';
-import { binderPage, binderSlot, cardCollection } from '../../db/schema/cards.ts';
+import { binderPage, collectionSlot, cardCollection } from '../../db/schema/cards.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';
 
 interface PlacementOptions {
@@ -37,11 +37,20 @@ export async function placeCardInBinder({
   }
 
   const [lastOccupied] = await tx
-    .select({ position: binderPage.position, row: binderSlot.row, column: binderSlot.column })
+    .select({ position: binderPage.position, row: collectionSlot.row, column: collectionSlot.column })
     .from(binderPage)
-    .innerJoin(binderSlot, eq(binderSlot.pageId, binderPage.id))
-    .where(eq(binderPage.collectionId, collection.id))
-    .orderBy(desc(binderPage.position), desc(binderSlot.row), desc(binderSlot.column))
+    .innerJoin(collectionSlot, eq(collectionSlot.pageId, binderPage.id))
+    .where(
+      and(
+        eq(binderPage.collectionId, collection.id),
+        or(
+          isNotNull(collectionSlot.cardId),
+          isNotNull(collectionSlot.label),
+          isNotNull(collectionSlot.wishlistPrintingKey),
+        ),
+      ),
+    )
+    .orderBy(desc(binderPage.position), desc(collectionSlot.row), desc(collectionSlot.column))
     .limit(1);
 
   const capacity = collection.rows * collection.columns;
@@ -58,7 +67,13 @@ export async function placeCardInBinder({
     .limit(1);
 
   if (page != null) {
-    await tx.insert(binderSlot).values({ pageId: page.id, cardId, row, column, quantity });
+    await tx
+      .insert(collectionSlot)
+      .values({ pageId: page.id, cardId, row, column, quantity })
+      .onConflictDoUpdate({
+        target: [collectionSlot.pageId, collectionSlot.row, collectionSlot.column],
+        set: { cardId, quantity },
+      });
 
     return;
   }
@@ -69,5 +84,5 @@ export async function placeCardInBinder({
 
   const pageId = crypto.randomUUID();
   await tx.insert(binderPage).values({ id: pageId, collectionId: collection.id, position });
-  await tx.insert(binderSlot).values({ pageId, cardId, row, column, quantity });
+  await tx.insert(collectionSlot).values({ pageId, cardId, row, column, quantity });
 }

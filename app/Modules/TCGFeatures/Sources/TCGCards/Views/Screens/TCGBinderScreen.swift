@@ -51,11 +51,7 @@ struct TCGBinderScreen: View {
         .onChange(of: collection.pages.count) { pageIndex = min(pageIndex, max(0, collection.pages.count - 1)) }
         .sheet(item: $selection) { selection in
             if let collections, !cards.isReadOnly, isEditingCollection || selection.card == nil {
-                BinderSlotEditor(
-                    content: .init(collection: collection, position: selection.position, card: selection.card),
-                    collections: collections
-                )
-                .environment(cards)
+                CollectionSlotEditor(collection: collection, selection: selection, collections: collections)
             } else if let card = selection.card {
                 TCGCardDetailScreen(model: .init(card: card))
             }
@@ -100,7 +96,7 @@ struct TCGBinderScreen: View {
 
     private func insertPage(_ side: BinderLayout.PageInsertion) async {
         guard canArrange else { return }
-        guard let latest = latestCollection else { return }
+        guard let latest = await fullLayout() else { return }
         guard let page = currentPage else { return }
         let newPageID = UUID()
         guard let updated = BinderLayout.insertingEmptyPage(in: latest, beside: page.id, side: side, pageID: newPageID)
@@ -113,14 +109,27 @@ struct TCGBinderScreen: View {
 
     private func moveSlot(_ payload: BinderSlotDragPayload, to destination: BinderPosition) -> Bool {
         guard canArrange else { return false }
-        guard let latest = latestCollection else { return false }
-        guard payload.matches(latest) else { return false }
-        guard let updated = BinderLayout.movingSlot(in: latest, from: payload.source, to: destination) else {
-            return false
-        }
         isSavingLayout = true
-        Task { await saveLayout(updated, selecting: nil) }
+        Task {
+            guard let latest = await fullLayout(), payload.matches(latest),
+                let updated = BinderLayout.movingSlot(in: latest, from: payload.source, to: destination)
+            else {
+                isSavingLayout = false
+                return
+            }
+            await saveLayout(updated, selecting: nil)
+        }
         return true
+    }
+
+    private func fullLayout() async -> CardBinderCollection? {
+        guard let latest = latestCollection, let collections else { return nil }
+        switch await collections.fullLayout(latest) {
+        case .success(let layout): return layout
+        case .failure(let failure):
+            collections.error = failure
+            return nil
+        }
     }
 
     private func saveLayout(_ updated: CardBinderCollection, selecting pageID: UUID?) async {
@@ -136,7 +145,7 @@ struct TCGBinderScreen: View {
         guard isEditingCollection else { return }
         guard canArrange else { return }
         guard let page = currentPage else { return }
-        guard var updated = latestCollection else { return }
+        guard var updated = await fullLayout() else { return }
         updated.pages.removeAll { $0.id == page.id }
         isSavingLayout = true
         await saveLayout(updated, selecting: nil)
