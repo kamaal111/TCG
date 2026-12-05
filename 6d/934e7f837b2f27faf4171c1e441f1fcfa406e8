@@ -1,0 +1,92 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsPaginationViewportTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 13
+  s_41d6c46f7d096a::t_c5a937a74297cd 5
+app/README.md
+  s_41d6c46f7d096a::t_598e32f26a4418 247-248
+  s_41d6c46f7d096a::t_89d29b6007ce59 244-246,315-316,320
+"app/TCG Snapshots macOS.xctestplan"
+  s_41d6c46f7d096a::t_88e6cb098563a3 1,3,9-10,14,18-19,25,27,29,40-42,53-55,66-68,79-81,92-94,96
+  s_41d6c46f7d096a::t_ea4b6e2878134a 2,4-8,11-13,15-17,20-24,26,28,30-39,43-52,56-65,69-78,82-91,95
+"app/TCG.xcodeproj/xcshareddata/xcschemes/TCG Local.xcscheme"
+  s_41d6c46f7d096a::t_89d29b6007ce59 35-40
+app/Modules/TCGFeatures/Tests/TCGSettingsTests/TCGSettingsScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 11
+  s_41d6c46f7d096a::t_ea4b6e2878134a 20
+scripts/run-ios-snapshots-ci.test.ts
+  s_41d6c46f7d096a::t_e3b2dbf3fd8520 63,397,477
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchPaginationViewportTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 6
+  s_41d6c46f7d096a::t_ea4b6e2878134a 16
+app/Modules/TCGFeatures/Tests/TCGCardsTests/ScreenSnapshotSettlingTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 11
+  s_41d6c46f7d096a::t_c5a937a74297cd 2
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardFormScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 10
+  s_41d6c46f7d096a::t_ea4b6e2878134a 18
+app/Modules/TCGApp/Tests/TCGAppTests/SettingsSheetSnapshotTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 5
+  s_41d6c46f7d096a::t_ea4b6e2878134a 14
+app/Modules/TCGApp/Package.swift
+  s_41d6c46f7d096a::t_11dace6c3bb8b0 59
+app/TCG.xcodeproj/project.pbxproj
+  s_41d6c46f7d096a::t_89d29b6007ce59 17-18,57-58
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/CardImageViewSnapshotTests.swift
+  s_41d6c46f7d096a::t_26b2583e8fc0be 8
+  s_41d6c46f7d096a::t_c5a937a74297cd 3
+app/TCG.xcodeproj/xcshareddata/xcschemes/TCG.xcscheme
+  s_41d6c46f7d096a::t_89d29b6007ce59 35-40
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsPaginationViewportTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 13
+  s_41d6c46f7d096a::t_c5a937a74297cd 4
+app/Modules/TCGDesignSystem/Tests/TCGDesignSystemTests/TCGCollectionPaginationScrollTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 8
+justfile
+  s_41d6c46f7d096a::t_88e6cb098563a3 404,433
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCurrencyAmountSnapshotTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 3
+  s_41d6c46f7d096a::t_ea4b6e2878134a 9
+"app/TCG Snapshots iOS.xctestplan"
+  s_41d6c46f7d096a::t_ea4b6e2878134a 30-35,43-49,57-63,71-77,85-90,98-104
+  s_41d6c46f7d096a::t_88e6cb098563a3 1-29,36-42,50-56,64-70,78-84,91-97,105-113
+app/Modules/TCGFeatures/Tests/TCGSearchTests/TCGSearchScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 27
+  s_41d6c46f7d096a::t_c5a937a74297cd 12
+app/Modules/TCGFeatures/Tests/TCGSetsTests/TCGSetsScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 12
+  s_41d6c46f7d096a::t_c5a937a74297cd 4
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsSnapshotTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 11
+  s_41d6c46f7d096a::t_c5a937a74297cd 3
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsImportReviewSnapshotTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 10
+  s_41d6c46f7d096a::t_c5a937a74297cd 2
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardDetailScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_c5a937a74297cd 4
+  s_41d6c46f7d096a::t_ea4b6e2878134a 12
+app/Modules/TCGFeatures/Package.swift
+  s_41d6c46f7d096a::t_11dace6c3bb8b0 216,238,255,273
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsListScreenSnapshotTests.swift
+  s_41d6c46f7d096a::t_ea4b6e2878134a 21
+  s_41d6c46f7d096a::t_c5a937a74297cd 13
+scripts/run-ios-snapshots-recipes.test.ts
+  s_41d6c46f7d096a::t_30d3f306fe587b 69-70,81,86-87,94-95,97-98
+  s_41d6c46f7d096a::t_e3b2dbf3fd8520 55
+app/Modules/TCGDesignSystem/Sources/TCGScrollTesting/SnapshotTestTags.swift
+  s_41d6c46f7d096a::t_319dfbd3b149d5 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6d934e7f837b2f27faf4171c1e441f1fcfa406e8",
+  "prompts": {},
+  "sessions": {
+    "s_41d6c46f7d096a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24817-2629-7431-99de-40649708abc3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
