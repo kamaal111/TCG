@@ -10,13 +10,27 @@ struct TCGWishlistClientTests {
 
     @Test func `Saves by the selected daily record and accepts an empty successful response`() async throws {
         let transport = WishlistTransport(status: .noContent, response: nil)
-        let payload = SaveWishlistPrinting(pricedCardID: "550e8400-e29b-41d4-a716-446655440000")
+        let payload = SaveWishlistPrinting(printing: .pricedCard("550e8400-e29b-41d4-a716-446655440000"))
         try await makeClient(transport).save(payload).get()
         let request = try #require(await transport.request)
         #expect(request.method == .post)
         #expect(request.path == "/app-api/wishlist")
         #expect(await transport.operationID == "post/app-api/wishlist")
         let body = try #require(await transport.body)
+        #expect(try JSONDecoder().decode(SaveWishlistPrinting.self, from: body) == payload)
+    }
+
+    @Test func `Saves a catalog reference without a daily price ID`() async throws {
+        let transport = WishlistTransport(status: .noContent, response: nil)
+        let payload = SaveWishlistPrinting(
+            printing: .catalog(.init(game: .pokemon, pricingID: "sv3pt5-199", setID: "sv3pt5"))
+        )
+        try await makeClient(transport).save(payload).get()
+        let request = try #require(await transport.request)
+        let body = try #require(await transport.body)
+        #expect(request.method == .post)
+        #expect(request.path == "/app-api/wishlist")
+        #expect(await transport.operationID == "post/app-api/wishlist")
         #expect(try JSONDecoder().decode(SaveWishlistPrinting.self, from: body) == payload)
     }
 
@@ -146,8 +160,9 @@ struct TCGWishlistClientTests {
 
     @Test func `Maps an unknown pricing record`() async {
         let transport = WishlistTransport(status: .notFound, response: #"{"message":"Pricing record not found"}"#)
+        let payload = SaveWishlistPrinting(printing: .pricedCard("550e8400-e29b-41d4-a716-446655440000"))
         await #expect(throws: WishlistError.notFound) {
-            try await makeClient(transport).save(.init(pricedCardID: "550e8400-e29b-41d4-a716-446655440000")).get()
+            try await makeClient(transport).save(payload).get()
         }
     }
 

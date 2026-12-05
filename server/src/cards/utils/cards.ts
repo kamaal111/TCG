@@ -1,8 +1,10 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
 
 import { ownedValuation, purchasePriceChangePercent } from './purchase-price.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
+import { PRICING_SOURCES } from '../../card-pricing/types.ts';
 import type { HonoContext } from '../../context.ts';
 import { displayPricedCard, displayPurchase, type ForexDisplayContext } from '../../forex/display.ts';
 import { toISO8601String } from '../../utils/strings.ts';
@@ -26,15 +28,35 @@ export async function serializeOwnedCardDetails(c: HonoContext, cards: CardWithP
 
   const baseURL = c.get('config').PUBLIC_BASE_URL;
 
-  const artwork = new Map(
-    cached.map(({ id, origin }) => [id, origin != null ? proxyURLForOriginURL(origin, baseURL) : undefined]),
+  const artwork = new Map(cached.map(({ id, origin }) => [id, origin]));
+  const catalog = c.get('cardCatalog');
+
+  const missing = cards.filter(
+    card => artwork.get(card.id) == null && card.pricingSource === PRICING_SOURCES.SCRYDEX_REAL,
   );
 
-  return cards.map(card => ({
-    ...serializeCardFields(card, display.isOk() ? display.value : undefined),
-    artwork_url: artwork.get(card.id),
-    content_hash: ownedCardContentHash(card),
-  }));
+  if (catalog != null) {
+    for (const [game, owned] of Map.groupBy(missing, card => card.game)) {
+      const ids = [...new Set(compactMap(owned, card => card.pricingCardId))];
+      const details = Map.groupBy(catalog.printingDetails(game, ids), printing => printing.pricingId);
+
+      for (const card of owned) {
+        const choices = card.pricingCardId != null ? details.get(card.pricingCardId) : undefined;
+        const printing = choices?.find(printing => printing.setName === card.setName) ?? choices?.[0];
+        artwork.set(card.id, printing?.image ?? undefined);
+      }
+    }
+  }
+
+  return cards.map(card => {
+    const origin = artwork.get(card.id);
+
+    return {
+      ...serializeCardFields(card, display.isOk() ? display.value : undefined),
+      artwork_url: origin != null ? proxyURLForOriginURL(origin, baseURL) : undefined,
+      content_hash: ownedCardContentHash(card),
+    };
+  });
 }
 
 export function ownedCardContentHash(card: CardWithPurchases) {

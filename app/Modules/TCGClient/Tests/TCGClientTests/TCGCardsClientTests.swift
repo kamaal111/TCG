@@ -236,6 +236,25 @@ struct TCGCardsClientTests {
         #expect(page.availableIllustrators == ["Akira Egawa", "Mitsuhiro Arita"])
     }
 
+    @Test
+    func `Creates an owned card with a catalog reference`() async throws {
+        let transport = CardsRequestTransport(status: .created, body: cardJSON, fails: false)
+        let input = CreateCardPayload(
+            printing: .catalog(.init(game: .onePiece, pricingID: "OP01-003", setID: "op01")),
+            ownership: payload,
+            automaticPlacement: nil
+        )
+        _ = try await makeClient(transport: transport).cards.create(with: input).get()
+        let request = try #require(await transport.request)
+        let body = try #require(request.body)
+        #expect(request.method == .post)
+        #expect(request.path == "/app-api/cards")
+        #expect(request.operationID == "post/app-api/cards")
+        let sent = try JSONDecoder().decode(Components.Schemas.CreateCard.self, from: body)
+        #expect(sent.catalogPrinting == input.catalogPrinting?.generated)
+        #expect(sent.pricedCardId == nil)
+    }
+
     @Test(arguments: ["id", "collection_id", "purchase_id", "price_card_id"])
     func `Rejects malformed UUID identities from API responses`(field: String) async throws {
         var wire = try #require(JSONSerialization.jsonObject(with: cardJSON) as? [String: Any])
@@ -257,7 +276,7 @@ struct TCGCardsClientTests {
             fails: false
         )
         let result = await makeClient(transport: transport).cards.create(
-            with: .init(pricedCardID: ClientTestIDs.responseCard, ownership: payload, automaticPlacement: nil)
+            with: .init(printing: .pricedCard(ClientTestIDs.responseCard), ownership: payload, automaticPlacement: nil)
         )
         guard case .failure(.unknown(let status, _, let cause)) = result else {
             Issue.record("A malformed UUID response must fail instead of creating a card.")
@@ -285,7 +304,7 @@ struct TCGCardsClientTests {
         let transport = CardsRequestTransport(status: .created, body: body, fails: false)
         let selectedID = try #require(UUID(uuidString: "550e8400-e29b-41d4-a716-446655440000"))
         let input = CreateCardPayload(
-            pricedCardID: selectedID,
+            printing: .pricedCard(selectedID),
             ownership: .init(
                 notes: nil,
                 purchases: [
@@ -829,7 +848,13 @@ struct TCGCardsClientTests {
     func `Creates a card with a snake case payload`() async throws {
         let transport = CardsRequestTransport(status: .created, body: cardJSON, fails: false)
         let card = try await makeClient(transport: transport).cards
-            .create(with: .init(pricedCardID: ClientTestIDs.responseCard, ownership: payload, automaticPlacement: nil))
+            .create(
+                with: .init(
+                    printing: .pricedCard(ClientTestIDs.responseCard),
+                    ownership: payload,
+                    automaticPlacement: nil
+                )
+            )
             .get()
         let request = try #require(await transport.request)
         let body = try #require(request.body)
@@ -839,7 +864,7 @@ struct TCGCardsClientTests {
         #expect(request.operationID == "post/app-api/cards")
         #expect(
             try JSONDecoder().decode(CreateCardPayload.self, from: body)
-                == .init(pricedCardID: ClientTestIDs.responseCard, ownership: payload, automaticPlacement: nil)
+                == .init(printing: .pricedCard(ClientTestIDs.responseCard), ownership: payload, automaticPlacement: nil)
         )
         #expect(card.card == expectedCard)
         #expect(card.card.notes == nil)
@@ -850,7 +875,7 @@ struct TCGCardsClientTests {
     func `Maps create validation errors`() async {
         let transport = CardsRequestTransport(status: .badRequest, body: validationJSON, fails: false)
         let result = await makeClient(transport: transport).cards.create(
-            with: .init(pricedCardID: ClientTestIDs.responseCard, ownership: payload, automaticPlacement: nil)
+            with: .init(printing: .pricedCard(ClientTestIDs.responseCard), ownership: payload, automaticPlacement: nil)
         )
 
         #expect(throws: CreateCardErrors.badRequest(validations: [validationIssue])) {
@@ -926,7 +951,13 @@ struct TCGCardsClientTests {
         let input = try purchasePayload(id: nil, currency: currency)
         let transport = CardsRequestTransport(status: .created, body: purchaseCardJSON, fails: false)
         _ = try await makeClient(transport: transport).cards
-            .create(with: .init(pricedCardID: ClientTestIDs.responseCard, ownership: input, automaticPlacement: nil))
+            .create(
+                with: .init(
+                    printing: .pricedCard(ClientTestIDs.responseCard),
+                    ownership: input,
+                    automaticPlacement: nil
+                )
+            )
             .get()
         let request = try #require(await transport.request)
         let body = try #require(request.body)
@@ -940,7 +971,13 @@ struct TCGCardsClientTests {
         let input = try purchasePayload(id: nil, currency: .usd)
         let transport = CardsRequestTransport(status: .created, body: purchaseCardJSON, fails: false)
         let saved = try await makeClient(transport: transport).cards
-            .create(with: .init(pricedCardID: ClientTestIDs.responseCard, ownership: input, automaticPlacement: nil))
+            .create(
+                with: .init(
+                    printing: .pricedCard(ClientTestIDs.responseCard),
+                    ownership: input,
+                    automaticPlacement: nil
+                )
+            )
             .get()
         let request = try #require(await transport.request)
         #expect(request.operationID == "post/app-api/cards")

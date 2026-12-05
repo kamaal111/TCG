@@ -331,6 +331,34 @@ export const PricedCardDisplaySchema = z
 
 export const PrintingKeySchema = z.string().regex(/^[0-9a-f]{64}$/);
 
+export const CatalogPrintingReferenceSchema = z
+  .strictObject({
+    game: z.enum(CARD_GAMES),
+    pricing_id: z.string().nonempty().max(256),
+    set_id: z.string().nonempty().max(256),
+  })
+  .meta({
+    $id: 'CatalogPrintingReference',
+    description: 'Stable catalog reference for a printing in a set',
+    example: { game: 'pokemon', pricing_id: 'sv3pt5-199', set_id: 'sv3pt5' },
+  });
+
+export type CatalogPrintingReference = z.infer<typeof CatalogPrintingReferenceSchema>;
+
+export const PrintingSelectionSchema = z.object({
+  priced_card_id: UuidSchema.optional(),
+  catalog_printing: CatalogPrintingReferenceSchema.optional(),
+});
+
+export function validatePrintingSelection(
+  selection: z.infer<typeof PrintingSelectionSchema>,
+  context: z.RefinementCtx,
+) {
+  if ((selection.priced_card_id == null) === (selection.catalog_printing == null)) {
+    context.addIssue({ code: 'custom', path: ['priced_card_id'], message: 'Select exactly one card printing' });
+  }
+}
+
 export const PricedCardSchema = z
   .object({
     id: UuidSchema.meta({
@@ -338,6 +366,7 @@ export const PricedCardSchema = z
       example: '550e8400-e29b-41d4-a716-446655440000',
     }),
     printing_key: PrintingKeySchema.optional(),
+    catalog_printing: CatalogPrintingReferenceSchema.optional(),
     variant_group_key: z.string().nonempty().optional().meta({
       description: 'Shared identity of related printings in search results',
     }),
@@ -366,11 +395,11 @@ export const PricedCardSchema = z
     condition_values: z.array(ConditionValueSchema).optional(),
     graded_prices: z.array(GradedPriceSchema).optional(),
     display: PricedCardDisplaySchema.optional(),
-    priced_on: ApiCommonDatetime.meta({
+    priced_on: ApiCommonDatetime.optional().meta({
       description: 'UTC pricing date',
       example: '2026-07-23T00:00:00.000Z',
     }),
-    fetched_at: ApiCommonDatetime.meta({
+    fetched_at: ApiCommonDatetime.optional().meta({
       description: 'Time the price was fetched from the configured source',
       example: '2026-07-23T10:30:00.000Z',
     }),

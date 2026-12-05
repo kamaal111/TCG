@@ -180,9 +180,10 @@ public struct CollectionBackupWishlistPrinting: Codable, Sendable {
     public let illustrator: String?
     public let englishSearchAlias: String?
     public let rarity: String?
-    public let pricedOn: Date
-    public let fetchedAt: Date
+    public let pricedOn: Date?
+    public let fetchedAt: Date?
     public let printingKey: String
+    public let catalogPrinting: CatalogPrintingReference?
     public let originImageURL: String?
 
     private enum CodingKeys: String, CodingKey {
@@ -194,6 +195,7 @@ public struct CollectionBackupWishlistPrinting: Codable, Sendable {
         case pricedOn = "priced_on"
         case fetchedAt = "fetched_at"
         case printingKey = "printing_key"
+        case catalogPrinting = "catalog_printing"
         case originImageURL = "origin_image_url"
     }
 }

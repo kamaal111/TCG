@@ -43,6 +43,7 @@ struct TCGCardFormScreenModelTests {
         let card = PricedCard(
             id: "condition-pricing",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -333,7 +334,7 @@ struct TCGCardFormScreenModelTests {
         let saved = try await makeClient(transport: transport).cards
             .create(
                 with: .init(
-                    pricedCardID: CardsTestIDs.addPrintingID,
+                    printing: .pricedCard(CardsTestIDs.addPrintingID),
                     ownership: model.values.payload(includesTags: false),
                     automaticPlacement: nil
                 )
@@ -730,6 +731,7 @@ struct TCGCardFormScreenModelTests {
         let card = PricedCard(
             id: "low-only",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
-import { InvalidValidation } from '@tcg/http/exceptions';
 import { SCRYDEX_FIRST_PAGE, SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
-import { buildCatalogQuery, catalogTerms } from './catalog-query.ts';
+import { searchCatalogPage } from './catalog-browsing.ts';
+import { catalogTerms } from './catalog-query.ts';
 import {
   PRICING_PROVIDER_OPERATION_MAP,
   type PricingClient,
@@ -25,16 +25,12 @@ import {
   type PricedCardResponse,
 } from './schemas/responses.ts';
 import {
-  CARD_GAME_MAP,
   PRICING_SEARCH_MODE_MAP,
   PRICING_SOURCES,
   type CardGame,
   type PricingCardRecord,
   type PricingSearchOptions,
 } from './types.ts';
-import { imageKeyForOriginURL, storageKeyForImageKey } from '../card-images/keys.ts';
-import { imagesLogger } from '../card-images/logging.ts';
-import type { CardImageRow } from '../card-images/repository.ts';
 import type { CardWithPurchases } from '../cards/repository.ts';
 import type { CatalogPrinting } from '../cards/types.ts';
 import type { HonoContext } from '../context.ts';
@@ -183,32 +179,18 @@ export class CardPricingService {
     offset: number,
     requestedGeneration: string | undefined,
   ) {
-    const catalog = this.c.get('cardCatalog');
     const client = this.client;
 
-    const needsIllustrators = game === CARD_GAME_MAP.POKEMON && options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD;
-
-    if (
-      catalog == null ||
-      client.source !== PRICING_SOURCES.SCRYDEX_REAL ||
-      (needsIllustrators && !catalog.supportsIllustratorSearch)
-    ) {
+    if (client.source !== PRICING_SOURCES.SCRYDEX_REAL) {
       throw new PricingCatalogUnavailable(this.c);
     }
 
-    const generation = catalog.version;
-
-    if (requestedGeneration != null && requestedGeneration !== generation) {
-      throw new InvalidValidation(this.c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
-    }
-
-    const page = catalog.search({
+    const { catalog, page, generation } = searchCatalogPage(this.c, {
       game,
-      query: buildCatalogQuery(game, query),
-      searchBy: options.searchBy,
-      languages: normalizeCardLanguages(game, options.languages),
-      rarities: options.rarities,
+      query,
+      options,
       offset,
+      requestedGeneration,
     });
 
     const pageIds = page.printings.map(printing => printing.pricingId);
@@ -761,45 +743,8 @@ export class CardPricingService {
     });
   }
 
-  private async registerImages(rows: CardPriceRow[]): Promise<void> {
-    const uniqueOrigins = new Set(compactMap(rows, row => row.prices.image));
-
-    const originsToRegister = uniqueOrigins
-      .values()
-      .map(originUrl => {
-        const imageKey = imageKeyForOriginURL(originUrl);
-        const storageKey = storageKeyForImageKey(imageKey);
-
-        return { imageKey, originUrl, storageKey };
-      })
-      .toArray();
-
-    let registered: CardImageRow[] | undefined = undefined;
-
-    try {
-      registered = await this.c.get('cardImageRepository').registerMany(originsToRegister);
-    } catch (err) {
-      imagesLogger(this.c).error(
-        { event: 'images.register', outcome: 'failure', error_code: 'CARD_IMAGE_REGISTER_FAILED', err },
-        'Failed to register card images without failing pricing.',
-      );
-
-      return;
-    }
-
-    imagesLogger(this.c).info(
-      {
-        event: 'images.register',
-        outcome: 'success',
-        cache_status: registered.length > 0 ? 'set' : 'hit',
-        result_count: registered.length,
-      },
-      'Registered card images for proxy delivery.',
-    );
-
-    if (this.c.get('config').CARD_IMAGE_WORKER_ENABLED && this.c.get('config').CARD_IMAGE_WARM_ON_REGISTER) {
-      this.c.get('cardImageWarmer').notifyRegistered(registered.length);
-    }
+  private async registerImages(rows: readonly CardPriceRow[]): Promise<void> {
+    await this.c.get('cardImageService').registerOrigins(compactMap(rows, row => row.prices.image));
   }
 
   private throwProviderUnavailable(

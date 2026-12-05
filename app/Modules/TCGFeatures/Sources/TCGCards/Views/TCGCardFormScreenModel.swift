@@ -187,16 +187,19 @@ final class TCGCardFormScreenModel {
         switch mode {
         case .draft: return false
         case .add(let printing):
-            guard let pricedCardID = UUID(uuidString: printing.id) else {
+            let ownership = values.payload(includesTags: !values.tags.isEmpty)
+            let placement = !selectedCollectionExplicitly
+            let selection: PrintingSelection<UUID>
+            if let reference = printing.catalogPrinting {
+                selection = .catalog(reference)
+            } else if let pricedCardID = UUID(uuidString: printing.id) {
+                selection = .pricedCard(pricedCardID)
+            } else {
                 toast = String(localized: "Choose the printing again from Search or Wishlist.", bundle: .module)
                 return false
             }
             result = await cards.addCard(
-                .init(
-                    pricedCardID: pricedCardID,
-                    ownership: values.payload(includesTags: !values.tags.isEmpty),
-                    automaticPlacement: !selectedCollectionExplicitly
-                )
+                .init(printing: selection, ownership: ownership, automaticPlacement: placement)
             )
         case .edit(let card):
             result = await cards.saveCardEdits(

@@ -147,9 +147,9 @@ public final class TCGWishlist {
         await client.list(request)
     }
 
-    package func save(pricedCardID: String) async -> Result<Void, WishlistError> {
+    package func save(_ payload: SaveWishlistPrinting) async -> Result<Void, WishlistError> {
         await mutate(operation: "wishlist.save", removing: nil) {
-            await client.save(.init(pricedCardID: pricedCardID))
+            await client.save(payload)
         }
     }
 

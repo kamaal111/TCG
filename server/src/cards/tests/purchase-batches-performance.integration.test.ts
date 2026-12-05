@@ -65,6 +65,6 @@ integrationTest(
       Number(nearMint?.purchase_price) * 2 + Number(played?.purchase_price),
       6,
     );
-    expect(played?.automatic_price_date).toBe(first?.price.priced_card?.priced_on.slice(0, 10));
+    expect(played?.automatic_price_date).toBe(first?.price.priced_card?.priced_on?.slice(0, 10));
   },
 );

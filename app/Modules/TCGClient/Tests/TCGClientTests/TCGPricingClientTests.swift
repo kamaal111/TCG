@@ -43,6 +43,36 @@ struct TCGPricingClientTests {
         #expect(match.imageURL?.absoluteString == "https://images.example.com/zoro-alt.png")
     }
 
+    @Test
+    func `Loads catalog results without price timestamps`() async throws {
+        let body = Data(
+            """
+            {"entries":[{"id":"catalog-charizard","game":"pokemon","name":"Charizard ex","card_number":"199/165",
+              "catalog_printing":{"game":"pokemon","pricing_id":"sv3pt5-199","set_id":"sv3pt5"}}],"next_cursor":null}
+            """.utf8
+        )
+        let transport = PricingRequestTransport(status: .ok, body: body)
+        let result = try await makeClient(transport: transport).pricing.searchCatalog(
+            .init(
+                game: .pokemon,
+                query: "Charizard",
+                languages: [],
+                mode: .card,
+                cursor: nil,
+                rarity: nil
+            )
+        )
+        .get()
+        let request = try #require(await transport.request)
+        let printing = try #require(result.matches.first)
+        #expect(
+            request.path == "/app-api/pricing/search?include_prices=false&search_by=card&game=pokemon&query=Charizard"
+        )
+        #expect(printing.catalogPrinting == .init(game: .pokemon, pricingID: "sv3pt5-199", setID: "sv3pt5"))
+        #expect(printing.pricedOn == nil)
+        #expect(printing.fetchedAtText == nil)
+    }
+
     @Test(arguments: [true, false])
     func `Distinguishes an empty ownership list from an older response`(includesOwnership: Bool) async throws {
         let ownership = includesOwnership ? #""owned_condition_quantities":[],"# : ""
@@ -375,6 +405,7 @@ private struct PricingRecordedRequest: Sendable {
 private let expectedPricedCard = PricedCard(
     id: "550e8400-e29b-41d4-a716-446655440000",
     printingKey: nil,
+    catalogPrinting: nil,
     variantGroupKey: nil,
     isWishlisted: nil,
     ownedConditionQuantities: nil,

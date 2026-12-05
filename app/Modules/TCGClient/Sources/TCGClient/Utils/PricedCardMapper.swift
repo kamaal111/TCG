@@ -31,6 +31,7 @@ enum PricedCardMapper {
         PricedCard(
             id: card.id,
             printingKey: card.printingKey,
+            catalogPrinting: card.catalogPrinting.map(CatalogPrintingReference.fromGenerated),
             variantGroupKey: card.variantGroupKey,
             isWishlisted: card.isWishlisted,
             ownedConditionQuantities: card.ownedConditionQuantities?.compactMap { quantity in
@@ -60,9 +61,9 @@ enum PricedCardMapper {
             display: card.display.map(makeDisplay),
             pricedOn: card.pricedOn,
             pricedOnText: card.display?.pricedOnText
-                ?? card.pricedOn.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
+                ?? card.pricedOn?.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
             fetchedAtText: card.display?.fetchedAtText
-                ?? card.fetchedAt.formatted(.dateTime.year().month().day().hour().minute())
+                ?? card.fetchedAt?.formatted(.dateTime.year().month().day().hour().minute())
         )
     }
 

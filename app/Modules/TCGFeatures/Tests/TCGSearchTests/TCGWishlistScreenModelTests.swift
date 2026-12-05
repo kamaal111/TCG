@@ -594,14 +594,14 @@ struct TCGWishlistScreenModelTests {
         let initial = TCGWishlistScreenModel(preferences: nil)
         await initial.search(using: wishlist, currency: nil)
         await #expect(throws: WishlistError.unavailable) {
-            try await wishlist.save(pricedCardID: WishlistTestClient.luffy.id).get()
+            try await wishlist.save(.init(printing: .pricedCard(WishlistTestClient.luffy.id))).get()
         }
         let reopened = TCGWishlistScreenModel(preferences: nil)
         await reopened.search(using: wishlist, currency: nil)
         #expect(reopened.entries.isEmpty)
         #expect(await client.requests.count == 1)
 
-        try await wishlist.save(pricedCardID: WishlistTestClient.luffy.id).get()
+        try await wishlist.save(.init(printing: .pricedCard(WishlistTestClient.luffy.id))).get()
         await reopened.search(using: wishlist, currency: nil)
         #expect(reopened.entries == [WishlistTestClient.luffy])
         #expect(await client.requests.count == 2)
@@ -708,6 +708,7 @@ actor WishlistTestClient: TCGWishlistClient {
     static let luffy = PricedCard(
         id: "550e8400-e29b-41d4-a716-446655440000",
         printingKey: String(repeating: "a", count: 64),
+        catalogPrinting: nil,
         variantGroupKey: nil,
         isWishlisted: nil,
         ownedConditionQuantities: nil,
@@ -732,6 +733,7 @@ actor WishlistTestClient: TCGWishlistClient {
     static let pikachu = PricedCard(
         id: "550e8400-e29b-41d4-a716-446655440001",
         printingKey: String(repeating: "b", count: 64),
+        catalogPrinting: nil,
         variantGroupKey: nil,
         isWishlisted: nil,
         ownedConditionQuantities: nil,

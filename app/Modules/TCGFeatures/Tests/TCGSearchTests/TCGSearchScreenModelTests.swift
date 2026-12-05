@@ -55,6 +55,7 @@ struct TCGSearchScreenModelTests {
         let base = PricedCard(
             id: "zoro-foil",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -78,6 +79,7 @@ struct TCGSearchScreenModelTests {
         let alternate = PricedCard(
             id: "zoro-alt",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -102,6 +104,7 @@ struct TCGSearchScreenModelTests {
             PricedCard(
                 id: id,
                 printingKey: nil,
+                catalogPrinting: nil,
                 variantGroupKey: nil,
                 isWishlisted: nil,
                 ownedConditionQuantities: nil,

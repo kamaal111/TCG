@@ -123,7 +123,7 @@ it('merges local rows into a new snapshot without duplicating printings or chang
 
   expect(previous.search(query).printings).toEqual([]);
   expect(current.search(query).printings).toEqual([
-    { pricingId: 'OP01-016', providerId: 'OP01-016', setName: 'Premium Booster' },
+    { pricingId: 'OP01-016', providerId: 'OP01-016', setName: 'Premium Booster', setKey: 'prb01' },
   ]);
   expect(current.version).not.toBe(previous.version);
   await expect(writeCatalog(output, [added], parent)).rejects.toMatchObject({ code: 'EEXIST' });
@@ -454,7 +454,7 @@ it('adds a scoped One Piece reprint to search and checklists with the same card 
       languages: [],
       offset: 0,
     }).printings,
-  ).toEqual([{ pricingId: 'OP01-016', providerId: 'OP01-016', setName: 'Romance Dawn' }]);
+  ).toEqual([{ pricingId: 'OP01-016', providerId: 'OP01-016', setName: 'Romance Dawn', setKey: 'op01' }]);
 });
 
 it('reuses the stored expansion record when refreshing a checklist', async () => {

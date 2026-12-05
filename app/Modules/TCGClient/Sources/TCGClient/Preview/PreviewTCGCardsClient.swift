@@ -285,7 +285,7 @@ struct PreviewTCGCardsClient: TCGCardsClient {
         if case .validationErrors(let issues) = outcome { return .failure(.badRequest(validations: issues)) }
         if case .serverUnavailable = outcome { return .failure(.unavailable) }
 
-        guard let printing = Self.printing(for: payload.pricedCardID) else {
+        guard let printing = payload.pricedCardID.flatMap({ Self.printing(for: $0) }) else {
             return .failure(.badRequest(validations: []))
         }
         let card = Card(

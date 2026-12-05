@@ -10,6 +10,8 @@ public protocol TCGPricingClient: Sendable {
     func search(_ request: PricingSearchQuery) async -> Result<
         CardSearchResult, SearchPricingErrors
     >
+
+    func searchCatalog(_ request: PricingSearchQuery) async -> Result<CardSearchResult, SearchPricingErrors>
 }
 
 struct TCGPricingClientImpl: TCGPricingClient {
@@ -22,6 +24,17 @@ struct TCGPricingClientImpl: TCGPricingClient {
     func search(_ request: PricingSearchQuery) async -> Result<
         CardSearchResult, SearchPricingErrors
     > {
+        await performSearch(request, includePrices: true)
+    }
+
+    func searchCatalog(_ request: PricingSearchQuery) async -> Result<CardSearchResult, SearchPricingErrors> {
+        await performSearch(request, includePrices: false)
+    }
+
+    private func performSearch(
+        _ request: PricingSearchQuery,
+        includePrices: Bool
+    ) async -> Result<CardSearchResult, SearchPricingErrors> {
         let game = request.game
         let selected = ClientCardLanguage.normalized(request.languages, for: game)
         let languageQuery = selected.isEmpty ? nil : selected.map(\.rawValue).joined(separator: ",")
@@ -29,6 +42,7 @@ struct TCGPricingClientImpl: TCGPricingClient {
         do {
             response = try await client.getAppApiPricingSearch(
                 query: .init(
+                    includePrices: includePrices ? nil : ._false,
                     searchBy: Self.makeSearchMode(request.mode),
                     languages: languageQuery,
                     rarity: request.rarity?.queryParameters,

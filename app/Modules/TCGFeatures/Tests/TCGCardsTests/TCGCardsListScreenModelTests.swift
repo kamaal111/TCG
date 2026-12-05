@@ -383,7 +383,7 @@ struct TCGCardsListScreenModelTests {
         await model.load(using: feature)
         let id = try #require(UUID(uuidString: PreviewTCGPricingClient.samplePricedCards[1].id))
         let payload = CreateCardPayload(
-            pricedCardID: id,
+            printing: .pricedCard(id),
             ownership: validValues.payload(includesTags: false),
             automaticPlacement: nil
         )

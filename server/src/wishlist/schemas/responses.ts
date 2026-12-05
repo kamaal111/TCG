@@ -6,6 +6,7 @@ import { cardListPageSchema } from '../../cards/list-page.ts';
 
 export const WishlistCardSchema = PricedCardSchema.pick({
   id: true,
+  catalog_printing: true,
   game: true,
   name: true,
   set_name: true,

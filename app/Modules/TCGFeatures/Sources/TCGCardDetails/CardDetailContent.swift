@@ -206,15 +206,19 @@ public struct CardDetailContent<Supplemental: View>: View {
 
     private func pricingDates(_ card: PricedCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            LabeledContent {
-                Text(verbatim: card.pricedOnText)
-            } label: {
-                Text("Pricing date", bundle: .module)
+            if let pricedOnText = card.pricedOnText {
+                LabeledContent {
+                    Text(verbatim: pricedOnText)
+                } label: {
+                    Text("Pricing date", bundle: .module)
+                }
             }
-            LabeledContent {
-                Text(verbatim: card.fetchedAtText)
-            } label: {
-                Text("Last fetched", bundle: .module)
+            if let fetchedAtText = card.fetchedAtText {
+                LabeledContent {
+                    Text(verbatim: fetchedAtText)
+                } label: {
+                    Text("Last fetched", bundle: .module)
+                }
             }
         }
         .font(.footnote)

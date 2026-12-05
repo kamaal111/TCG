@@ -38,7 +38,7 @@ import {
   validateCardListSortCursor,
 } from './search-sort.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
-import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
 import {
@@ -135,6 +135,37 @@ export class PostgresCardRepository implements CardRepository {
       );
   }
 
+  async listCatalogPrintingOwnership(
+    game: CardGame,
+    pricingIds: readonly string[],
+  ): Promise<Map<string, ConditionQuantity[]>> {
+    if (pricingIds.length === 0) {
+      return new Map();
+    }
+
+    const quantities = await this.db
+      .select({
+        id: card.pricingCardId,
+        condition: cardConditionQuantity.condition,
+        quantity: sum(cardConditionQuantity.quantity).mapWith(Number),
+      })
+      .from(card)
+      .innerJoin(cardConditionQuantity, eq(cardConditionQuantity.cardId, card.id))
+      .where(
+        and(
+          eq(card.userId, this.userId),
+          eq(card.game, game),
+          eq(card.pricingSource, PRICING_SOURCES.SCRYDEX_REAL),
+          inArray(card.pricingCardId, pricingIds),
+          gt(cardConditionQuantity.quantity, 0),
+        ),
+      )
+      .groupBy(card.pricingCardId, cardConditionQuantity.condition)
+      .orderBy(cardConditionQuantity.condition);
+
+    return printingOwnership(quantities);
+  }
+
   async listPrintingOwnership(pricedCardIds: readonly string[]): Promise<Map<string, ConditionQuantity[]>> {
     if (pricedCardIds.length === 0) {
       return new Map();
@@ -142,7 +173,7 @@ export class PostgresCardRepository implements CardRepository {
 
     const quantities = await this.db
       .select({
-        pricedCardId: cardPrice.id,
+        id: cardPrice.id,
         condition: cardConditionQuantity.condition,
         quantity: sum(cardConditionQuantity.quantity).mapWith(Number),
       })
@@ -161,17 +192,7 @@ export class PostgresCardRepository implements CardRepository {
       .groupBy(cardPrice.id, cardConditionQuantity.condition)
       .orderBy(cardConditionQuantity.condition);
 
-    const ownership = new Map<string, ConditionQuantity[]>();
-
-    for (const { pricedCardId, condition, quantity } of quantities) {
-      assert(quantity != null);
-
-      const totals = ownership.get(pricedCardId) ?? [];
-      totals.push({ condition, quantity });
-      ownership.set(pricedCardId, totals);
-    }
-
-    return ownership;
+    return printingOwnership(quantities);
   }
 
   /**
@@ -1067,6 +1088,12 @@ export class PostgresCardRepository implements CardRepository {
         return [];
       }
 
+      const pricedOn = price.priced_on;
+
+      if (pricedOn == null) {
+        return [];
+      }
+
       return compactMap(owned.purchaseBatches, batch => {
         const value = batch.purchasePrice == null ? conditionValue(price.condition_values, batch.condition) : undefined;
         const amount = value != null ? marketPurchaseAmount(value.amount) : null;
@@ -1081,7 +1108,7 @@ export class PostgresCardRepository implements CardRepository {
               condition: batch.condition,
               amount,
               currency: value.currency,
-              priced_on: price.priced_on.slice(0, 10),
+              priced_on: pricedOn.slice(0, 10),
             }
           : undefined;
       });
@@ -1264,4 +1291,24 @@ function upsertPurchases(tx: Transaction, purchases: PurchaseWrite[]) {
 
 function conditionQuantityRows(cardId: string, purchases: UpdateCard['purchases']) {
   return purchaseQuantities(purchases).map(quantity => ({ cardId, ...quantity }));
+}
+
+function printingOwnership(
+  quantities: readonly {
+    id: string | null;
+    condition: ConditionQuantity['condition'];
+    quantity: number | null;
+  }[],
+): Map<string, ConditionQuantity[]> {
+  const ownership = new Map<string, ConditionQuantity[]>();
+
+  for (const { id, condition, quantity } of quantities) {
+    assert(id != null && quantity != null);
+
+    const totals = ownership.get(id) ?? [];
+    totals.push({ condition, quantity });
+    ownership.set(id, totals);
+  }
+
+  return ownership;
 }

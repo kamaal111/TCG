@@ -9,8 +9,9 @@ import { z } from 'zod';
 
 import { createTestScrydexClient, XERNEAS } from './utils.ts';
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
+import { catalogSetPrinting } from '../../../scripts/set-catalog-refresh.ts';
 import { ManifestSchema, RecordsSchema } from '../../cards/schemas/offline-collection.ts';
-import { OwnedCardPricesSchema, CardsListResponseSchema } from '../../cards/schemas/responses.ts';
+import { CardWithPriceSchema, OwnedCardPricesSchema, CardsListResponseSchema } from '../../cards/schemas/responses.ts';
 import { createTestCard, requestOwnedPrices, validCardPayload } from '../../cards/tests/utils.ts';
 import { ApplicationConfigSchema } from '../../config.ts';
 import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
@@ -593,6 +594,138 @@ describe('Catalog search through the authenticated pricing API', () => {
         { id: saved.id, price: { priced_card: { variant_name: 'reverseHolofoil', market: { market: 9 } } } },
       ]);
       expect(feed.directPriceIds).toEqual([XERNEAS.id]);
+      expect(feed.metadataRequests).toBe(0);
+    },
+  );
+
+  integrationTest(
+    'browses and saves catalog printings with an empty price cache',
+    async ({ createApp, db, authenticatedHeaders: headers }) => {
+      const feed = new CatalogTransport();
+      const image = 'https://images.scrydex.com/pokemon/sv3pt5/199/large';
+
+      const raw = {
+        ...CHARIZARD,
+        images: [{ type: 'front', large: image }],
+        variants: [{ name: 'normal', prices: [{ condition: 'NM', type: 'raw', currency: 'USD', market: 12 }] }],
+      };
+
+      feed.cards = [raw];
+      const game = CARD_GAME_MAP.POKEMON;
+      const searchRows = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, raw, catalogExpansions([SET_151]));
+
+      const cardCatalog = await openCatalog(feed.cards, {
+        expansions: [{ ...SET_151, game, aliases: [] }],
+        printings: searchRows.map(row => catalogSetPrinting(raw, row)),
+      });
+
+      const details = vi.spyOn(cardCatalog, 'printingDetails');
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const url = `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&search_by=card&query=Charizard`;
+      const browse = await page(app.request(url + '&include_prices=false', { headers }));
+      const [printing] = browse.entries;
+      assert(printing != null && printing.catalog_printing != null);
+      expect(printing).toMatchObject({
+        name: 'Charizard ex',
+        card_number: '199/165',
+        catalog_printing: { game, pricing_id: raw.id, set_id: SET_151.id },
+        owned_condition_quantities: [],
+        is_wishlisted: false,
+        image_url: expect.stringContaining('/app-api/images/'),
+      });
+      expect(printing).not.toHaveProperty('priced_on');
+      expect(printing).not.toHaveProperty('market');
+      expect(details).toHaveBeenCalledExactlyOnceWith(game, [raw.id]);
+      expect(await db.query.cardPrice.findMany()).toEqual([]);
+
+      const selector = { catalog_printing: printing.catalog_printing };
+
+      const wishlist = await app.request('/app-api/wishlist', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(selector),
+      });
+
+      expect(wishlist.status).toBe(204);
+
+      const created = await app.request('/app-api/cards', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ...selector,
+          purchases: [{ condition: 'near_mint', quantity: 1, purchase_price: null, currency: null }],
+        }),
+      });
+
+      expect(created.status).toBe(201);
+      const owned = CardWithPriceSchema.parse(await created.json());
+      expect(owned.price.status).toBe('no_price');
+      expect(await db.query.card.findFirst({ where: { id: owned.id } })).toMatchObject({
+        pricingCardId: raw.id,
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+      });
+      const stored = await app.request(`/app-api/cards/${owned.id}`, { headers });
+      expect(stored.status).toBe(200);
+      expect(await stored.json()).toMatchObject({ artwork_url: printing.image_url });
+      const sorted = await app.request('/app-api/wishlist?sort=price_asc', { headers });
+      expect(sorted.status).toBe(200);
+      expect(WishlistPageSchema.parse(await sorted.json()).entries).toMatchObject([
+        { printing_key: printing.printing_key, catalog_printing: printing.catalog_printing },
+      ]);
+      const saved = await page(app.request(url + '&include_prices=false', { headers }));
+      expect(saved.entries).toMatchObject([
+        { id: printing.id, is_wishlisted: true, owned_condition_quantities: [{ condition: 'near_mint', quantity: 1 }] },
+      ]);
+      expect(await db.query.cardPrice.findMany()).toEqual([]);
+      expect(feed.priceRequests).toBe(0);
+      expect(feed.metadataRequests).toBe(0);
+
+      const priced = await page(app.request(url, { headers }));
+      expect(priced.entries).toMatchObject([{ market: { market: 12 } }]);
+      const warmBrowse = await page(app.request(url + '&include_prices=false', { headers }));
+      expect(warmBrowse).toEqual(saved);
+      const warmWishlist = await app.request('/app-api/wishlist?sort=price_asc', { headers });
+      expect(warmWishlist.status).toBe(200);
+      expect(WishlistPageSchema.parse(await warmWishlist.json()).entries).toMatchObject([
+        { printing_key: printing.printing_key, market: { market: 12 } },
+      ]);
+      expect(feed.priceRequests).toBe(1);
+    },
+  );
+
+  integrationTest(
+    'loads one bounded batch of metadata per catalog page',
+    async ({ createApp, authenticatedHeaders: headers }) => {
+      const feed = new CatalogTransport();
+      const game = CARD_GAME_MAP.POKEMON;
+      feed.cards = Array.from({ length: 21 }, (_, index) => {
+        const number = String(index + 1);
+
+        return pokemonCard(SET_151, number, number, 'Bulbasaur', 'EN', undefined);
+      });
+      const expansions = catalogExpansions([SET_151]);
+
+      const cardCatalog = await openCatalog(feed.cards, {
+        expansions: [{ ...SET_151, game, aliases: [] }],
+        printings: feed.cards.flatMap(raw => {
+          const rows = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, raw, expansions);
+
+          return rows.map(row => catalogSetPrinting(raw, row));
+        }),
+      });
+
+      const details = vi.spyOn(cardCatalog, 'printingDetails');
+      const app = createApp({ config, pricingClient: createTestScrydexClient(feed.fetch, {}), cardCatalog });
+      const path = `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&search_by=card&query=Bulbasaur&include_prices=false`;
+      const first = await page(app.request(path, { headers }));
+      assert(first.next_cursor != null);
+      expect(first.entries).toHaveLength(20);
+      const second = await page(app.request(path + '&cursor=' + first.next_cursor, { headers }));
+      expect(second.entries).toHaveLength(1);
+      expect(second.next_cursor).toBeNull();
+      expect(new Set([...first.entries, ...second.entries].map(card => card.id)).size).toBe(21);
+      expect(details.mock.calls.map(([, ids]) => ids.length)).toEqual([20, 1]);
+      expect(feed.priceRequests).toBe(0);
       expect(feed.metadataRequests).toBe(0);
     },
   );

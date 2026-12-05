@@ -43,6 +43,13 @@ export interface CatalogSearch {
   searchBy: PricingSearchOptions['searchBy'];
 }
 
+export type CatalogPrintingDetails = Pick<CatalogPrinting, 'pricingId' | 'setKey' | 'setName' | 'rarity'> & {
+  name: string;
+  cardNumber: string;
+  illustrator?: string | null;
+  image?: string | null;
+};
+
 export interface CardCatalog {
   readonly version: string;
   readonly supportsIllustratorSearch: boolean;
@@ -58,9 +65,10 @@ export interface CardCatalog {
     game: CardGame,
     cardNumber: string,
   ): Pick<CatalogPrinting, 'pricingId' | 'providerId' | 'names' | 'setName' | 'setIds'>[];
+  printingDetails(game: CardGame, pricingIds: readonly string[]): readonly CatalogPrintingDetails[];
   matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]): string[];
   search(search: CatalogSearch): {
-    printings: (Pick<CatalogPrinting, 'pricingId' | 'providerId'> & { setName: string | null })[];
+    printings: (Pick<CatalogPrinting, 'pricingId' | 'providerId' | 'setKey'> & { setName: string | null })[];
     nextOffset: number | undefined;
   };
 }

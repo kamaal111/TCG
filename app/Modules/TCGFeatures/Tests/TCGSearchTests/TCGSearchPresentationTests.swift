@@ -84,6 +84,7 @@ struct TCGSearchPresentationTests {
         let card = PricedCard(
             id: "no-image",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -199,6 +200,7 @@ struct TCGSearchPresentationTests {
         PricedCard(
             id: id,
             printingKey: key,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: isWishlisted,
             ownedConditionQuantities: nil,
@@ -225,6 +227,7 @@ struct TCGSearchPresentationTests {
         PricedCard(
             id: "artwork",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -257,6 +260,7 @@ enum SearchVariantFixtures {
         PricedCard(
             id: id,
             printingKey: id,
+            catalogPrinting: nil,
             variantGroupKey: group,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -320,6 +324,7 @@ enum SearchVariantFixtures {
         PricedCard(
             id: "zoro-\(index)",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: ownedConditionQuantities,

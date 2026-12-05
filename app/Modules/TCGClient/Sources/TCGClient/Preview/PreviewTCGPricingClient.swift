@@ -11,9 +11,20 @@ struct PreviewTCGPricingClient: TCGPricingClient {
     func search(_ request: PricingSearchQuery) async -> Result<
         CardSearchResult, SearchPricingErrors
     > {
+        searchResults(request, cards: Self.samplePricedCards)
+    }
+
+    func searchCatalog(_ request: PricingSearchQuery) async -> Result<CardSearchResult, SearchPricingErrors> {
+        searchResults(request, cards: Self.sampleCatalogCards)
+    }
+
+    private func searchResults(
+        _ request: PricingSearchQuery,
+        cards: [PricedCard]
+    ) -> Result<CardSearchResult, SearchPricingErrors> {
         let game = request.game
         let selected = ClientCardLanguage.normalized(request.languages, for: game)
-        let scope = Self.samplePricedCards.filter {
+        let scope = cards.filter {
             $0.game == game && (selected.isEmpty || selected.contains(.english))
         }
         return switch outcome {
@@ -51,86 +62,96 @@ struct PreviewTCGPricingClient: TCGPricingClient {
         }
     }
 
-    static let samplePricedCards = [
-        PricedCard(
-            id: "00000000-0000-0000-0000-000000000001",
-            printingKey: nil,
-            variantGroupKey: nil,
-            isWishlisted: nil,
-            ownedConditionQuantities: nil,
-            catalogSets: nil,
-            game: .onePiece,
-            name: "Marshall.D.Teach",
-            cardNumber: "OP09-093",
-            setName: "Emperors in the New World",
-            rarity: "Manga Rare",
-            illustrator: nil,
-            englishSearchAlias: nil,
-            variantName: nil,
-            imageURL: URL(string: "https://example.com/cards/marshall-d-teach.png"),
-            marketEstimate: .init(amount: 9.60, currency: .usd),
-            conditionEstimates: nil,
-            display: .init(
-                preferredCurrency: .usd,
-                headline: .init(amountText: "$8.75", currency: .usd),
-                headlineText: "$8.75",
-                market: .init(
-                    condition: .nearMint,
-                    currency: .usd,
-                    lowText: "$8.75",
-                    marketText: "$9.60",
-                    trend7d: .init(priceChangeText: "$0.10", percentChange: 1.05, trend: .up),
-                    trend30d: .init(priceChangeText: "$0.85", percentChange: 9.71, trend: .up)
-                ),
-                conditionPrices: nil,
-                conditionValues: nil,
-                gradedPrices: nil,
-                conversionUnavailable: false
+    static let samplePricedCards = sampleCards(includePrices: true)
+
+    private static let sampleCatalogCards = sampleCards(includePrices: false)
+
+    private static func sampleCards(includePrices: Bool) -> [PricedCard] {
+        [
+            PricedCard(
+                id: "00000000-0000-0000-0000-000000000001",
+                printingKey: nil,
+                catalogPrinting: nil,
+                variantGroupKey: nil,
+                isWishlisted: nil,
+                ownedConditionQuantities: nil,
+                catalogSets: nil,
+                game: .onePiece,
+                name: "Marshall.D.Teach",
+                cardNumber: "OP09-093",
+                setName: "Emperors in the New World",
+                rarity: "Manga Rare",
+                illustrator: nil,
+                englishSearchAlias: nil,
+                variantName: nil,
+                imageURL: URL(string: "https://example.com/cards/marshall-d-teach.png"),
+                marketEstimate: includePrices ? .init(amount: 9.60, currency: .usd) : nil,
+                conditionEstimates: nil,
+                display: includePrices
+                    ? .init(
+                        preferredCurrency: .usd,
+                        headline: .init(amountText: "$8.75", currency: .usd),
+                        headlineText: "$8.75",
+                        market: .init(
+                            condition: .nearMint,
+                            currency: .usd,
+                            lowText: "$8.75",
+                            marketText: "$9.60",
+                            trend7d: .init(priceChangeText: "$0.10", percentChange: 1.05, trend: .up),
+                            trend30d: .init(priceChangeText: "$0.85", percentChange: 9.71, trend: .up)
+                        ),
+                        conditionPrices: nil,
+                        conditionValues: nil,
+                        gradedPrices: nil,
+                        conversionUnavailable: false
+                    ) : nil,
+                pricedOn: includePrices ? fixedDate : nil,
+                pricedOnText: includePrices ? "Jul 23, 2025" : nil,
+                fetchedAtText: includePrices ? "Jul 23, 2025 at 10:50 AM" : nil
             ),
-            pricedOn: fixedDate,
-            pricedOnText: "Jul 23, 2025",
-            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
-        ),
-        PricedCard(
-            id: "00000000-0000-0000-0000-000000000002",
-            printingKey: nil,
-            variantGroupKey: nil,
-            isWishlisted: nil,
-            ownedConditionQuantities: nil,
-            catalogSets: nil,
-            game: .pokemon,
-            name: "Giratina VSTAR",
-            cardNumber: "GG69",
-            setName: "Crown Zenith",
-            rarity: "Secret Rare",
-            illustrator: "Akira Egawa",
-            englishSearchAlias: nil,
-            variantName: nil,
-            imageURL: URL(string: "https://example.com/cards/giratina-vstar.png"),
-            marketEstimate: .init(amount: 172.42, currency: .usd),
-            conditionEstimates: nil,
-            display: .init(
-                preferredCurrency: .usd,
-                headline: .init(amountText: "$146.69", currency: .usd),
-                headlineText: "$146.69",
-                market: .init(
-                    condition: .nearMint,
-                    currency: .usd,
-                    lowText: "$146.69",
-                    marketText: "$172.42",
-                    trend7d: .init(priceChangeText: "$7.36", percentChange: 4.46, trend: .up),
-                    trend30d: .init(priceChangeText: "$13.88", percentChange: 8.75, trend: .up)
-                ),
-                conditionPrices: nil,
-                conditionValues: nil,
-                gradedPrices: nil,
-                conversionUnavailable: false
+            PricedCard(
+                id: "00000000-0000-0000-0000-000000000002",
+                printingKey: nil,
+                catalogPrinting: nil,
+                variantGroupKey: nil,
+                isWishlisted: nil,
+                ownedConditionQuantities: nil,
+                catalogSets: nil,
+                game: .pokemon,
+                name: "Giratina VSTAR",
+                cardNumber: "GG69",
+                setName: "Crown Zenith",
+                rarity: "Secret Rare",
+                illustrator: "Akira Egawa",
+                englishSearchAlias: nil,
+                variantName: nil,
+                imageURL: URL(string: "https://example.com/cards/giratina-vstar.png"),
+                marketEstimate: includePrices ? .init(amount: 172.42, currency: .usd) : nil,
+                conditionEstimates: nil,
+                display: includePrices
+                    ? .init(
+                        preferredCurrency: .usd,
+                        headline: .init(amountText: "$146.69", currency: .usd),
+                        headlineText: "$146.69",
+                        market: .init(
+                            condition: .nearMint,
+                            currency: .usd,
+                            lowText: "$146.69",
+                            marketText: "$172.42",
+                            trend7d: .init(priceChangeText: "$7.36", percentChange: 4.46, trend: .up),
+                            trend30d: .init(priceChangeText: "$13.88", percentChange: 8.75, trend: .up)
+                        ),
+                        conditionPrices: nil,
+                        conditionValues: nil,
+                        gradedPrices: nil,
+                        conversionUnavailable: false
+                    ) : nil,
+                pricedOn: includePrices ? fixedDate : nil,
+                pricedOnText: includePrices ? "Jul 23, 2025" : nil,
+                fetchedAtText: includePrices ? "Jul 23, 2025 at 10:50 AM" : nil
             ),
-            pricedOn: fixedDate,
-            pricedOnText: "Jul 23, 2025",
-            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
-        ),
-    ]
+        ]
+    }
 
     private static let fixedDate = Date(timeIntervalSince1970: 1_753_267_800)
 }

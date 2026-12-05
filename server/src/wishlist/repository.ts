@@ -16,6 +16,7 @@ export interface WishlistRepository {
     sortDisplay?: ForexDisplayContext,
   ): Promise<CardListPageInfo & { entries: WishlistEntry[] }>;
   savedPrintingKeys(printingKeys: readonly string[]): Promise<ReadonlySet<string>>;
+  saveCard(card: Omit<WishlistCard, 'image_url'> & { originImageURL?: string }): Promise<void>;
   save(pricedCardId: string): Promise<boolean>;
   remove(printingKey: string): Promise<void>;
 }

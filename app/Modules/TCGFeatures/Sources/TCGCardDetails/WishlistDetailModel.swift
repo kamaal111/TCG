@@ -57,7 +57,8 @@ final class WishlistDetailModel {
         guard let wishlist, let key = card.printingKey, !Task.isCancelled else { return nil }
         let result: Result<Bool, WishlistError>
         if action.saved {
-            result = await wishlist.save(pricedCardID: card.id).map { true }
+            let selection = card.catalogPrinting.map(PrintingSelection<String>.catalog) ?? .pricedCard(card.id)
+            result = await wishlist.save(.init(printing: selection)).map { true }
         } else {
             result = await wishlist.remove(printingKey: key).map { false }
         }

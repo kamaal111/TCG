@@ -3,10 +3,12 @@ import { ErrorResponseSchema } from '@tcg/http/error-schemas';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES, CONTENTLESS_STATUS_CODES } from '@tcg/http/status';
 
+import { lookupCatalogPrinting, serializeCatalogCard } from '../../card-pricing/catalog-browsing.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { WishlistPricingRecordNotFound } from '../exceptions.ts';
 import { authenticated, invalid, unauthorized } from '../route-dependencies.ts';
 import { SaveWishlistPrintingSchema } from '../schemas/payloads.ts';
+import { WishlistCardSchema } from '../schemas/responses.ts';
 
 const routeConfig = createRoute({
   ...authenticated,
@@ -33,7 +35,24 @@ const routeConfig = createRoute({
 const saveWishlistPrintingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    if (!(await c.get('wishlistRepository').save(c.req.valid('json').priced_card_id))) {
+    const { catalog_printing, priced_card_id } = c.req.valid('json');
+    const repository = c.get('wishlistRepository');
+
+    if (catalog_printing != null) {
+      const printing = lookupCatalogPrinting(c, catalog_printing);
+
+      if (printing == null) {
+        throw new WishlistPricingRecordNotFound(c);
+      }
+
+      const card = WishlistCardSchema.parse(
+        serializeCatalogCard(catalog_printing.game, printing, c.get('config').PUBLIC_BASE_URL),
+      );
+
+      const { image_url: _image, ...metadata } = card;
+      await c.get('cardImageService').registerOrigins(printing.image != null ? [printing.image] : []);
+      await repository.saveCard({ ...metadata, originImageURL: printing.image ?? undefined });
+    } else if (priced_card_id == null || !(await repository.save(priced_card_id))) {
       throw new WishlistPricingRecordNotFound(c);
     }
 

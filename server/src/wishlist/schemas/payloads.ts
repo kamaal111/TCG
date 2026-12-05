@@ -1,5 +1,3 @@
-import { z } from 'zod';
+import { PrintingSelectionSchema, validatePrintingSelection } from '../../card-pricing/schemas/responses.ts';
 
-import { UuidSchema } from '../../schemas/common.ts';
-
-export const SaveWishlistPrintingSchema = z.object({ priced_card_id: UuidSchema });
+export const SaveWishlistPrintingSchema = PrintingSelectionSchema.superRefine(validatePrintingSelection);

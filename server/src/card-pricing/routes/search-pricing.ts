@@ -4,6 +4,7 @@ import { InvalidValidation } from '@tcg/http/exceptions';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
+import { searchWithoutPrices } from './search-catalog.ts';
 import { requireSessionMiddleware } from '../../auth/module.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
@@ -58,6 +59,14 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
   route: routeConfig,
   handler: async c => {
     const input = c.req.valid('query');
+
+    if (input.include_prices === 'false') {
+      const response = await searchWithoutPrices(c, input);
+      c.header('Cache-Control', 'private, no-store');
+
+      return c.json(response, CONTENTFUL_STATUS_CODES.OK);
+    }
+
     const { cursor, game, query, search_by } = input;
     const options = pricingSearchOptions(input);
     const offset = cursor?.offset ?? 0;

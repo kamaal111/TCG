@@ -2202,6 +2202,20 @@ paths:
         - schema:
             type: string
             enum:
+              - 'true'
+              - 'false'
+            description: >-
+              Set to false to browse card metadata and images without market
+              pricing. Defaults to true.
+          required: false
+          description: >-
+            Set to false to browse card metadata and images without market
+            pricing. Defaults to true.
+          name: include_prices
+          in: query
+        - schema:
+            type: string
+            enum:
               - card
               - illustrator
               - all
@@ -2837,8 +2851,8 @@ paths:
                   format: uuid
                   description: UUID identifier, normalized to lowercase
                   example: 550e8400-e29b-41d4-a716-446655440000
-              required:
-                - priced_card_id
+                catalog_printing:
+                  $ref: '#/components/schemas/CatalogPrintingReference'
       responses:
         '204':
           description: Printing saved or already present
@@ -3756,6 +3770,31 @@ components:
         price:
           card_id: 550e8400-e29b-41d4-a716-446655440000
           status: unavailable
+    CatalogPrintingReference:
+      type: object
+      properties:
+        game:
+          type: string
+          enum:
+            - one_piece
+            - pokemon
+        pricing_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+        set_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+        - game
+        - pricing_id
+        - set_id
+      description: Stable catalog reference for a printing in a set
+      example:
+        game: pokemon
+        pricing_id: sv3pt5-199
+        set_id: sv3pt5
     PriceHeadline:
       type: object
       properties:
@@ -4194,6 +4233,8 @@ components:
         printing_key:
           type: string
           pattern: ^[0-9a-f]{64}$
+        catalog_printing:
+          $ref: '#/components/schemas/CatalogPrintingReference'
         variant_group_key:
           type: string
           minLength: 1
@@ -4306,8 +4347,6 @@ components:
         - game
         - name
         - card_number
-        - priced_on
-        - fetched_at
       title: Priced Card
       description: A trading card with normalized daily market pricing
       example:
@@ -4428,8 +4467,10 @@ components:
         priced_card_id:
           type: string
           format: uuid
-          description: UUID of the selected catalog printing or variant
+          description: UUID identifier, normalized to lowercase
           example: 550e8400-e29b-41d4-a716-446655440000
+        catalog_printing:
+          $ref: '#/components/schemas/CatalogPrintingReference'
         automatic_placement:
           type: boolean
           description: >-
@@ -4439,7 +4480,6 @@ components:
           example: true
       required:
         - purchases
-        - priced_card_id
       title: Create Card
       description: Create an owned card from the selected catalog printing
       example:
@@ -5459,6 +5499,8 @@ components:
           format: uuid
           description: Stable identifier for this priced-card record
           example: 550e8400-e29b-41d4-a716-446655440000
+        catalog_printing:
+          $ref: '#/components/schemas/CatalogPrintingReference'
         game:
           type: string
           enum:
@@ -5517,8 +5559,6 @@ components:
         - game
         - name
         - card_number
-        - priced_on
-        - fetched_at
         - printing_key
       title: Collection Backup Wishlist Printing
       description: >-

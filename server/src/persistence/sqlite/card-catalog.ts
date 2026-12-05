@@ -23,6 +23,7 @@ import {
   CatalogPrintingSchema,
   CatalogSearchIdentifierSchema,
   type CardCatalog,
+  type CatalogPrintingDetails,
   type CatalogSearch,
   type CatalogSearchIdentifier,
 } from '../../card-pricing/catalog.ts';
@@ -109,7 +110,7 @@ const IDENTIFIER_COLUMN = {
 } as const;
 
 const CatalogResultSchema = z.array(
-  CatalogPrintingSchema.pick({ pricingId: true, providerId: true }).extend({
+  CatalogPrintingSchema.pick({ pricingId: true, providerId: true, setKey: true }).extend({
     setName: z.string().nullable(),
   }),
 );
@@ -434,6 +435,75 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       });
   }
 
+  printingDetails(game: CardGame, pricingIds: readonly string[]): readonly CatalogPrintingDetails[] {
+    if (!this.hasSetSchema || pricingIds.length === 0) {
+      return [];
+    }
+
+    const printing = catalogPrintingTable;
+    const setPrinting = setPrintingTable;
+
+    const setIdentity = and(
+      eq(setPrinting.game, printing.game),
+      eq(setPrinting.pricingId, printing.pricingId),
+      eq(setPrinting.setId, printing.setKey),
+    );
+
+    const illustrator = printingIllustratorTable;
+    const rarity = printingRarityTable;
+
+    const credit = this.hasIllustrator
+      ? scalarSubquery<string | null>(
+          this.db
+            .select({ value: illustrator.illustrator })
+            .from(illustrator)
+            .where(and(eq(illustrator.game, printing.game), eq(illustrator.pricingId, printing.pricingId))),
+        )
+      : undefined;
+
+    const rarityLabel = this.hasRarity
+      ? scalarSubquery<string | null>(
+          this.db.select({ value: rarity.rarity }).from(rarity).where(rarityPrintingIdentity()),
+        )
+      : undefined;
+
+    const baseColumns = {
+      pricingId: printing.pricingId,
+      setKey: printing.setKey,
+      setName: printing.setName,
+      name: setPrinting.name,
+      cardNumber: setPrinting.printedNumber,
+      image: setPrinting.image,
+    };
+
+    const columns: typeof baseColumns & { illustrator?: SQL<string | null>; rarity?: SQL<string | null> } = {
+      ...baseColumns,
+    };
+
+    if (credit != null) {
+      columns.illustrator = credit;
+    }
+
+    if (rarityLabel != null) {
+      columns.rarity = rarityLabel;
+    }
+
+    return this.db
+      .select(columns)
+      .from(printing)
+      .innerJoin(setPrinting, setIdentity)
+      .where(and(eq(printing.game, game), inArray(printing.pricingId, pricingIds)))
+      .orderBy(desc(printing.primarySet), printing.setKey)
+      .all()
+      .map(row => {
+        return {
+          ...row,
+          rarity: CatalogPrintingSchema.shape.rarity.parse(row.rarity),
+          image: SetPrintingSchema.shape.image.parse(row.image),
+        };
+      });
+  }
+
   matchingPricingIds(game: CardGame, identifiers: readonly CatalogIdentifier[]) {
     if (identifiers.length === 0) {
       return [];
@@ -596,6 +666,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
           pricingId: scored.pricingId,
           providerId: scored.providerId,
           setName: scored.setName,
+          setKey: scored.setKey,
           tier: scored.tier,
           nameHits: scored.nameHits,
           printingRank: rowNumber(scored.pricingId, [
@@ -611,7 +682,12 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     const rows = CatalogResultSchema.parse(
       this.db
         .with(candidates, found, scored, ranked)
-        .select({ pricingId: ranked.pricingId, providerId: ranked.providerId, setName: ranked.setName })
+        .select({
+          pricingId: ranked.pricingId,
+          providerId: ranked.providerId,
+          setName: ranked.setName,
+          setKey: ranked.setKey,
+        })
         .from(ranked)
         .where(eq(ranked.printingRank, 1))
         .orderBy(ranked.tier, desc(ranked.nameHits), ranked.pricingId)

@@ -1328,7 +1328,7 @@ struct TCGCardsFeatureTests {
         let feature = makeFeature(.empty)
         try await feature.addCard(
             .init(
-                pricedCardID: CardsTestIDs.addPrintingID,
+                printing: .pricedCard(CardsTestIDs.addPrintingID),
                 ownership: validValues.payload(includesTags: false),
                 automaticPlacement: nil
             )
@@ -1349,7 +1349,7 @@ struct TCGCardsFeatureTests {
 
         try await feature.addCard(
             .init(
-                pricedCardID: CardsTestIDs.addPrintingID,
+                printing: .pricedCard(CardsTestIDs.addPrintingID),
                 ownership: validValues.payload(includesTags: false),
                 automaticPlacement: nil
             )

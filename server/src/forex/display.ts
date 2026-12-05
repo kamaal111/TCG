@@ -91,6 +91,10 @@ export function displayPurchase(amount: string, source: Currency, context: Forex
 }
 
 export function displayPricedCard(card: PricedCardResponse, context: ForexDisplayContext): PricedCardResponse {
+  if (card.priced_on == null || card.fetched_at == null) {
+    return card;
+  }
+
   const convert = (amount: number, source: Currency) => convertDisplayAmount(amount, source, context);
   const headline = card.headline != null ? displayPriceHeadline(card.headline, context) : undefined;
   const headlineConversionUnavailable = headline != null && headline.currency !== context.currency;

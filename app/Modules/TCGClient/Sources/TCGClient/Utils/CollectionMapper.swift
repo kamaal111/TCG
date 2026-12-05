@@ -248,6 +248,7 @@ enum CollectionMapper {
             pricedOn: printing.pricedOn,
             fetchedAt: printing.fetchedAt,
             printingKey: printing.printingKey,
+            catalogPrinting: printing.catalogPrinting.map(CatalogPrintingReference.fromGenerated),
             originImageURL: printing.originImageUrl
         )
     }
@@ -262,6 +263,7 @@ enum CollectionMapper {
             }
         return .init(
             id: printing.id,
+            catalogPrinting: printing.catalogPrinting?.generated,
             game: game,
             name: printing.name,
             setName: printing.setName,

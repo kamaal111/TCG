@@ -297,6 +297,7 @@ public struct ConditionEstimate: Codable, Hashable, Sendable {
 public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     public let id: String
     public let printingKey: String?
+    public let catalogPrinting: CatalogPrintingReference?
     public let variantGroupKey: String?
     public var isWishlisted: Bool?
     public let ownedConditionQuantities: [CardConditionQuantity]?
@@ -313,13 +314,14 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     public let marketEstimate: MarketEstimate?
     public let conditionEstimates: [ConditionEstimate]?
     public let display: PricedCardDisplay?
-    public let pricedOn: Date
-    public let pricedOnText: String
-    public let fetchedAtText: String
+    public let pricedOn: Date?
+    public let pricedOnText: String?
+    public let fetchedAtText: String?
 
     public init(
         id: String,
         printingKey: String?,
+        catalogPrinting: CatalogPrintingReference?,
         variantGroupKey: String?,
         isWishlisted: Bool?,
         ownedConditionQuantities: [CardConditionQuantity]?,
@@ -336,12 +338,13 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
         marketEstimate: MarketEstimate?,
         conditionEstimates: [ConditionEstimate]?,
         display: PricedCardDisplay?,
-        pricedOn: Date,
-        pricedOnText: String,
-        fetchedAtText: String
+        pricedOn: Date?,
+        pricedOnText: String?,
+        fetchedAtText: String?
     ) {
         self.id = id
         self.printingKey = printingKey
+        self.catalogPrinting = catalogPrinting
         self.variantGroupKey = variantGroupKey
         self.isWishlisted = isWishlisted
         self.ownedConditionQuantities = ownedConditionQuantities
@@ -368,6 +371,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
         case marketEstimate = "market"
         case conditionEstimates = "condition_values"
         case printingKey = "printing_key"
+        case catalogPrinting = "catalog_printing"
         case variantGroupKey = "variant_group_key"
         case isWishlisted = "is_wishlisted"
         case ownedConditionQuantities = "owned_condition_quantities"

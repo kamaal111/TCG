@@ -9,6 +9,9 @@ import { decodeSearchCursor, searchCursorIdentity } from '../utils/pagination.ts
 import { queryKey } from '../utils/query.ts';
 
 const SearchQuerySchema = z.object({
+  include_prices: z.enum(['true', 'false']).optional().meta({
+    description: 'Set to false to browse card metadata and images without market pricing. Defaults to true.',
+  }),
   search_by: z
     .enum(PRICING_SEARCH_MODE_MAP)
     .meta({ description: 'Search card names/numbers, illustrator names, or all matches within the selected game' }),

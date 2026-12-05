@@ -28,6 +28,10 @@ export interface CardRepository {
   listTags(query: CardTagsQuery): Promise<{ entries: CardTag[]; next_cursor: string | null }>;
   updateTag(tagId: string, values: NewCardTag): Promise<CardTag | undefined>;
   listSetOwnership(game: CardGame): Promise<SetOwnershipCard[]>;
+  listCatalogPrintingOwnership(
+    game: CardGame,
+    pricingIds: readonly string[],
+  ): Promise<Map<string, ConditionQuantity[]>>;
   listPrintingOwnership(pricedCardIds: readonly string[]): Promise<Map<string, ConditionQuantity[]>>;
   listCollection(
     options: CardsPaginationQuery & {

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { CARD_PURCHASE_EXAMPLE, IMPORT_CARD_EXAMPLE, UPDATE_CARD_EXAMPLE } from './examples.ts';
 import { CardPurchaseInputSchema, CardCoreFieldsSchema, CardPurchaseSchema } from './fields.ts';
 import { CardTagSelectionsSchema, NewCardTagSchema } from './tags.ts';
+import { PrintingSelectionSchema, validatePrintingSelection } from '../../card-pricing/schemas/responses.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { MAX_CARD_NOTES_LENGTH, MAX_CARD_TAGS } from '../constants.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../types.ts';
@@ -53,7 +54,7 @@ function validatePurchases({ purchases }: Pick<UpdateCard, 'purchases'>, context
 const SelectedPrintingSchema = UuidSchema.meta({ description: 'UUID of the selected catalog printing or variant' });
 
 export const CreateCardSchema = CardOwnershipSchema.extend({
-  priced_card_id: SelectedPrintingSchema,
+  ...PrintingSelectionSchema.shape,
   automatic_placement: z.boolean().optional().meta({
     description:
       'Allow a matching Wishlist slot to choose the owning collection. Use false to keep the specified home. On omission, an explicitly supplied collection_id is kept.',
@@ -61,6 +62,7 @@ export const CreateCardSchema = CardOwnershipSchema.extend({
   }),
 })
   .superRefine(validatePurchases)
+  .superRefine(validatePrintingSelection)
   .meta({
     $id: 'CreateCard',
     title: 'Create Card',

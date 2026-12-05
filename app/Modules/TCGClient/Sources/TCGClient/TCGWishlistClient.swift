@@ -72,7 +72,10 @@ struct TCGWishlistClientImpl: TCGWishlistClient {
 
     func save(_ payload: SaveWishlistPrinting) async -> Result<Void, WishlistError> {
         do {
-            switch try await client.postAppApiWishlist(body: .json(.init(pricedCardId: payload.pricedCardID))) {
+            let body = Operations.PostAppApiWishlist.Input.Body.json(
+                .init(pricedCardId: payload.pricedCardID, catalogPrinting: payload.catalogPrinting?.generated)
+            )
+            switch try await client.postAppApiWishlist(body: body) {
             case .noContent: return .success(())
             case .badRequest(let response):
                 return .failure(.validation(TCGClientValidationErrorParser.parseIssues(from: try? response.body.json)))

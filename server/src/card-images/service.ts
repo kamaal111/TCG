@@ -1,6 +1,7 @@
 import { CONTENTFUL_STATUS_CODES, CONTENTLESS_STATUS_CODES } from '@tcg/http/status';
 
 import { CardImageBusy, CardImageNotFound, CardImageStorageUnavailable } from './exceptions.ts';
+import { imageKeyForOriginURL, storageKeyForImageKey } from './keys.ts';
 import { imagesLogger } from './logging.ts';
 import {
   CARD_IMAGE_MATERAILIZATION_STATUSES,
@@ -80,6 +81,51 @@ export class CardImageService {
     this.logCompleted(imageKey, 'cold', startedAt);
 
     return this.imageResponse(result.image);
+  }
+
+  async registerOrigins(origins: readonly string[]): Promise<void> {
+    if (origins.length === 0) {
+      return;
+    }
+
+    const uniqueOrigins = new Set(origins);
+
+    const originsToRegister = uniqueOrigins
+      .values()
+      .map(originUrl => {
+        const imageKey = imageKeyForOriginURL(originUrl);
+        const storageKey = storageKeyForImageKey(imageKey);
+
+        return { imageKey, originUrl, storageKey };
+      })
+      .toArray();
+
+    let registered: CardImageRow[] | undefined = undefined;
+
+    try {
+      registered = await this.repository.registerMany(originsToRegister);
+    } catch (err) {
+      this.logger.error(
+        { event: 'images.register', outcome: 'failure', error_code: 'CARD_IMAGE_REGISTER_FAILED', err },
+        'Failed to register card images.',
+      );
+
+      return;
+    }
+
+    this.logger.info(
+      {
+        event: 'images.register',
+        outcome: 'success',
+        cache_status: registered.length > 0 ? 'set' : 'hit',
+        result_count: registered.length,
+      },
+      'Registered card images for proxy delivery.',
+    );
+
+    if (this.c.get('config').CARD_IMAGE_WORKER_ENABLED && this.c.get('config').CARD_IMAGE_WARM_ON_REGISTER) {
+      this.c.get('cardImageWarmer').notifyRegistered(registered.length);
+    }
   }
 
   private get repository(): CardImageRepository {

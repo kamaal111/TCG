@@ -107,7 +107,7 @@ describe('Purchase batches integration', () => {
           expect.objectContaining({
             purchase_price: market.market.toFixed(6),
             currency: market.currency,
-            automatic_price_date: first.price.priced_card?.priced_on.slice(0, 10),
+            automatic_price_date: first.price.priced_card?.priced_on?.slice(0, 10),
           }),
         ]),
       );

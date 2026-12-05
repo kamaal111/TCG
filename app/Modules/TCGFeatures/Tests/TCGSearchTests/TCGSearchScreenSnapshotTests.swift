@@ -174,6 +174,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "wishlist-shiftry",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: true,
             ownedConditionQuantities: nil,
@@ -290,6 +291,7 @@ struct TCGSearchScreenSnapshotTests {
             let card = PricedCard(
                 id: "550e8400-e29b-41d4-a716-446655440000",
                 printingKey: String(repeating: "a", count: 64),
+                catalogPrinting: nil,
                 variantGroupKey: nil,
                 isWishlisted: saved,
                 ownedConditionQuantities: nil,
@@ -386,6 +388,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: source.id,
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -769,6 +772,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "missing-price",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -851,6 +855,7 @@ struct TCGSearchScreenSnapshotTests {
         PricedCard(
             id: "details",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -942,6 +947,7 @@ struct TCGSearchScreenSnapshotTests {
         let card = PricedCard(
             id: "graded-only",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: nil,
@@ -997,6 +1003,7 @@ struct TCGSearchScreenSnapshotTests {
         PricedCard(
             id: "catalog-condition-prices",
             printingKey: nil,
+            catalogPrinting: nil,
             variantGroupKey: nil,
             isWishlisted: nil,
             ownedConditionQuantities: ownedConditionQuantities,

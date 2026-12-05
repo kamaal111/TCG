@@ -131,6 +131,17 @@ Collection and wishlist pricing use the catalog to resolve missing identities.
 Ambiguous owned cards stay unlinked, and wishlist matches must have the saved
 printing key. Catalog updates are explicit operator actions.
 
+### Browse and save without a price
+
+`GET /app-api/pricing/search?game=pokemon&search_by=card&query=Charizard&include_prices=false`
+returns the same catalog matches with artwork and ownership. It skips the quote
+cache and Scrydex pricing. The server omits market fields and price timestamps.
+
+To save a result, send its `catalog_printing` object to `POST /app-api/wishlist`.
+For `POST /app-api/cards`, send that same object alongside the purchase details.
+Both requests accept the existing `priced_card_id` form for results from priced
+search. Use one reference per request.
+
 ### Update the catalog
 
 Run `just update-card-catalog` from a terminal logged into the private registry.
