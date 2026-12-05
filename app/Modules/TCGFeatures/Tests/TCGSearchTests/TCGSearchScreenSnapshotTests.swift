@@ -11,6 +11,7 @@ import TCGDesignSystem
 import TCGListSupport
 import TCGSearchHelp
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import TCGWishlist
 import Testing
@@ -23,7 +24,7 @@ import Testing
     import UIKit
 #endif
 
-@Suite("TCGSearch Screen Snapshot Tests", .serialized)
+@Suite("TCGSearch Screen Snapshot Tests", .serialized, .tags(.snapshot))
 @MainActor
 struct TCGSearchScreenSnapshotTests {
     @Test

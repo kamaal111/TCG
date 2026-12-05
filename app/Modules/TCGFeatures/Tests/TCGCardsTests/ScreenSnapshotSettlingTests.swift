@@ -1,4 +1,5 @@
 import Foundation
+import TCGTestUtils
 import Testing
 
 @testable import TCGSnapshotTesting
@@ -7,7 +8,7 @@ import Testing
     import QuartzCore
 #endif
 
-@Suite("Screen Snapshot Settling Tests")
+@Suite("Screen Snapshot Settling Tests", .tags(.snapshot))
 struct ScreenSnapshotSettlingTests {
     @Test
     func `Unchanged pixels do not settle while a layer animation is active`() {

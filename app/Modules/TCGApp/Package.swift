@@ -57,6 +57,7 @@ let package = Package(
                 .product(name: "TCGCards", package: "TCGFeatures"),
                 .product(name: "TCGCurrency", package: "TCGFeatures"),
                 .product(name: "TCGSnapshotTesting", package: "TCGFeatures"),
+                .product(name: "TCGTestUtils", package: "TCGUtils"),
             ],
             exclude: ["__Snapshots__"]
         ),

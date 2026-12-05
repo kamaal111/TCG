@@ -7,7 +7,8 @@ let package = Package(
     name: "TCGUtils",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
-        .library(name: "TCGUtils", targets: ["TCGUtils"])
+        .library(name: "TCGUtils", targets: ["TCGUtils"]),
+        .library(name: "TCGTestUtils", targets: ["TCGTestUtils"]),
     ],
     dependencies: [
         .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0"))
@@ -20,6 +21,13 @@ let package = Package(
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .treatAllWarnings(as: .error),
             ],
+        ),
+        .target(
+            name: "TCGTestUtils",
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+                .treatAllWarnings(as: .error),
+            ]
         ),
         .testTarget(
             name: "TCGUtilsTests",

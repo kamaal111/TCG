@@ -1,0 +1,96 @@
+{
+  "configurations" : [
+    {
+      "id" : "659C2420-3B4D-4988-A55C-111D1FBB51E8",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "environmentVariableEntries" : [
+      {
+        "key" : "SNAPSHOT_ARTIFACTS",
+        "value" : "$(SRCROOT)\/..\/.snapshot-failures",
+        "enabled" : true
+      }
+    ],
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:TCG.xcodeproj",
+      "identifier" : "000000000000000100000000",
+      "name" : "TCG"
+    },
+    "testInteropMode" : "complete"
+  },
+  "testTargets" : [
+    {
+      "selectedTags" : {
+        "mode" : "or",
+        "tags" : [
+          "snapshot"
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Modules\/TCGFeatures",
+        "identifier" : "TCGCardsTests",
+        "name" : "TCGCardsTests"
+      }
+    },
+    {
+      "selectedTags" : {
+        "mode" : "or",
+        "tags" : [
+          "snapshot"
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Modules\/TCGFeatures",
+        "identifier" : "TCGSearchTests",
+        "name" : "TCGSearchTests"
+      }
+    },
+    {
+      "selectedTags" : {
+        "mode" : "or",
+        "tags" : [
+          "snapshot"
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Modules\/TCGFeatures",
+        "identifier" : "TCGSetsTests",
+        "name" : "TCGSetsTests"
+      }
+    },
+    {
+      "selectedTags" : {
+        "mode" : "or",
+        "tags" : [
+          "snapshot"
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Modules\/TCGFeatures",
+        "identifier" : "TCGSettingsTests",
+        "name" : "TCGSettingsTests"
+      }
+    },
+    {
+      "selectedTags" : {
+        "mode" : "or",
+        "tags" : [
+          "snapshot"
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Modules\/TCGDesignSystem",
+        "identifier" : "TCGDesignSystemTests",
+        "name" : "TCGDesignSystemTests"
+      }
+    }
+  ],
+  "version" : 1
+}

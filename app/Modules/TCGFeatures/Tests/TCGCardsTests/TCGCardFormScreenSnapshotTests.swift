@@ -8,13 +8,14 @@
 import SwiftUI
 import TCGCurrency
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
 @testable import TCGCards
 @testable import TCGClient
 
-@Suite("TCGCard Form Screen Snapshot Tests")
+@Suite("TCGCard Form Screen Snapshot Tests", .tags(.snapshot))
 @MainActor
 struct TCGCardFormScreenSnapshotTests {
     @Test

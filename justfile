@@ -401,18 +401,8 @@ test-snapshots-macos:
         {{ APP_SOURCE_PACKAGES_ARGS }} \
         -project "{{ APP_PROJECT }}" \
         -scheme "{{ APP_SCHEME }}" \
+        -testPlan "TCG Snapshots macOS" \
         -destination "platform=macOS" \
-        -only-testing:TCGCardsTests/ScreenSnapshotSettlingTests \
-        -only-testing:TCGCardsTests/TCGCardsListScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCollectionsSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardFormScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCurrencyAmountSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardDetailScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardsImportReviewSnapshotTests \
-        -only-testing:TCGSearchTests/TCGSearchScreenSnapshotTests \
-        -only-testing:TCGSetsTests/TCGSetsScreenSnapshotTests \
-        -only-testing:TCGSettingsTests/TCGSettingsScreenSnapshotTests \
-        -only-testing:TCGDesignSystemTests/CardImageViewSnapshotTests \
         test \
         CODE_SIGNING_ALLOWED={{ APP_CODE_SIGNING_ALLOWED }} \
         SWIFT_EMIT_LOC_STRINGS=YES
@@ -440,29 +430,13 @@ _snapshots-ios action *args:
     set -euo pipefail
     action="$1"
     shift
-    selection_args=({{ APP_SOURCE_PACKAGES_ARGS }} -project "{{ APP_PROJECT }}" -scheme "{{ APP_SCHEME }}")
+    selection_args=({{ APP_SOURCE_PACKAGES_ARGS }} -project "{{ APP_PROJECT }}" -scheme "{{ APP_SCHEME }}" -testPlan "TCG Snapshots iOS")
     if [[ "$action" == test-without-building && -n "${TCG_APP_IOS_XCTESTRUN:-}" ]]; then
         selection_args=(-xctestrun "$TCG_APP_IOS_XCTESTRUN")
     fi
     bash ../scripts/run-with-xcbeautify.sh "snapshots-ios-$action" ../scripts/with-ios-simulator-lock \
         "${selection_args[@]}" \
         -destination "{{ APP_IOS_TEST_DESTINATION }}" \
-        -only-testing:TCGAppTests/SettingsSheetSnapshotTests \
-        -only-testing:TCGCardsTests/ScreenSnapshotSettlingTests \
-        -only-testing:TCGCardsTests/TCGCardsListScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCollectionsSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardFormScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCurrencyAmountSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardDetailScreenSnapshotTests \
-        -only-testing:TCGCardsTests/TCGCardsImportReviewSnapshotTests \
-        -only-testing:TCGSearchTests/TCGSearchScreenSnapshotTests \
-        -only-testing:TCGSetsTests/TCGSetsScreenSnapshotTests \
-        -only-testing:TCGSettingsTests/TCGSettingsScreenSnapshotTests \
-        -only-testing:TCGDesignSystemTests/CardImageViewSnapshotTests \
-        -only-testing:TCGDesignSystemTests/TCGCollectionPaginationScrollTests \
-        -only-testing:TCGCardsTests/TCGCardsPaginationViewportTests \
-        -only-testing:TCGSearchTests/TCGSearchPaginationViewportTests \
-        -only-testing:TCGSetsTests/TCGSetsPaginationViewportTests \
         "$@" \
         "$action" \
         CODE_SIGNING_ALLOWED={{ APP_CODE_SIGNING_ALLOWED }} \

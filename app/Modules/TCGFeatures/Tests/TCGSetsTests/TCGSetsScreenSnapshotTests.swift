@@ -2,13 +2,14 @@ import SwiftUI
 import TCGDesignSystem
 import TCGListSupport
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
 @testable import TCGClient
 @testable import TCGSets
 
-@Suite("Sets Screen Snapshots", .serialized)
+@Suite("Sets Screen Snapshots", .serialized, .tags(.snapshot))
 @MainActor
 struct TCGSetsScreenSnapshotTests {
     private let ascendedHeroes = CatalogSetSummary(

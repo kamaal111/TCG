@@ -3,13 +3,14 @@ import HTTPTypes
 import OpenAPIRuntime
 import SwiftUI
 import TCGSnapshotTesting
+import TCGTestUtils
 import Testing
 
 @testable import TCGCards
 @testable import TCGClient
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .tags(.snapshotIOSOnly))
 struct TCGCardsPaginationViewportTests {
     @Test
     func `Collections keeps the viewport when the next page arrives`() async throws {

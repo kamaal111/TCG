@@ -1,11 +1,12 @@
 import SwiftUI
 import TCGScrollTesting
+import TCGTestUtils
 import Testing
 
 @testable import TCGDesignSystem
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .tags(.snapshotIOSOnly))
 struct TCGCollectionPaginationScrollTests {
     enum Layout: CaseIterable {
         case grid, rows, section

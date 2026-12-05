@@ -2,6 +2,7 @@ import SwiftUI
 import TCGDesignSystem
 import TCGListSupport
 import TCGSnapshotTesting
+import TCGTestUtils
 import TCGUtils
 import Testing
 
@@ -9,7 +10,7 @@ import Testing
 @testable import TCGSets
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .tags(.snapshotIOSOnly))
 struct TCGSetsPaginationViewportTests {
     @Test(arguments: [false, true])
     func `Browsing sets keeps the viewport when the next page arrives`(sorted: Bool) async throws {

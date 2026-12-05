@@ -241,7 +241,11 @@ bridge the generated operations to KamaalAuth. See the
 Use the existing preview clients and feature preview factories for stable screen
 data and controlled error states. Tests cover auth/client transport mapping,
 feature operations, form validation, settings version formatting, utilities,
-image loading, and screen/image snapshots. The Xcode scheme uses `TCG.xctestplan`.
+image loading, and screen/image snapshots. Both shared Xcode schemes use
+`TCG.xctestplan` for full app testing. The focused snapshot recipes select
+`TCG Snapshots macOS.xctestplan` or `TCG Snapshots iOS.xctestplan`, which are
+also available from Xcode’s Product > Test Plan menu. Import `TCGTestUtils`
+and tag suites with `.snapshot` for both plans or `.snapshotIOSOnly` for iOS.
 
 Run from the repository root:
 
@@ -308,11 +312,12 @@ available for ordinary test failures. Local test recipes are unchanged.
 CI sets `TCG_IOS_SNAPSHOT_SIMULATOR` to the same device as its test destination
 and builds snapshot test products before starting the simulator. It then waits
 for `simctl bootstatus -b` and runs `test-without-building` directly from the
-generated `.xctestrun` manifest, avoiding a second project/package resolution.
+generated `.xctestrun` manifest, which carries the iOS snapshot plan’s test
+selection and avoids a second project/package resolution.
 Each staged CI run builds into a fresh temporary DerivedData directory and
 requires exactly one TCG iOS Simulator manifest before booting. The supervisor
 passes its absolute path through `TCG_APP_IOS_XCTESTRUN`; without that variable,
-`just test-built-snapshots-ios` retains its scheme-based behavior.
+`just test-built-snapshots-ios` selects the iOS snapshot plan by scheme.
 Boot has a fixed deadline equal to `TCG_IOS_SNAPSHOT_IDLE_TIMEOUT_SECONDS`, even if it keeps reporting
 progress. Boot failure skips tests and still shuts down the simulator.
 CI builds only the destination's active architecture with at most two build
