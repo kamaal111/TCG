@@ -17,6 +17,7 @@ server/devportal/setup.ts
   s_e27d1662d97ae5::t_883cfa288e651d 77-79,90-92
 server/src/persistence/sqlite/card-catalog.ts
   s_e27d1662d97ae5::t_883cfa288e651d 510,518-519
+  s_e27d1662d97ae5::t_b0ce8f0d007fbd 509
 server/src/cards/schemas/payloads.ts
   s_e27d1662d97ae5::t_883cfa288e651d 20
   s_e27d1662d97ae5::t_05388f2533f950 37
