@@ -92,9 +92,9 @@ export async function setupAppRelease({ root, directory, prompts, edit }: SetupO
           message: 'Apple Developer team ID',
           initialValue: knownTeam.success ? knownTeam.data : undefined,
           validate: value => {
-            return AppSettingsSchema.shape.teamID.safeParse(value).success
-              ? undefined
-              : 'Enter the ten-character team ID from your developer account.';
+            return !AppSettingsSchema.shape.teamID.safeParse(value).success
+              ? 'Enter the ten-character team ID from your developer account.'
+              : undefined;
           },
         });
 
@@ -105,9 +105,9 @@ export async function setupAppRelease({ root, directory, prompts, edit }: SetupO
           message: 'Production API hostname (without https:// or a path)',
           initialValue: knownHost,
           validate: value => {
-            return AppSettingsSchema.shape.apiHost.safeParse(value).success
-              ? undefined
-              : 'Enter a production hostname, such as api.mintomo.com.';
+            return !AppSettingsSchema.shape.apiHost.safeParse(value).success
+              ? 'Enter a production hostname, such as api.mintomo.com.'
+              : undefined;
           },
         });
 
@@ -120,9 +120,9 @@ export async function setupAppRelease({ root, directory, prompts, edit }: SetupO
           message: 'App Store Connect email',
           initialValue: savedAuthentication?.email,
           validate: value => {
-            return AppAuthenticationSchema.shape.email.safeParse(value).success
-              ? undefined
-              : 'Enter your App Store Connect email.';
+            return !AppAuthenticationSchema.shape.email.safeParse(value).success
+              ? 'Enter your App Store Connect email.'
+              : undefined;
           },
         });
 

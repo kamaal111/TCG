@@ -92,7 +92,7 @@ function cachedConditionPrices(
     return pricing.conditionPrices;
   }
 
-  const legacy = pricing.market == null ? [] : [pricing.market];
+  const legacy = pricing.market != null ? [pricing.market] : [];
   const prices = recovered?.conditionPrices ?? [];
 
   return prices.some(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT) ? prices : [...legacy, ...prices];

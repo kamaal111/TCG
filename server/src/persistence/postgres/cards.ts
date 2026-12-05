@@ -506,7 +506,7 @@ export class PostgresCardRepository implements CardRepository {
 
       const selection = values.tags ?? [];
 
-      const tags = selection.length === 0 ? [] : await this.tagRepository.resolveForEdit(tx, selection);
+      const tags = selection.length > 0 ? await this.tagRepository.resolveForEdit(tx, selection) : [];
 
       await this.tagRepository.writeChanges(tx, [{ cardId: createdCard.id, before: [], after: tags }]);
 
@@ -617,7 +617,7 @@ export class PostgresCardRepository implements CardRepository {
                 (existing.pricingCardId === printing.pricingCardId &&
                   existing.pricingSource === printing.pricingSource)));
 
-          return agrees ? undefined : ['cards', input.sourceIndex, 'priced_card_id'];
+          return !agrees ? ['cards', input.sourceIndex, 'priced_card_id'] : undefined;
         });
 
         if (conflicts.length > 0) {
@@ -636,9 +636,8 @@ export class PostgresCardRepository implements CardRepository {
           );
 
           const previousPurchases =
-            owned.length === 0
-              ? []
-              : await tx
+            owned.length > 0
+              ? await tx
                   .select(getColumns(cardPurchaseBatch))
                   .from(cardPurchaseBatch)
                   .innerJoin(card, eq(card.id, cardPurchaseBatch.cardId))
@@ -650,12 +649,13 @@ export class PostgresCardRepository implements CardRepository {
                         owned.map(row => row.id),
                       ),
                     ),
-                  );
+                  )
+              : [];
 
           const purchasesByCard = Map.groupBy(previousPurchases, purchase => purchase.cardId);
 
           const taggedSources = compactMap(chunk, input => {
-            return 'printing' in input || input.tags === undefined ? undefined : { id: input.id, tags: input.tags };
+            return !('printing' in input) && input.tags !== undefined ? { id: input.id, tags: input.tags } : undefined;
           });
 
           const taggedIds = new Set(taggedSources.map(({ id }) => id));
@@ -692,9 +692,8 @@ export class PostgresCardRepository implements CardRepository {
           progress.stage = 'batch_preparation';
 
           const created =
-            candidates.length === 0
-              ? []
-              : await tx
+            candidates.length > 0
+              ? await tx
                   .insert(card)
                   .values(
                     candidates.map(input => ({
@@ -706,7 +705,8 @@ export class PostgresCardRepository implements CardRepository {
                       updatedAt: new Date(input.updated_at),
                     })),
                   )
-                  .returning();
+                  .returning()
+              : [];
 
           const createdBySource = new Map(
             compactMap(created, row => (row.importSourceId != null ? ([row.importSourceId, row] as const) : undefined)),
@@ -730,7 +730,7 @@ export class PostgresCardRepository implements CardRepository {
             }
 
             const previous = purchasesByCard.get(target.id) ?? [];
-            const selection = 'printing' in input ? undefined : input.tags;
+            const selection = !('printing' in input) ? input.tags : undefined;
             const beforeTags = previousTags.get(target.id) ?? [];
             const afterTags = selection === undefined ? beforeTags : selectCardTags(resolvedTags, selection, 'restore');
 

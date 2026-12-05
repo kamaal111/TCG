@@ -75,7 +75,7 @@ export async function collectionMembership(
     throw new CollectionNotFound();
   }
 
-  return owned.isUnfiled ? null : owned.id;
+  return !owned.isUnfiled ? owned.id : null;
 }
 
 export async function bumpCollections(

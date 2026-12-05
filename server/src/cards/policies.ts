@@ -15,8 +15,8 @@ export function pricingLinkFields(existing: OwnedCard, values: CardIdentity) {
   const identityChanged = !sameCardIdentity(existing, values);
 
   return {
-    pricingCardId: identityChanged ? null : existing.pricingCardId,
-    pricingSource: identityChanged ? null : existing.pricingSource,
+    pricingCardId: !identityChanged ? existing.pricingCardId : null,
+    pricingSource: !identityChanged ? existing.pricingSource : null,
   };
 }
 

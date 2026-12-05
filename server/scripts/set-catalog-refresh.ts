@@ -117,7 +117,7 @@ export function catalogSetExpansion(game: CardGame, raw: ScrydexExpansionRecord)
     game,
     id: SetProviderIdSchema.parse(raw.id),
     name: raw.name,
-    aliases: alias == null ? [] : [alias],
+    aliases: alias != null ? [alias] : [],
     code: raw.code,
     language: TextSchema.safeParse(raw.language_code).data?.toLowerCase(),
     releaseDate: TextSchema.safeParse(raw.release_date).data?.replaceAll('/', '-'),

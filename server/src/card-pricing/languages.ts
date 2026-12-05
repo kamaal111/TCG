@@ -18,7 +18,7 @@ export function parseCardLanguages(value: string | undefined): CardLanguage[] {
     return [];
   }
 
-  return value.trim() === '' ? [] : z.array(CardLanguageSchema).parse(value.split(',').map(code => code.trim()));
+  return value.trim() !== '' ? z.array(CardLanguageSchema).parse(value.split(',').map(code => code.trim())) : [];
 }
 
 export function normalizeCardLanguages(game: CardGame, languages: readonly CardLanguage[]): CardLanguage[] {

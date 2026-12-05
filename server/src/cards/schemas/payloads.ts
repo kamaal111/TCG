@@ -18,7 +18,7 @@ const CardOwnershipSchema = z.strictObject({
     .string()
     .trim()
     .max(MAX_CARD_NOTES_LENGTH)
-    .transform(notes => (notes === '' ? undefined : notes))
+    .transform(notes => (notes !== '' ? notes : undefined))
     .optional()
     .meta({
       description: 'Optional notes about this owned card',

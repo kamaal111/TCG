@@ -112,7 +112,7 @@ async function buildServerImage(): Promise<number> {
       'docker',
       [
         'build',
-        ...(catalogContext == null ? [] : ['--build-context', `card-catalog=${catalogContext}`]),
+        ...(catalogContext != null ? ['--build-context', `card-catalog=${catalogContext}`] : []),
         ...(target === 'migration' ? ['--target', 'migration'] : []),
         '--build-arg',
         `NODE_VERSION=${tools.node}`,

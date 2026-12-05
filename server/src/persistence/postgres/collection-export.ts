@@ -47,9 +47,8 @@ export class PostgresCollectionBackupRepository {
     );
 
     const dependencies =
-      ids == null
-        ? []
-        : await tx
+      ids != null
+        ? await tx
             .selectDistinct({
               id: coalesce<string>(cardCollection.importSourceId, cardCollection.id),
               name: cardCollection.name,
@@ -70,7 +69,8 @@ export class PostgresCollectionBackupRepository {
                 ),
               ),
             )
-            .where(and(eq(cardCollection.userId, userId), notInArray(cardCollection.id, ids), referencedCard));
+            .where(and(eq(cardCollection.userId, userId), notInArray(cardCollection.id, ids), referencedCard))
+        : [];
 
     writer.ready();
     await writer.write(`{"version":${COLLECTION_BACKUP_VERSION},"collections":[`);

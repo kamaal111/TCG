@@ -74,9 +74,9 @@ export async function setupDevportal(options: SetupOptions): Promise<void> {
         message: 'Who can view and release? Tailscale login names, separated by commas',
         initialValue: saved?.allowedLogins.join(', ') ?? identity.login,
         validate: value => {
-          return PortalSettingsSchema.shape.allowedLogins.safeParse(logins(value)).success
-            ? undefined
-            : 'Enter at least one Tailscale login name without spaces.';
+          return !PortalSettingsSchema.shape.allowedLogins.safeParse(logins(value)).success
+            ? 'Enter at least one Tailscale login name without spaces.'
+            : undefined;
         },
       }),
     ),
@@ -87,9 +87,9 @@ export async function setupDevportal(options: SetupOptions): Promise<void> {
       message: 'Local service port',
       initialValue: String(saved?.port ?? 8787),
       validate: value => {
-        return PortalSettingsSchema.shape.port.safeParse(Number(value)).success
-          ? undefined
-          : 'Use a whole number between 1024 and 65535.';
+        return !PortalSettingsSchema.shape.port.safeParse(Number(value)).success
+          ? 'Use a whole number between 1024 and 65535.'
+          : undefined;
       },
     }),
   );

@@ -108,9 +108,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
     const { pages } = collection;
 
     const slots =
-      includeSlots === false || pages.length === 0
-        ? []
-        : await tx
+      includeSlots !== false && pages.length > 0
+        ? await tx
             .select()
             .from(collectionSlot)
             .where(
@@ -119,7 +118,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                 pages.map(page => page.id),
               ),
             )
-            .orderBy(collectionSlot.row, collectionSlot.column);
+            .orderBy(collectionSlot.row, collectionSlot.column)
+        : [];
 
     return serializeCollectionLayout(
       collection,
@@ -226,9 +226,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
     const keys = [...new Set(compactMap(layoutSlots, slot => slot.wishlist_printing_key))];
 
     const cards =
-      ids.length === 0
-        ? []
-        : await tx
+      ids.length > 0
+        ? await tx
             .select({ id: card.id, quantity: sum(cardPurchaseBatch.quantity) })
             .from(card)
             .leftJoin(cardPurchaseBatch, eq(cardPurchaseBatch.cardId, card.id))
@@ -236,18 +235,19 @@ export class PostgresCollectionRepository implements CollectionRepository {
               and(
                 eq(card.userId, owner),
                 inArray(card.id, ids),
-                ownsCards ? membershipFilter(owned.isUnfiled ? null : id) : undefined,
+                ownsCards ? membershipFilter(!owned.isUnfiled ? id : null) : undefined,
               ),
             )
-            .groupBy(card.id);
+            .groupBy(card.id)
+        : [];
 
     const wishlisted =
-      keys.length === 0
-        ? []
-        : await tx
+      keys.length > 0
+        ? await tx
             .select({ key: wishlist.printingKey })
             .from(wishlist)
-            .where(and(eq(wishlist.userId, owner), inArray(wishlist.printingKey, keys)));
+            .where(and(eq(wishlist.userId, owner), inArray(wishlist.printingKey, keys)))
+        : [];
 
     if (cards.length !== ids.length || wishlisted.length !== keys.length) {
       throw new CollectionNotFound();
@@ -303,12 +303,11 @@ export class PostgresCollectionRepository implements CollectionRepository {
     const priorPages = await tx.select().from(binderPage).where(eq(binderPage.collectionId, id));
     const priorById = new Map(priorPages.map(page => [page.id, page]));
     const retainedPageIds = new Set(values.pages.map(page => page.id));
-    const removed = compactMap(priorPages, page => (retainedPageIds.has(page.id) ? undefined : page.id));
+    const removed = compactMap(priorPages, page => (!retainedPageIds.has(page.id) ? page.id : undefined));
 
     const priorSlots =
-      priorPages.length === 0
-        ? []
-        : await tx
+      priorPages.length > 0
+        ? await tx
             .select()
             .from(collectionSlot)
             .where(
@@ -316,7 +315,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                 collectionSlot.pageId,
                 priorPages.map(page => page.id),
               ),
-            );
+            )
+        : [];
 
     const priorSlotsById = new Map(priorSlots.map(slot => [slot.id, slot]));
     const priorSlotsByPosition = new Map(priorSlots.map(slot => [`${slot.pageId}:${slot.row}:${slot.column}`, slot]));
@@ -326,7 +326,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
     }
 
     const changedPages = compactMap(values.pages, (page, position) => {
-      return priorById.get(page.id)?.position === position ? undefined : { id: page.id, collectionId: id, position };
+      return priorById.get(page.id)?.position !== position ? { id: page.id, collectionId: id, position } : undefined;
     });
 
     const offset = Math.max(priorPages.length, values.pages.length) + 1;
@@ -548,7 +548,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
             and(
               eq(card.id, cardId),
               eq(card.userId, owner),
-              ownsCards ? membershipFilter(owned.isUnfiled ? null : id) : undefined,
+              ownsCards ? membershipFilter(!owned.isUnfiled ? id : null) : undefined,
             ),
           );
 
@@ -680,12 +680,12 @@ export class PostgresCollectionRepository implements CollectionRepository {
     const userId = this.identity.requireUserId();
 
     const cards =
-      cardIds.length === 0
-        ? []
-        : await tx.query.card.findMany({
+      cardIds.length > 0
+        ? await tx.query.card.findMany({
             where: { userId, id: { in: cardIds } },
             with: { purchaseBatches: true, metadata: { columns: { illustrator: true } } },
-          });
+          })
+        : [];
 
     const wishlisted = await this.slotRepository.wishlistPreviews(tx, keys);
 
@@ -723,9 +723,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
       const sources = backup.cards.map(c => c.id);
 
       const ownedCards =
-        sources.length === 0
-          ? []
-          : await tx
+        sources.length > 0
+          ? await tx
               .select()
               .from(card)
               .where(
@@ -733,7 +732,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                   eq(card.userId, this.identity.requireUserId()),
                   or(inArray(card.id, sources), inArray(card.importSourceId, sources)),
                 ),
-              );
+              )
+          : [];
 
       const cardsBySource = firstMatchIndex(ownedCards);
       const incomingByOwnedId = Map.groupBy(backup.cards, c => cardsBySource.get(c.id)?.id);
@@ -794,7 +794,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
           updatedCollections += 1;
         }
 
-        mapping.set(source.id, source.is_unfiled ? null : (owned?.id ?? source.id));
+        mapping.set(source.id, !source.is_unfiled ? (owned?.id ?? source.id) : null);
       }
 
       for (const source of backup.cards) {
@@ -835,9 +835,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
         const collectionSources = backup.collections.map(source => source.id);
 
         const existingCollections =
-          collectionSources.length === 0
-            ? []
-            : await tx
+          collectionSources.length > 0
+            ? await tx
                 .select()
                 .from(cardCollection)
                 .where(
@@ -848,7 +847,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                       inArray(cardCollection.importSourceId, collectionSources),
                     ),
                   ),
-                );
+                )
+            : [];
 
         const collectionsBySource = firstMatchIndex(existingCollections);
         const created: (typeof cardCollection.$inferInsert)[] = [];
@@ -909,9 +909,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
         });
 
         const existingDependencies =
-          sourceIds.length === 0
-            ? []
-            : await tx
+          sourceIds.length > 0
+            ? await tx
                 .select({
                   id: card.id,
                   source: card.importSourceId,
@@ -922,7 +921,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                     eq(card.userId, userId),
                     or(inArray(card.id, sourceIds), inArray(card.importSourceId, sourceIds)),
                   ),
-                );
+                )
+            : [];
 
         const existingSourceIds = new Set(existingDependencies.flatMap(entry => [entry.id, entry.source]));
 
@@ -935,9 +935,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
         const sources = backup.cards.map(c => c.id);
 
         const cards =
-          sources.length === 0
-            ? []
-            : await tx
+          sources.length > 0
+            ? await tx
                 .select()
                 .from(card)
                 .where(
@@ -945,7 +944,8 @@ export class PostgresCollectionRepository implements CollectionRepository {
                     eq(card.userId, this.identity.requireUserId()),
                     or(inArray(card.id, sources), inArray(card.importSourceId, sources)),
                   ),
-                );
+                )
+            : [];
 
         const cardMapping = new Map<string, string>();
 
@@ -970,7 +970,7 @@ export class PostgresCollectionRepository implements CollectionRepository {
             throw new CollectionNotFound();
           }
 
-          const destination = target === unfiled.id ? null : target;
+          const destination = target !== unfiled.id ? target : null;
           const ids = memberships.get(destination) ?? [];
           ids.push(id);
           memberships.set(destination, ids);

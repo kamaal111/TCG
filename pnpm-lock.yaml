@@ -195,8 +195,8 @@ catalogs:
       specifier: ~0.6.2
       version: 0.6.2
     '@kamaal111/kamaal-quality-config':
-      specifier: ^0.11.0
-      version: 0.11.0
+      specifier: ^0.14.0
+      version: 0.14.0
     '@kamaalio/hono-standard-openapi':
       specifier: ^0.2.0
       version: 0.2.0
@@ -391,7 +391,7 @@ importers:
         version: 0.90.0
       '@kamaal111/kamaal-quality-config':
         specifier: 'catalog:'
-        version: 0.11.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 0.14.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       '@standard-schema/spec':
         specifier: 'catalog:'
         version: 1.1.0
@@ -1336,8 +1336,8 @@ packages:
     resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
     engines: {node: '>=12'}
 
-  '@kamaal111/kamaal-quality-config@0.11.0':
-    resolution: {integrity: sha512-7PkjI9oaRb0NOxWejrD5NIb2MG5cj14iCW1Bmy0Pfc+sHmUOWfZtQrjr0Q3EAuXNfHcl9hAcjBTmfpQ+vp0WeA==}
+  '@kamaal111/kamaal-quality-config@0.14.0':
+    resolution: {integrity: sha512-wSFptKxClw4s0XFF7oSeZBY/whemvdbuWYBky/eA5wAQgzrJyzIf7PzrfSX/pJkXhoTKXFKOTUc4mkc4UPUSYA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -5131,7 +5131,7 @@ snapshots:
     dependencies:
       jsbi: 4.3.2
 
-  '@kamaal111/kamaal-quality-config@0.11.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@kamaal111/kamaal-quality-config@0.14.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       '@kamaal111/oxlint-plugin-anti-slop': 0.0.5
       '@stylistic/eslint-plugin': 5.10.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))
