@@ -57,7 +57,7 @@ export const DEFAULT_APPLICATION_CONFIG = {
   DEFAULT_PREFERRED_CURRENCY: 'USD',
   BETTER_AUTH_SESSION_UPDATE_AGE_DAYS: 1,
   BETTER_AUTH_SESSION_EXPIRY_DAYS: 30,
-  JWT_EXPIRY_DAYS: 7,
+  JWT_EXPIRY_HOURS: 2,
   SCRYDEX_CLIENT: PRICING_CLIENT_MODES.STATIC,
   SCRYDEX_BASE_URL: 'https://api.scrydex.com',
   SCRYDEX_REQUEST_TIMEOUT_MS: 8 * ONE_SECOND_IN_MS,
@@ -117,7 +117,7 @@ const BaseEnvSchema = z.object({
   DATABASE_URL: z.string(),
   BETTER_AUTH_SECRET: z.string().nonempty().optional(),
   MODE: z.enum(Object.values(SERVER_MODES)).default(DEFAULT_APPLICATION_CONFIG.MODE),
-  DEBUG: z.coerce.boolean().default(DEFAULT_APPLICATION_CONFIG.DEBUG),
+  DEBUG: z.union([z.boolean(), z.stringbool()]).default(DEFAULT_APPLICATION_CONFIG.DEBUG),
   LOG_LEVEL: z.enum(Object.values(LOG_LEVELS)).default(DEFAULT_APPLICATION_CONFIG.LOG_LEVEL),
   DEFAULT_PREFERRED_CURRENCY: CurrencySchema.default(DEFAULT_APPLICATION_CONFIG.DEFAULT_PREFERRED_CURRENCY),
   BETTER_AUTH_SESSION_UPDATE_AGE_DAYS: z.coerce
@@ -132,7 +132,7 @@ const BaseEnvSchema = z.object({
     .default(DEFAULT_APPLICATION_CONFIG.BETTER_AUTH_SESSION_EXPIRY_DAYS),
   BETTER_AUTH_URL: z.url(),
   PUBLIC_BASE_URL: z.url().optional(),
-  JWT_EXPIRY_DAYS: z.coerce.number().gte(1).optional().default(DEFAULT_APPLICATION_CONFIG.JWT_EXPIRY_DAYS),
+  JWT_EXPIRY_HOURS: z.coerce.number().int().min(2).max(24).default(DEFAULT_APPLICATION_CONFIG.JWT_EXPIRY_HOURS),
   CARD_IMPORT_BATCH_SIZE: z.coerce.number().int().positive().default(DEFAULT_IMPORT_POLICY.CARD_IMPORT_BATCH_SIZE),
   CARD_IMPORT_PURCHASE_BATCH_SIZE: z.coerce
     .number()
@@ -218,6 +218,10 @@ export const ForexCollectorEnvSchema = LoggingEnvSchema.extend(
 );
 
 export const EnvSchema = BaseEnvSchema.superRefine((value, context) => {
+  if (value.NODE_ENV === 'production' && value.DEBUG) {
+    context.addIssue({ code: 'custom', path: ['DEBUG'], message: 'Production requires DEBUG=false.' });
+  }
+
   if (value.NODE_ENV === 'production' && value.SCRYDEX_CLIENT !== PRICING_CLIENT_MODES.REAL) {
     context.addIssue({
       code: 'custom',
@@ -275,6 +279,7 @@ export type ApplicationConfig = ApplicationConfigInput & {
   BASE_URL: string;
   PUBLIC_BASE_URL: string;
   IS_TEST: boolean;
+  TRUST_PUBLIC_PROXY: boolean;
 };
 
 export function createApplicationConfig(
@@ -299,6 +304,8 @@ export function createApplicationConfig(
     BASE_URL: value.BETTER_AUTH_URL,
     PUBLIC_BASE_URL: value.PUBLIC_BASE_URL ?? value.BETTER_AUTH_URL,
     IS_TEST: value.MODE === SERVER_MODES.TEST,
+    // The production HTTPS origin is served by Caddy and the backend port is loopback-only.
+    TRUST_PUBLIC_PROXY: value.NODE_ENV === 'production' && new URL(value.BETTER_AUTH_URL).protocol === 'https:',
   } satisfies ApplicationConfig & Partial<Record<RuntimeOnlyEnvField, never>>;
 }
 

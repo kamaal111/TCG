@@ -7,9 +7,9 @@
 
 import Foundation
 import SwiftUI
-import TCGCurrency
 import TCGDesignSystem
 import TCGModels
+import TCGPreferences
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils

@@ -1,6 +1,6 @@
 import SwiftUI
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 
 struct PurchaseBatchFields: View {
     @Binding var batch: PurchaseBatchFormValue

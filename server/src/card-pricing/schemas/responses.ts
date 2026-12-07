@@ -163,7 +163,11 @@ const GradedPriceSchema = z
     currency: CurrencySchema,
     low: AmountSchema.optional(),
     market: AmountSchema.optional(),
-    population: z.int().nonnegative().optional().meta({ description: 'Number of cards reported at this grade' }),
+    population: z
+      .int()
+      .nonnegative()
+      .optional()
+      .meta({ description: 'Number of cards reported at this grade', maximum: undefined }),
   })
   .meta({
     $id: 'GradedPrice',

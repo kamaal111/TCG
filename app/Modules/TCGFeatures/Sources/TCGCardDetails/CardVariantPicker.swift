@@ -1,7 +1,7 @@
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 package struct CardVariantPicker: View {
     package enum Purpose {
@@ -10,7 +10,7 @@ package struct CardVariantPicker: View {
         case artwork
     }
 
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
 
     let variants: [PricedCard]
@@ -72,7 +72,7 @@ package struct CardVariantPicker: View {
 
     @ViewBuilder
     private func variantPrice(_ variant: PricedCard) -> some View {
-        if let currencyState, variant.display?.preferredCurrency != currencyState.preferredCurrency {
+        if let preferences, variant.display?.preferredCurrency != preferences.preferredCurrency {
             ProgressView()
         } else if let headline = variant.displayHeadline {
             CurrencyAmount(

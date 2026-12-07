@@ -6,6 +6,7 @@ import { err } from 'neverthrow';
 import { Client } from 'pg';
 
 import { imageKeyForOriginURL } from '../../card-images/keys.ts';
+import { IMPORT_CARDS_ROUTE_PATH } from '../../cards/routes/import-cards.ts';
 import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
 import { createTestCard, requestOwnedPrices } from '../../cards/tests/utils.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
@@ -83,6 +84,45 @@ describe('Card pricing integration', () => {
       code: 'SESSION_NOT_FOUND',
     });
   });
+
+  integrationTest(
+    'shares the account concurrency limit between pricing and imports',
+    async ({ createApp, authenticatedHeaders }) => {
+      const pricingClient = new TwoCallBarrierPricingClient();
+      const app = createApp({ pricingClient });
+
+      const searches = ['Charizard ex 199', 'Giratina VSTAR GG69'].map(async query => {
+        return app.request(
+          `${SEARCH_PRICING_ROUTE_PATH}?game=pokemon&search_by=card&query=${encodeURIComponent(query)}`,
+          {
+            headers: authenticatedHeaders,
+          },
+        );
+      });
+
+      const importCards = () => {
+        return app.request(IMPORT_CARDS_ROUTE_PATH, {
+          method: 'POST',
+          headers: authenticatedHeaders,
+          body: JSON.stringify({ cards: [] }),
+        });
+      };
+
+      try {
+        await withTimeout(pricingClient.bothStarted, 2_000, 'Both pricing requests must hold their slots');
+        expect(await expectErrorResponse(await importCards(), CONTENTFUL_STATUS_CODES.TOO_MANY_REQUESTS)).toMatchObject(
+          {
+            code: 'RATE_LIMITED',
+          },
+        );
+      } finally {
+        pricingClient.release();
+        await Promise.all(searches);
+      }
+
+      expect((await importCards()).status).toBe(CONTENTFUL_STATUS_CODES.OK);
+    },
+  );
 
   integrationTest(
     'separates filtered caches and reuses equivalent unrestricted selections',
@@ -339,7 +379,7 @@ describe('Card pricing integration', () => {
       const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina%20VSTAR%20GG69`;
       const first = await app.request(path, { headers: authenticatedHeaders });
       const firstBody = PricingSearchResponseSchema.parse(await first.json());
-      const originURL = 'https://images.example.com/giratina-vstar-gg69.png';
+      const originURL = 'https://images.scrydex.com/giratina-vstar-gg69.png';
       const imageKey = imageKeyForOriginURL(originURL);
 
       await db.delete(cardImage);

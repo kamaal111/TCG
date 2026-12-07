@@ -23,10 +23,14 @@ enum CSVImportTestClient {
         return .init(id: CardsCSVFixtures.card.id, rows: rows)
     }
 
-    static func readyReview(filename: String, draft: CSVImportCard) async
+    static func readyReview(filename: String, draft: CSVImportCard, maximumImportCardCount: Int?) async
         -> TCGCardsImportReviewModel
     {
-        let model = TCGCardsImportReviewModel(filename: filename, cards: [draft])
+        let model = TCGCardsImportReviewModel(
+            filename: filename,
+            cards: [draft],
+            maximumImportCardCount: maximumImportCardCount
+        )
         await model.refreshLookups(
             using: TCGCards(
                 client: .preview(cardsOutcome: .empty),

@@ -9,6 +9,7 @@ import { card, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
+import { MAX_CARD_IMPORT_COUNT } from '../constants.ts';
 import { EXPORT_CARDS_ROUTE_PATH } from '../routes/export-cards.ts';
 import { IMPORT_CARDS_ROUTE_PATH } from '../routes/import-cards.ts';
 import { ExportCardsResponseSchema, ImportCardsResponseSchema } from '../schemas/responses.ts';
@@ -43,6 +44,24 @@ const backupCard = {
 };
 
 describe('Card CSV import and export integration', () => {
+  integrationTest(
+    'rejects a CSV import past the card limit without creating cards',
+    async ({ app, db, user, authenticatedHeaders }) => {
+      const payload = await csvImportPayload(db, [backupCard], 'scrydex_static');
+      const item = payload.cards[0];
+      assert(item != null);
+
+      const response = await app.request(IMPORT_CARDS_ROUTE_PATH, {
+        method: 'POST',
+        headers: authenticatedHeaders,
+        body: JSON.stringify({ cards: Array.from({ length: MAX_CARD_IMPORT_COUNT + 1 }, () => item) }),
+      });
+
+      expect(response.status).toBe(CONTENTFUL_STATUS_CODES.BAD_REQUEST);
+      expect(await db.query.card.findMany({ where: { userId: user.userId } })).toEqual([]);
+    },
+  );
+
   integrationTest('requires authentication for both operations', async ({ app }) => {
     expect((await app.request(EXPORT_CARDS_ROUTE_PATH)).status).toBe(CONTENTFUL_STATUS_CODES.UNAUTHORIZED);
     expect((await app.request(IMPORT_CARDS_ROUTE_PATH, { method: 'POST' })).status).toBe(

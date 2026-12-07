@@ -6,11 +6,11 @@ import OpenAPIRuntime
 import TCGClient
 import Testing
 
-@testable import TCGCurrency
+@testable import TCGPreferences
 
 @Suite("Preferred currency")
 @MainActor
-struct TCGCurrencyTests {
+struct TCGPreferencesTests {
     @Test
     func `Display identity changes with saved preferences and session resets`() async {
         let state = makeState(PreferenceTransport(explicit: true), defaults: nil, holder: LogHolder(max: nil))
@@ -163,9 +163,11 @@ struct TCGCurrencyTests {
         await transport.rejectUpdates()
         #expect(await state.save(.eur) == false)
         #expect(state.preferredCurrency == .usd)
+        #expect(state.maximumImportCardCount == 37)
         #expect(state.saveFailed)
         state.clearSession()
         #expect(state.preferredCurrency == .fallback)
+        #expect(state.maximumImportCardCount == nil)
         #expect(state.preferenceLoaded == false)
         #expect(state.saveFailed == false)
     }
@@ -205,7 +207,7 @@ struct TCGCurrencyTests {
 
     @Test
     func `A failed refresh retains the persisted exchange-rate snapshot`() async throws {
-        let namespace = "TCGCurrencyTests.\(UUID())"
+        let namespace = "TCGPreferencesTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: namespace))
         defer { defaults.removePersistentDomain(forName: namespace) }
         let transport = PreferenceTransport(explicit: true)
@@ -233,7 +235,7 @@ struct TCGCurrencyTests {
         _ transport: PreferenceTransport,
         defaults: UserDefaults?,
         holder: LogHolder
-    ) -> TCGCurrency {
+    ) -> TCGPreferences {
         let credentials = Credentials(
             authToken: "auth",
             authTokenExpiryDate: .distantFuture,
@@ -249,10 +251,10 @@ struct TCGCurrencyTests {
                 key: "currency-tests"
             )
         )
-        return TCGCurrency(
+        return TCGPreferences(
             client: client,
             defaults: defaults,
-            logger: KamaalLogger(from: TCGCurrency.self, holder: holder)
+            logger: KamaalLogger(from: TCGPreferences.self, holder: holder)
         )
     }
 
@@ -356,7 +358,7 @@ private actor PreferenceTransport: ClientTransport {
             preferenceMethods.append(request.method)
         }
         let json = """
-            {"session":{"expires_at":"2030-01-01T00:00:00.000Z","created_at":"2026-10-16T00:00:00.000Z","updated_at":"2026-10-16T00:00:00.000Z"},"user":{"id":"currency-user","name":"User","email":"user@example.com","email_verified":false,"created_at":"2026-10-16T00:00:00.000Z","preferred_currency":"\(selected.rawValue)"}}
+            {"session":{"expires_at":"2030-01-01T00:00:00.000Z","created_at":"2026-10-16T00:00:00.000Z","updated_at":"2026-10-16T00:00:00.000Z"},"user":{"id":"currency-user","name":"User","email":"user@example.com","email_verified":false,"created_at":"2026-10-16T00:00:00.000Z","preferred_currency":"\(selected.rawValue)","maximum_import_card_count":37}}
             """
         return (HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(json))
     }

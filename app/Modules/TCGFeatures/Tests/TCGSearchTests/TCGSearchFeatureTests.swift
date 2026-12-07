@@ -8,7 +8,7 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
-import TCGCurrency
+import TCGPreferences
 import TCGUtils
 import Testing
 
@@ -33,20 +33,20 @@ struct TCGSearchFeatureTests {
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
             logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity)
         let original = Task {
             await feature.search(
                 .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
             )
         }
         await transport.waitUntilStarted(count: 1)
-        #expect(await currency.save(.eur))
-        let refresh = Task { await feature.refreshDisplayPrices(for: currency.displayIdentity) }
+        #expect(await preferences.save(.eur))
+        let refresh = Task { await feature.refreshDisplayPrices(for: preferences.displayIdentity) }
         await transport.waitUntilStarted(count: 2)
         #expect(feature.results.isEmpty)
         await transport.resume(count: 2)
@@ -72,19 +72,19 @@ struct TCGSearchFeatureTests {
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
             logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity)
         try await feature.search(
             .init(game: .pokemon, query: "Giratina", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
         .get()
         #expect(!feature.results.isEmpty)
-        #expect(await currency.save(.eur))
-        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        #expect(await preferences.save(.eur))
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity)
         #expect(feature.results.isEmpty)
         #expect(feature.displayRefreshError == .serverUnavailable)
     }
@@ -104,12 +104,12 @@ struct TCGSearchFeatureTests {
             history: TCGSearchHistoryStore(defaults: nil, now: Date.init),
             logger: TCGLogging.logger(from: TCGSearch.self)
         )
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity)
         try await feature.search(
             .init(game: .onePiece, query: "OP01-025", languages: [], mode: .card, cursor: nil, rarity: nil)
         )
@@ -118,8 +118,8 @@ struct TCGSearchFeatureTests {
         #expect(originalGroup.card.display?.preferredCurrency == .usd)
         #expect(originalGroup.card.display?.headlineText == "$5.00–$10.00")
 
-        #expect(await currency.save(.eur))
-        await feature.refreshDisplayPrices(for: currency.displayIdentity)
+        #expect(await preferences.save(.eur))
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity)
         let group = try #require(CardVariantGroup.group(feature.results).first)
         #expect(group.card.display?.preferredCurrency == .eur)
         #expect(group.card.display?.headlineText == "€4.00–€8.00")

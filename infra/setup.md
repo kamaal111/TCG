@@ -329,6 +329,5 @@ This is the **Droplet's host key**, separate from your deployment public key.
 chmod 600 "$HOME/.config/tcg/release.env" "$HOME/.config/tcg/deploy-known-hosts"
 ```
 
-Setup is complete. Choose **[release from the Mac mini](release.md)** or
-**[release with GitHub Actions](github-actions.md)**. Neither requires uploading
-an image manually. The first release is private; it will not create a public API URL.
+Setup is complete. **[Release from the Mac mini](release.md)**. The release
+builds and publishes the image automatically. The first release is private.

@@ -11,9 +11,9 @@ import KamaalLogger
 import Observation
 import TCGCache
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
 import TCGListSupport
+import TCGPreferences
 import TCGUtils
 
 @MainActor
@@ -58,7 +58,7 @@ public final class TCGCards {
     var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
     private var collectionState = CollectionState()
-    private var displayIdentity: TCGCurrency.DisplayIdentity?
+    private var displayIdentity: TCGPreferences.DisplayIdentity?
 
     var isLoading: Bool { collectionState.status == .loading }
     var hasMoreCards: Bool { collectionState.nextCursor != nil }
@@ -344,7 +344,7 @@ public final class TCGCards {
         availableRarities = []
     }
 
-    public func refreshDisplayPrices(for identity: TCGCurrency.DisplayIdentity, refreshVisible: Bool) async {
+    public func refreshDisplayPrices(for identity: TCGPreferences.DisplayIdentity, refreshVisible: Bool) async {
         guard displayIdentity != identity else { return }
         let previous = displayIdentity
         displayIdentity = identity

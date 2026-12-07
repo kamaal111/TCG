@@ -1,3 +1,4 @@
+import { MAX_CARD_IMPORT_COUNT } from '../../cards/constants.ts';
 import { expectValidationIssueForField } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
@@ -87,6 +88,7 @@ integrationTest(
     const initial = await app.request(SESSION_ROUTE_PATH, { headers });
     expect(SessionResponseSchema.parse(await initial.json()).user).toMatchObject({
       preferred_currency: 'USD',
+      maximum_import_card_count: MAX_CARD_IMPORT_COUNT,
     });
 
     const response = await app.request('/app-api/auth/preferences', {
@@ -99,6 +101,7 @@ integrationTest(
     expect(SessionResponseSchema.parse(await response.json()).user).toMatchObject({
       id: first.userId,
       preferred_currency: 'EUR',
+      maximum_import_card_count: MAX_CARD_IMPORT_COUNT,
     });
     const reloaded = await app.request(SESSION_ROUTE_PATH, { headers });
     expect(SessionResponseSchema.parse(await reloaded.json()).user.preferred_currency).toBe('EUR');
@@ -183,6 +186,7 @@ integrationTest(
     expect(initialize.status).toBe(200);
     expect(SessionResponseSchema.parse(await initialize.json()).user).toMatchObject({
       preferred_currency: 'EUR',
+      maximum_import_card_count: MAX_CARD_IMPORT_COUNT,
     });
 
     const repeated = await app.request('/app-api/auth/preferences', {

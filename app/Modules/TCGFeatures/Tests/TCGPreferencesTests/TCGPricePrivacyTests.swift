@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import TCGCurrency
+@testable import TCGPreferences
 
 @Suite("Price privacy preferences")
 @MainActor

@@ -10,8 +10,8 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
-import TCGCurrency
 import TCGModels
+import TCGPreferences
 import TCGUtils
 import Testing
 
@@ -198,12 +198,12 @@ struct TCGCardsFeatureTests {
         let now = Date(timeIntervalSince1970: 1_784_548_800)
         let feature = makePendingFeature(transport, snapshot: CollectionSnapshotCache(root: directory), now: { now })
         feature.useAccount("shorthand@example.test")
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: false)
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity, refreshVisible: false)
         let filters = CardListFilters(
             game: nil,
             setNames: [],
@@ -225,8 +225,8 @@ struct TCGCardsFeatureTests {
         #expect(matched.card.matchesSearch("#9 69"))
         #expect(matched.card.matchesSearch("#OP09-069"))
         #expect(!matched.card.matchesSearch("#69"))
-        #expect(await currency.save(.eur))
-        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
+        #expect(await preferences.save(.eur))
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity, refreshVisible: true)
         #expect(feature.cards.map(\.card.id) == [matched.card.id])
 
         let next = Task { await feature.loadNextPage() }
@@ -372,16 +372,16 @@ struct TCGCardsFeatureTests {
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
             now: { .now }
         )
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity, refreshVisible: true)
         let original = Task { await feature.load(filters: .unfiltered) }
         await transport.waitForRequest("/app-api/cards")
-        #expect(await currency.save(.eur))
-        await feature.refreshDisplayPrices(for: currency.displayIdentity, refreshVisible: true)
+        #expect(await preferences.save(.eur))
+        await feature.refreshDisplayPrices(for: preferences.displayIdentity, refreshVisible: true)
         #expect(await transport.requestCount == 1)
         #expect(feature.isLoading)
 

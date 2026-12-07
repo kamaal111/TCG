@@ -9,12 +9,12 @@ import KamaalExtensions
 import KamaalUI
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 struct CardRow: View {
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     let cardWithPrice: CardWithPrice
     let showDetails: () -> Void
     let exploreImage: () -> Void
@@ -46,7 +46,7 @@ struct CardRow: View {
     }
 
     private var showsMarketAmount: Bool {
-        CardPriceView.showsMarketAmount(cardWithPrice.price, target: currencyState?.preferredCurrency)
+        CardPriceView.showsMarketAmount(cardWithPrice.price, target: preferences?.preferredCurrency)
     }
 
     private var details: some View {
@@ -73,8 +73,8 @@ struct CardRow: View {
                     if !showsMarketAmount,
                         let cost = PurchaseCost(
                             purchases: cardWithPrice.card.purchases,
-                            currency: currencyState?.preferredCurrency ?? cardWithPrice.card.displayCurrency,
-                            rates: currencyState?.rates
+                            currency: preferences?.preferredCurrency ?? cardWithPrice.card.displayCurrency,
+                            rates: preferences?.rates
                         )
                     {
                         purchaseTotal(cost)

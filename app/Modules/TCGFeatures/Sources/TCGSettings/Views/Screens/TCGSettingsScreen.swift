@@ -7,13 +7,13 @@ import KamaalAuth
 import SwiftUI
 import TCGCards
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 import TCGUtils
 import UniformTypeIdentifiers
 
 public struct TCGSettingsScreen: View {
     @Environment(\.tcgCollections) private var collections
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     @Environment(KamaalAuth.self) private var auth
     #if os(macOS)
@@ -75,7 +75,7 @@ public struct TCGSettingsScreen: View {
             pricePrivacy: pricePrivacy,
             artworkCache: artworkCacheSettings,
             offlineCollection: offlineSettings?.content,
-            currency: currencyState,
+            preferences: preferences,
             showsCollectionTransfer: collections != nil,
             tagManagementCards: auth.isLoggedIn ? tagManagementCards : nil,
             cardTransfer: cardTransfer,
@@ -196,7 +196,7 @@ public struct TCGSettingsScreen: View {
         Task {
             isSigningOut = true
             offlineSettings?.signOut()
-            currencyState?.clearSession()
+            preferences?.clearSession()
             await auth.signOut()
             isSigningOut = false
             #if os(macOS)

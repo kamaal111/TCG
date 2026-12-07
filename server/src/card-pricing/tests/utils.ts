@@ -9,7 +9,7 @@ export const XERNEAS = {
   printed_number: '012/028',
   language_code: 'JA',
   expansion: { id: 'swsh8a_ja', code: 'S8A', name: '25th Anniversary Collection' },
-  images: [{ type: 'front', large: 'https://images.example.com/xerneas.png' }],
+  images: [{ type: 'front', large: 'https://images.scrydex.com/xerneas.png' }],
   variants: [
     { name: 'holofoil', prices: [{ condition: 'NM', type: 'raw', currency: 'USD', low: 2, market: 3 }] },
     { name: 'reverseHolofoil', prices: [{ condition: 'NM', type: 'raw', currency: 'USD', low: 8, market: 9 }] },

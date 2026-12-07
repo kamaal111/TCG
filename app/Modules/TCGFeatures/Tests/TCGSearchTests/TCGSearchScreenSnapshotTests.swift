@@ -6,9 +6,9 @@
 import Foundation
 import KamaalAuth
 import SwiftUI
-import TCGCurrency
 import TCGDesignSystem
 import TCGListSupport
+import TCGPreferences
 import TCGSearchHelp
 import TCGSnapshotTesting
 import TCGTestUtils

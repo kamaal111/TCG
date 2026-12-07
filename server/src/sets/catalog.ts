@@ -1,17 +1,14 @@
 import { ScrydexExpansionRecordSchema } from '@tcg/scrydex';
 import { z } from 'zod';
 
+import { isAllowedCardImageOrigin } from '../card-images/origin-url.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import { normalizeCollectorNumber } from '../card-pricing/utils/identifiers.ts';
 import { IllustratorNameSchema } from '../card-pricing/utils/illustrator.ts';
 import { normalizeCardNumber } from '../card-pricing/utils/query.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
 
-const ImageURLSchema = z.url().refine(value => {
-  const url = new URL(value);
-
-  return url.protocol === 'https:' && url.hostname === 'images.scrydex.com' && url.port === '';
-});
+const ImageURLSchema = z.url().refine(isAllowedCardImageOrigin);
 
 const GameSchema = z.enum(CARD_GAME_MAP);
 

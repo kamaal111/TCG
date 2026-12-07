@@ -2,12 +2,14 @@ import KamaalUI
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGPreferences
 import TCGUtils
 import UniformTypeIdentifiers
 
 public struct TCGCardsImportReviewScreen: View {
     @Environment(TCGCards.self) private var collection
     @Environment(\.dismiss) private var dismiss
+    private let preferences: TCGPreferences?
 
     @State private var model: TCGCardsImportReviewModel
     @State private var rowEditor: RowEditorSelection?
@@ -19,11 +21,18 @@ public struct TCGCardsImportReviewScreen: View {
     @State private var document: CSVFileDocument?
     @State private var isExportingTemplate = false
 
-    public init(url: URL) {
-        _model = State(initialValue: TCGCardsImportReviewModel(url: url))
+    public init(url: URL, preferences: TCGPreferences?) {
+        self.preferences = preferences
+        _model = State(
+            initialValue: TCGCardsImportReviewModel(
+                url: url,
+                maximumImportCardCount: preferences?.maximumImportCardCount
+            )
+        )
     }
 
     init(model: TCGCardsImportReviewModel) {
+        preferences = nil
         _model = State(initialValue: model)
     }
 
@@ -61,6 +70,9 @@ public struct TCGCardsImportReviewScreen: View {
             .frame(width: 650, height: 650)
         #endif
         .interactiveDismissDisabled(model.hasEdits || model.isSubmitting)
+        .onChange(of: preferences?.maximumImportCardCount) { _, limit in
+            model.maximumImportCardCount = limit
+        }
         .task(id: model.lookupTask) { await model.refreshLookups(using: collection) }
         .sheet(item: $rowEditor) { selection in
             CSVRowEditor(row: selection.row) { row in model.saveRow(row, cardID: selection.cardID) }
@@ -97,7 +109,8 @@ public struct TCGCardsImportReviewScreen: View {
         }
         .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
             switch result {
-            case .success(let url): model = TCGCardsImportReviewModel(url: url)
+            case .success(let url):
+                model = TCGCardsImportReviewModel(url: url, maximumImportCardCount: preferences?.maximumImportCardCount)
             case .failure(let error): model.submissionError = error.localizedDescription
             }
         }

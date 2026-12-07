@@ -10,7 +10,7 @@ const execute = util.promisify(childProcess.execFile);
 
 async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-commits-'));
-  onTestFinished(() => fs.rm(root, { recursive: true, force: true }));
+  onTestFinished(() => fs.rm(root, { recursive: true, force: true, maxRetries: 5 }));
 
   const command = async (program: string, args: string[]) => {
     const result = await execute(program, args, { cwd: root });

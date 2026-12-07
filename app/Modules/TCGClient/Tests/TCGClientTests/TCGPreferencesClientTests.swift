@@ -7,7 +7,7 @@ import Testing
 @testable import TCGClient
 
 @Suite("Currency client transport")
-struct TCGCurrencyClientTests {
+struct TCGPreferencesClientTests {
     @Test(arguments: [
         (401, "unauthorized", LogLevels.warning),
         (503, "unavailable", LogLevels.warning),
@@ -52,7 +52,7 @@ struct TCGCurrencyClientTests {
             ),
             holder: holder
         )
-        await #expect(throws: CurrencyClientError.unknown) { try await client.latestRates().get() }
+        await #expect(throws: PreferencesClientError.unknown) { try await client.latestRates().get() }
         let logs = await holder.logs
         #expect(logs.contains { $0.level == .error && $0.hasLogFields(["reason": "\(reason)", "status": "200"]) })
     }
@@ -64,7 +64,7 @@ struct TCGCurrencyClientTests {
             CurrencyTransport(status: .ok, json: "", failure: .notConnectedToInternet),
             holder: holder
         )
-        await #expect(throws: CurrencyClientError.unknown) { try await client.latestRates().get() }
+        await #expect(throws: PreferencesClientError.unknown) { try await client.latestRates().get() }
         let logs = await holder.logs
         #expect(
             logs.contains { $0.level == .warning && $0.hasLogFields(["reason": "transport_failed", "status": "none"]) }
@@ -76,7 +76,7 @@ struct TCGCurrencyClientTests {
     func `Logs cancelled requests as debug rather than failures`() async throws {
         let holder = LogHolder(max: nil)
         let client = try loggedClient(CurrencyTransport(status: .ok, json: "", failure: .cancelled), holder: holder)
-        await #expect(throws: CurrencyClientError.unknown) { try await client.latestRates().get() }
+        await #expect(throws: PreferencesClientError.unknown) { try await client.latestRates().get() }
         let logs = await holder.logs
         #expect(logs.count == 1)
         #expect(
@@ -87,19 +87,19 @@ struct TCGCurrencyClientTests {
         )
     }
 
-    private func loggedClient(_ transport: CurrencyTransport, holder: LogHolder) throws -> TCGCurrencyClientImpl {
-        TCGCurrencyClientImpl(
+    private func loggedClient(_ transport: CurrencyTransport, holder: LogHolder) throws -> TCGPreferencesClientImpl {
+        TCGPreferencesClientImpl(
             client: Client(serverURL: try #require(URL(string: "http://localhost:8080")), transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self, holder: holder)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self, holder: holder)
         )
     }
 
     @Test
     func `Sends and maps the preferred currency update`() async throws {
         let transport = CurrencyTransport(status: .ok, json: Self.session, failure: nil)
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
         let preference = try await client.update(.init(preferredCurrency: .eur)).get()
         let body = try #require(await transport.body)
@@ -107,15 +107,16 @@ struct TCGCurrencyClientTests {
         #expect(try JSONDecoder().decode([String: String].self, from: body) == ["preferred_currency": "EUR"])
         #expect(await transport.method == .patch)
         #expect(await transport.path == "/app-api/auth/preferences")
-        #expect(preference.currency == .eur)
+        #expect(preference.preferredCurrency == .eur)
+        #expect(preference.maximumImportCardCount == 37)
     }
 
     @Test
     func `Initializes a preference using POST with only the currency payload`() async throws {
         let transport = CurrencyTransport(status: .ok, json: Self.session, failure: nil)
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
         let preference = try await client.initialize(.init(preferredCurrency: .eur)).get()
         let body = try #require(await transport.body)
@@ -124,7 +125,20 @@ struct TCGCurrencyClientTests {
         #expect(await transport.method == .post)
         #expect(await transport.path == "/app-api/auth/preferences")
         #expect(await transport.operation == "post/app-api/auth/preferences")
-        #expect(preference.currency == .eur)
+        #expect(preference.preferredCurrency == .eur)
+        #expect(preference.maximumImportCardCount == 37)
+    }
+
+    @Test
+    func `Loads the currency preference before the server publishes an import limit`() async throws {
+        let legacySession = Self.session.replacingOccurrences(of: ",\"maximum_import_card_count\":37", with: "")
+        let transport = CurrencyTransport(status: .ok, json: legacySession, failure: nil)
+        let client = try loggedClient(transport, holder: LogHolder(max: nil))
+
+        let preference = try await client.initialize(.init(preferredCurrency: .eur)).get()
+
+        #expect(preference.preferredCurrency == .eur)
+        #expect(preference.maximumImportCardCount == nil)
     }
 
     @Test
@@ -136,11 +150,11 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
-        await #expect(throws: CurrencyClientError.unauthorized) {
+        await #expect(throws: PreferencesClientError.unauthorized) {
             try await client.initialize(.init(preferredCurrency: .eur)).get()
         }
     }
@@ -154,12 +168,12 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
         await #expect(
-            throws: CurrencyClientError.badRequest(validations: [
+            throws: PreferencesClientError.badRequest(validations: [
                 .init(code: "invalid_value", path: ["preferred_currency"], message: "Unsupported currency")
             ])
         ) {
@@ -176,9 +190,9 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
         let rates = try await client.latestRates().get()
         #expect(rates.convert(12.5, from: .usd, to: .eur) == 10)
@@ -194,11 +208,11 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
-        await #expect(throws: CurrencyClientError.unavailable) { try await client.latestRates().get() }
+        await #expect(throws: PreferencesClientError.unavailable) { try await client.latestRates().get() }
     }
 
     @Test
@@ -210,11 +224,11 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
-        await #expect(throws: CurrencyClientError.unauthorized) {
+        await #expect(throws: PreferencesClientError.unauthorized) {
             try await client.update(.init(preferredCurrency: .eur)).get()
         }
     }
@@ -228,15 +242,15 @@ struct TCGCurrencyClientTests {
                 """,
             failure: nil
         )
-        let client = TCGCurrencyClientImpl(
+        let client = TCGPreferencesClientImpl(
             client: Client(serverURL: URL(string: "http://localhost:8080")!, transport: transport),
-            logger: KamaalLogger(from: TCGCurrencyClientImpl.self)
+            logger: KamaalLogger(from: TCGPreferencesClientImpl.self)
         )
-        await #expect(throws: CurrencyClientError.unknown) { try await client.latestRates().get() }
+        await #expect(throws: PreferencesClientError.unknown) { try await client.latestRates().get() }
     }
 
     private static let session = """
-        {"session":{"expires_at":"2030-01-01T00:00:00Z","created_at":"2026-10-16T00:00:00Z","updated_at":"2026-10-16T00:00:00Z"},"user":{"id":"user-1","name":"User","email":"user@example.com","email_verified":false,"created_at":"2026-10-16T00:00:00Z","preferred_currency":"EUR"}}
+        {"session":{"expires_at":"2030-01-01T00:00:00Z","created_at":"2026-10-16T00:00:00Z","updated_at":"2026-10-16T00:00:00Z"},"user":{"id":"user-1","name":"User","email":"user@example.com","email_verified":false,"created_at":"2026-10-16T00:00:00Z","preferred_currency":"EUR","maximum_import_card_count":37}}
         """
 }
 

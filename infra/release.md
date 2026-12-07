@@ -1,6 +1,6 @@
 # Release from the Mac mini
 
-[All release guides](README.md) · [One-time setup](setup.md) · [GitHub Actions](github-actions.md)
+[All release guides](README.md) · [One-time setup](setup.md)
 
 After setup, merge your changes into `main`. Keep Docker running and Tailscale
 connected on the Mac mini, then run this from the repository root:
@@ -122,9 +122,6 @@ migration readiness but never applies migrations:
 just release-server --non-interactive origin/main private false
 # For a configured public hostname, replace private with public.
 ```
-
-Existing GitHub Actions workflows keep their separate migration and deployment
-approvals. See [GitHub Actions](github-actions.md).
 
 ## Release from Mintomo Devportal
 

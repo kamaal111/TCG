@@ -12,7 +12,11 @@ import Testing
 struct TCGCardsImportReviewSnapshotTests {
     @Test
     func `Renders a clean editable review`() async {
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         #expect(model.selectedPurchaseCount == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -33,7 +37,11 @@ struct TCGCardsImportReviewSnapshotTests {
         var draft = CSVImportTestClient.draft
         draft.rows[0][.quantity] = "two"
         draft.rows[0].isIncluded = false
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: draft,
+            maximumImportCardCount: nil
+        )
         #expect(model.invalidRowCount == 1)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -57,7 +65,11 @@ struct TCGCardsImportReviewSnapshotTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let model = TCGCardsImportReviewModel(filename: "my-cards.csv", cards: [CardsCSVFixtures.draft])
+        let model = TCGCardsImportReviewModel(
+            filename: "my-cards.csv",
+            cards: [CardsCSVFixtures.draft],
+            maximumImportCardCount: nil
+        )
         await model.refreshLookups(using: cards)
         #expect(!model.canImport)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -69,7 +81,11 @@ struct TCGCardsImportReviewSnapshotTests {
 
     @Test
     func `Renders import completion counts`() async {
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         model.completion = .init(
             result: .init(
                 importedCount: 1,
@@ -107,7 +123,11 @@ struct TCGCardsImportReviewSnapshotTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: collection)
         #expect(model.serverIssues.first?.row == 2)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -121,7 +141,11 @@ struct TCGCardsImportReviewSnapshotTests {
     func `Renders an import rejection when the response cannot be decoded`() async throws {
         let transport = CSVImportTransport(status: .badRequest, response: "not JSON", fails: false, catalogPages: [])
         let collection = try CSVImportTestClient.makeCollection(transport: transport)
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: collection)
         #expect(model.submissionError?.contains("couldn’t accept this import") == true)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -135,7 +159,11 @@ struct TCGCardsImportReviewSnapshotTests {
     func `Renders an unreadable import result without connection advice`() async throws {
         let transport = CSVImportTransport(status: .ok, response: "{}", fails: false, catalogPages: [])
         let collection = try CSVImportTestClient.makeCollection(transport: transport)
-        let model = await CSVImportTestClient.readyReview(filename: "my-cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "my-cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: collection)
         #expect(model.submissionError?.contains("couldn’t read the import confirmation") == true)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)

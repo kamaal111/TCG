@@ -3,6 +3,7 @@ import { openAPIRouterFactory } from '@tcg/http/open-api';
 
 import type { HonoEnvironment } from '../context.ts';
 import { allowedModes } from '../modes.ts';
+import { limitJsonBody } from '../request-security.ts';
 import createCardRoute from './routes/create-card.ts';
 import deleteCardRoute from './routes/delete-card.ts';
 import exportCardsRoute from './routes/export-cards.ts';
@@ -22,9 +23,12 @@ const cardsRoute = openAPIRouterFactory<HonoEnvironment>();
 
 cardsRoute.use(allowedModes(SERVER_MODES.SERVER));
 
+// Register the CSV route first so its own larger body limit runs instead of the JSON default.
+cardsRoute.openapiRoutes([exportCardsRoute, importCardsRoute]);
+
+cardsRoute.use(limitJsonBody);
+
 cardsRoute.openapiRoutes([
-  exportCardsRoute,
-  importCardsRoute,
   createCardRoute,
   listCardsRoute,
   listCardTagsRoute,

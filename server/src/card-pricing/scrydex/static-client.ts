@@ -34,7 +34,7 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
       language_code: 'EN',
       number: 'GG69',
       rarity: 'Secret Rare',
-      images: [{ type: 'front', large: 'https://images.example.com/giratina-vstar-gg69.png' }],
+      images: [{ type: 'front', large: 'https://images.scrydex.com/giratina-vstar-gg69.png' }],
       variants: [
         {
           name: 'normal',
@@ -90,7 +90,7 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
       printed_number: 'OP14-069',
       rarity: 'Rare',
       language_code: 'EN',
-      images: [{ type: 'front', large: 'https://images.example.com/one-piece-op14-069.png' }],
+      images: [{ type: 'front', large: 'https://images.scrydex.com/one-piece-op14-069.png' }],
       variants: [
         {
           name: 'normal',

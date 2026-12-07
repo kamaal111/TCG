@@ -36,8 +36,8 @@
     {
       "target" : {
         "containerPath" : "container:Modules\/TCGFeatures",
-        "identifier" : "TCGCurrencyTests",
-        "name" : "TCGCurrencyTests"
+        "identifier" : "TCGPreferencesTests",
+        "name" : "TCGPreferencesTests"
       }
     },
     {

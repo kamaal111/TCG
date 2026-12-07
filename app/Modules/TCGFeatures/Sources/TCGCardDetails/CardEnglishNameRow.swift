@@ -1,8 +1,8 @@
 import KamaalUI
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 package struct CardEnglishNameRow: View {
     let name: String?

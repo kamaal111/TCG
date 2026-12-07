@@ -1,6 +1,6 @@
 import SwiftUI
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils
@@ -71,11 +71,11 @@ struct TCGCardDetailScreenSnapshotTests {
             )
             .environment(\.tcgPricePrivacy, privacy)
             .environment(
-                \.tcgCurrency,
-                TCGCurrency(
+                \.tcgPreferences,
+                TCGPreferences(
                     client: .preview(hasValidCredentials: false),
                     defaults: nil,
-                    logger: TCGLogging.logger(from: TCGCurrency.self)
+                    logger: TCGLogging.logger(from: TCGPreferences.self)
                 )
             )
         }

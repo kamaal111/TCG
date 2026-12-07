@@ -13,7 +13,15 @@ COPY packages/http/package.json ./packages/http/package.json
 COPY packages/scrydex/package.json ./packages/scrydex/package.json
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
-FROM node:${NODE_VERSION}-trixie-slim AS base
+FROM node:${NODE_VERSION}-trixie-slim AS node-binary
+RUN install -D -m 0644 "$(find /usr/lib -name libatomic.so.1 -print -quit)" /runtime-libs/libatomic.so.1 \
+    && dpkg-query --status libatomic1 > /runtime-libs/libatomic1
+
+# Debian 13 provides the same libc ABI as the official Node build.
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS base
+COPY --from=node-binary /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-binary /runtime-libs/libatomic.so.1 /usr/lib/libatomic.so.1
+COPY --from=node-binary /runtime-libs/libatomic1 /var/lib/dpkg/status.d/libatomic1
 
 ENV NODE_ENV=production
 WORKDIR /app
@@ -36,7 +44,7 @@ COPY config/card-search-rules.json ./config/card-search-rules.json
 COPY server/src ./server/src
 COPY scripts/check-server-image-health.ts ./server/scripts/check-health.ts
 
-USER node
+USER nonroot
 EXPOSE 8080
 
 FROM base AS migration
@@ -47,4 +55,5 @@ CMD ["node", "--help"]
 
 FROM base AS runtime
 COPY --from=card-catalog --chmod=0444 /catalog.sqlite ./server/catalog.sqlite
+COPY scripts/check-server-image-runtime.ts ./server/scripts/check-runtime.ts
 CMD ["node", "server/src/index.ts"]

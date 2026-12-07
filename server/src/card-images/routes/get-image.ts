@@ -4,6 +4,7 @@ import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES, CONTENTLESS_STATUS_CODES } from '@tcg/http/status';
 
 import type { HonoEnvironment } from '../../context.ts';
+import { limitImageWork } from '../../request-security.ts';
 import { IMAGES_OPENAPI_TAG } from '../constants.ts';
 import { GetImageParamsSchema } from '../schemas/params.ts';
 
@@ -13,6 +14,7 @@ const routeConfig = createRoute({
   tags: [IMAGES_OPENAPI_TAG],
   summary: 'Get a card image',
   description: 'Proxy a cached card image, materializing and persisting it from the origin on first request.',
+  middleware: [limitImageWork] as const,
   request: { params: GetImageParamsSchema },
   responses: {
     [CONTENTFUL_STATUS_CODES.OK]: { description: 'Card image', content: { 'image/*': {} } },

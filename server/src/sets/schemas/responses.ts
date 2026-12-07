@@ -6,7 +6,8 @@ import { IllustratorNameSchema } from '../../card-pricing/utils/illustrator.ts';
 import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 
-const ProgressSchema = z.object({ collected: z.int().nonnegative(), total: z.int().nonnegative() });
+const ProgressCountSchema = z.int().nonnegative().meta({ maximum: undefined });
+const ProgressSchema = z.object({ collected: ProgressCountSchema, total: ProgressCountSchema });
 
 const SetSummarySchema = ProgressSchema.extend({
   id: z.string(),

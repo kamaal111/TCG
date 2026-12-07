@@ -19,7 +19,7 @@ private let logger = TCGLogging.logger(from: TCGAuthRequestHooks.self)
 struct TCGAuthRequestHooks: AuthRequestHooks {
     /// Carries the authorization middleware, so the session lookup is signed.
     let client: Client
-    /// Carries only the session-token middleware, so minting a token cannot recurse into a refresh.
+    /// Carries the session credential for token minting and session revocation.
     let tokenClient: Client
 
     func signUp(_ payload: SignUpPayload) async -> AuthRequestOutcome<AuthCredentialHeaders> {
@@ -64,7 +64,7 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
     func signOut() async -> AuthRequestOutcome<Void> {
         let response: Operations.PostAppApiAuthSignOut.Output
         do {
-            response = try await client.postAppApiAuthSignOut()
+            response = try await tokenClient.postAppApiAuthSignOut()
         } catch {
             return .failure(unreachable(operation: "Sign out", error: error))
         }

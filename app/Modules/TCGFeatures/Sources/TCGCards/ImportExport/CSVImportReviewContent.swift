@@ -24,6 +24,8 @@ struct CSVImportReviewContent: View {
             .font(.headline)
             .foregroundStyle(.red)
             Text(error).textSelection(.enabled)
+        } else if let error = model.importLimitMessage {
+            Text(error).foregroundStyle(.red).textSelection(.enabled)
         } else {
             Text(
                 "Review, edit, or remove cards before importing. Your collection won’t change until you confirm.",

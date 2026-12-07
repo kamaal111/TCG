@@ -16,6 +16,40 @@ import Testing
 @Suite("TCGClient Auth Tests")
 struct TCGAuthClientTests {
     @Test
+    func `Should sign out with the session credential and clear local credentials`() async throws {
+        let encoder = JSONEncoder()
+        let credentialsStore = try CredentialsStoreSpy(
+            initialData: encoder.encode(
+                makeCredentials(
+                    expiryDate: .distantPast,
+                    sessionUpdateAge: 1800,
+                    lastSessionUpdate: .now,
+                    sessionExpiryDate: nil
+                )
+            ),
+            throwsOnDelete: false,
+            throwsOnGet: false,
+            throwsOnSet: false
+        )
+        let transport = RequestTransport.signOutSuccess()
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "credentials-key",
+            credentialsStore: credentialsStore
+        )
+
+        try await client.auth.signOut().get()
+
+        let request = try #require(await transport.request)
+        #expect(request.method == .post)
+        #expect(request.path == "/app-api/auth/sign-out")
+        #expect(request.authorization == "Bearer session-token")
+        #expect(await transport.requests.count == 1)
+        #expect(credentialsStore.deletedKeys == ["credentials-key"])
+        #expect(credentialsStore.storedCredentialsData == nil)
+    }
+
+    @Test
     func `Should refresh the token and store refreshed credentials`() async throws {
         let encoder = JSONEncoder()
         let credentialsStore = try CredentialsStoreSpy(
@@ -1108,6 +1142,16 @@ private actor RequestTransport: ClientTransport {
 
     static func signInSuccess() throws -> RequestTransport {
         try authSuccess(status: .ok)
+    }
+
+    static func signOutSuccess() -> RequestTransport {
+        RequestTransport(
+            response: .init(status: .ok, headerFields: [.contentType: "application/json"]),
+            responseBody: Data("{}".utf8),
+            tokenRefreshResponse: nil,
+            tokenRefreshResponseBody: nil,
+            isServerLike: false
+        )
     }
 
     static func signUpSuccess() throws -> RequestTransport {

@@ -21,7 +21,7 @@ const settings = { version: 1, teamID: 'DXUKH9VF73', apiHost: 'api.mintomo.com' 
 
 async function fixture() {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'shell app release-'));
-  onTestFinished(() => fs.rm(directory, { recursive: true, force: true }));
+  onTestFinished(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 5 }));
   const root = path.join(directory, 'repo');
   const config = path.join(directory, 'private config');
   const bin = path.join(directory, 'bin');

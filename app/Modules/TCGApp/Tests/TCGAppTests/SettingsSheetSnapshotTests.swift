@@ -1,7 +1,7 @@
 #if os(iOS)
     import KamaalAuth
     import SwiftUI
-    import TCGCurrency
+    import TCGPreferences
     import TCGSnapshotTesting
     import TCGTestUtils
     import Testing
@@ -36,7 +36,7 @@
             let auth: KamaalAuth
             let cards: TCGCards
             let collections: TCGCollections
-            let currency: TCGCurrency
+            let preferences: TCGPreferences
             let offline: OfflineCollection
             let pricePrivacy = TCGPricePrivacy(defaults: nil)
             private let defaults: UserDefaults
@@ -63,10 +63,10 @@
                     defaults: nil,
                     logger: TCGLogging.logger(from: TCGCollections.self)
                 )
-                currency = TCGCurrency(
+                preferences = TCGPreferences(
                     client: client,
                     defaults: nil,
-                    logger: TCGLogging.logger(from: TCGCurrency.self)
+                    logger: TCGLogging.logger(from: TCGPreferences.self)
                 )
                 offline = OfflineCollection(
                     client: client,
@@ -98,7 +98,7 @@
                             auth: fixture.auth,
                             cards: fixture.cards,
                             collections: fixture.collections,
-                            currency: fixture.currency,
+                            preferences: fixture.preferences,
                             offline: fixture.offline
                         )
                     )

@@ -17,7 +17,7 @@ async function main(): Promise<void> {
 
   if (options.values.help) {
     console.log(
-      'Usage: just release-server [REVISION] [--config-dir DIRECTORY]\n\nGuided release of code merged into main. Default revision: origin/main.\nSettings: $HOME/.config/tcg. Prompts before infrastructure apply, migrations and deployment.\nRerun with the same revision after a failure to reuse published images and recheck live state.\nAutomation: just release-server --non-interactive [REVISION] [private|public] [true|false]\nThe legacy Bash entrypoint and GitHub Actions remain available.',
+      'Usage: just release-server [REVISION] [--config-dir DIRECTORY]\n\nGuided release of code merged into main. Default revision: origin/main.\nSettings: $HOME/.config/tcg. Prompts before infrastructure apply, migrations and deployment.\nRerun with the same revision after a failure to reuse published images and recheck live state.\nAutomation: just release-server --non-interactive [REVISION] [private|public] [true|false]\nThe local Bash entrypoint remains available.',
     );
 
     return;

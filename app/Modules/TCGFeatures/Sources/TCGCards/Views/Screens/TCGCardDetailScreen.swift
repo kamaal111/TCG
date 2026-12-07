@@ -1,8 +1,8 @@
 import SwiftUI
 import TCGCardDetails
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 struct TCGCardDetailScreen: View {
     @Environment(\.isEditingCollection) private var isEditingCollection
@@ -10,7 +10,7 @@ struct TCGCardDetailScreen: View {
     @Environment(\.tcgCollections) private var collections
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     @State private var lastRefresh: DetailRefreshIdentity?
     @State private var model: TCGCardDetailScreenModel
@@ -107,11 +107,11 @@ struct TCGCardDetailScreen: View {
 
     private struct DetailRefreshIdentity: Equatable {
         let active: Bool
-        let currency: TCGCurrency.DisplayIdentity?
+        let currency: TCGPreferences.DisplayIdentity?
     }
 
     private var refreshIdentity: DetailRefreshIdentity {
-        .init(active: scenePhase == .active, currency: currencyState?.displayIdentity)
+        .init(active: scenePhase == .active, currency: preferences?.displayIdentity)
     }
 
     private func refresh(for identity: DetailRefreshIdentity) async {
@@ -129,7 +129,7 @@ struct TCGCardDetailScreen: View {
     private func refreshPrices() async {
         let refreshed = await cards.refreshedPrices(
             for: [displayedCard],
-            currency: currencyState?.displayIdentity.currency,
+            currency: preferences?.displayIdentity.currency,
             retry: false
         )
         guard !Task.isCancelled, let priced = refreshed.first,

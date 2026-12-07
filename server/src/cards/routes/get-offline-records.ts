@@ -4,6 +4,7 @@ import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import type { HonoEnvironment } from '../../context.ts';
+import { limitAccountWork } from '../../request-security.ts';
 import { OFFLINE_RECORD_KIND_MAP } from '../constants.ts';
 import { OfflineCollectionConflict } from '../exceptions.ts';
 import type { OfflineCollectionIDs } from '../offline-collection-repository.ts';
@@ -13,6 +14,7 @@ import { offlineEntriesFor, readOfflineRecords } from '../utils/offline-collecti
 
 const routeConfig = createRoute({
   ...authenticated,
+  middleware: [...authenticated.middleware, limitAccountWork] as const,
   method: 'post',
   path: '/offline/records',
   operationId: 'getOfflineCollectionRecords',
