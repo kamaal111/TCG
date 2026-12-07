@@ -1,6 +1,8 @@
 import Foundation
 
 public struct ImportCardsPayload: Codable, Equatable, Sendable {
+    public static let maximumBodyBytes = 8 * 1024 * 1024
+
     public let cards: [CSVImportCardPayload]
 
     public init(cards: [CSVImportCardPayload]) {

@@ -10,6 +10,7 @@ import { CARD_GAMES } from '../../cards/types.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { logDisplayPrices } from '../../forex/logging.ts';
+import { limitAccountWork } from '../../request-security.ts';
 import { serializePage } from '../../schemas/pagination.ts';
 import { PRICING_OPENAPI_TAG, PRICING_ROUTE_NAME } from '../constants.ts';
 import { displayPricingResults, displayVariantPriceRanges } from '../display-results.ts';
@@ -33,7 +34,7 @@ const routeConfig = createRoute({
   tags: [PRICING_OPENAPI_TAG],
   summary: 'Search card prices',
   description: 'Search cards and return globally cached daily pricing.',
-  middleware: [requireSessionMiddleware] as const,
+  middleware: [requireSessionMiddleware, limitAccountWork] as const,
   security: [{ bearerAuth: [] }],
   request: { query: PricingSearchQuerySchema },
   responses: {

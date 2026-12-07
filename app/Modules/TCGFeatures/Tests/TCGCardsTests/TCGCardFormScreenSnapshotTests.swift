@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-import TCGCurrency
+import TCGPreferences
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils

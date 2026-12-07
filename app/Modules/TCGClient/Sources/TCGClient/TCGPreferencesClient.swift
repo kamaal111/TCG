@@ -2,15 +2,22 @@ import Foundation
 import KamaalLogger
 import OpenAPIRuntime
 
-public protocol TCGCurrencyClient: Sendable {
-    func initialize(_ payload: CurrencyPreferencePayload) async -> Result<CurrencyPreference, CurrencyClientError>
+public protocol TCGPreferencesClient: Sendable {
+    func initialize(_ payload: CurrencyPreferencePayload) async -> Result<AccountPreferences, PreferencesClientError>
 
-    func update(_ payload: CurrencyPreferencePayload) async -> Result<CurrencyPreference, CurrencyClientError>
+    func update(_ payload: CurrencyPreferencePayload) async -> Result<AccountPreferences, PreferencesClientError>
 
-    func latestRates() async -> Result<ExchangeRates, CurrencyClientError>
+    func latestRates() async -> Result<ExchangeRates, PreferencesClientError>
 }
 
-struct TCGCurrencyClientImpl: TCGCurrencyClient {
+public enum PreferencesClientError: Error, Equatable, Sendable {
+    case badRequest(validations: [TCGClientValidationIssue])
+    case unauthorized
+    case unavailable
+    case unknown
+}
+
+struct TCGPreferencesClientImpl: TCGPreferencesClient {
     private let client: Client
     private let logger: KamaalLogger
 
@@ -20,7 +27,7 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
     }
 
     func initialize(_ payload: CurrencyPreferencePayload) async -> Result<
-        CurrencyPreference, CurrencyClientError
+        AccountPreferences, PreferencesClientError
     > {
         let operation = "initialize"
         let output: Operations.PostAppApiAuthPreferences.Output
@@ -39,8 +46,9 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
             do {
                 let payload = try response.body.json
                 return .success(
-                    Self.preference(
-                        currency: payload.value2.user.preferredCurrency
+                    Self.accountPreferences(
+                        preferredCurrency: payload.value2.user.preferredCurrency,
+                        maximumImportCardCount: payload.value2.user.maximumImportCardCount
                     )
                 )
             } catch {
@@ -65,7 +73,7 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
     }
 
     func update(_ payload: CurrencyPreferencePayload) async -> Result<
-        CurrencyPreference, CurrencyClientError
+        AccountPreferences, PreferencesClientError
     > {
         let operation = "update"
         let output: Operations.PatchAppApiAuthPreferences.Output
@@ -84,8 +92,9 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
             do {
                 let payload = try response.body.json
                 return .success(
-                    Self.preference(
-                        currency: payload.value2.user.preferredCurrency
+                    Self.accountPreferences(
+                        preferredCurrency: payload.value2.user.preferredCurrency,
+                        maximumImportCardCount: payload.value2.user.maximumImportCardCount
                     )
                 )
             } catch {
@@ -109,7 +118,7 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
         }
     }
 
-    func latestRates() async -> Result<ExchangeRates, CurrencyClientError> {
+    func latestRates() async -> Result<ExchangeRates, PreferencesClientError> {
         let operation = "latest_rates"
         let output: Operations.GetAppApiForexLatest.Output
         do {
@@ -153,11 +162,11 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
     }
 
     private func diagnose(
-        _ failure: CurrencyClientError,
+        _ failure: PreferencesClientError,
         operation: String,
         reason: FailureReason,
         status: Int?
-    ) -> CurrencyClientError {
+    ) -> PreferencesClientError {
         let fields: [LogField] = [
             .init("operation", operation, privacy: .public),
             .init("reason", reason.rawValue, privacy: .public),
@@ -172,7 +181,7 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
         return failure
     }
 
-    private func diagnose(_ error: any Error, operation: String) -> CurrencyClientError {
+    private func diagnose(_ error: any Error, operation: String) -> PreferencesClientError {
         let clientError = error as? OpenAPIRuntime.ClientError
         let cause = clientError?.underlyingError ?? error
         if cause is CancellationError || (cause as? URLError)?.code == .cancelled {
@@ -196,9 +205,13 @@ struct TCGCurrencyClientImpl: TCGCurrencyClient {
         return diagnose(.unknown, operation: operation, reason: reason, status: status)
     }
 
-    private static func preference(currency: Components.Schemas.Currency)
-        -> CurrencyPreference
-    {
-        .init(currency: PricedCardMapper.makeCurrency(currency))
+    private static func accountPreferences(
+        preferredCurrency: Components.Schemas.Currency,
+        maximumImportCardCount: Int?
+    ) -> AccountPreferences {
+        .init(
+            preferredCurrency: PricedCardMapper.makeCurrency(preferredCurrency),
+            maximumImportCardCount: maximumImportCardCount
+        )
     }
 }

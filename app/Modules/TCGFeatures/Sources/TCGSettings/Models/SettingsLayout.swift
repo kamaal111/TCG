@@ -4,7 +4,7 @@ import KamaalUI
 import SwiftUI
 import TCGCards
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 
 @MainActor
 enum SettingsLayout {
@@ -38,7 +38,7 @@ enum SettingsLayout {
         enum Content {
             case pricePrivacy(TCGPricePrivacy)
             case artworkCache
-            case preferredCurrency(TCGCurrency)
+            case preferredCurrency(TCGPreferences)
             case collectionTransfer
             case button(Text, action: () -> Void)
             case sheet(Text, Sheet)
@@ -74,7 +74,7 @@ enum SettingsLayout {
         pricePrivacy: TCGPricePrivacy?,
         artworkCache: Artwork?,
         offlineCollection: Offline?,
-        currency: TCGCurrency?,
+        preferences: TCGPreferences?,
         showsCollectionTransfer: Bool,
         tagManagementCards: TCGCards?,
         cardTransfer: CardTransfer?,
@@ -92,7 +92,7 @@ enum SettingsLayout {
                 )
             },
             offlineCollection.map { _ in Section(id: .offlineCollection, content: .embedded) },
-            currency.map(currencySection),
+            preferences.map(currencySection),
             showsCollectionTransfer ? collectionTransferSection : nil,
             tagManagementCards.map(tagSection),
             cardTransfer.map(dataSection),
@@ -123,7 +123,7 @@ enum SettingsLayout {
         )
     }
 
-    private static func currencySection(_ currency: TCGCurrency) -> Section {
+    private static func currencySection(_ preferences: TCGPreferences) -> Section {
         Section(
             id: .currency,
             content: .group(
@@ -133,7 +133,7 @@ enum SettingsLayout {
                         "Used throughout the app. You can choose a different currency for each purchase.",
                         bundle: .module
                     ),
-                    rows: [Row(id: .preferredCurrency, content: .preferredCurrency(currency))]
+                    rows: [Row(id: .preferredCurrency, content: .preferredCurrency(preferences))]
                 )
             )
         )
@@ -225,8 +225,8 @@ enum SettingsLayout {
             }
         case .artworkCache:
             artworkCache
-        case .preferredCurrency(let currency):
-            currencyPicker(currency)
+        case .preferredCurrency(let preferences):
+            currencyPicker(preferences)
         case .collectionTransfer:
             CollectionTransferControls()
         case .button(let title, let action):
@@ -250,12 +250,12 @@ enum SettingsLayout {
     }
 
     @ViewBuilder
-    private static func currencyPicker(_ currency: TCGCurrency) -> some View {
+    private static func currencyPicker(_ preferences: TCGPreferences) -> some View {
         Picker(
             selection: Binding(
-                get: { currency.preferredCurrency },
+                get: { preferences.preferredCurrency },
                 set: { selected in
-                    Task { await currency.save(selected) }
+                    Task { await preferences.save(selected) }
                 }
             )
         ) {
@@ -265,9 +265,9 @@ enum SettingsLayout {
         } label: {
             Text("Preferred currency", bundle: .module)
         }
-        .disabled(currency.isSaving || !currency.preferenceLoaded)
-        if currency.isSaving { ProgressView() }
-        if currency.saveFailed {
+        .disabled(preferences.isSaving || !preferences.preferenceLoaded)
+        if preferences.isSaving { ProgressView() }
+        if preferences.saveFailed {
             Text("Couldn’t save your currency. Please try again.", bundle: .module)
                 .foregroundStyle(.red)
         }

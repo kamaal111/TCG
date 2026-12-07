@@ -9,8 +9,8 @@ import KamaalAuth
 import SwiftUI
 import TCGCards
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 import TCGSearch
 import TCGSets
 import TCGUtils
@@ -19,10 +19,10 @@ import TCGWishlist
 public struct TCGScene: Scene {
     @State private var auth: KamaalAuth
     @State private var didPromptForStartupUnlock = false
-    @State private var currencyState = TCGCurrency(
+    @State private var preferences = TCGPreferences(
         client: .default(),
         defaults: .standard,
-        logger: TCGLogging.logger(from: TCGCurrency.self)
+        logger: TCGLogging.logger(from: TCGPreferences.self)
     )
     @State private var pricePrivacy = TCGPricePrivacy(defaults: .standard)
     @State private var cards = TCGCards.default()
@@ -92,7 +92,7 @@ public struct TCGScene: Scene {
                     auth: auth,
                     cards: cards,
                     collections: collections,
-                    currencyState: currencyState,
+                    preferences: preferences,
                     search: search,
                     sets: sets,
                     wishlist: wishlist,
@@ -110,7 +110,7 @@ public struct TCGScene: Scene {
                     .tcgCards(cards)
                     .environment(\.tcgCollections, collections)
                     .environment(auth)
-                    .environment(\.tcgCurrency, currencyState)
+                    .environment(\.tcgPreferences, preferences)
                     .environment(\.tcgPricePrivacy, pricePrivacy)
                     .frame(width: 450)
             }

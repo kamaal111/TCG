@@ -16,6 +16,7 @@ import type { HonoEnvironment } from '../context.ts';
 import { FOREX_ROUTE_NAME } from '../forex/constants.ts';
 import forexRoute from '../forex/route.ts';
 import { allowedModes } from '../modes.ts';
+import { limitJsonBody } from '../request-security.ts';
 import { SETS_ROUTE_NAME } from '../sets/constants.ts';
 import setsRoute from '../sets/route.ts';
 import { WISHLIST_ROUTE_NAME } from '../wishlist/constants.ts';
@@ -27,13 +28,20 @@ export function createAppApiRoute(authModule: ApplicationAuthModule, config: App
   appApiRoute
     .use(allowedModes(SERVER_MODES.SERVER))
     .route(AUTH_ROUTE_NAME, authModule.router)
-    .route(FOREX_ROUTE_NAME, forexRoute)
-    .route(IMAGES_ROUTE_NAME, imagesRoute)
+    .route(FOREX_ROUTE_NAME, withJsonBodyLimit(forexRoute))
+    .route(IMAGES_ROUTE_NAME, withJsonBodyLimit(imagesRoute))
     .route(CARDS_ROUTE_NAME, cardsRoute)
     .route(COLLECTIONS_ROUTE_NAME, createCollectionsRoute(config))
-    .route(PRICING_ROUTE_NAME, pricingRoute)
-    .route(SETS_ROUTE_NAME, setsRoute)
-    .route(WISHLIST_ROUTE_NAME, wishlistRoute);
+    .route(PRICING_ROUTE_NAME, withJsonBodyLimit(pricingRoute))
+    .route(SETS_ROUTE_NAME, withJsonBodyLimit(setsRoute))
+    .route(WISHLIST_ROUTE_NAME, withJsonBodyLimit(wishlistRoute));
 
   return appApiRoute;
+}
+
+function withJsonBodyLimit(router: ReturnType<typeof openAPIRouterFactory<HonoEnvironment>>) {
+  const protectedRouter = openAPIRouterFactory<HonoEnvironment>();
+  protectedRouter.use(limitJsonBody).route('/', router);
+
+  return protectedRouter;
 }

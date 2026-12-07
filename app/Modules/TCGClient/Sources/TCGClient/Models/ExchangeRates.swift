@@ -1,9 +1,5 @@
 import Foundation
 
-public struct CurrencyPreference: Equatable, Sendable {
-    public let currency: Currency
-}
-
 public struct ExchangeRates: Codable, Equatable, Sendable {
     public let date: String
     public let rates: [String: Decimal]
@@ -21,23 +17,4 @@ public struct ExchangeRates: Codable, Equatable, Sendable {
         let result = amount * targetRate / sourceRate
         return result.isNaN ? nil : result
     }
-}
-
-public struct CurrencyPreferencePayload: Codable, Equatable, Sendable {
-    public let preferredCurrency: Currency
-
-    public init(preferredCurrency: Currency) {
-        self.preferredCurrency = preferredCurrency
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case preferredCurrency = "preferred_currency"
-    }
-}
-
-public enum CurrencyClientError: Error, Equatable, Sendable {
-    case badRequest(validations: [TCGClientValidationIssue])
-    case unauthorized
-    case unavailable
-    case unknown
 }

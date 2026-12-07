@@ -415,8 +415,8 @@ supported currencies as purchase entry.
 
 ### Currency diagnostics
 
-In Xcode's console or macOS Console, filter the app process by `TCGCurrency` and
-`TCGCurrencyClientImpl` and include informational messages. Debug builds also
+In Xcode's console or macOS Console, filter the app process by `TCGPreferences` and
+`TCGPreferencesClientImpl` and include informational messages. Debug builds also
 record skipped refreshes, cancelled requests, and discarded late responses.
 These diagnostics use named KamaalLogger fields. Private fields are visible
 in Settings → App Logs in Debug builds.

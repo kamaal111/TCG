@@ -1,7 +1,7 @@
 import KamaalUI
 import SwiftUI
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 
 struct BinderSpreadView: View {
     struct Content {
@@ -18,7 +18,7 @@ struct BinderSpreadView: View {
     @Environment(TCGCards.self) private var cards
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     @Environment(\.tcgCollections) private var collections
-    @Environment(\.tcgCurrency) private var currency
+    @Environment(\.tcgPreferences) private var preferences
     @State private var interactionSession = BinderInteractionSession()
     @State private var viewport = CGSize.zero
     @State private var pageSlots: [UUID: [BinderSlot]] = [:]
@@ -89,7 +89,7 @@ struct BinderSpreadView: View {
             revision: content.collection.revision,
             foreground: collections?.binderForegroundID,
             refresh: collections?.binderRefreshID,
-            currency: currency?.displayIdentity
+            currency: preferences?.displayIdentity
         )
     }
 
@@ -139,7 +139,7 @@ struct BinderSpreadView: View {
         let revision: Int
         let foreground: UUID?
         let refresh: UUID?
-        let currency: TCGCurrency.DisplayIdentity?
+        let currency: TCGPreferences.DisplayIdentity?
     }
 
     private func updatePages(for identity: PageIdentity) async {
@@ -209,7 +209,7 @@ struct BinderSpreadView: View {
         guard !cards.isReadOnly else { return }
 
         let rows = ids.flatMap { pageCards[$0] ?? [] }
-        let preferred = currency?.displayIdentity.currency
+        let preferred = preferences?.displayIdentity.currency
         isPricing = cards.needsPriceRefresh(for: rows, currency: preferred, retry: retry)
         let refreshed = await cards.refreshedPrices(for: rows, currency: preferred, retry: retry)
         guard !Task.isCancelled, generation == loadGeneration, visiblePages.map(\.id) == ids,

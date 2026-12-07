@@ -22,7 +22,7 @@ jobs:
       app: ${{ steps.detect.outputs.app }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -51,17 +51,17 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
 
       - name: Set up just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
 
       - name: Run server quality checks
         run: just quality-server
@@ -89,19 +89,19 @@ jobs:
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/setup@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
-      - uses: extractions/setup-just@v4
-      - uses: jdx/mise-action@v5
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
         with:
           install_args: terraform python uv pypi:ansible-core
       - run: just infra-check
       - name: Validate workflow definitions
-        uses: docker://rhysd/actionlint:1.7.12
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
         with:
           args: -shellcheck= -pyflakes=
 
@@ -111,14 +111,14 @@ jobs:
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/setup@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
-      - uses: extractions/setup-just@v4
-      - uses: jdx/mise-action@v5
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
         with:
           install_args: terraform
       - name: Run repository quality checks
@@ -134,13 +134,13 @@ jobs:
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/setup@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       - name: Test app release and LaunchAgent tooling
         run: |
           just build-devportal-web
@@ -157,17 +157,17 @@ jobs:
       TCG_APP_CODE_SIGNING_ALLOWED: 'NO'
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
 
       - name: Set up just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
 
       - name: Install xcbeautify if needed
         run: just install-xcbeautify
@@ -181,7 +181,7 @@ jobs:
 
       - name: Cache Swift package downloads
         id: swift-packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/tcg-source-packages
           key: swift-packages-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.swift-toolchain.outputs.version }}-${{ hashFiles('app/**/Package.resolved') }}
@@ -211,7 +211,7 @@ jobs:
 
       - name: Upload failed snapshots
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-snapshot-failures
           path: ${{ runner.temp }}/macos-snapshot-failures
@@ -220,7 +220,7 @@ jobs:
 
       - name: Upload raw Xcode logs
         if: failure() && !cancelled()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-xcode-logs
           path: ${{ runner.temp }}/xcode-logs
@@ -239,19 +239,19 @@ jobs:
       TCG_APP_CODE_SIGNING_ALLOWED: 'NO'
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           node-version-file: .node-version
           cache: true
           require-lockfile: true
 
       - name: Set up just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
 
       - name: Install xcbeautify if needed
         run: just install-xcbeautify
@@ -265,7 +265,7 @@ jobs:
 
       - name: Cache Swift package downloads
         id: swift-packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/tcg-source-packages
           key: swift-packages-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.swift-toolchain.outputs.version }}-${{ hashFiles('app/**/Package.resolved') }}
@@ -307,7 +307,7 @@ jobs:
 
       - name: Upload failed snapshots
         if: failure() && !cancelled()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-snapshot-failures
           path: ${{ runner.temp }}/ios-snapshot-failures
@@ -316,7 +316,7 @@ jobs:
 
       - name: Upload raw Xcode logs
         if: failure() && !cancelled()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-xcode-logs
           path: ${{ runner.temp }}/xcode-logs

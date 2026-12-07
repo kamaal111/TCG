@@ -1,8 +1,8 @@
 import KamaalUI
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 public struct CardDetailMetadata {
     let name: String

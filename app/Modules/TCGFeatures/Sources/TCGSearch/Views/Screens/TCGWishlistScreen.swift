@@ -2,15 +2,15 @@ import KamaalExtensions
 import KamaalUI
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
 import TCGModels
+import TCGPreferences
 import TCGSearchHelp
 import TCGWishlist
 
 public struct TCGWishlistScreen<AddForm: View>: View {
     @Environment(\.tcgWishlist) private var wishlist
-    @Environment(\.tcgCurrency) private var currency
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: TCGWishlistScreenModel
@@ -84,12 +84,12 @@ public struct TCGWishlistScreen<AddForm: View>: View {
     }
 
     private func refresh() async {
-        await model.refresh(using: wishlist, currency: currency?.preferredCurrency)
+        await model.refresh(using: wishlist, currency: preferences?.preferredCurrency)
     }
 
     private struct LoadIdentity: Equatable {
         let filters: CardListFilters
-        let display: TCGCurrency.DisplayIdentity?
+        let display: TCGPreferences.DisplayIdentity?
         let revision: UUID?
     }
 
@@ -97,7 +97,7 @@ public struct TCGWishlistScreen<AddForm: View>: View {
         guard isVisible, scenePhase == .active else { return nil }
         return LoadIdentity(
             filters: model.filterState.filters,
-            display: currency?.displayIdentity,
+            display: preferences?.displayIdentity,
             revision: wishlist?.revision
         )
     }
@@ -136,8 +136,8 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                     }
                     .ktakeWidthEagerly(alignment: .leading)
                     if pricePrivacy?.hidePrices != true {
-                        if let currency, let display = card.display,
-                            display.preferredCurrency != currency.preferredCurrency
+                        if let preferences, let display = card.display,
+                            display.preferredCurrency != preferences.preferredCurrency
                         {
                             if model.isLoading { ProgressView() }
                         } else {

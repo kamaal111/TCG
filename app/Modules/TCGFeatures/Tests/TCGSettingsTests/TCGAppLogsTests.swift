@@ -75,7 +75,9 @@ struct TCGAppLogsTests {
         let logs = await holder.logs
         let rows = TCGAppLog.recent(in: logs, disclosure: .redacted)
         #expect(Set(rows.map(\.id)).count == 3)
-        #expect(rows.map(\.source) == ["RequestDiagnosticsMiddleware", "RequestDiagnosticsMiddleware", "TCGCurrency"])
+        #expect(
+            rows.map(\.source) == ["RequestDiagnosticsMiddleware", "RequestDiagnosticsMiddleware", "TCGPreferences"]
+        )
         let first = try #require(rows.first)
         #expect(first.level == .error)
         #expect(first.timestamp == logs.last?.timestamp)
@@ -112,7 +114,7 @@ struct TCGAppLogsTests {
         ("URLSessionCardImageLoader", "Card image load failed", "url"),
         ("TCGSearch", "Card pricing search failed", "description"),
         ("TCGCardsClientImpl", "test event", "path"),
-        ("TCGCurrency", "test event", "rate_date"),
+        ("TCGPreferences", "test event", "rate_date"),
     ])
     func `Release keeps approved fields and Debug can show private fields`(
         source: String,
@@ -181,7 +183,7 @@ enum AppLogFixture {
     }
 
     static func currencyPreference(into holder: LogHolder) {
-        let logger = KamaalLogger(label: "TCGCurrency", holder: holder)
+        let logger = KamaalLogger(label: "TCGPreferences", holder: holder)
         logger.info(
             "currency.preference.applied",
             fields: [

@@ -1,7 +1,7 @@
 # Infrastructure reference
 
 For ordinary setup and releases, start with [one-time setup](setup.md),
-[Mac releases](release.md), or [GitHub Actions releases](github-actions.md).
+or [Mac releases](release.md).
 This page holds maintenance, infrastructure automation, and recovery details.
 Run commands from the repository root unless stated otherwise.
 
@@ -12,7 +12,6 @@ Run commands from the repository root unless stated otherwise.
 | Terraform        | Existing/imported Droplet and PostgreSQL cluster, database trusted sources, Droplet firewall, replacement private Spaces bucket, runtime key, staged storage policy, optional DNS A record |
 | Ansible          | Docker, Tailscale, restricted deployment user, persistent authentication secret, database CA, private runtime configuration, installed release scripts                                     |
 | Docker Compose   | Runtime container, restart policy, health checks, bounded logs, optional Caddy HTTPS proxy                                                                                                 |
-| GitHub Actions   | Reviewed infrastructure plan/apply and manual immutable application releases                                                                                                               |
 | Existing Mac job | Daily currency collection; unchanged by server deployment                                                                                                                                  |
 
 Use `mise install --locked terraform python uv pypi:ansible-core` for the
@@ -31,8 +30,7 @@ Ansible dependency resolution enforces a 24-hour minimum release age. Refresh
 with `mise lock --bump python uv terraform pypi:ansible-core`, review the generated
 graph, and rerun verification. Exact pins must first be updated in `mise.toml`.
 `just check-versions` also checks Terraform constraints/provider locks and shared
-GitHub Action references across workflows. Actions use major release tags;
-maintainers advance those tags to patch/minor releases. Review compatibility,
+GitHub Action references. Actions use full commit SHAs. Review compatibility
 and advisories before updating them.
 
 ## Token expiration and replacement
@@ -51,8 +49,7 @@ prints the activation steps and does not run them or revoke old keys.
 The GitHub publishing-token option explains manual Docker login without collecting
 or storing that token. At Docker's `Password:` prompt paste the publishing token,
 not the GitHub account password. Replacing a Tailscale bootstrap key does not
-change an already connected machine's identity. GitHub Actions secrets must still
-be updated separately.
+change an already connected machine's identity.
 
 Use `--config-dir` for a different private directory. Existing exported environment
 variables can override saved files when running infrastructure commands; the
@@ -74,9 +71,8 @@ and update the corresponding entry in `$HOME/.config/tcg/infrastructure.env`:
 Use the [DigitalOcean scope checklist](setup.md#3-create-the-digitalocean-api-token)
 when recreating its token.
 
-If infrastructure workflows are configured in GitHub, update their copies too:
-`DIGITALOCEAN_TOKEN` and `TF_API_TOKEN`, respectively. Check for exported shell
-variables or other private environment files that still contain the old token.
+Check for exported shell variables or other private environment files that
+still contain the old token.
 
 Run this with the updated private environment file to verify access:
 
@@ -141,60 +137,6 @@ hostname requires reconfiguration and a release in the matching exposure mode.
 Secrets/configuration require backup before intentional host replacement; HCP
 state is not a backup of the host-generated authentication secret or Caddy data.
 
-## Run infrastructure changes through GitHub Actions
-
-Create GitHub environments `production` and `production-infrastructure`, restrict
-their deployment branches to main, and configure required reviewers before using
-infrastructure apply. If your GitHub plan does not support those protections for this
-repository, keep infrastructure apply local until an equivalent review control is
-in place. A workflow environment name alone does not create an approval gate.
-
-Set these repository variables:
-
-| Variable                                | Value                  |
-| --------------------------------------- | ---------------------- |
-| `TF_CLOUD_ORGANIZATION`, `TF_WORKSPACE` | The HCP state location |
-
-Set these repository secrets for the infrastructure workflow:
-
-| Secret                                                         | Value                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `TF_API_TOKEN`                                                 | HCP state token                                                                            |
-| `DIGITALOCEAN_TOKEN`                                           | Infrastructure-management token                                                            |
-| `SPACES_ADMIN_ACCESS_KEY_ID`, `SPACES_ADMIN_SECRET_ACCESS_KEY` | Administrative Spaces credentials                                                          |
-| `TF_PRODUCTION_VARS_JSON`                                      | JSON equivalent of the ignored production tfvars, including `configuration` and import IDs |
-| `INFRA_PLAN_ENCRYPTION_KEY`                                    | Random strong passphrase for encrypted, one-day plan artifacts                             |
-
-The plan job uses these repository secrets and runs only from main. Apply waits
-for the `production-infrastructure` environment approval, checks the plan hash,
-and uses the exact plan from that run. Public logs and summaries contain status
-and the plan hash, not raw Terraform output or resource addresses. Every successful
-plan, including a plan-only run, uploads an encrypted artifact containing the
-binary plan, commit, and readable plan. Review it privately before approving.
-
-Use the numeric run ID from the workflow URL (`/actions/runs/RUN_ID`) below.
-GPG prompts for the passphrase stored as `INFRA_PLAN_ENCRYPTION_KEY`; enter it
-privately instead of placing it in a command argument:
-
-```sh
-TCG_REVIEW_RUN_ID=REPLACE_WITH_RUN_ID
-TCG_REVIEW_DIRECTORY="$HOME/.config/tcg/infra-review-$TCG_REVIEW_RUN_ID"
-umask 077
-mkdir -p "$TCG_REVIEW_DIRECTORY"
-chmod 700 "$TCG_REVIEW_DIRECTORY"
-gh run download "$TCG_REVIEW_RUN_ID" -n encrypted-infrastructure-plan -D "$TCG_REVIEW_DIRECTORY"
-gpg --output "$TCG_REVIEW_DIRECTORY/plan.tar" --decrypt "$TCG_REVIEW_DIRECTORY/plan.gpg"
-tar -C "$TCG_REVIEW_DIRECTORY" -xf "$TCG_REVIEW_DIRECTORY/plan.tar" review.txt review.commit review.tfplan
-less "$TCG_REVIEW_DIRECTORY/review.txt"
-shasum -a 256 "$TCG_REVIEW_DIRECTORY/review.tfplan"
-```
-
-Compare the printed hash with the workflow summary before approving. Keep the
-decrypted files private and remove that review directory when finished. The apply
-job never substitutes a new plan after approval. Its diagnostics are kept out of
-public logs; reproduce a failed plan locally with the private environment file
-for details.
-
 ## Release behavior
 
 Mac releases fetch `main` and extract the selected merged commit into a private
@@ -202,7 +144,7 @@ temporary directory. Dependencies and `just ready-server` run there. The current
 branch and working files stay in place. Temporary sources and image metadata are
 removed on exit; Docker retains its existing build cache and registry login.
 
-Both release paths publish matching Linux amd64 runtime and migration images and
+Mac releases publish matching Linux amd64 runtime and migration images and
 deploy immutable digests. The Droplet verifies their source commit labels, checks
 database TLS, tests storage read/write/delete, and checks migration history before
 switching the application. Releases never apply migrations. Failed checks before
@@ -212,9 +154,8 @@ After switching, the dispatcher checks application health and dependencies again
 A failure restores the previous image only when schema-compatible rollback was
 explicitly enabled. Database migrations are never automatically reversed.
 
-GitHub infrastructure, release, and migration workflows share a production
-concurrency group. Host configuration and releases share a host lock. Avoid running
-local and GitHub production operations at the same time.
+Host configuration and releases share a host lock. GitHub Actions runs
+verification checks for the repository.
 
 For local releases, `TCG_RELEASE_ENV_FILE` selects a different private settings
 file. That file is sourced by Bash; quote values containing spaces. Exported shell
@@ -278,19 +219,7 @@ permission; follow [token replacement](#token-expiration-and-replacement).
 
 ### Checks and host inspection
 
-The manually invoked workflows declare triggers, permissions, approvals, and
-explicit inputs. Release and migration workflows share the reusable image builder
-and protected server-operation workflow. Database migration is a separate explicit
-operation in both GitHub and local use.
-Their executable logic lives in these reviewable scripts:
-
-- [Infrastructure workflow](../.github/scripts/infrastructure.sh): public plan hash,
-  encrypted approval artifact, verified apply, and plaintext plan cleanup. It
-  delegates resource changes to the same `just infra-*` recipes used locally.
-- [Release workflow](../.github/scripts/release-server.sh): merged-revision check
-  and verified SSH release/migration operations, including private temporary files and cleanup.
-- [Release metadata](../scripts/release-metadata.ts): image names, mise tool
-  versions, and immutable digest references written to GitHub step outputs.
+Use these local checks to verify the infrastructure and release tooling.
 
 ```sh
 just infra-check
@@ -331,5 +260,4 @@ Its database trusted-source IP must remain in Terraform configuration.
 - [Terraform imports](https://developer.hashicorp.com/terraform/language/import)
 - [HCP Terraform state](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/state)
 - [DigitalOcean provider](https://docs.digitalocean.com/reference/terraform/)
-- [Tailscale GitHub Action](https://tailscale.com/docs/integrations/github/github-action)
 - [Spaces keys](https://docs.digitalocean.com/products/spaces/how-to/manage-access/)

@@ -26,6 +26,7 @@ import type { Currency } from './forex/currencies.ts';
 import type { ForexRepository } from './forex/repository.ts';
 import { ForexService } from './forex/service.ts';
 import type { Persistence } from './persistence/contracts.ts';
+import type { RequestLimits } from './request-security.ts';
 import { SetsService } from './sets/service.ts';
 import type { ObjectStorageClient } from './storage/client.ts';
 
@@ -67,6 +68,7 @@ interface LoggingVariables {
 
 export type HonoVariables = { authModule: ApplicationAuthModule } & {
   preferredCurrency: Currency;
+  requestLimits: RequestLimits;
 } & RequestIdVariables &
   InjectedContext &
   RepositoryVariables &

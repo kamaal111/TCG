@@ -7,14 +7,14 @@
 
 import SwiftUI
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 
 struct CardPriceView: View {
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     let price: OwnedCardPrice?
 
     var body: some View {
-        if Self.isAwaitingCurrency(price, target: currencyState?.preferredCurrency) {
+        if Self.isAwaitingCurrency(price, target: preferences?.preferredCurrency) {
             ProgressView()
         } else if let valuation = price?.valuation {
             VStack(alignment: .trailing, spacing: 2) {

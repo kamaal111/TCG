@@ -2,8 +2,8 @@ import KamaalUI
 import SwiftUI
 import TCGCardDetails
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 struct CardHeadlinePrice: View {
     let card: PricedCard

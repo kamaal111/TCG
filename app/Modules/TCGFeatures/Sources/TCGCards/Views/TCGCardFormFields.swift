@@ -2,13 +2,13 @@ import KamaalUI
 import SwiftUI
 import TCGCardDetails
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
 import TCGModels
+import TCGPreferences
 
 struct TCGCardFormFields: View {
     @Environment(\.tcgCollections) private var collections
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(TCGCards.self) private var cards
     @State private var purchaseDefaultRefreshID = 0
 
@@ -105,13 +105,13 @@ struct TCGCardFormFields: View {
             if submitsOnReturn && !model.isSubmitting { onSubmit() }
         }
         .task(id: purchaseDefaultRefreshID) {
-            if let currencyState, currencyState.preferenceLoaded {
-                model.configureCurrency(preferred: currencyState.preferredCurrency, rates: currencyState.rates)
+            if let preferences, preferences.preferenceLoaded {
+                model.configureCurrency(preferred: preferences.preferredCurrency, rates: preferences.rates)
             }
             await model.refreshPurchaseDefault(using: cards)
         }
-        .onChange(of: currencyState?.preferenceLoaded) { _, _ in purchaseDefaultRefreshID += 1 }
-        .onChange(of: currencyState?.rates) { _, _ in purchaseDefaultRefreshID += 1 }
+        .onChange(of: preferences?.preferenceLoaded) { _, _ in purchaseDefaultRefreshID += 1 }
+        .onChange(of: preferences?.rates) { _, _ in purchaseDefaultRefreshID += 1 }
     }
 
     private var tagField: some View {

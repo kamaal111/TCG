@@ -6,6 +6,7 @@ import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 import { requireSessionMiddleware } from '../../auth/module.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
+import { limitAccountWork, limitCardImportBody } from '../../request-security.ts';
 import { CARDS_OPENAPI_TAG, CARDS_ROUTE_NAME } from '../constants.ts';
 import { InvalidCatalogPrinting } from '../exceptions.ts';
 import type { ResolvedCSVCard } from '../repository.ts';
@@ -21,7 +22,7 @@ const routeConfig = createRoute({
   summary: 'Import catalog cards and update their ownership details',
   description:
     "Import catalog cards into the authenticated user's collection. Matching owned IDs and printings replace ownership details; unchanged cards are skipped.",
-  middleware: [requireSessionMiddleware] as const,
+  middleware: [limitCardImportBody, requireSessionMiddleware, limitAccountWork] as const,
   security: [{ bearerAuth: [] }],
   request: { body: { content: { [MIME_TYPES.JSON]: { schema: ImportCardsSchema } } } },
   responses: {
@@ -35,6 +36,14 @@ const routeConfig = createRoute({
     },
     [CONTENTFUL_STATUS_CODES.UNAUTHORIZED]: {
       description: 'Session not found',
+      content: { [MIME_TYPES.JSON]: { schema: ErrorResponseSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.PAYLOAD_TOO_LARGE]: {
+      description: 'Import exceeds the request byte limit',
+      content: { [MIME_TYPES.JSON]: { schema: ErrorResponseSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.TOO_MANY_REQUESTS]: {
+      description: 'Import capacity is busy. Retry after the interval in Retry-After.',
       content: { [MIME_TYPES.JSON]: { schema: ErrorResponseSchema } },
     },
     [CONTENTFUL_STATUS_CODES.INTERNAL_SERVER_ERROR]: {

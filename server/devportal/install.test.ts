@@ -10,7 +10,7 @@ import { acquireLocalLease, acquireReleaseLock } from '../../scripts/release/loc
 
 async function fixture() {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'mintomo agent update-'));
-  onTestFinished(() => fs.rm(directory, { recursive: true, force: true }));
+  onTestFinished(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 5 }));
   const origin = path.join(directory, 'origin');
   const publisher = path.join(directory, 'publisher');
   const checkout = path.join(directory, 'checkout');

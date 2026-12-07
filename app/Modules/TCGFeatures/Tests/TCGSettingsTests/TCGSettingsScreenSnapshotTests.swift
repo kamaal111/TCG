@@ -7,7 +7,7 @@ import Foundation
 import KamaalAuth
 import KamaalLogger
 import SwiftUI
-import TCGCurrency
+import TCGPreferences
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils
@@ -140,13 +140,13 @@ struct TCGSettingsScreenSnapshotTests {
     @Test
     func `Renders preferred currency settings`() async {
         let auth = KamaalAuth(client: PreviewKamaalAuthClient(), configuration: .init(appName: "Mintomo"))
-        let currency = TCGCurrency(
+        let preferences = TCGPreferences(
             client: .preview(hasValidCredentials: false),
             defaults: nil,
-            logger: TCGLogging.logger(from: TCGCurrency.self)
+            logger: TCGLogging.logger(from: TCGPreferences.self)
         )
-        await currency.refresh(locale: .current)
-        #expect(await currency.save(.eur))
+        await preferences.refresh(locale: .current)
+        #expect(await preferences.save(.eur))
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
@@ -159,7 +159,7 @@ struct TCGSettingsScreenSnapshotTests {
                 )
             }
             .environment(auth)
-            .environment(\.tcgCurrency, currency)
+            .environment(\.tcgPreferences, preferences)
         }
     }
 

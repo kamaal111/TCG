@@ -190,6 +190,10 @@ struct TCGCardsClientImpl: TCGCardsClient {
                 ]
             )
             return .failure(.unknown(status: 500))
+        case .contentTooLarge:
+            return .failure(.unknown(status: 413))
+        case .tooManyRequests:
+            return .failure(.unknown(status: 429))
         case .undocumented(let status, _):
             logger.error(
                 "cards.import.failed",

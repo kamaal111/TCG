@@ -5,7 +5,7 @@ import { CARD_PURCHASE_EXAMPLE, IMPORT_CARD_EXAMPLE, UPDATE_CARD_EXAMPLE } from 
 import { CardPurchaseInputSchema, CardCoreFieldsSchema, CardPurchaseSchema } from './fields.ts';
 import { CardTagSelectionsSchema, NewCardTagSchema } from './tags.ts';
 import { UuidSchema } from '../../schemas/common.ts';
-import { MAX_CARD_NOTES_LENGTH, MAX_CARD_TAGS } from '../constants.ts';
+import { MAX_CARD_IMPORT_COUNT, MAX_CARD_NOTES_LENGTH, MAX_CARD_TAGS } from '../constants.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../types.ts';
 import { purchaseQuantities } from '../utils/quantities.ts';
 
@@ -180,11 +180,13 @@ const CSVImportCardSchema = ImportedCardFieldsSchema.omit({ collection_id: true,
     example: CSV_IMPORT_CARD_EXAMPLE,
   });
 
-export const ImportCardsSchema = z.strictObject({ cards: z.array(CSVImportCardSchema) }).meta({
-  $id: 'ImportCards',
-  title: 'Import Cards',
-  description: 'Import a batch of owned cards with a selected catalog printing for each entry',
-  example: { cards: [CSV_IMPORT_CARD_EXAMPLE] },
-});
+export const ImportCardsSchema = z
+  .strictObject({ cards: z.array(CSVImportCardSchema).max(MAX_CARD_IMPORT_COUNT) })
+  .meta({
+    $id: 'ImportCards',
+    title: 'Import Cards',
+    description: 'Import a batch of owned cards with a selected catalog printing for each entry',
+    example: { cards: [CSV_IMPORT_CARD_EXAMPLE] },
+  });
 
 export type ImportCard = z.infer<typeof ImportCardSchema>;

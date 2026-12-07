@@ -27,7 +27,8 @@ public enum TCGLogging {
 
     // Dependency and unreviewed messages can contain raw credentials or account data.
     private static let releaseSources: Set<String> = [
-        "TCGCurrencyClientImpl", "TCGCurrency", "TCGCardsClientImpl", "TCGSearchHistoryStore",
+        "TCGPreferencesClientImpl", "TCGPreferences", "TCGCurrencyClientImpl", "TCGCurrency",
+        "TCGCardsClientImpl", "TCGSearchHistoryStore",
     ]
 
     private static let releaseEvents: [String: Set<String>] = [

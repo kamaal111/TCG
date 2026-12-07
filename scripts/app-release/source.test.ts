@@ -11,7 +11,7 @@ const execute = util.promisify(childProcess.execFile);
 
 test('reads the version from pinned merged source and rejects an unmerged local commit', async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'app-source-'));
-  t.onTestFinished(() => fs.rm(root, { recursive: true, force: true }));
+  t.onTestFinished(() => fs.rm(root, { recursive: true, force: true, maxRetries: 5 }));
   const command: Command = async (program, args, cwd) => (await execute(program, args, { cwd })).stdout.trim();
   await command('git', ['init', '-b', 'main'], root);
   await command('git', ['config', 'user.name', 'Release Test'], root);

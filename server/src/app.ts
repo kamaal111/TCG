@@ -9,7 +9,9 @@ import { secureHeaders } from 'hono/secure-headers';
 
 import { createAppRoutes } from './app-routes.ts';
 import cardImageAwareCompressionMiddleware from './card-images/compression-middleware.ts';
+import { APP_API_ROUTE_NAME } from './constants/common.ts';
 import { type HonoEnvironment, type InjectedContext, injectRequestContext } from './context.ts';
+import { createRequestSecurity } from './request-security.ts';
 
 export function createApp({
   config,
@@ -25,37 +27,41 @@ export function createApp({
 }: InjectedContext) {
   const { router, authModule } = createAppRoutes(config);
 
-  const app = withOpenAPIDocumentation(
-    $(
-      openAPIRouterFactory<HonoEnvironment>()
-        .onError(handleServerError())
-        .use(requestId({ headerName: REQUEST_ID_HEADER_NAME }))
-        .use(cardImageAwareCompressionMiddleware())
-        .use(secureHeaders())
-        .use(async (c, next) => {
-          c.set('config', config);
-          c.set('authModule', authModule);
-          await next();
-        })
-        .use(loggingMiddleware<HonoEnvironment>())
-        .use(
-          injectRequestContext({
-            config,
-            forexClient,
-            persistence,
-            auth,
-            pricingClient,
-            cardCatalog,
-            storageClient,
-            imageOriginClient,
-            cardImageMaterializer,
-            cardImageWarmer,
-          }),
-        )
-        .route('/', router),
-    ),
-    config.BASE_URL,
-  ).all('/*', c => new NotFound(c).getResponse());
+  const app = $(
+    openAPIRouterFactory<HonoEnvironment>()
+      .onError(handleServerError())
+      .use(requestId({ headerName: REQUEST_ID_HEADER_NAME }))
+      .use(cardImageAwareCompressionMiddleware())
+      .use(secureHeaders())
+      .use(async (c, next) => {
+        c.set('config', config);
+        c.set('authModule', authModule);
+        await next();
+      })
+      .use(loggingMiddleware<HonoEnvironment>())
+      .use(
+        injectRequestContext({
+          config,
+          forexClient,
+          persistence,
+          auth,
+          pricingClient,
+          cardCatalog,
+          storageClient,
+          imageOriginClient,
+          cardImageMaterializer,
+          cardImageWarmer,
+        }),
+      )
+      .use(`${APP_API_ROUTE_NAME}/*`, createRequestSecurity(config))
+      .route('/', router),
+  );
+
+  if (config.NODE_ENV !== 'production') {
+    withOpenAPIDocumentation(app, config.BASE_URL);
+  }
+
+  app.all('/*', c => new NotFound(c).getResponse());
 
   return app;
 }

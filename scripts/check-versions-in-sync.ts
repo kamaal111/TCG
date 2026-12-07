@@ -194,15 +194,21 @@ export function checkWorkflowActionVersions(files: Readonly<Record<string, strin
   const mismatches: Mismatch[] = [];
 
   for (const [source, contents] of Object.entries(files)) {
-    for (const match of contents.matchAll(/^\s*(?:-\s*)?uses:\s*['"]?([\w.-]+\/[\w./-]+)@([^\s#'"]+)/gm)) {
+    for (const match of contents.matchAll(
+      /^\s*(?:-\s*)?uses:\s*['"]?((?:docker:\/\/)?[\w.-]+\/[\w./-]+)(?:@|:)([^\s#'"]+)/gm,
+    )) {
       const [, action, found] = match;
 
       if (action === undefined || found === undefined) {
         continue;
       }
 
-      if (!/^v\d+$/.test(found)) {
-        mismatches.push({ tool: action, source, expected: 'a major tag (vN)', found });
+      const docker = action.startsWith('docker://');
+      const valid = docker ? /^sha256:[a-f0-9]{64}$/.test(found) : /^[a-f0-9]{40}$/.test(found);
+
+      if (!valid) {
+        mismatches.push({ tool: action, source, expected: docker ? 'an image digest' : 'a full commit SHA', found });
+        continue;
       }
 
       const expected = versions.get(action);

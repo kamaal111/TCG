@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import type { HonoEnvironment } from '../../context.ts';
 import { logDisplayPrices } from '../../forex/logging.ts';
+import { limitAccountWork } from '../../request-security.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { isNonEmpty } from '../../utils/type-utils.ts';
 import { authenticated, invalid, unauthorized } from '../offline-route-dependencies.ts';
@@ -31,6 +32,7 @@ const request = z
 
 const route = createRoute({
   ...authenticated,
+  middleware: [...authenticated.middleware, limitAccountWork] as const,
   method: 'post',
   path: '/prices',
   operationId: 'getOwnedCardPrices',

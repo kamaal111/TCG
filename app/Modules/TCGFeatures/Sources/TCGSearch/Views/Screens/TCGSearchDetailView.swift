@@ -1,11 +1,11 @@
 import SwiftUI
 import TCGCardDetails
 import TCGClient
-import TCGCurrency
+import TCGPreferences
 
 struct TCGSearchDetailView<AddForm: View>: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgOpenCatalogSet) private var openCatalogSet
     @Environment(TCGSearch.self) private var search
 
@@ -87,16 +87,16 @@ struct TCGSearchDetailView<AddForm: View>: View {
 
     private var displayedCard: PricedCard? {
         if isWishlistEntry {
-            if let currencyState, let display = card.display,
-                display.preferredCurrency != currencyState.preferredCurrency
+            if let preferences, let display = card.display,
+                display.preferredCurrency != preferences.preferredCurrency
             {
                 return nil
             }
             return card.display != nil ? card : nil
         }
         let card = selectedCard
-        guard let currencyState else { return card }
-        let matches = search.results.filter { $0.display?.preferredCurrency == currencyState.preferredCurrency }
+        guard let preferences else { return card }
+        let matches = search.results.filter { $0.display?.preferredCurrency == preferences.preferredCurrency }
         let exactMatch = matches.first { $0.id == card.id }
         if card.game == .onePiece || card.printingKey != nil { return exactMatch }
 

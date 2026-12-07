@@ -33,7 +33,7 @@ const EntrySchema = z
       example: cardEntry.id,
     }),
     content_hash: z.hash('sha256').optional(),
-    layout_revision: z.number().int().nonnegative().optional(),
+    layout_revision: z.number().int().nonnegative().optional().meta({ maximum: undefined }),
     hash: z
       .string()
       .regex(/^[a-f0-9]{64}$/)

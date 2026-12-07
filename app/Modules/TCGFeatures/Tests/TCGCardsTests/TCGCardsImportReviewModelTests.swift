@@ -13,6 +13,25 @@ import Testing
 @MainActor
 struct TCGCardsImportReviewModelTests {
     @Test
+    func `An import over the card limit cannot be submitted`() async {
+        let draft = CSVImportTestClient.draft
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: draft,
+            maximumImportCardCount: 1
+        )
+        model.cards = [draft, draft]
+
+        #expect(model.importLimitMessage != nil)
+        #expect(!model.canImport)
+        #expect(model.lookupTask.queries.isEmpty)
+
+        model.cards = [draft]
+        #expect(model.importLimitMessage == nil)
+        #expect(model.canImport)
+    }
+
+    @Test
     func `Export retains the collection request failure in its result`() async {
         let feature = TCGCards(
             client: .preview(cardsOutcome: .serverUnavailable),
@@ -31,7 +50,11 @@ struct TCGCardsImportReviewModelTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         #expect(model.selectedCards.count == 1)
         #expect(model.selectedPurchaseCount == 2)
         #expect(feature.cards.isEmpty)
@@ -48,7 +71,11 @@ struct TCGCardsImportReviewModelTests {
         var row = try #require(draft.rows.first)
         row[.quantity] = "two"
         row.isIncluded = false
-        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [.init(id: draft.id, rows: [row])])
+        let model = TCGCardsImportReviewModel(
+            filename: "cards.csv",
+            cards: [.init(id: draft.id, rows: [row])],
+            maximumImportCardCount: nil
+        )
         #expect(model.selectedCards.isEmpty)
         row[.quantity] = "3"
         row.isIncluded = true
@@ -68,7 +95,11 @@ struct TCGCardsImportReviewModelTests {
 
     @Test
     func `Removing a card disables an empty import`() async throws {
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let id = try #require(model.cards.first).id
         model.removeCard(id: id)
         #expect(model.selectedCards.isEmpty)
@@ -78,7 +109,11 @@ struct TCGCardsImportReviewModelTests {
 
     @Test
     func `Editing a card changes the draft only and clears changed cost provenance`() async throws {
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let draft = try #require(model.cards.first)
         var values = CardFormValues(card: CardsCSVFixtures.card)
         values.notes = "Edited notes"
@@ -112,13 +147,21 @@ struct TCGCardsImportReviewModelTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: feature)
         let completion = try #require(model.completion)
         #expect(completion.result.importedCount == 1)
         #expect(!completion.needsRefresh)
         #expect(feature.cards.count == 1)
-        let repeated = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let repeated = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await repeated.submit(using: feature)
         #expect(repeated.completion?.result.skippedCount == 1)
         #expect(feature.cards.count == 1)
@@ -132,7 +175,11 @@ struct TCGCardsImportReviewModelTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: feature)
         #expect(model.completion == nil)
         #expect(try #require(model.submissionError).contains("Try again"))
@@ -148,7 +195,11 @@ struct TCGCardsImportReviewModelTests {
             transport: transport,
             logger: KamaalLogger(from: TCGCards.self, holder: holder)
         )
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: collection)
         let completion = try #require(model.completion)
         #expect(completion.result.importedCount == 1)
@@ -196,7 +247,7 @@ struct TCGCardsImportReviewModelTests {
         )
         let file = try await exporter.exportCards().get()
         defer { try? FileManager.default.removeItem(at: file) }
-        let model = TCGCardsImportReviewModel(url: file)
+        let model = TCGCardsImportReviewModel(url: file, maximumImportCardCount: nil)
         #expect(model.fatalError == nil)
         #expect(model.selectedCards.isEmpty)
 
@@ -242,7 +293,11 @@ struct TCGCardsImportReviewModelTests {
         let transport = CSVImportTransport(status: .badRequest, response: response, fails: false, catalogPages: [])
         var draft = CSVImportTestClient.draft
         draft.rows[0].isIncluded = false
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: draft,
+            maximumImportCardCount: nil
+        )
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
         let issue = try #require(model.serverIssues.first)
         #expect(issue.row == 3)
@@ -276,7 +331,11 @@ struct TCGCardsImportReviewModelTests {
             fails: false,
             catalogPages: []
         )
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
 
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
 
@@ -288,7 +347,11 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `Undecodable HTTP 400 preserves edits and explains rejection`() async throws {
         let transport = CSVImportTransport(status: .badRequest, response: "not JSON", fails: false, catalogPages: [])
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let before = model.cards
 
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
@@ -305,7 +368,11 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `Unreadable success response preserves edits without claiming connectivity failure`() async throws {
         let transport = CSVImportTransport(status: .ok, response: "{}", fails: false, catalogPages: [])
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let before = model.cards
 
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
@@ -324,7 +391,11 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `Request without a response preserves edits without displaying an invented status`() async throws {
         let transport = CSVImportTransport(status: .ok, response: "", fails: true, catalogPages: [])
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let before = model.cards
 
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
@@ -341,7 +412,11 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `HTTP 503 explains a server failure rather than an offline connection`() async throws {
         let transport = CSVImportTransport(status: .serviceUnavailable, response: "{}", fails: false, catalogPages: [])
-        let model = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let model = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
 
         await model.submit(using: try CSVImportTestClient.makeCollection(transport: transport))
 
@@ -363,9 +438,17 @@ struct TCGCardsImportReviewModelTests {
             now: { .now },
             logger: TCGLogging.logger(from: TCGCards.self)
         )
-        let original = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let original = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         await original.submit(using: collection)
-        let changed = await CSVImportTestClient.readyReview(filename: "cards.csv", draft: CSVImportTestClient.draft)
+        let changed = await CSVImportTestClient.readyReview(
+            filename: "cards.csv",
+            draft: CSVImportTestClient.draft,
+            maximumImportCardCount: nil
+        )
         let draft = try #require(changed.cards.first)
         var values = CardFormValues(card: CardsCSVFixtures.card)
         values.notes = "Restored note"
@@ -400,7 +483,7 @@ struct TCGCardsImportReviewModelTests {
         )
         let collection = try CSVImportTestClient.makeCollection(transport: transport)
         let draft = CardsCSVFixtures.draft
-        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [draft])
+        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [draft], maximumImportCardCount: nil)
         await model.refreshLookups(using: collection)
         #expect(!model.canImport)
         #expect(model.cards == [draft])
@@ -430,7 +513,11 @@ struct TCGCardsImportReviewModelTests {
             row[.id] = CardsTestIDs.secondary.uuidString
             return row
         }
-        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [matching, missing])
+        let model = TCGCardsImportReviewModel(
+            filename: "cards.csv",
+            cards: [matching, missing],
+            maximumImportCardCount: nil
+        )
         let collection = TCGCards(
             client: .preview(cardsOutcome: .empty),
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
@@ -453,7 +540,7 @@ struct TCGCardsImportReviewModelTests {
     @Test
     func `Failed catalog lookup keeps the draft available for retry`() async throws {
         let draft = CSVImportTestClient.draft
-        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [draft])
+        let model = TCGCardsImportReviewModel(filename: "cards.csv", cards: [draft], maximumImportCardCount: nil)
         let transport = CSVImportTransport(status: .ok, response: "", fails: true, catalogPages: [])
         await model.refreshLookups(using: try CSVImportTestClient.makeCollection(transport: transport))
         guard case .failed = model.lookup(for: draft) else {

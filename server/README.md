@@ -54,7 +54,6 @@ approval before applying pending migrations. For manual deployments, use
 - [DigitalOcean database setup](docs/digitalocean-database.md) — allow this Mac to connect, configure TLS, apply migrations, and install daily currency collection.
 - [Prepare server releases](../infra/setup.md) — one-time setup on the Mac mini.
 - [Release from the Mac mini](../infra/release.md) — steps for each local release.
-- [Release with GitHub Actions](../infra/github-actions.md) — Actions setup and release steps.
 
 ## Daily currency rates
 

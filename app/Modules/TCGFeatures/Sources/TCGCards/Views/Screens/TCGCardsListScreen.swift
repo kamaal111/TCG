@@ -7,9 +7,9 @@
 
 import SwiftUI
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
 import TCGModels
+import TCGPreferences
 import TCGSearchHelp
 
 public struct TCGCardsListScreen: View {

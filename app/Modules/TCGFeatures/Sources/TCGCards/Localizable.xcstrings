@@ -522,6 +522,9 @@
     "Import collections and cards" : {
 
     },
+    "Import up to %lld cards at a time. Remove cards to continue." : {
+
+    },
     "Imported %lld collections and %lld new cards; updated %lld cards." : {
       "localizations" : {
         "en" : {
@@ -934,6 +937,9 @@
 
     },
     "This file could not be read as UTF-8 text. Save it as a UTF-8 CSV and choose the file again." : {
+
+    },
+    "This import exceeds 8 MB. Remove cards or split the CSV into smaller files." : {
 
     },
     "This purchase ID is repeated. Remove the duplicate row or use a different purchase ID." : {

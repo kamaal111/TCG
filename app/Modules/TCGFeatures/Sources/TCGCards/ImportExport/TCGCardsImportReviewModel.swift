@@ -20,6 +20,7 @@ final class TCGCardsImportReviewModel {
     var completion: CardsImportCompletion?
     var isSubmitting = false
     var hasEdits = false
+    var maximumImportCardCount: Int?
     private var nextRowID = 1
     private(set) var removedRowCount = 0
     private(set) var removedCardCount = 0
@@ -38,8 +39,9 @@ final class TCGCardsImportReviewModel {
         let revision: Int
     }
 
-    init(url: URL) {
+    init(url: URL, maximumImportCardCount: Int?) {
         filename = url.lastPathComponent
+        self.maximumImportCardCount = maximumImportCardCount
         switch CardsCSV.read(from: url) {
         case .success(let importedCards):
             cards = importedCards
@@ -48,9 +50,10 @@ final class TCGCardsImportReviewModel {
         }
     }
 
-    init(filename: String, cards: [CSVImportCard]) {
+    init(filename: String, cards: [CSVImportCard], maximumImportCardCount: Int?) {
         self.filename = filename
         self.cards = cards
+        self.maximumImportCardCount = maximumImportCardCount
         nextRowID = (cards.flatMap(\.rows).map(\.id).max() ?? 1) + 1
     }
 
@@ -72,12 +75,26 @@ final class TCGCardsImportReviewModel {
 
     var excludedRowCount: Int { removedRowCount + cards.reduce(0) { $0 + $1.rows.filter { !$0.isIncluded }.count } }
 
+    private var exceededCardLimit: Int? {
+        guard let maximumImportCardCount, cards.count > maximumImportCardCount else { return nil }
+        return maximumImportCardCount
+    }
+
+    var importLimitMessage: String? {
+        guard let exceededCardLimit else { return nil }
+        return String(
+            localized: "Import up to \(exceededCardLimit) cards at a time. Remove cards to continue.",
+            bundle: .module
+        )
+    }
+
     var canImport: Bool {
-        fatalError == nil && !selectedCards.isEmpty && !isSubmitting && completion == nil
+        fatalError == nil && exceededCardLimit == nil && !selectedCards.isEmpty && !isSubmitting && completion == nil
             && cards.allSatisfy { query(for: $0) == nil || selectedPrinting(for: $0) != nil }
     }
 
     var lookupTask: LookupTask {
+        guard exceededCardLimit == nil else { return .init(queries: [], revision: lookupRevision) }
         let queries = cards.compactMap { query(for: $0) }.uniques()
         return .init(queries: queries, revision: lookupRevision)
     }
@@ -221,7 +238,17 @@ final class TCGCardsImportReviewModel {
             submitted.append(draft)
             payloads.append(.init(card: card, pricedCardID: pricedCardID))
         }
-        switch await collection.importCards(.init(cards: payloads)) {
+        let payload = ImportCardsPayload(cards: payloads)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(date.formatted(.iso8601.time(includingFractionalSeconds: true)))
+        }
+        if let size = try? encoder.encode(payload).count, size > ImportCardsPayload.maximumBodyBytes {
+            showBodyLimit()
+            return
+        }
+        switch await collection.importCards(payload) {
         case .success(let result): completion = result
         case .failure(.unauthorized):
             submissionError = String(
@@ -259,6 +286,8 @@ final class TCGCardsImportReviewModel {
                     "We couldn’t read the import confirmation. Your edits are still here. You can retry safely without creating duplicate cards. Contact support if this keeps happening.",
                 bundle: .module
             )
+        case .failure(.unknown(status: 413)):
+            showBodyLimit()
         case .failure(.unknown):
             submissionError = String(
                 localized:
@@ -266,6 +295,13 @@ final class TCGCardsImportReviewModel {
                 bundle: .module
             )
         }
+    }
+
+    private func showBodyLimit() {
+        submissionError = String(
+            localized: "This import exceeds 8 MB. Remove cards or split the CSV into smaller files.",
+            bundle: .module
+        )
     }
 
     private func clearServerIssues(rows: [CSVImportRow]) {

@@ -120,12 +120,20 @@ it('rejects missing environment files before executing system commands', async t
   expect(await f.commands()).toEqual([]);
 });
 
-it('rejects DEBUG=false because the collector would enable query logging', async t => {
+it('allows explicit DEBUG=false because it disables query logging', async t => {
   const f = await fixture(t);
   await fs.appendFile(f.envFile, 'DEBUG=false\n');
+  const result = f.invoke(['preview', f.envFile], {});
+  expect(result.status).toBe(0);
+  expect(await f.commands()).toEqual([]);
+});
+
+it('rejects DEBUG=true because the collector would enable query logging', async t => {
+  const f = await fixture(t);
+  await fs.appendFile(f.envFile, 'DEBUG=true\n');
   const result = f.invoke(['install', f.envFile], {});
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('Omit DEBUG');
+  expect(result.stderr).toContain('Set DEBUG=false');
   expect(await f.commands()).toEqual([]);
 });
 

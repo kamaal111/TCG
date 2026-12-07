@@ -8,8 +8,8 @@ import KamaalExtensions
 import KamaalLogger
 import Observation
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 import TCGUtils
 
 @MainActor
@@ -59,7 +59,7 @@ public final class TCGSearch {
     private var activeSearchID: UUID?
     private var completedSearchID: UUID?
     private var activePageID: UUID?
-    private var displayIdentity: TCGCurrency.DisplayIdentity?
+    private var displayIdentity: TCGPreferences.DisplayIdentity?
     private var collectionRevision: Int?
     private var lastSearch: SearchIdentity?
     private var pageCount = 0
@@ -87,7 +87,7 @@ public final class TCGSearch {
         clear()
     }
 
-    public func refreshDisplayPrices(for identity: TCGCurrency.DisplayIdentity) async {
+    public func refreshDisplayPrices(for identity: TCGPreferences.DisplayIdentity) async {
         guard displayIdentity != identity else { return }
         guard displayIdentity != nil else {
             displayIdentity = identity

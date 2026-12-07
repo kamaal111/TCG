@@ -5,12 +5,14 @@ import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
 import type { HonoEnvironment } from '../../context.ts';
+import { limitAccountWork } from '../../request-security.ts';
 import { isNonEmpty } from '../../utils/type-utils.ts';
 import { authenticated, invalid, unauthorized } from '../offline-route-dependencies.ts';
 import { PrepareOfflineCardsRequestSchema, PrepareOfflineCardsResponseSchema } from '../schemas/offline-collection.ts';
 
 const routeConfig = createRoute({
   ...authenticated,
+  middleware: [...authenticated.middleware, limitAccountWork] as const,
   method: 'post',
   path: '/offline/prepare',
   operationId: 'prepareOfflineCollectionCards',

@@ -2,9 +2,9 @@ import KamaalAuth
 import SwiftUI
 import TCGCards
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
 import TCGListSupport
+import TCGPreferences
 import TCGSearch
 import TCGSets
 import TCGWishlist
@@ -13,7 +13,7 @@ struct TCGAppTabs: View {
     let auth: KamaalAuth
     let cards: TCGCards
     let collections: TCGCollections
-    let currencyState: TCGCurrency
+    let preferences: TCGPreferences
     let search: TCGSearch
     let sets: TCGSets
     let wishlist: TCGWishlist?
@@ -80,7 +80,7 @@ struct TCGAppTabs: View {
                     auth: auth,
                     cards: cards,
                     collections: collections,
-                    currency: currencyState,
+                    preferences: preferences,
                     offline: offline
                 )
             )
@@ -88,7 +88,7 @@ struct TCGAppTabs: View {
             .environment(auth)
             .tcgCards(cards)
             .environment(\.tcgCollections, collections)
-            .environment(\.tcgCurrency, currencyState)
+            .environment(\.tcgPreferences, preferences)
         #endif
         .onChange(of: selectedTab, initial: true) { _, tab in
             startup.isCollectionsTabSelected = tab == .collections
@@ -110,19 +110,19 @@ struct TCGAppTabs: View {
                 Task { await search.refreshCollectionOwnership(for: revision) }
             }
         }
-        .task { await currencyState.trackSession(auth) }
+        .task { await preferences.trackSession(auth) }
         .task { await collections.trackSession(auth, cards: cards, offlineSeed: collectionSeed) }
         .onDisappear { collections.stopLiveLoading(using: cards) }
         .task(
             id: DisplayRefreshIdentity(
-                display: currencyState.displayIdentity,
+                display: preferences.displayIdentity,
                 account: auth.isLoggedIn ? auth.session?.email : nil
             )
         ) {
             await refreshDisplayPrices()
         }
         .task(id: scenePhase) {
-            if scenePhase == .active, auth.isLoggedIn { await currencyState.refresh(locale: .current) }
+            if scenePhase == .active, auth.isLoggedIn { await preferences.refresh(locale: .current) }
         }
         .task(id: isCollectionVisible) {
             if isCollectionVisible { await collections.refreshOnForeground(using: cards) }
@@ -249,15 +249,15 @@ struct TCGAppTabs: View {
             return
         }
         async let collection: Void = cards.refreshDisplayPrices(
-            for: currencyState.displayIdentity,
+            for: preferences.displayIdentity,
             refreshVisible: isCollectionVisible
         )
-        async let results: Void = search.refreshDisplayPrices(for: currencyState.displayIdentity)
+        async let results: Void = search.refreshDisplayPrices(for: preferences.displayIdentity)
         _ = await (collection, results)
     }
 
     private struct DisplayRefreshIdentity: Equatable {
-        let display: TCGCurrency.DisplayIdentity
+        let display: TCGPreferences.DisplayIdentity
         let account: String?
     }
 }

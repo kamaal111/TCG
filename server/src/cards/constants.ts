@@ -3,6 +3,7 @@ export const CARDS_ROUTE_NAME = '/cards';
 export const CARDS_OPENAPI_TAG = 'Cards';
 
 export const MAX_CARD_TAGS = 20;
+export const MAX_CARD_IMPORT_COUNT = 5000;
 
 export const OFFLINE_RECORD_KIND_MAP = {
   CARD: 'card',

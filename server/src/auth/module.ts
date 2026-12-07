@@ -1,4 +1,4 @@
-import { AUTH_SESSION_CONTEXT_KEY, createAuthModule } from '@kamaalio/kamaal-auth-hono';
+import { AUTH_ROUTE_PATHS, AUTH_SESSION_CONTEXT_KEY, createAuthModule } from '@kamaalio/kamaal-auth-hono';
 import { ErrorResponseSchema, ValidationErrorResponseSchema } from '@tcg/http/error-schemas';
 import type { RequestLogger } from '@tcg/http/logging';
 import { openAPIRouterFactory } from '@tcg/http/open-api';
@@ -8,8 +8,10 @@ import { every } from 'hono/combine';
 import { BETTER_AUTH_BASE_PATH, JWKS_PATH } from './constants.ts';
 import { type AuthLocals, authHooks, sessionExtras } from './hooks.ts';
 import type { ApplicationConfig } from '../config.ts';
-import { ONE_DAY_IN_SECONDS } from '../constants/time.ts';
+import { ONE_DAY_IN_SECONDS, ONE_HOUR_IN_MS, ONE_SECOND_IN_MS } from '../constants/time.ts';
 import type { HonoContext, HonoEnvironment } from '../context.ts';
+import { limitJsonBody } from '../request-security.ts';
+import { createAuthRateLimits } from './request-rate-limit.ts';
 import { createPreferencesRoutes } from './routes/preferences.ts';
 import type { SessionExtrasSchema } from './schemas/responses.ts';
 
@@ -22,6 +24,13 @@ const TRUSTED_ORIGINS = ['tcg://'];
  * back in the `InvalidValidation` envelope the rest of the API uses.
  */
 export function createApplicationAuthModule(config: ApplicationConfig) {
+  const router = openAPIRouterFactory<HonoEnvironment>();
+  const limits = createAuthRateLimits(config);
+  router
+    .on('POST', AUTH_ROUTE_PATHS.signIn, limits.signIn)
+    .on('POST', AUTH_ROUTE_PATHS.signUp, limits.signUp)
+    .use(limitJsonBody);
+
   return createAuthModule<
     { id: string; email: string; name: string; emailVerified: boolean; createdAt: Date },
     { email: string; password: string; name: string; callbackURL?: string | undefined },
@@ -31,7 +40,7 @@ export function createApplicationAuthModule(config: ApplicationConfig) {
     HonoEnvironment
   >({
     hooks: authHooks,
-    router: openAPIRouterFactory<HonoEnvironment>(),
+    router,
     config: {
       basePath: BETTER_AUTH_BASE_PATH,
       trustedOrigins: TRUSTED_ORIGINS,
@@ -42,7 +51,7 @@ export function createApplicationAuthModule(config: ApplicationConfig) {
       jwt: {
         issuer: config.BETTER_AUTH_URL,
         audience: config.BETTER_AUTH_URL,
-        expiresInSeconds: ONE_DAY_IN_SECONDS * config.JWT_EXPIRY_DAYS,
+        expiresInSeconds: (ONE_HOUR_IN_MS / ONE_SECOND_IN_MS) * config.JWT_EXPIRY_HOURS,
         jwksUrl: new URL(`${BETTER_AUTH_BASE_PATH}${JWKS_PATH}`, config.BETTER_AUTH_URL),
       },
       isTest: config.IS_TEST,

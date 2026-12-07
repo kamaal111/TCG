@@ -1,8 +1,8 @@
 import KamaalAuth
 import SwiftUI
 import TCGCards
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 import TCGSettings
 
 #if os(iOS)
@@ -11,7 +11,7 @@ import TCGSettings
         let auth: KamaalAuth
         let cards: TCGCards
         let collections: TCGCollections
-        let currency: TCGCurrency
+        let preferences: TCGPreferences
         let offline: OfflineCollection
 
         func body(content: Content) -> some View {
@@ -42,7 +42,7 @@ import TCGSettings
                 .environment(auth)
                 .tcgCards(cards)
                 .environment(\.tcgCollections, collections)
-                .environment(\.tcgCurrency, currency)
+                .environment(\.tcgPreferences, preferences)
         }
 
         private struct SignedOutSettingsButtonStyle: ButtonStyle {
@@ -62,7 +62,7 @@ struct TCGAppSettings: View {
     let offline: OfflineCollection
     @Environment(KamaalAuth.self) private var auth
     @Environment(\.tcgCollections) private var collections
-    @Environment(\.tcgCurrency) private var currency
+    @Environment(\.tcgPreferences) private var preferences
     @State private var importFile: ImportFile?
 
     var body: some View {
@@ -91,7 +91,7 @@ struct TCGAppSettings: View {
             }
         }
         .environment(\.tcgCollections, auth.isLoggedIn ? collections : nil)
-        .environment(\.tcgCurrency, auth.isLoggedIn ? currency : nil)
+        .environment(\.tcgPreferences, auth.isLoggedIn ? preferences : nil)
         .onChange(of: auth.isLoggedIn) { _, loggedIn in
             if !loggedIn { importFile = nil }
         }
@@ -99,7 +99,7 @@ struct TCGAppSettings: View {
             CardArtworkCacheSettings()
         }
         .sheet(item: $importFile) { file in
-            TCGCardsImportReviewScreen(url: file.url).tcgCards(cards)
+            TCGCardsImportReviewScreen(url: file.url, preferences: preferences).tcgCards(cards)
         }
     }
 

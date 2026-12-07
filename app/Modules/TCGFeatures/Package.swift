@@ -9,7 +9,7 @@ let package = Package(
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
         .library(name: "TCGSnapshotTesting", targets: ["TCGSnapshotTesting"]),
-        .library(name: "TCGCurrency", targets: ["TCGCurrency"]),
+        .library(name: "TCGPreferences", targets: ["TCGPreferences"]),
         .library(name: "TCGCards", targets: ["TCGCards"]),
         .library(name: "TCGListSupport", targets: ["TCGListSupport"]),
         .library(name: "TCGSearch", targets: ["TCGSearch"]),
@@ -39,7 +39,7 @@ let package = Package(
             ]
         ),
         .target(
-            name: "TCGCurrency",
+            name: "TCGPreferences",
             dependencies: [
                 "TCGUtils",
                 "TCGClient", .product(name: "KamaalAuth", package: "kamaal-auth"),
@@ -51,7 +51,7 @@ let package = Package(
         .target(
             name: "TCGCardDetails",
             dependencies: [
-                .product(name: "KamaalUI", package: "KamaalSwift"), "TCGClient", "TCGDesignSystem", "TCGCurrency",
+                .product(name: "KamaalUI", package: "KamaalSwift"), "TCGClient", "TCGDesignSystem", "TCGPreferences",
                 "TCGWishlist",
             ],
             resources: [.process("Localizable.xcstrings")],
@@ -67,7 +67,7 @@ let package = Package(
                 "TCGSearchHelp",
                 "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
-                "TCGCurrency",
+                "TCGPreferences",
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 .product(name: "KamaalUtils", package: "KamaalSwift"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
@@ -121,7 +121,7 @@ let package = Package(
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 "TCGListSupport",
-                "TCGCurrency",
+                "TCGPreferences",
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 .product(name: "TCGDesignSystem", package: "TCGDesignSystem"),
                 "TCGCardDetails",
@@ -168,7 +168,7 @@ let package = Package(
             dependencies: [
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
-                "TCGCurrency",
+                "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 "TCGCards",
@@ -194,9 +194,9 @@ let package = Package(
             ],
         ),
         .testTarget(
-            name: "TCGCurrencyTests",
+            name: "TCGPreferencesTests",
             dependencies: [
-                "TCGCurrency", "TCGClient", .product(name: "HTTPTypes", package: "swift-http-types"),
+                "TCGPreferences", "TCGClient", .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
@@ -207,7 +207,7 @@ let package = Package(
             name: "TCGCardsTests",
             dependencies: [
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
-                "TCGCurrency",
+                "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
@@ -228,7 +228,7 @@ let package = Package(
             name: "TCGSearchTests",
             dependencies: [
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
-                "TCGCurrency",
+                "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 "TCGSearch",
                 "TCGSearchHelp",
@@ -266,7 +266,7 @@ let package = Package(
             name: "TCGSettingsTests",
             dependencies: [
                 "TCGCards",
-                "TCGCurrency",
+                "TCGPreferences",
                 "TCGClient",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),

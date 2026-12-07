@@ -250,28 +250,40 @@ describe('infrastructure version consistency', () => {
 });
 
 describe('workflow action version consistency', () => {
-  it.each(['v7.0.1', '0123456789abcdef'])('rejects a non-major action reference %s', reference => {
+  const checkout = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+  const differentCheckout = 'f'.repeat(40);
+  const digest = 'b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667';
+
+  it.each(['v7', 'v7.0.1', '0123456789abcdef'])('rejects a mutable or incomplete action reference %s', reference => {
     expect(checkWorkflowActionVersions({ 'ci.yml': `- uses: actions/checkout@${reference}` })).toStrictEqual([
-      { tool: 'actions/checkout', source: 'ci.yml', expected: 'a major tag (vN)', found: reference },
+      { tool: 'actions/checkout', source: 'ci.yml', expected: 'a full commit SHA', found: reference },
     ]);
   });
 
-  it('accepts identical references and ignores local/container actions', () => {
+  it('accepts identical pins, a pinned image, and local actions', () => {
     expect(
       checkWorkflowActionVersions({
-        'ci.yml': '- uses: actions/checkout@v7\n- uses: ./local\n- uses: docker://image:1',
-        'release.yml': '- uses: actions/checkout@v7',
+        'ci.yml': `- uses: actions/checkout@${checkout} # v7\n- uses: ./local\n- uses: docker://rhysd/actionlint@sha256:${digest}`,
+        'release.yml': `- uses: actions/checkout@${checkout}`,
       }),
     ).toStrictEqual([]);
   });
 
-  it('rejects different major tags for the same action across workflows', () => {
+  it('rejects different pins for the same action across workflows', () => {
     expect(
       checkWorkflowActionVersions({
-        'ci.yml': '- uses: actions/checkout@v7',
-        'release.yml': '- uses: actions/checkout@v6',
+        'ci.yml': `- uses: actions/checkout@${checkout}`,
+        'release.yml': `- uses: actions/checkout@${differentCheckout}`,
       }),
-    ).toStrictEqual([{ tool: 'actions/checkout', source: 'release.yml', expected: 'v7', found: 'v6' }]);
+    ).toStrictEqual([
+      { tool: 'actions/checkout', source: 'release.yml', expected: checkout, found: differentCheckout },
+    ]);
+  });
+
+  it('rejects mutable container tags', () => {
+    expect(checkWorkflowActionVersions({ 'ci.yml': '- uses: docker://rhysd/actionlint:1.7.12' })).toStrictEqual([
+      { tool: 'docker://rhysd/actionlint', source: 'ci.yml', expected: 'an image digest', found: '1.7.12' },
+    ]);
   });
 });
 

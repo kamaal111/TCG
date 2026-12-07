@@ -9,13 +9,14 @@ import TCGUtils
 
 @MainActor
 @Observable
-public final class TCGCurrency {
+public final class TCGPreferences {
     public private(set) var preferredCurrency: Currency = .fallback
+    public private(set) var maximumImportCardCount: Int?
     public private(set) var rates: ExchangeRates?
     public private(set) var isSaving = false
     public private(set) var preferenceLoaded = false
     public private(set) var saveFailed = false
-    private let client: TCGCurrencyClient
+    private let client: TCGPreferencesClient
     private let storage: DefaultsCacheContainer?
     private let logger: KamaalLogger
     private var account: String?
@@ -34,7 +35,7 @@ public final class TCGCurrency {
     }
 
     public init(client: TCGClient, defaults: UserDefaults?, logger: KamaalLogger) {
-        self.client = client.currency
+        self.client = client.preferences
         storage = defaults.map(DefaultsCacheContainer.init)
         self.logger = logger
         do {
@@ -161,7 +162,8 @@ public final class TCGCurrency {
                 )
                 return
             }
-            preferredCurrency = preference.currency
+            preferredCurrency = preference.preferredCurrency
+            maximumImportCardCount = preference.maximumImportCardCount
             preferenceLoaded = true
             cachePreference()
             logPreference(source: "initialize")
@@ -234,7 +236,8 @@ public final class TCGCurrency {
         switch await client.update(.init(preferredCurrency: currency)) {
         case .success(let preference):
             guard isCurrent(token) else { return false }
-            preferredCurrency = preference.currency
+            preferredCurrency = preference.preferredCurrency
+            maximumImportCardCount = preference.maximumImportCardCount
             preferenceLoaded = true
             cachePreference()
             logPreference(source: "save")
@@ -258,6 +261,7 @@ public final class TCGCurrency {
         account = nil
         storage?.remove(Self.preferenceCacheKey)
         preferredCurrency = .fallback
+        maximumImportCardCount = nil
         preferenceLoaded = false
         isSaving = false
         isRefreshing = false
@@ -322,5 +326,5 @@ public final class TCGCurrency {
 }
 
 extension EnvironmentValues {
-    @Entry public var tcgCurrency: TCGCurrency? = nil
+    @Entry public var tcgPreferences: TCGPreferences? = nil
 }

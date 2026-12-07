@@ -1,10 +1,10 @@
 import type { MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
-import { COLLECTION_BUFFER_BYTES } from './constants.ts';
 import { CollectionCapacityBusy, CollectionRequestTimeout, CollectionRequestTooLarge } from './exceptions.ts';
 import type { CollectionPolicy } from './types.ts';
 import type { HonoEnvironment } from '../context.ts';
+import { readBoundedBody } from '../request-body.ts';
 
 const EnvelopeSchema = z.object({
   collection_ids: z.array(z.unknown()).optional().catch(undefined),
@@ -99,49 +99,15 @@ export function collectionRequestLimits(policy: CollectionPolicy): MiddlewareHan
     }
 
     reading += 1;
-    const reader = c.req.raw.body.getReader();
-    let timedOut = false;
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-      void reader.cancel().catch(() => undefined);
-    }, policy.COLLECTION_BODY_TIMEOUT_MS);
 
     try {
-      let buffer = Buffer.allocUnsafe(Math.min(policy.COLLECTION_MAX_BODY_BYTES, COLLECTION_BUFFER_BYTES));
-      let size = 0;
+      const body = await readBoundedBody(c.req.raw.body, {
+        maxBytes: policy.COLLECTION_MAX_BODY_BYTES,
+        timeoutMs: policy.COLLECTION_BODY_TIMEOUT_MS,
+        tooLarge: () => new CollectionRequestTooLarge(),
+        timedOut: () => new CollectionRequestTimeout(),
+      });
 
-      while (true) {
-        const chunk = await reader.read();
-
-        if (timedOut) {
-          throw new CollectionRequestTimeout();
-        }
-
-        if (chunk.done) {
-          break;
-        }
-
-        const nextSize = size + chunk.value.byteLength;
-
-        if (nextSize > policy.COLLECTION_MAX_BODY_BYTES) {
-          throw new CollectionRequestTooLarge();
-        }
-
-        if (nextSize > buffer.byteLength) {
-          const grown = Buffer.allocUnsafe(
-            Math.min(policy.COLLECTION_MAX_BODY_BYTES, Math.max(nextSize, buffer.byteLength * 2)),
-          );
-
-          buffer.copy(grown, 0, 0, size);
-          buffer = grown;
-        }
-
-        buffer.set(chunk.value, size);
-        size = nextSize;
-      }
-
-      const body = buffer.subarray(0, size);
       const envelope = parseEnvelope(body);
 
       if (envelope != null) {
@@ -150,9 +116,6 @@ export function collectionRequestLimits(policy: CollectionPolicy): MiddlewareHan
 
       c.req.raw = new Request(c.req.raw, { method: c.req.method, body });
     } finally {
-      clearTimeout(timer);
-      void reader.cancel().catch(() => undefined);
-      reader.releaseLock();
       reading -= 1;
     }
 

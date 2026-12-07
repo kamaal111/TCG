@@ -7,11 +7,11 @@ import KamaalUI
 import SwiftUI
 import TCGCardDetails
 import TCGClient
-import TCGCurrency
 import TCGDesignSystem
+import TCGPreferences
 
 struct PricedCardRow: View {
-    @Environment(\.tcgCurrency) private var currencyState
+    @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     let group: CardVariantGroup
     let actions: Actions
@@ -115,8 +115,8 @@ struct PricedCardRow: View {
     }
 
     private var pricesAreCurrent: Bool {
-        guard let currencyState else { return true }
-        return card.display?.preferredCurrency == currencyState.preferredCurrency
+        guard let preferences else { return true }
+        return card.display?.preferredCurrency == preferences.preferredCurrency
     }
 
     @ViewBuilder

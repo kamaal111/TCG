@@ -8,6 +8,7 @@ import { CurrencySchema } from '../../forex/currencies.ts';
 
 export const SessionExtrasSchema = z.object({
   preferred_currency: CurrencySchema,
+  maximum_import_card_count: z.int().positive().optional().meta({ maximum: undefined }),
 });
 
 export const SessionResponseSchema = BaseSessionResponseSchema.extend({

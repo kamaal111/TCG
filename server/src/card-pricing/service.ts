@@ -36,6 +36,7 @@ import {
 } from './types.ts';
 import { imageKeyForOriginURL, storageKeyForImageKey } from '../card-images/keys.ts';
 import { imagesLogger } from '../card-images/logging.ts';
+import { isAllowedCardImageOrigin } from '../card-images/origin-url.ts';
 import type { CardImageRow } from '../card-images/repository.ts';
 import type { CardWithPurchases } from '../cards/repository.ts';
 import type { CatalogPrinting } from '../cards/types.ts';
@@ -886,7 +887,11 @@ export class CardPricingService {
   }
 
   private async registerImages(rows: CardPriceRow[]): Promise<void> {
-    const uniqueOrigins = new Set(compactMap(rows, row => row.prices.image));
+    const uniqueOrigins = new Set(
+      compactMap(rows, ({ prices: { image } }) => {
+        return image != null && isAllowedCardImageOrigin(image) ? image : undefined;
+      }),
+    );
 
     const originsToRegister = uniqueOrigins
       .values()

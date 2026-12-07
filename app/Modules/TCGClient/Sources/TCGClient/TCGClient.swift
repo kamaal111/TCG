@@ -16,7 +16,7 @@ import TCGUtils
 private let logger = TCGLogging.logger(from: TCGClient.self)
 
 public struct TCGClient: Sendable {
-    public let currency: TCGCurrencyClient
+    public let preferences: TCGPreferencesClient
     public let auth: KamaalAuthClient
     public let collections: TCGCollectionsClient
     public let cards: TCGCardsClient
@@ -29,7 +29,7 @@ public struct TCGClient: Sendable {
     private let credentialsStore: CredentialsStore
 
     private init(
-        currency: TCGCurrencyClient,
+        preferences: TCGPreferencesClient,
         auth: KamaalAuthClient,
         cards: TCGCardsClient,
         collections: TCGCollectionsClient,
@@ -40,7 +40,7 @@ public struct TCGClient: Sendable {
         credentialsStore: CredentialsStore,
         offlineCollection: TCGOfflineCollectionClient?
     ) {
-        self.currency = currency
+        self.preferences = preferences
         self.auth = auth
         self.cards = cards
         self.collections = collections
@@ -162,7 +162,7 @@ public struct TCGClient: Sendable {
         let pricing = PreviewTCGPricingClient(outcome: pricingOutcome)
 
         return TCGClient(
-            currency: PreviewTCGCurrencyClient(),
+            preferences: PreviewTCGPreferencesClient(),
             auth: auth,
             cards: cards,
             collections: PreviewTCGCollectionsClient(cards: cards),
@@ -262,9 +262,9 @@ public struct TCGClient: Sendable {
         let pricing = TCGPricingClientImpl(client: client)
 
         return TCGClient(
-            currency: TCGCurrencyClientImpl(
+            preferences: TCGPreferencesClientImpl(
                 client: client,
-                logger: TCGLogging.logger(from: TCGCurrencyClientImpl.self)
+                logger: TCGLogging.logger(from: TCGPreferencesClientImpl.self)
             ),
             auth: auth,
             cards: cards,

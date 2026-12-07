@@ -1,6 +1,9 @@
+import { PayloadTooLarge, RequestTimeout } from '@tcg/http/exceptions';
 import { err, ok, type Result } from 'neverthrow';
 
+import { isAllowedCardImageOrigin } from './origin-url.ts';
 import { DEFAULT_IMAGE_POLICY } from '../config.ts';
+import { readBoundedBody } from '../request-body.ts';
 
 const ALLOWED_CONTENT_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
 
@@ -8,6 +11,7 @@ export const CARD_IMAGE_ORIGIN_ERROR_REASONS = {
   HTTP_ERROR: 'http_error',
   INVALID_CONTENT_LENGTH: 'invalid_content_length',
   INVALID_CONTENT_TYPE: 'invalid_content_type',
+  INVALID_ORIGIN: 'invalid_origin',
   NETWORK_ERROR: 'network_error',
   REQUEST_TIMEOUT: 'request_timeout',
 } as const;
@@ -47,6 +51,15 @@ export class HttpCardImageOriginClient implements CardImageOriginClient {
   }
 
   async fetchImage(url: string): Promise<CardImageOriginResult> {
+    if (!isAllowedCardImageOrigin(url)) {
+      return err({
+        reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.INVALID_ORIGIN,
+        message: 'Card image origin is not allowed',
+        isRetryable: false,
+      });
+    }
+
+    const deadline = performance.now() + this.requestTimeoutMs;
     const fetchResult = await this.fetchFromOrigin(url);
 
     if (fetchResult.isErr()) {
@@ -56,6 +69,8 @@ export class HttpCardImageOriginClient implements CardImageOriginClient {
     const response = fetchResult.value;
 
     if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+
       return err({
         reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.HTTP_ERROR,
         message: `Card image origin returned status ${response.status}`,
@@ -67,6 +82,8 @@ export class HttpCardImageOriginClient implements CardImageOriginClient {
     const contentType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase();
 
     if (contentType == null || !ALLOWED_CONTENT_TYPES.has(contentType)) {
+      void response.body?.cancel().catch(() => undefined);
+
       return err({
         reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.INVALID_CONTENT_TYPE,
         message: 'Card image has an unsupported content type',
@@ -77,39 +94,60 @@ export class HttpCardImageOriginClient implements CardImageOriginClient {
     const declaredLength = Number(response.headers.get('Content-Length'));
 
     if (Number.isFinite(declaredLength) && declaredLength > this.maxBytes) {
-      return err({
-        reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.INVALID_CONTENT_LENGTH,
-        message: 'Card image exceeds the maximum size',
-        isRetryable: false,
-      });
+      void response.body?.cancel().catch(() => undefined);
+
+      return oversizedImage();
     }
 
-    const body = new Uint8Array(await response.arrayBuffer());
+    try {
+      const body =
+        response.body == null
+          ? new Uint8Array()
+          : await readBoundedBody(response.body, {
+              maxBytes: this.maxBytes,
+              timeoutMs: Math.max(0, deadline - performance.now()),
+              tooLarge: () => {
+                return new PayloadTooLarge(undefined, { message: 'Card image is too large', code: 'IMAGE_TOO_LARGE' });
+              },
+              timedOut: () => new RequestTimeout(undefined, { message: 'Card image timed out', code: 'IMAGE_TIMEOUT' }),
+            });
 
-    if (body.byteLength > this.maxBytes) {
-      return err({
-        reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.INVALID_CONTENT_LENGTH,
-        message: 'Card image exceeds the maximum size',
-        isRetryable: false,
-      });
+      return ok({ body: new Uint8Array(body.buffer, body.byteOffset, body.byteLength), contentType });
+    } catch (error) {
+      return error instanceof PayloadTooLarge
+        ? oversizedImage()
+        : err(originNetworkError(error instanceof Error ? error : undefined));
     }
-
-    return ok({ body, contentType });
   }
 
   private async fetchFromOrigin(url: string): Promise<Result<Response, CardImageOriginError>> {
     try {
-      return ok(await this.fetchImplementation(url, { signal: AbortSignal.timeout(this.requestTimeoutMs) }));
+      return ok(
+        await this.fetchImplementation(url, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(this.requestTimeoutMs),
+        }),
+      );
     } catch (error) {
-      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-
-      return err({
-        reason: timedOut
-          ? CARD_IMAGE_ORIGIN_ERROR_REASONS.REQUEST_TIMEOUT
-          : CARD_IMAGE_ORIGIN_ERROR_REASONS.NETWORK_ERROR,
-        message: timedOut ? 'Card image request timed out' : 'Card image request failed',
-        isRetryable: true,
-      });
+      return err(originNetworkError(error instanceof Error ? error : undefined));
     }
   }
+}
+
+function oversizedImage(): CardImageOriginResult {
+  return err({
+    reason: CARD_IMAGE_ORIGIN_ERROR_REASONS.INVALID_CONTENT_LENGTH,
+    message: 'Card image exceeds the maximum size',
+    isRetryable: false,
+  });
+}
+
+function originNetworkError(error: Error | undefined): CardImageOriginError {
+  const timedOut = error instanceof RequestTimeout || error?.name === 'TimeoutError' || error?.name === 'AbortError';
+
+  return {
+    reason: timedOut ? CARD_IMAGE_ORIGIN_ERROR_REASONS.REQUEST_TIMEOUT : CARD_IMAGE_ORIGIN_ERROR_REASONS.NETWORK_ERROR,
+    message: timedOut ? 'Card image request timed out' : 'Card image request failed',
+    isRetryable: true,
+  };
 }

@@ -11,7 +11,7 @@ try {
   assert((fs.statSync(file).mode & 0o077) === 0, 'Restrict the environment file permissions with chmod 600.');
   const config = ForexCollectorEnvSchema.safeParse(util.parseEnv(fs.readFileSync(file, 'utf8')));
   assert(config.success, 'Invalid collector configuration: provide DATABASE_URL and valid collector settings.');
-  assert(!config.data.DEBUG, 'Omit DEBUG from the currency environment file; nonempty strings enable it.');
+  assert(!config.data.DEBUG, 'Set DEBUG=false in the currency environment file to disable query logging.');
   assert(URL.canParse(config.data.DATABASE_URL), 'DATABASE_URL must be a PostgreSQL connection URL.');
   assert(
     ['postgresql:', 'postgres:'].includes(new URL(config.data.DATABASE_URL).protocol),

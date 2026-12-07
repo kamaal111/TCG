@@ -53,6 +53,29 @@ integrationTest('serves the same OpenAPI YAML as standalone spec generation', as
 });
 
 integrationTest(
+  'hides OpenAPI documentation in production while keeping health checks available',
+  async ({ db, storageClient }) => {
+    const config = ApplicationConfigSchema.parse({
+      NODE_ENV: 'production',
+      BETTER_AUTH_URL: 'https://tcg.example.com',
+    });
+
+    const composed = createNodeApplication({ db, storageClient, config });
+
+    try {
+      const docs = await Promise.all(
+        ['/doc', '/spec.json', '/spec.yaml'].map(async path => (await composed.app.request(path)).status),
+      );
+
+      expect(docs).toEqual([404, 404, 404]);
+      expect((await composed.app.request('/health/ping')).status).toBe(200);
+    } finally {
+      await composed.dispose();
+    }
+  },
+);
+
+integrationTest(
   'reads normalized authentication sessions and persisted verification keys through its adapter',
   async ({ db, storageClient }) => {
     const composed = createNodeApplication({ db, storageClient });

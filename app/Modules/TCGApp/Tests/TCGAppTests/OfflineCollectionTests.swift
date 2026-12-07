@@ -264,10 +264,11 @@ struct OfflineCollectionTests {
 
     private func waitForSync(_ download: OfflineCollection) async {
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(2))
+        let deadline = clock.now.advanced(by: .seconds(15))
         while download.progress != nil, clock.now < deadline {
-            await Task.yield()
+            try? await clock.sleep(for: .milliseconds(10))
         }
+        #expect(download.progress == nil)
     }
 
     private func makeSyncFixture(transport: any ClientTransport, holder: LogHolder) throws -> (
