@@ -298,6 +298,25 @@ just --dotenv-path "$HOME/.config/tcg/infrastructure.env" infra-configure
 This installs the server configuration and registers the Droplet in Tailscale.
 Confirm the Droplet appears in your tailnet with `tag:tcg-server`.
 
+### Configure signup verification email
+
+Email verification is off by default, so signup works without an email
+service. Verification uses a sender supplied by the server runtime. Choose
+and connect a sender when you're ready to enable verification.
+
+Once a sender is connected, configure the public HTTPS API hostname and
+distribute the updated iOS and macOS apps. Set
+`/opt/tcg/require-email-verification` to `true` and run `infra-configure`
+to render the server environment. For local configuration, set
+`REQUIRE_EMAIL_VERIFICATION=true`. Enabling verification without a connected
+sender makes signup temporarily unavailable.
+
+The setting applies to new signups. Accounts created while it was off retain
+access. Accounts already awaiting verification still need to confirm their
+address if the setting is turned off. Keep the sender connected while those
+users finish so they can request another link. After activation, confirm a
+test signup through a real inbox and the public HTTPS confirmation page.
+
 ## 12. Save the release connection
 
 Create `$HOME/.config/tcg/release.env` with these settings:

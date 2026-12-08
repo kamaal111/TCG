@@ -55,6 +55,7 @@ export const DEFAULT_APPLICATION_CONFIG = {
   DEBUG: false,
   LOG_LEVEL: LOG_LEVELS.INFO,
   DEFAULT_PREFERRED_CURRENCY: 'USD',
+  REQUIRE_EMAIL_VERIFICATION: false,
   BETTER_AUTH_SESSION_UPDATE_AGE_DAYS: 1,
   BETTER_AUTH_SESSION_EXPIRY_DAYS: 30,
   JWT_EXPIRY_HOURS: 2,
@@ -116,6 +117,9 @@ const BaseEnvSchema = z.object({
   PORT: z.coerce.number().gte(1000).lt(10_000).default(DEFAULT_APPLICATION_CONFIG.PORT),
   DATABASE_URL: z.string(),
   BETTER_AUTH_SECRET: z.string().nonempty().optional(),
+  REQUIRE_EMAIL_VERIFICATION: z
+    .union([z.boolean(), z.stringbool()])
+    .default(DEFAULT_APPLICATION_CONFIG.REQUIRE_EMAIL_VERIFICATION),
   MODE: z.enum(Object.values(SERVER_MODES)).default(DEFAULT_APPLICATION_CONFIG.MODE),
   DEBUG: z.union([z.boolean(), z.stringbool()]).default(DEFAULT_APPLICATION_CONFIG.DEBUG),
   LOG_LEVEL: z.enum(Object.values(LOG_LEVELS)).default(DEFAULT_APPLICATION_CONFIG.LOG_LEVEL),

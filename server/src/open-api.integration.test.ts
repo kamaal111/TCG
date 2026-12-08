@@ -128,6 +128,7 @@ describe('OpenAPI specification integration', () => {
       '/app-api/auth/session',
       '/app-api/auth/token',
       '/app-api/auth/preferences',
+      '/app-api/auth/send-verification-email',
       '/app-api/forex/latest',
       '/app-api/images/{imageKey}',
       '/app-api/cards/export',

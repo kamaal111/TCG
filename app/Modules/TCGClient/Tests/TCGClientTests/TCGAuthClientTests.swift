@@ -483,6 +483,97 @@ struct TCGAuthClientTests {
     }
 
     @Test
+    func `Should require verification without storing signup credentials`() async throws {
+        let credentialsStore = CredentialsStoreSpy(
+            initialData: nil,
+            throwsOnDelete: false,
+            throwsOnGet: false,
+            throwsOnSet: true
+        )
+        let transport = RequestTransport.verificationResponse(
+            status: .accepted,
+            json: #"{"status":"verification_required"}"#
+        )
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "credentials-key",
+            credentialsStore: credentialsStore
+        )
+
+        let result = await client.auth.signUpOutcome(
+            with: .init(email: "jane@example.com", password: "Password123!", name: "Jane Doe")
+        )
+
+        #expect(try result.get() == .verificationRequired)
+        try await assertSignUpRequest(in: transport)
+        #expect(credentialsStore.storedCredentials == nil)
+        #expect(credentialsStore.deletedKeys.isEmpty)
+    }
+
+    @Test
+    func `Should report that sign in requires email verification`() async throws {
+        let transport = RequestTransport.verificationResponse(
+            status: .forbidden,
+            json: #"{"code":"EMAIL_NOT_VERIFIED","message":"Verify your email address before signing in."}"#
+        )
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "credentials-key",
+            credentialsStore: CredentialsStoreSpy(
+                initialData: nil,
+                throwsOnDelete: false,
+                throwsOnGet: false,
+                throwsOnSet: false
+            )
+        )
+
+        let result = await client.auth.signIn(with: .init(email: "jane@example.com", password: "Password123!"))
+
+        try #require(throws: SignInErrors.emailNotVerified) { try result.get() }
+        try await assertSignInRequest(in: transport)
+    }
+
+    @Test(arguments: [nil, ResendVerificationError.rateLimited, .unavailable])
+    func `Should request a new verification email and map the response`(
+        _ expectedError: ResendVerificationError?
+    ) async throws {
+        let response: (status: HTTPResponse.Status, json: String) =
+            switch expectedError {
+            case nil: (.accepted, #"{"status":"accepted"}"#)
+            case .rateLimited: (.tooManyRequests, #"{"code":"TOO_MANY_REQUESTS","message":"Please wait."}"#)
+            case .unavailable: (.serviceUnavailable, #"{"code":"VERIFICATION_UNAVAILABLE","message":"Try again."}"#)
+            }
+        let transport = RequestTransport.verificationResponse(status: response.status, json: response.json)
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "credentials-key",
+            credentialsStore: CredentialsStoreSpy(
+                initialData: nil,
+                throwsOnDelete: false,
+                throwsOnGet: false,
+                throwsOnSet: false
+            )
+        )
+
+        let result = await client.auth.resendVerificationEmail("jane@example.com")
+
+        if let expectedError {
+            try #require(throws: expectedError) { try result.get() }
+        } else {
+            try result.get()
+        }
+        let recorded = await transport.request
+        let request = try #require(recorded)
+        #expect(request.method == .post)
+        #expect(request.path == "/app-api/auth/send-verification-email")
+        #expect(request.operationID == "post/app-api/auth/send-verification-email")
+        let body = try #require(request.body)
+        typealias ResendPayload = Operations.PostAppApiAuthSendVerificationEmail.Input.Body.JsonPayload
+        let payload = try JSONDecoder().decode(ResendPayload.self, from: body)
+        #expect(payload.email == "jane@example.com")
+    }
+
+    @Test
     func `Should report unavailable credentials when sign up cannot save them`() async throws {
         let client = TCGClient.default(
             transport: try RequestTransport.signUpSuccess(),
@@ -1138,6 +1229,16 @@ private actor RequestTransport: ClientTransport {
 
     var request: RecordedRequest? {
         requests.last
+    }
+
+    static func verificationResponse(status: HTTPResponse.Status, json: String) -> RequestTransport {
+        RequestTransport(
+            response: .init(status: status, headerFields: [.contentType: "application/json"]),
+            responseBody: Data(json.utf8),
+            tokenRefreshResponse: nil,
+            tokenRefreshResponseBody: nil,
+            isServerLike: false
+        )
     }
 
     static func signInSuccess() throws -> RequestTransport {

@@ -13,6 +13,7 @@ import type { HonoContext, HonoEnvironment } from '../context.ts';
 import { limitJsonBody } from '../request-security.ts';
 import { createAuthRateLimits } from './request-rate-limit.ts';
 import { createPreferencesRoutes } from './routes/preferences.ts';
+import { createResendVerificationRoute, registerVerificationPage } from './routes/verification.ts';
 import type { SessionExtrasSchema } from './schemas/responses.ts';
 
 const TRUSTED_ORIGINS = ['tcg://'];
@@ -66,6 +67,8 @@ export function createApplicationAuthModule(config: ApplicationConfig) {
           requireSessionMiddleware: every(deps.requireSessionMiddleware, bindSessionUser()),
         }),
       );
+      router.openapiRoutes([createResendVerificationRoute()]);
+      registerVerificationPage(router);
     },
     logger: (c): RequestLogger => c.get('logger'),
     locals: (c): AuthLocals => c,

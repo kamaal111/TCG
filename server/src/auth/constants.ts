@@ -7,6 +7,9 @@ export const AUTH_ROUTE_NAME = '/auth';
 export const AUTH_OPENAPI_TAG = 'Authentication';
 
 export const JWKS_PATH = '/jwks';
+export const VERIFY_EMAIL_PATH = '/verify-email';
+export const BETTER_AUTH_RETRY_AFTER_HEADER = 'X-Retry-After';
+export const RESEND_VERIFICATION_PATH = '/send-verification-email';
 
 export const BETTER_AUTH_BASE_PATH = `${APP_API_ROUTE_NAME}${AUTH_ROUTE_NAME}`;
 

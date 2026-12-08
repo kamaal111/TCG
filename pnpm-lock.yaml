@@ -204,11 +204,11 @@ catalogs:
       specifier: ~0.13.1
       version: 0.13.1
     '@kamaalio/kamaal-auth-core':
-      specifier: ~0.1.2
-      version: 0.1.2
+      specifier: ~0.3.0
+      version: 0.3.0
     '@kamaalio/kamaal-auth-hono':
-      specifier: ~0.1.2
-      version: 0.1.2
+      specifier: ~0.3.0
+      version: 0.3.0
     '@oxlint/plugins':
       specifier: ^1.93.0
       version: 1.93.0
@@ -349,10 +349,10 @@ importers:
         version: 0.13.1
       '@kamaalio/kamaal-auth-core':
         specifier: 'catalog:'
-        version: 0.1.2(jose@6.2.17)
+        version: 0.3.0(jose@6.2.17)
       '@kamaalio/kamaal-auth-hono':
         specifier: 'catalog:'
-        version: 0.1.2(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)
+        version: 0.3.0(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)
       '@tcg/crypto':
         specifier: workspace:*
         version: link:packages/crypto
@@ -615,10 +615,10 @@ importers:
         version: 0.13.1
       '@kamaalio/kamaal-auth-core':
         specifier: 'catalog:'
-        version: 0.1.2(jose@6.2.17)
+        version: 0.3.0(jose@6.2.17)
       '@kamaalio/kamaal-auth-hono':
         specifier: 'catalog:'
-        version: 0.1.2(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)
+        version: 0.3.0(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)
       '@tcg/crypto':
         specifier: workspace:*
         version: link:../packages/crypto
@@ -1352,14 +1352,14 @@ packages:
     peerDependencies:
       hono: '>=4.11.2'
 
-  '@kamaalio/kamaal-auth-core@0.1.2':
-    resolution: {integrity: sha512-5vVUmpwPEp+UVCFxomScsVPnZRKfHHDCqb6SMdSxv3+dPlESyxysdoe9mfuZQBz8N1b+3ltUQqgGFjB0WH4udg==}
+  '@kamaalio/kamaal-auth-core@0.3.0':
+    resolution: {integrity: sha512-/gl/xc8br+KlYDc6EERY/3r5kdIOsWbzGjSXiXctIGBQXXUPau1YlmN0UQRgYzzasqeN+CnPpy2un7o3CnP1eA==}
     engines: {node: '>=24'}
     peerDependencies:
       jose: ^6.2.12
 
-  '@kamaalio/kamaal-auth-hono@0.1.2':
-    resolution: {integrity: sha512-cMxHlHSeNHSMbfsuolEeDYHP5rNyKgSsNhFKlE7PHo2c6gknVMnj+CYchiWJThTjd4oO7OkWO5NscfCEGRNr5A==}
+  '@kamaalio/kamaal-auth-hono@0.3.0':
+    resolution: {integrity: sha512-PHtm5n3MMK7e0jPEdLSGnfseniJFfwZaJbcNvaw3pFE4ORxLKm9Duku8+qBdXzQ+wiXhzRR5mrAhW+CplYXoAg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@kamaalio/hono-standard-openapi': '>=0.0.22'
@@ -5102,15 +5102,15 @@ snapshots:
     transitivePeerDependencies:
       - '@standard-schema/spec'
 
-  '@kamaalio/kamaal-auth-core@0.1.2(jose@6.2.17)':
+  '@kamaalio/kamaal-auth-core@0.3.0(jose@6.2.17)':
     dependencies:
       jose: 6.2.17
       zod: 4.6.7
 
-  '@kamaalio/kamaal-auth-hono@0.1.2(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)':
+  '@kamaalio/kamaal-auth-hono@0.3.0(@kamaalio/hono-standard-openapi@0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18))(hono@4.13.18)(jose@6.2.17)':
     dependencies:
       '@kamaalio/hono-standard-openapi': 0.2.0(@standard-schema/spec@1.1.0)(hono@4.13.18)
-      '@kamaalio/kamaal-auth-core': 0.1.2(jose@6.2.17)
+      '@kamaalio/kamaal-auth-core': 0.3.0(jose@6.2.17)
       hono: 4.13.18
     transitivePeerDependencies:
       - jose

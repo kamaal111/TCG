@@ -199,6 +199,15 @@
           register: auth_secret
           no_log: true
           when: not ansible_check_mode
+        - name: Inspect signup verification flag
+          ansible.builtin.stat:
+            path: '{{ deploy_directory }}/require-email-verification'
+          register: verification_flag_file
+        - name: Read signup verification flag
+          ansible.builtin.slurp:
+            src: '{{ deploy_directory }}/require-email-verification'
+          when: verification_flag_file.stat.exists and not ansible_check_mode
+          register: verification_flag
         - name: Install runtime environment
           ansible.builtin.template:
             src: templates/server.env.j2

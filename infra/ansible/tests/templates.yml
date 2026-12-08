@@ -32,6 +32,7 @@
           - "'sslmode=verify-full&sslrootcert=/run/tcg/database-ca.crt' in private_configuration"
           - "'BETTER_AUTH_URL=http://127.0.0.1:8080' in private_configuration"
           - "'DEBUG=' not in private_configuration"
+          - "'REQUIRE_EMAIL_VERIFICATION=false' in private_configuration"
           - "'OBJECT_STORAGE_REGION=ams3' in private_configuration"
           - "'SCRYDEX_CLIENT=real' in private_configuration"
           - '''SCRYDEX_API_KEY="test-scrydex-key"'' in private_configuration'
@@ -44,6 +45,18 @@
     - name: Verify the public authentication origin
       ansible.builtin.assert:
         that: "'BETTER_AUTH_URL=https://api.example.com' in public_configuration"
+    - name: Render the configured signup verification flag
+      ansible.builtin.set_fact:
+        verification_configuration: "{{ lookup('template', '../templates/server.env.j2') }}"
+      vars:
+        api_hostname: api.example.com
+        verification_flag:
+          content: "{{ 'true' | b64encode }}"
+    - name: Verify the opt-in flag is rendered
+      ansible.builtin.assert:
+        that:
+          - >-
+            'REQUIRE_EMAIL_VERIFICATION="true"' in verification_configuration
     - name: Render production configuration with a stale sample-mode setting
       ansible.builtin.set_fact:
         stale_configuration: "{{ lookup('template', '../templates/server.env.j2') }}"

@@ -5,16 +5,19 @@ import {
   type AuthHookContext,
   type AuthHookResult,
   type AuthUser,
+  type EmailPasswordSignUpInput,
+  type VerificationRequiredResult,
   ONE_DAY_IN_SECONDS,
   defineAuthHooks,
 } from '@kamaalio/kamaal-auth-hono';
 import { InternalServerError, TooManyRequests, Unauthorized } from '@tcg/http/exceptions';
+import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 import { type JWTPayload, decodeJwt } from 'jose';
 import z from 'zod';
 
-import { BETTER_AUTH_BASE_PATH } from './constants.ts';
+import { BETTER_AUTH_BASE_PATH, BETTER_AUTH_RETRY_AFTER_HEADER } from './constants.ts';
 import { MAX_CARD_IMPORT_COUNT } from '../cards/constants.ts';
-import { ONE_HOUR_IN_MS, ONE_SECOND_IN_MS } from '../constants/time.ts';
+import { ONE_HOUR_IN_MS, ONE_MINUTE_IN_SECONDS, ONE_SECOND_IN_MS } from '../constants/time.ts';
 import type { HonoContext } from '../context.ts';
 import { TRUSTED_CLIENT_IP_HEADER } from '../trusted-client-ip.ts';
 import { SessionExtrasSchema } from './schemas/responses.ts';
@@ -22,6 +25,7 @@ import { SessionExtrasSchema } from './schemas/responses.ts';
 export type AuthLocals = HonoContext;
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
+const DEFAULT_AUTH_RETRY_AFTER_SECONDS = ONE_MINUTE_IN_SECONDS;
 
 const BetterAuthErrorSchema = z.object({ code: z.string(), message: z.string() });
 
@@ -43,8 +47,38 @@ const PublicJWKSchema = z.object({ kty: z.string() }).catchall(z.unknown());
 type Context = AuthHookContext<AuthLocals>;
 
 export const authHooks = defineAuthHooks({
-  async signUp(c: Context) {
-    return authenticate(c);
+  async signUp(
+    c: Context,
+    { email, password, name }: EmailPasswordSignUpInput,
+  ): Promise<AuthHookResult<{ user: AuthUser; credentials: AuthCredentials } | VerificationRequiredResult>> {
+    if (!c.locals.get('config').REQUIRE_EMAIL_VERIFICATION) {
+      return authenticate(c);
+    }
+
+    const headers = new Headers(c.headers);
+    headers.delete('Content-Length');
+
+    const response = await c.locals.get('auth').handler(
+      new Request(c.request.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, password, name }),
+      }),
+    );
+
+    checkUpstreamThrottle(c, response);
+
+    if (response.status >= CONTENTFUL_STATUS_CODES.INTERNAL_SERVER_ERROR) {
+      throw new InternalServerError(c.locals, {
+        diagnosticMessage: 'Authentication provider could not start signup.',
+      });
+    }
+
+    if (!response.ok) {
+      return authenticationFailure(response);
+    }
+
+    return { ok: true, value: { status: 'verification_required' } };
   },
 
   async signIn(c: Context) {
@@ -60,7 +94,7 @@ export const authHooks = defineAuthHooks({
     checkUpstreamThrottle(c, response);
 
     if (!response.ok) {
-      if (response.status < 500) {
+      if (response.status < CONTENTFUL_STATUS_CODES.INTERNAL_SERVER_ERROR) {
         throw new Unauthorized(c.locals);
       }
 
@@ -124,7 +158,7 @@ export const authHooks = defineAuthHooks({
 });
 
 /**
- * Runs a sign-up or sign-in through better-auth and mints the JWT that goes with the new session.
+ * Mints the JWT for a sign-in or a signup that creates a session immediately.
  *
  * The incoming request is forwarded as-is rather than rebuilt from the validated input, so fields better-auth
  * understands but this app does not model (`callbackURL`) keep working.
@@ -133,20 +167,17 @@ async function authenticate(c: Context): Promise<AuthHookResult<{ user: AuthUser
   const response = await c.locals.get('auth').handler(c.request);
   checkUpstreamThrottle(c, response);
 
-  if (response.status >= 500) {
+  if (response.status >= CONTENTFUL_STATUS_CODES.INTERNAL_SERVER_ERROR) {
     throw new InternalServerError(c.locals, {
       diagnosticMessage: 'Authentication provider could not start a session.',
     });
   }
 
-  const body: unknown = await response.json();
-
-  const failure = BetterAuthErrorSchema.safeParse(body);
-
-  if (failure.success) {
-    return { ok: false, error: { ...failure.data, headers: response.headers } };
+  if (!response.ok) {
+    return authenticationFailure(response);
   }
 
+  const body: unknown = await response.json();
   const cookieNames = [SESSION_COOKIE_NAME, `__Secure-${SESSION_COOKIE_NAME}`];
 
   const sessionToken = compactMap(response.headers.getSetCookie(), cookie => {
@@ -180,6 +211,17 @@ async function authenticate(c: Context): Promise<AuthHookResult<{ user: AuthUser
   };
 }
 
+async function authenticationFailure<T>(response: Response): Promise<AuthHookResult<T>> {
+  const failure = BetterAuthErrorSchema.safeParse(await response.json().catch(() => undefined));
+
+  return {
+    ok: false,
+    error: failure.success
+      ? failure.data
+      : { code: 'AUTHENTICATION_UNAVAILABLE', message: 'Authentication is temporarily unavailable.' },
+  };
+}
+
 async function mintToken(c: Context, sessionToken: string): Promise<string | null> {
   const headers = new Headers({ Authorization: `Bearer ${sessionToken}` });
   const clientIp = c.headers.get(TRUSTED_CLIENT_IP_HEADER);
@@ -204,11 +246,16 @@ async function mintToken(c: Context, sessionToken: string): Promise<string | nul
 }
 
 function checkUpstreamThrottle(c: Context, response: Response): void {
-  if (response.status === 429) {
+  if (response.status === CONTENTFUL_STATUS_CODES.TOO_MANY_REQUESTS) {
     throw new TooManyRequests(c.locals, {
       message: 'Too many authentication requests. Try again later.',
       code: 'AUTH_RATE_LIMITED',
-      headers: new Headers({ 'Retry-After': response.headers.get('Retry-After') ?? '60' }),
+      headers: new Headers({
+        'Retry-After':
+          response.headers.get('Retry-After') ??
+          response.headers.get(BETTER_AUTH_RETRY_AFTER_HEADER) ??
+          String(DEFAULT_AUTH_RETRY_AFTER_SECONDS),
+      }),
     });
   }
 }
