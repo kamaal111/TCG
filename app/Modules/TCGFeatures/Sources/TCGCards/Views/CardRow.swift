@@ -14,6 +14,7 @@ import TCGDesignSystem
 
 struct CardRow: View {
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
+    @Environment(\.tcgCurrency) private var currencyState
     let cardWithPrice: CardWithPrice
     let showDetails: () -> Void
     let exploreImage: () -> Void
@@ -44,6 +45,10 @@ struct CardRow: View {
             : cardWithPrice.card.purchasePriceChangePercent
     }
 
+    private var showsMarketAmount: Bool {
+        CardPriceView.showsMarketAmount(cardWithPrice.price, target: currencyState?.preferredCurrency)
+    }
+
     private var details: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
@@ -65,8 +70,18 @@ struct CardRow: View {
                 Text("×\(amountOfCards)")
                     .font(.title3.monospacedDigit())
                 if pricePrivacy?.hidePrices != true {
-                    CardPriceView(price: cardWithPrice.price)
-                    if let change = purchasePriceChangePercent, abs(change) >= 0.005 {
+                    if !showsMarketAmount,
+                        let cost = PurchaseCost(
+                            purchases: cardWithPrice.card.purchases,
+                            currency: currencyState?.preferredCurrency ?? cardWithPrice.card.displayCurrency,
+                            rates: currencyState?.rates
+                        )
+                    {
+                        purchaseTotal(cost)
+                    } else {
+                        CardPriceView(price: cardWithPrice.price)
+                    }
+                    if showsMarketAmount, let change = purchasePriceChangePercent, abs(change) >= 0.005 {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(
                                 change / 100,
@@ -101,6 +116,28 @@ struct CardRow: View {
 
     private var amountOfCards: Int {
         cardWithPrice.card.totalQuantity
+    }
+
+    private func purchaseTotal(_ cost: PurchaseCost) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            ForEach(cost.amounts) { amount in
+                CurrencyAmount(amount.value, currency: amount.currency, label: nil, conversionUnavailable: false)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+            }
+            Group {
+                if cost.isPartial {
+                    Text("Known purchase costs", bundle: .module)
+                } else {
+                    Text("Purchase total", bundle: .module)
+                }
+                if cost.conversionUnavailable {
+                    Text("Conversion unavailable", bundle: .module)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var gameChip: some View {

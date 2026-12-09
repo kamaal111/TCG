@@ -14,10 +14,7 @@ struct CardPriceView: View {
     let price: OwnedCardPrice?
 
     var body: some View {
-        if let target = currencyState?.preferredCurrency, let card = price?.price,
-            card.display?.preferredCurrency != target,
-            card.conditionEstimates == nil || card.display != nil
-        {
+        if Self.isAwaitingCurrency(price, target: currencyState?.preferredCurrency) {
             ProgressView()
         } else if let valuation = price?.valuation {
             VStack(alignment: .trailing, spacing: 2) {
@@ -38,9 +35,7 @@ struct CardPriceView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             }
-        } else if price?.price?.conditionEstimates == nil, let headline = price?.price?.displayHeadline,
-            price?.status == .priced
-        {
+        } else if let headline = Self.headline(for: price) {
             CurrencyAmount(
                 headline.amountText,
                 currency: headline.currency,
@@ -66,5 +61,21 @@ struct CardPriceView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    static func showsMarketAmount(_ price: OwnedCardPrice?, target: Currency?) -> Bool {
+        !isAwaitingCurrency(price, target: target) && (price?.valuation != nil || headline(for: price) != nil)
+    }
+
+    private static func isAwaitingCurrency(_ price: OwnedCardPrice?, target: Currency?) -> Bool {
+        guard let target, let card = price?.price else { return false }
+
+        return card.display?.preferredCurrency != target && (card.conditionEstimates == nil || card.display != nil)
+    }
+
+    private static func headline(for price: OwnedCardPrice?) -> PriceHeadline? {
+        guard price?.status == .priced, price?.price?.conditionEstimates == nil else { return nil }
+
+        return price?.price?.displayHeadline
     }
 }

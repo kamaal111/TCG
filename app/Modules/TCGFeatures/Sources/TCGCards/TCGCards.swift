@@ -224,6 +224,17 @@ public final class TCGCards {
         )
     }
 
+    private func restoredListRows(_ rows: [CardWithPrice]) -> [CardWithPrice] {
+        let compatibleRows = rows.map(compatibleDisplay)
+        guard !isReadOnly else { return compatibleRows }
+
+        return pricing.restoringListPrices(
+            compatibleRows,
+            currency: displayIdentity?.currency,
+            restoringSnapshot: collectionState.filters.sort?.field != .price
+        )
+    }
+
     private func clearVisiblePricing() {
         for task in priceTasks.values { task.cancel() }
         priceTasks.removeAll()
@@ -296,7 +307,7 @@ public final class TCGCards {
         invalidateDisplayPrices()
         let page = snapshot.page(for: scope)
         if let page { restoreSearchMatches(from: page) }
-        setCards((page?.cards ?? offlineSeed).map(compatibleDisplay))
+        setCards(restoredListRows(page?.cards ?? offlineSeed))
     }
 
     func selectCollection(_ collection: CardBinderCollection?, loadsList: Bool) async {
@@ -338,7 +349,7 @@ public final class TCGCards {
         let previous = displayIdentity
         displayIdentity = identity
         clearVisiblePricing()
-        if previous != nil { setCards(cards.map(compatibleDisplay)) }
+        if previous != nil { setCards(restoredListRows(cards)) }
         if refreshVisible, !isShowingBinder { refreshVisiblePrices(ids: nil, retry: false) }
     }
 
@@ -434,7 +445,7 @@ public final class TCGCards {
         let defaultRows = usesDefaultOrder ? snapshot.rows(for: .init(collectionID: selectedCollection?.id)) : nil
         let cached =
             cachedPage?.cards ?? defaultRows ?? previousRows ?? (usesDefaultOrder ? offlineSeed : [])
-        setCards(cached.map(compatibleDisplay))
+        setCards(restoredListRows(cached))
 
         if let downloadedCards {
             let scoped = downloadedCards.filter { entry in
@@ -480,7 +491,7 @@ public final class TCGCards {
 
         if let fresh = snapshot.freshPage(for: scope, at: now(), force: force), let list = fresh.list {
             restoreSearchMatches(from: fresh)
-            setCards(fresh.cards.map(compatibleDisplay))
+            setCards(restoredListRows(fresh.cards))
             availableSetNames = list.sets
             availableIllustrators = list.illustrators
             availableRarities = list.rarities ?? []
@@ -650,8 +661,13 @@ public final class TCGCards {
     ) {
         let cached = Dictionary(cards.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
         recordServerSearchMatches(pages.cards)
+        let rows = pricing.restoringListPrices(
+            pages.cards,
+            currency: displayIdentity?.currency,
+            restoringSnapshot: false
+        )
         setCards(
-            pages.cards.map { details in
+            rows.map { details in
                 keepingPrice(for: details, cached: cached[details.card.id])
             }
         )

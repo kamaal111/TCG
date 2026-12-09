@@ -49,7 +49,7 @@ struct TCGCardsListScreenSnapshotTests {
         let feature = TCGCards(
             client: .preview(
                 cardsOutcome: .success(cards: [
-                    purchaseCard(id: CardsTestIDs.primary, change: 25)
+                    purchaseCard(id: CardsTestIDs.primary, change: 25, purchases: nil)
                 ])
             ),
             snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
@@ -60,6 +60,30 @@ struct TCGCardsListScreenSnapshotTests {
         await model.load(using: feature)
         #expect(feature.cards.first?.card.purchasePriceChangePercent == 25)
         #expect(feature.cards.first?.card.totalQuantity == 3)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        {
+            makeScreen(feature: feature, model: model).environment(\.tcgPricePrivacy, privacy)
+        }
+    }
+
+    @Test
+    func `Renders the purchase total when market pricing is missing`() async {
+        let model = TCGCardsListScreenModel(preferences: nil)
+        let feature = makePurchaseFallbackFeature()
+        await model.load(using: feature)
+        #expect(feature.cards.first?.price?.status == .noPrice)
+        await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
+        { makeScreen(feature: feature, model: model) }
+    }
+
+    @Test
+    func `Hides the purchase total when prices are hidden`() async {
+        let privacy = TCGPricePrivacy(defaults: nil)
+        privacy.hidePrices = true
+        let feature = makePurchaseFallbackFeature()
+        let model = TCGCardsListScreenModel(preferences: nil)
+        await model.load(using: feature)
+        #expect(feature.cards.first?.price?.status == .noPrice)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             makeScreen(feature: feature, model: model).environment(\.tcgPricePrivacy, privacy)
@@ -100,10 +124,10 @@ struct TCGCardsListScreenSnapshotTests {
     @Test
     func `Renders purchase gains losses and stable cards`() async {
         let samples = [
-            purchaseCard(id: CardsTestIDs.primary, change: 25),
-            purchaseCard(id: CardsTestIDs.secondary, change: -25),
-            purchaseCard(id: CardsTestIDs.third, change: 0),
-            purchaseCard(id: CardsTestIDs.fourth, change: nil),
+            purchaseCard(id: CardsTestIDs.primary, change: 25, purchases: nil),
+            purchaseCard(id: CardsTestIDs.secondary, change: -25, purchases: nil),
+            purchaseCard(id: CardsTestIDs.third, change: 0, purchases: nil),
+            purchaseCard(id: CardsTestIDs.fourth, change: nil, purchases: nil),
         ]
         let feature = TCGCards(
             client: .preview(cardsOutcome: .success(cards: samples)),
@@ -139,7 +163,44 @@ struct TCGCardsListScreenSnapshotTests {
         }
     }
 
-    private func purchaseCard(id: UUID, change: Double?) -> Card {
+    private func makePurchaseFallbackFeature() -> TCGCards {
+        let purchases: [CardPurchase] = [
+            .init(
+                id: nil,
+                condition: .nearMint,
+                quantity: 2,
+                purchasePrice: 4,
+                currency: .eur,
+                automaticPriceDate: nil,
+                displayPrice: nil
+            ),
+            .init(
+                id: nil,
+                condition: .played,
+                quantity: 1,
+                purchasePrice: 6,
+                currency: .eur,
+                automaticPriceDate: nil,
+                displayPrice: nil
+            ),
+        ]
+        let card = purchaseCard(id: CardsTestIDs.primary, change: nil, purchases: purchases)
+        let entry = CardWithPrice(
+            card: card,
+            price: .init(cardId: card.id, status: .noPrice, price: nil, valuation: nil),
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
+        return TCGCards(
+            client: .preview(cardsOutcome: .successWithPrices([entry])),
+            snapshot: CollectionSnapshotCache(root: CollectionSnapshotCache.defaultRoot),
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGCards.self)
+        )
+    }
+
+    private func purchaseCard(id: UUID, change: Double?, purchases: [CardPurchase]?) -> Card {
         let source = PreviewTCGCardsClient.sampleCards[0]
         return Card(
             id: id,
@@ -150,7 +211,7 @@ struct TCGCardsListScreenSnapshotTests {
             notes: nil,
             createdAt: source.createdAt,
             updatedAt: source.updatedAt,
-            purchases: source.purchases,
+            purchases: purchases ?? source.purchases,
             purchasePriceChangePercent: change,
             displayCurrency: nil,
             collectionID: nil,

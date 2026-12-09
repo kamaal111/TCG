@@ -4,18 +4,18 @@ import TCGClient
 
 @MainActor
 final class CollectionPricing {
+    struct CardCurrency: Hashable {
+        let cardID: UUID
+        let currency: Currency?
+    }
+
     struct Key: Codable, Hashable, Sendable {
         let cardID: UUID
         let revision: Date
         let currency: Currency?
         let day: Date
 
-        init(row: CardWithPrice, currency: Currency?, day: Date) {
-            cardID = row.card.id
-            revision = row.card.updatedAt
-            self.currency = currency
-            self.day = day
-        }
+        var cardCurrency: CardCurrency { .init(cardID: cardID, currency: currency) }
     }
 
     private let client: TCGCardsClient
@@ -40,6 +40,26 @@ final class CollectionPricing {
 
     func needsRefresh(_ rows: [CardWithPrice], currency: Currency?, retry: Bool) -> Bool {
         !eligible(keys(for: rows, currency: currency), retry: retry).isEmpty
+    }
+
+    func restoringListPrices(
+        _ rows: [CardWithPrice],
+        currency: Currency?,
+        restoringSnapshot: Bool
+    ) -> [CardWithPrice] {
+        let entries = zip(rows, keys(for: rows, currency: currency))
+        return entries.map { row, key in
+            guard restoringSnapshot || row.price == nil || row.price?.status == .pending else { return row }
+            guard let update = snapshot.latestPrice(for: key) else { return row }
+
+            return CardWithPrice(
+                card: row.card,
+                price: update.price,
+                imageURL: row.imageURL,
+                contentHash: row.contentHash,
+                searchIdentifiers: row.searchIdentifiers
+            )
+        }
     }
 
     func refresh(_ rows: [CardWithPrice], currency: Currency?, retry: Bool) async -> [CardWithPrice] {
@@ -90,7 +110,14 @@ final class CollectionPricing {
 
     private func keys(for rows: [CardWithPrice], currency: Currency?) -> [Key] {
         let day = Self.day(for: now())
-        return rows.map { Key(row: $0, currency: currency ?? $0.card.displayCurrency, day: day) }
+        return rows.map { row in
+            Key(
+                cardID: row.card.id,
+                revision: row.card.updatedAt,
+                currency: currency ?? row.card.displayCurrency,
+                day: day
+            )
+        }
     }
 
     private func fetch(_ keys: [Key], generation token: UUID) async {
@@ -117,7 +144,7 @@ final class CollectionPricing {
                 retryAfter[key] = completion.addingTimeInterval(60)
             }
         }
-        snapshot.savePrices(updates, on: Self.day(for: completion))
+        snapshot.savePrices(updates)
     }
 
     private static func isDailyResult(_ status: OwnedCardPriceStatus) -> Bool {
