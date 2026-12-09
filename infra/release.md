@@ -12,9 +12,11 @@ just release-server
 The CLI guides you through the release:
 
 1. Fetch `main` and show the exact commit, target server and commits to release.
-2. Offer an infrastructure plan. You can skip it for ordinary app changes.
-   Applying a plan needs your approval. Reapplying server settings is offered
-   only when saved settings, server setup files or the applied server inventory changed.
+2. Plan infrastructure when Terraform configuration or saved variable files
+   change. Approval is required only when the plan has changes to apply. If
+   planning fails, you can choose to continue with the application release.
+   Reapplying server settings requires approval when saved settings, server
+   setup files or the applied server inventory change.
 3. Run server checks, build the Linux images, and upload them to GHCR.
 4. Check the database. If migrations are pending, ask before applying them.
 5. Ask before restarting the app, then verify the live release, database and storage.
@@ -31,8 +33,8 @@ settings, deployment SSH access and registry login, and checks Docker and Tailsc
 You do not need to enter new credentials. No stops that release attempt and leaves
 your deployed app running. App deployment and database migrations have separate approvals.
 
-After that update, an unchanged infrastructure plan does not ask you to apply the
-same server settings again. Ordinary app releases can skip infrastructure review.
+Ordinary app releases skip Terraform. To check for infrastructure drift
+independently of a release, run `just infra-plan`.
 Server setup uses `$HOME/.config/tcg/infrastructure.env`; ordinary releases only
 need `$HOME/.config/tcg/release.env` and your Docker registry login.
 
@@ -44,8 +46,8 @@ docker login ghcr.io --username "$(gh api user --jq .login)"
 ```
 
 `just rotate-keys` guides you through renewing expired credentials. Changed host
-credentials need host configuration again; the release CLI offers that step even
-when you skip the infrastructure plan. Applying server settings requires deployment
+credentials need host configuration again; the release CLI offers that step
+independently of Terraform planning. Applying server settings requires deployment
 approval and recreates the container even when its image is unchanged.
 
 For live card prices and images, run `just rotate-keys` and select **Scrydex API key

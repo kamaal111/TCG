@@ -25,12 +25,11 @@ const installed: Host = {
 
 function fixture() {
   const confirm = vi.fn<Prompts['confirm']>().mockResolvedValue(true);
-  confirm.mockResolvedValueOnce(false);
 
   const options = {
     sha,
     repository: installed.repository,
-    infrastructureSuggested: false,
+    reviewInfrastructure: false,
     prompts: {
       text: vi.fn<Prompts['text']>(),
       password: vi.fn<Prompts['password']>(),
@@ -150,7 +149,7 @@ test('requires fresh approval when the remote target changes during the prompt',
     .mockResolvedValueOnce(installed)
     .mockResolvedValue(changed);
   await runRelease(options);
-  expect(options.prompts.confirm).toHaveBeenCalledTimes(3);
+  expect(options.prompts.confirm).toHaveBeenCalledTimes(2);
   expect(options.deploy).toHaveBeenCalledWith(images, changed);
   expect(options.commits).toHaveBeenLastCalledWith(changed);
   expect(options.prompts.note).toHaveBeenCalledWith(`Commits since ${changed.revision}`);
@@ -167,7 +166,6 @@ test('a busy host stops before building or deploying', async () => {
 test('older host tools require explicit configuration before inspecting and deploying', async () => {
   const options = fixture();
   options.host.mockResolvedValueOnce(undefined);
-  options.prompts.confirm.mockReset().mockResolvedValue(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await runRelease(options);
   expect(options.configure).toHaveBeenCalledOnce();
   expect(options.deploy).toHaveBeenCalledOnce();
@@ -197,13 +195,14 @@ test('resuming an unhealthy installed image offers an approved redeployment befo
 
 test('commit previews precede infrastructure review and deployment approval', async () => {
   const options = fixture();
+  options.reviewInfrastructure = true;
   await runRelease(options);
   expect(options.commits).toHaveBeenCalledTimes(2);
   expect(options.commits.mock.invocationCallOrder[0]).toBeLessThan(
-    z.number().parse(options.prompts.confirm.mock.invocationCallOrder[0]),
+    z.number().parse(options.infrastructure.mock.invocationCallOrder[0]),
   );
   expect(options.commits.mock.invocationCallOrder[1]).toBeLessThan(
-    z.number().parse(options.prompts.confirm.mock.invocationCallOrder[1]),
+    z.number().parse(options.prompts.confirm.mock.invocationCallOrder[0]),
   );
 });
 

@@ -11,7 +11,7 @@ interface Pipeline {
   prompts: Prompts;
   sha: string;
   repository: string;
-  infrastructureSuggested: boolean;
+  reviewInfrastructure: boolean;
   host(): Promise<Host | undefined>;
   commits(host: Host): Promise<string>;
   infrastructure(context: { serverConfigured: boolean }): Promise<void>;
@@ -102,10 +102,7 @@ export async function runRelease(options: Pipeline): Promise<void> {
 
   prompts.note(await options.commits(available(host, options.repository)));
 
-  if (
-    options.mode !== 'application' &&
-    (await prompts.confirm('Review an infrastructure plan?', options.infrastructureSuggested))
-  ) {
+  if (options.mode !== 'application' && options.reviewInfrastructure) {
     await options.infrastructure({ serverConfigured });
   }
 
