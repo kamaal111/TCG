@@ -294,6 +294,9 @@
     "Columns: %lld" : {
 
     },
+    "Conversion unavailable" : {
+
+    },
     "Copies in this slot: %lld" : {
 
     },
@@ -544,6 +547,9 @@
     "Keep editing" : {
 
     },
+    "Known purchase costs" : {
+
+    },
     "Large backups may require increased server limits to import." : {
 
     },
@@ -722,6 +728,9 @@
           }
         }
       }
+    },
+    "Purchase total" : {
+
     },
     "Quantities" : {
 

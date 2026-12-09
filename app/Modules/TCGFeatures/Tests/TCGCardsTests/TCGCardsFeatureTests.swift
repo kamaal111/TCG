@@ -314,7 +314,8 @@ struct TCGCardsFeatureTests {
         await transport.completePrice(
             id: CardsTestIDs.cachedPokemon,
             updatedAt: Date(timeIntervalSince1970: 1_784_543_400),
-            status: .noPrice
+            status: .noPrice,
+            valuation: nil
         )
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while feature.isLoadingPrices, ContinuousClock.now < deadline { await Task.yield() }
@@ -412,43 +413,99 @@ struct TCGCardsFeatureTests {
         await transport.waitForRequest(list)
         await transport.completePage(list, id: id, cursor: nil)
         try await initial.value.get()
+        let unpriced = try #require(feature.cards.first)
+        #expect(unpriced.price == nil)
         await transport.waitForRequest(prices)
-        await transport.completePrice(id: id, updatedAt: revision, status: .noPrice)
+        await transport.completePrice(id: id, updatedAt: revision, status: .priced, valuation: 20)
         await waitForPrices(in: feature)
-        #expect(feature.cards.first?.price?.status == .noPrice)
+        #expect(feature.cards.first?.price?.valuation?.amountText == "€20.00")
 
         clock.now = start.addingTimeInterval(86_400)
-        let refresh = Task { await feature.refresh(force: false) }
-        await transport.waitForRequest(list)
+        let filteredList = "\(list)?game=pokemon"
+        feature.snapshot.save([unpriced], for: .init(game: .pokemon))
+        let filters = CardListFilters(
+            game: .pokemon,
+            setNames: [],
+            illustrators: [],
+            query: nil,
+            rarity: nil,
+            sort: nil,
+            tagID: nil
+        )
+        let refresh = Task { await feature.load(filters: filters) }
+        await transport.waitForRequest(filteredList)
         #expect(feature.cards.map(\.card.id) == [id])
-        #expect(feature.cards.first?.price?.status == .noPrice)
-        await transport.completePage(list, id: id, cursor: nil)
-        await refresh.value
+        #expect(feature.cards.first?.price?.valuation?.amountText == "€20.00")
+        await transport.completePage(filteredList, id: id, cursor: nil)
+        try await refresh.value.get()
         await transport.waitForRequest(prices)
         #expect(feature.isLoadingPrices)
-        #expect(feature.cards.first?.price?.status == .noPrice)
+        #expect(feature.cards.first?.price?.valuation?.amountText == "€20.00")
 
-        await transport.completePrice(id: id, updatedAt: revision, status: .noMatch)
+        await transport.completePrice(id: id, updatedAt: revision, status: .priced, valuation: 22)
         await waitForPrices(in: feature)
         #expect(!feature.isLoadingPrices)
-        #expect(feature.cards.first?.price?.status == .noMatch)
+        #expect(feature.cards.first?.price?.valuation?.amountText == "€22.00")
 
         clock.now = start.addingTimeInterval(2 * 86_400)
         let retry = Task { await feature.refresh(force: false) }
-        await transport.waitForRequest(list)
-        await transport.completePage(list, id: id, cursor: nil)
+        await transport.waitForRequest(filteredList)
+        await transport.completePage(filteredList, id: id, cursor: nil)
         await retry.value
         await transport.waitForRequest(prices)
         #expect(feature.isLoadingPrices)
         await transport.complete(prices, status: .serviceUnavailable)
         await waitForPrices(in: feature)
         #expect(!feature.isLoadingPrices)
-        #expect(feature.cards.first?.price?.status == .noMatch)
+        #expect(feature.cards.first?.price?.valuation?.amountText == "€22.00")
+
+        let missing = Task { await feature.refresh(force: true) }
+        await transport.waitForRequest(filteredList)
+        await transport.completePage(filteredList, id: id, cursor: nil)
+        await missing.value
+        await transport.waitForRequest(prices)
+        await transport.completePrice(id: id, updatedAt: revision, status: .noPrice, valuation: nil)
+        await waitForPrices(in: feature)
+        #expect(feature.cards.first?.price?.status == .noPrice)
+        #expect(feature.cards.first?.price?.valuation == nil)
     }
 
     private func waitForPrices(in feature: TCGCards) async {
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while feature.isLoadingPrices, ContinuousClock.now < deadline { await Task.yield() }
+    }
+
+    @Test
+    func `Previous list prices are scoped to the owning account revision and currency`() {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CollectionSnapshotCache(root: directory)
+        let id = CardsTestIDs.cachedPokemon
+        let revision = Date(timeIntervalSince1970: 1_784_543_400)
+        let day = Date(timeIntervalSince1970: 1_784_505_600)
+        let tomorrow = day.addingTimeInterval(86_400)
+        let key = CollectionPricing.Key(cardID: id, revision: revision, currency: .eur, day: day)
+        let price = OwnedCardPriceUpdate(
+            updatedAt: revision,
+            price: .init(cardId: id, status: .noMatch, price: nil, valuation: nil),
+            displayCurrency: .eur,
+            illustrator: nil,
+            purchasePriceChangePercent: nil,
+            purchases: []
+        )
+        cache.useAccount("first@example.test")
+        cache.savePrices([key: price])
+
+        let matching = CollectionPricing.Key(cardID: id, revision: revision, currency: .eur, day: tomorrow)
+        let changedRevision = CollectionPricing.Key(cardID: id, revision: tomorrow, currency: .eur, day: tomorrow)
+        let changedCurrency = CollectionPricing.Key(cardID: id, revision: revision, currency: .usd, day: tomorrow)
+        #expect(cache.latestPrice(for: matching) == price)
+        #expect(cache.price(for: matching, on: tomorrow) == nil)
+        #expect(cache.latestPrice(for: changedRevision) == nil)
+        #expect(cache.latestPrice(for: changedCurrency) == nil)
+
+        cache.useAccount("second@example.test")
+        #expect(cache.latestPrice(for: matching) == nil)
     }
 
     @Test
@@ -527,7 +584,7 @@ struct TCGCardsFeatureTests {
         let first = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
         await transport.waitForRequest(path)
         let duplicate = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
-        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noMatch)
+        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noMatch, valuation: nil)
         let priced = await first.value
         try #require(priced.first?.price?.status == .noMatch)
         #expect(await duplicate.value.first?.price?.status == .noMatch)
@@ -547,7 +604,7 @@ struct TCGCardsFeatureTests {
         clock.now = midnight
         let nextDay = Task { await relaunched.refreshedPrices(for: [row], currency: nil, retry: false) }
         await transport.waitForRequest(path)
-        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice)
+        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice, valuation: nil)
         #expect(await nextDay.value.first?.price?.status == .noPrice)
         #expect(await transport.requestCount == 2)
     }
@@ -631,12 +688,14 @@ struct TCGCardsFeatureTests {
         await transport.completePrice(
             id: firstID,
             updatedAt: Date(timeIntervalSince1970: 1_784_543_400),
-            status: .noPrice
+            status: .noPrice,
+            valuation: nil
         )
         await transport.completePrice(
             id: secondID,
             updatedAt: Date(timeIntervalSince1970: 1_784_543_400),
-            status: .noPrice
+            status: .noPrice,
+            valuation: nil
         )
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while feature.isLoadingPrices, ContinuousClock.now < deadline { await Task.yield() }
@@ -661,7 +720,7 @@ struct TCGCardsFeatureTests {
         let path = "/app-api/cards/prices"
         let first = Task { await feature.refreshedPrices(for: rows, currency: nil, retry: false) }
         await transport.waitForRequest(path)
-        await transport.completePrice(id: pikachu.id, updatedAt: pikachu.updatedAt, status: .noPrice)
+        await transport.completePrice(id: pikachu.id, updatedAt: pikachu.updatedAt, status: .noPrice, valuation: nil)
         let partial = await first.value
         #expect(partial.map(\.price?.status) == [.noPrice, nil])
 
@@ -670,7 +729,7 @@ struct TCGCardsFeatureTests {
         await transport.waitForRequest(path)
         let sent = await transport.priceIDs
         #expect(sent.map(Set.init) == [Set([pikachu.id, eevee.id]), Set([eevee.id])])
-        await transport.completePrice(id: eevee.id, updatedAt: eevee.updatedAt, status: .noPrice)
+        await transport.completePrice(id: eevee.id, updatedAt: eevee.updatedAt, status: .noPrice, valuation: nil)
         let completed = await retry.value
         #expect(completed.map(\.price?.status) == [.noPrice, .noPrice])
     }
@@ -790,7 +849,7 @@ struct TCGCardsFeatureTests {
         #expect(await transport.requestCount == 1)
         let retry = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: true) }
         await transport.waitForRequest(path)
-        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice)
+        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice, valuation: nil)
         #expect(await retry.value.first?.price?.status == .noPrice)
         #expect(await transport.requestCount == 2)
     }
@@ -2037,14 +2096,22 @@ private actor PendingCollectionTransport: ClientTransport {
     func completePrice(
         id: UUID,
         updatedAt: Date,
-        status: OwnedCardPriceStatus
+        status: OwnedCardPriceStatus,
+        valuation: Int?
     ) {
         let revision = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(updatedAt)
+        let valuationJSON =
+            valuation.map { amount in
+                """
+                {"amount":\(amount),"amount_text":"€\(amount).00","currency":"EUR",
+                 "estimated":false,"conversion_unavailable":false}
+                """
+            } ?? "null"
         let body = """
             {"prices":[{
               "id":"\(id)","updated_at":"\(revision)",
               "purchases":[],"purchase_price_change_percent":null,
-              "price":{"card_id":"\(id)","status":"\(status.rawValue)"}
+              "price":{"card_id":"\(id)","status":"\(status.rawValue)","valuation":\(valuationJSON)}
             }]}
             """
         takeRequest("/app-api/cards/prices").resume(returning: (HTTPResponse(status: .ok), HTTPBody(body)))

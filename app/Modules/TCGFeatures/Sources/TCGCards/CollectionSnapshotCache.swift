@@ -57,6 +57,7 @@ final class CollectionSnapshotCache {
 
     private let store: AccountSnapshotStore<Snapshot>
     private var snapshot = Snapshot()
+    private var latestPriceKeys: [CollectionPricing.CardCurrency: CollectionPricing.Key] = [:]
 
     var summaries: [CardCollectionSummary] { snapshot.summaries }
     var selected: CardBinderCollection? { snapshot.selected }
@@ -132,12 +133,25 @@ final class CollectionSnapshotCache {
         return snapshot.prices?[key]
     }
 
-    func savePrices(_ prices: [CollectionPricing.Key: OwnedCardPriceUpdate], on day: Date) {
+    func latestPrice(for key: CollectionPricing.Key) -> OwnedCardPriceUpdate? {
+        guard let latest = latestPriceKeys[key.cardCurrency], latest.revision == key.revision, latest.day <= key.day
+        else { return nil }
+
+        return snapshot.prices?[latest]
+    }
+
+    func savePrices(_ prices: [CollectionPricing.Key: OwnedCardPriceUpdate]) {
         guard !prices.isEmpty else { return }
 
-        var cached = (snapshot.prices ?? [:]).filter { $0.key.day == day }
-        for (key, value) in prices { cached[key] = value }
-        snapshot.prices = cached
+        if snapshot.prices == nil { snapshot.prices = [:] }
+        for (key, value) in prices where snapshot.deletedCards?.contains(key.cardID) != true {
+            if let previous = latestPriceKeys[key.cardCurrency] {
+                guard key.revision >= previous.revision, key.day >= previous.day else { continue }
+                snapshot.prices?.removeValue(forKey: previous)
+            }
+            snapshot.prices?[key] = value
+            latestPriceKeys[key.cardCurrency] = key
+        }
         write()
     }
 
@@ -152,6 +166,14 @@ final class CollectionSnapshotCache {
     func useAccount(_ account: String?) {
         guard case .changed(let saved) = store.switchAccount(to: account) else { return }
         snapshot = saved ?? Snapshot()
+        latestPriceKeys = Dictionary(
+            (snapshot.prices ?? [:]).keys.map { ($0.cardCurrency, $0) },
+            uniquingKeysWith: { first, second in
+                if first.revision == second.revision { return first.day > second.day ? first : second }
+                return first.revision > second.revision ? first : second
+            }
+        )
+        snapshot.prices = snapshot.prices?.filter { latestPriceKeys[$0.key.cardCurrency] == $0.key }
     }
 
     func rows(for scope: Scope) -> [CardWithPrice]? {
@@ -215,6 +237,7 @@ final class CollectionSnapshotCache {
         snapshot.deletedCards = (snapshot.deletedCards ?? []).union([id])
         snapshot.verifiedCards?.removeValue(forKey: id)
         snapshot.prices = snapshot.prices?.filter { $0.key.cardID != id }
+        latestPriceKeys = latestPriceKeys.filter { $0.key.cardID != id }
         for index in snapshot.pages.indices {
             snapshot.pages[index].cards.removeAll { $0.card.id == id }
         }
