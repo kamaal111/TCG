@@ -1,0 +1,48 @@
+server/devportal/sessions.ts
+  s_a44621137544b9::t_74774330a75b41 335
+scripts/release/runtime.ts
+  s_a44621137544b9::t_74774330a75b41 165-166,169-173,514,518
+server/devportal/app.test.ts
+  s_a44621137544b9::t_61846e7f7d32d8 122,130-131,147-149,153
+scripts/release-cli.ts
+  s_a44621137544b9::t_74774330a75b41 20
+infra/release.md
+  s_a44621137544b9::t_9db3dfdf938c67 22,34,50-51,71-72,96-98,130-131
+devportal/README.md
+  s_a44621137544b9::t_9db3dfdf938c67 109,118-121
+justfile
+  s_a44621137544b9::t_9db3dfdf938c67 231
+scripts/release/pipeline.ts
+  s_a44621137544b9::t_56e8f9868d99d7 100-101,108,122,140-142,144-145
+  s_a44621137544b9::t_74774330a75b41 45,55-56,62,121,164
+  s_a44621137544b9::t_641eb11444e3e7 143
+  s_a44621137544b9::t_1866c127b610f3 146
+scripts/infra/prompts.ts
+  s_a44621137544b9::t_74774330a75b41 20
+scripts/release/pipeline.test.ts
+  s_a44621137544b9::t_c4c9627a365224 160
+  s_a44621137544b9::t_9486407e5b6543 66,72,74-77,79,106,156,161-163,166,196,203,206,210,214-215
+  s_a44621137544b9::t_56e8f9868d99d7 82-90
+  s_a44621137544b9::t_004d7974e827c3 80-81
+scripts/release/runtime.test.ts
+  s_a44621137544b9::t_06c81d1c7573a6 451
+  s_a44621137544b9::t_9486407e5b6543 2,209-210,281-282,360,403,449,452-454,456,458,482,520
+server/devportal/contracts.ts
+  s_a44621137544b9::t_9db3dfdf938c67 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e02eaf6b882564cb78fe19343e6df8e27f3255ec",
+  "prompts": {},
+  "sessions": {
+    "s_a44621137544b9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bd8-70c6-75a3-a33c-85e638253152",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
