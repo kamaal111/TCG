@@ -1,0 +1,185 @@
+server/src/trusted-client-ip.ts
+  s_2661709e032906::t_f08a3f17b8d318 1-2
+server/src/auth/module.ts
+  s_2661709e032906::t_a372d021427b21 11,45
+server/src/card-pricing/scrydex/static-client.ts
+  s_2661709e032906::t_70665db26c9821 37,93
+server/devportal/install.test.ts
+  s_2661709e032906::t_6a9a3829a857c5 13
+pnpm-lock.yaml
+  s_2661709e032906::t_b8b218b62b5fce 306-307,321-324,443,685,1316-1317,1908-1909,2198-2199,2228-2231,2365-2368,2498-2499,3038-3040,3474-3477,3654-3656,4064-4065,5054,5471,5634,5728,5794-5795,5896-5899,6027,6371,6559,6561,6563,6941-6945,7149,7151,7669,7672,7674,7682
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_2661709e032906::t_5546f91223e155 3592
+  s_2661709e032906::t_04b47e3b32daa2 563-574
+scripts/check-versions-in-sync.test.ts
+  s_2661709e032906::t_0daceea4cacc42 253-257,259,263,266-267,272,275-276,281-286
+  s_2661709e032906::t_04b47e3b32daa2 278-280
+Dockerfile
+  s_2661709e032906::t_0ba678622a4455 58
+  s_2661709e032906::t_df3e790e569027 16,20-22,47
+  s_2661709e032906::t_6684df5e716ff3 17-18,23-24
+  s_2661709e032906::t_61e0410b8b8cee 19
+app/Modules/TCGApp/Tests/TCGAppTests/OfflineCollectionTests.swift
+  s_2661709e032906::t_6684df5e716ff3 267,269,271
+scripts/release-cli.ts
+  s_2661709e032906::t_8a8807517c1500 20
+pnpm-workspace.yaml
+  s_2661709e032906::t_6bb056327cf170 13-16,61
+infra/release.md
+  s_2661709e032906::t_8a8807517c1500 3
+server/src/request-body.ts
+  s_2661709e032906::t_89b7e6ac7a692f 1-7,9-52
+  s_2661709e032906::t_464a6191f0de83 8
+server/src/cards/schemas/payloads.ts
+  s_2661709e032906::t_85ba27ae719961 8
+  s_2661709e032906::t_04b47e3b32daa2 183-190
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/CSVImportReviewContent.swift
+  s_2661709e032906::t_01f50a52803c93 27-28
+app/Modules/TCGFeatures/Sources/TCGCards/ImportExport/TCGCardsImportReviewModel.swift
+  s_2661709e032906::t_01f50a52803c93 75-76,78,86,91
+  s_2661709e032906::t_448534efa72bd5 77,79-84,235-236,241,243-245,299
+  s_2661709e032906::t_0a6b81ba9499e8 237-240,242,283-284,294-298
+  s_2661709e032906::t_029f02c62d5841 300
+app/Modules/TCGClient/Sources/TCGClient/TCGCardsClient.swift
+  s_2661709e032906::t_0a6b81ba9499e8 193-196
+infra/reference.md
+  s_2661709e032906::t_8a8807517c1500 4,33,52,74-75,147,157-158,222
+app/Modules/TCGClient/Sources/TCGClient/TCGAuthRequestHooks.swift
+  s_2661709e032906::t_a372d021427b21 22,67
+justfile
+  s_2661709e032906::t_0ba678622a4455 490
+  s_2661709e032906::t_9c92adea30ac5e 488
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_2661709e032906::t_70665db26c9821 342
+server/src/request-security.ts
+  s_2661709e032906::t_85ba27ae719961 19,174
+  s_2661709e032906::t_d6e249f7c01b71 33
+  s_2661709e032906::t_805875a0d90f06 46-47
+  s_2661709e032906::t_bba4b23e280165 2-18,20-32,40-45,48-50,53-86,89-173,177-220
+  s_2661709e032906::t_d84fde73b35316 1
+  s_2661709e032906::t_df3e790e569027 34-39,88,175
+  s_2661709e032906::t_9b7e0095eb020e 87
+  s_2661709e032906::t_c02e550608541b 176
+  s_2661709e032906::t_71b49060b92a3a 51-52
+.github/workflows/ci.yml
+  s_2661709e032906::t_0daceea4cacc42 25,54,57,64,92-93,98-99,104,114-115,120-121,137-138,143,160,163,170,184,214,223,242,247,254,268,310,319
+server/src/app.ts
+  s_2661709e032906::t_5b19d5ffe99ff1 30-64
+  s_2661709e032906::t_85ba27ae719961 12,14
+server/src/card-pricing/tests/utils.ts
+  s_2661709e032906::t_70665db26c9821 12
+server/src/auth/tests/sign-out.integration.test.ts
+  s_2661709e032906::t_06418fea03b1f8 11,14-37
+  s_2661709e032906::t_eda2c8aa0a0e8e 1-2
+scripts/validate-currency-schedule.ts
+  s_2661709e032906::t_7ed5ac923e1149 14
+server/src/runtime/node/tests/composition.integration.test.ts
+  s_2661709e032906::t_5b19d5ffe99ff1 55-61,63,65-76
+  s_2661709e032906::t_f08a3f17b8d318 62,64,77
+scripts/release/commits.test.ts
+  s_2661709e032906::t_97d17121fcecca 13
+server/src/card-images/origin-url.ts
+  s_2661709e032906::t_a24434406efd9d 1-12
+server/docs/digitalocean-deployment.md
+  s_2661709e032906::t_8a8807517c1500 10
+scripts/app-release/source.test.ts
+  s_2661709e032906::t_6a9a3829a857c5 14
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_2661709e032906::t_038c891054b016 521-523,932-933
+  s_2661709e032906::t_de4668fa75c3eb 934
+scripts/check-versions-in-sync.ts
+  s_2661709e032906::t_0daceea4cacc42 206-211
+  s_2661709e032906::t_04b47e3b32daa2 197-199
+server/src/auth/client.ts
+  s_2661709e032906::t_a372d021427b21 9
+server/src/card-images/tests/origin-client.test.ts
+  s_2661709e032906::t_8bbf81c3b25a27 33
+  s_2661709e032906::t_70665db26c9821 9,24,27
+  s_2661709e032906::t_06418fea03b1f8 31-32,34-41,44-50,53-70
+  s_2661709e032906::t_f788870cc51a60 42-43
+  s_2661709e032906::t_7a168d1b2f652a 51-52
+app/Modules/TCGClient/Tests/TCGClientTests/TCGAuthClientTests.swift
+  s_2661709e032906::t_f0be8c18632c56 18,1156
+  s_2661709e032906::t_06418fea03b1f8 19,21,23,25-33,35-46,48-51,1155
+  s_2661709e032906::t_a2d0bceb37c279 24,34,47,1147-1154
+  s_2661709e032906::t_90bb854f0170b1 20,22
+server/src/persistence/postgres/auth-client.ts
+  s_2661709e032906::t_85ba27ae719961 12,26
+  s_2661709e032906::t_d9d34616bd1054 22-23
+  s_2661709e032906::t_5ed00161f4c244 4,15,62-64,70
+  s_2661709e032906::t_a372d021427b21 38,40,60-61,65-69,71-74
+server/src/cards/routes/import-cards.ts
+  s_2661709e032906::t_0a6b81ba9499e8 40-47
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsImportReviewModelTests.swift
+  s_2661709e032906::t_0237e968c28048 15
+  s_2661709e032906::t_9c92adea30ac5e 16-22,24-25
+  s_2661709e032906::t_01f50a52803c93 23
+server/src/cards/constants.ts
+  s_2661709e032906::t_85ba27ae719961 6
+server/src/auth/hooks.ts
+  s_2661709e032906::t_df3e790e569027 151,155,158
+  s_2661709e032906::t_c76bcab4b8e036 54-56,236-241,253-255
+  s_2661709e032906::t_04b47e3b32daa2 66-68
+  s_2661709e032906::t_a372d021427b21 11,16,59-65,69,97,107,133,149,152-153,156,175,183,188-189,192,196,205-214,226,230,256-258
+  s_2661709e032906::t_85ba27ae719961 18,184-187
+  s_2661709e032906::t_850b06632ceb51 1,57,150,157
+  s_2661709e032906::t_d9d34616bd1054 134-135,139-140
+  s_2661709e032906::t_7bf0cb689a1594 136-138
+server/src/sets/catalog.ts
+  s_2661709e032906::t_7b4deb369dcb44 4
+  s_2661709e032906::t_a24434406efd9d 11
+infra/setup.md
+  s_2661709e032906::t_8a8807517c1500 332-333
+server/src/tests/request-security.test.ts
+  s_2661709e032906::t_6f74d4f839b9c7 25-27,61,66,68,76
+  s_2661709e032906::t_f08a3f17b8d318 13-14
+  s_2661709e032906::t_6684df5e716ff3 10,33,48
+  s_2661709e032906::t_5ed00161f4c244 69,73,75
+  s_2661709e032906::t_b22eaa94388524 54-60
+  s_2661709e032906::t_eda2c8aa0a0e8e 1-9,11-12,15-24,28-32,34-47,49-53,62-65,67,70-72,77-94
+  s_2661709e032906::t_fde5aa21f880d9 74
+app/Modules/TCGClient/Sources/TCGClient/Payloads/Cards/ImportCardsPayload.swift
+  s_2661709e032906::t_448534efa72bd5 4-6
+server/src/collections/request-limits.ts
+  s_2661709e032906::t_89b7e6ac7a692f 7,104-109
+server/src/card-images/origin-client.ts
+  s_2661709e032906::t_a24434406efd9d 1,4,6,14,54-62,72-73,85-86,97,99,102,116,120,136-144,147-153
+  s_2661709e032906::t_04b47e3b32daa2 103-108,112-113,125-130
+  s_2661709e032906::t_ccc89ee8d9d6b7 109-111,114
+  s_2661709e032906::t_df3e790e569027 117-119,132,145-146
+  s_2661709e032906::t_7b4deb369dcb44 115
+scripts/app-release-cli.test.ts
+  s_2661709e032906::t_6a9a3829a857c5 24
+server/src/card-pricing/service.ts
+  s_2661709e032906::t_7b4deb369dcb44 890
+  s_2661709e032906::t_fde5aa21f880d9 39
+infra/README.md
+  s_2661709e032906::t_8a8807517c1500 16
+server/src/cards/tests/backup-cards.integration.test.ts
+  s_2661709e032906::t_50a9c5112047cf 12,47-48,50-61,63-64
+  s_2661709e032906::t_d05a07887cd5d0 49,62
+scripts/currency-schedule.test.ts
+  s_2661709e032906::t_7ed5ac923e1149 123,126-133,136
+server/src/config.ts
+  s_2661709e032906::t_a372d021427b21 60,120,135,221-224
+  s_2661709e032906::t_f08a3f17b8d318 282,307-308
+scripts/check-server-image-runtime.ts
+  s_2661709e032906::t_26897c76588a94 1,10
+  s_2661709e032906::t_0ba678622a4455 2-9,11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "72b97dad32961b5445220750d3df422030dc801a",
+  "prompts": {},
+  "sessions": {
+    "s_2661709e032906": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb0-99c0-76a1-903a-e6a057736a5a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
