@@ -1,0 +1,58 @@
+app/Modules/TCGFeatures/Tests/TCGCardsTests/PurchaseCostTests.swift
+  s_3cbe8434017601::t_c6bdac5fe13dbc 1-9,12-19,22-28,30-34,37-43,46-50,52-62
+  s_3cbe8434017601::t_c9dc1fde3d7c89 10-11,20-21,35-36,44-45
+  s_3cbe8434017601::t_7b59c22025a6c5 29,51
+app/Modules/TCGFeatures/Sources/TCGCards/CollectionSnapshotCache.swift
+  s_3cbe8434017601::t_41c8aa80710c26 60,136-143,146-154,169-176,240
+app/Modules/TCGFeatures/Sources/TCGCards/Localizable.xcstrings
+  s_3cbe8434017601::t_3b3e0f0dfdccc7 296-298,549-551,731-733
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_3cbe8434017601::t_0635416e249a93 228-232
+  s_3cbe8434017601::t_41c8aa80710c26 227,233,235-237,310,352,448,494,664-668,670
+  s_3cbe8434017601::t_8fcf3717e64d1a 234
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CollectionPricing.swift
+  s_3cbe8434017601::t_41c8aa80710c26 7-11,18,45,49,52-63,147
+  s_3cbe8434017601::t_a9bff9fec0e0b5 50-51
+  s_3cbe8434017601::t_047a9fb1aec5bf 113,120
+  s_3cbe8434017601::t_0eaf94a36647ad 114-119
+  s_3cbe8434017601::t_96b48409f4e415 46-48
+  s_3cbe8434017601::t_bc914416967a6e 64
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardRow.swift
+  s_3cbe8434017601::t_8e662954c420ca 17,48-51,80-84,121-141
+  s_3cbe8434017601::t_96b48409f4e415 73-79
+  s_3cbe8434017601::t_bc294f2df8b362 142
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsListScreenSnapshotTests.swift
+  s_3cbe8434017601::t_a9bff9fec0e0b5 69-79,83-86,166-200,214
+  s_3cbe8434017601::t_7b59c22025a6c5 52,127-130,203
+  s_3cbe8434017601::t_686c2a3a7edbbb 80,87-92,201
+  s_3cbe8434017601::t_808a06ab72a78e 81-82,202
+app/Modules/TCGFeatures/Sources/TCGCards/Models/PurchaseCost.swift
+  s_3cbe8434017601::t_8e662954c420ca 1-46
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_3cbe8434017601::t_7b59c22025a6c5 467,587,607,723,732,852,2100
+  s_3cbe8434017601::t_d3ae2a8ac9581b 424,436,439,452-453,463-464
+  s_3cbe8434017601::t_047a9fb1aec5bf 479-510
+  s_3cbe8434017601::t_df112445e62743 317-318,691-692,697-698
+  s_3cbe8434017601::t_1897bc7c509341 416-417,425-426,434-435
+  s_3cbe8434017601::t_96b48409f4e415 427-433,2103-2109
+  s_3cbe8434017601::t_c6bdac5fe13dbc 419,421,438,440,443,445,448,460-462,465-466,468-470,2099,2114
+  s_3cbe8434017601::t_168c05040431e8 478
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardPriceView.swift
+  s_3cbe8434017601::t_8e662954c420ca 17,38,65-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "16db0472205a201ad1509056875931c1baf5f6fc",
+  "prompts": {},
+  "sessions": {
+    "s_3cbe8434017601": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a4e-6e7a-7361-8aeb-bdc5a4a5c49f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
