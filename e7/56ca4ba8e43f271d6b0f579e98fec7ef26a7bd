@@ -1,0 +1,154 @@
+app/Modules/TCGModels/Package.resolved
+  s_d9e29635a18db3::t_120800a44d59ea 18-19
+infra/ansible/tests/templates.yml
+  s_d9e29635a18db3::t_e31573b3f03ff3 48,53-55,58-59
+  s_d9e29635a18db3::t_34ee1b88331218 35,49-52,56-57
+app/Modules/TCGClient/Package.resolved
+  s_d9e29635a18db3::t_9447dca895b1f7 2,18-19
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_d9e29635a18db3::t_85caf2f3670487 69-74,93-98,105-110,189-200,449-451
+  s_d9e29635a18db3::t_f7d62438159e58 452-497,3105-3116
+pnpm-lock.yaml
+  s_d9e29635a18db3::t_8612aee9714360 207-208,210-211,352,355,618,621,1355-1356,1361-1362,5105,5110,5113
+app/Modules/TCGApp/Sources/TCGApp/TCGApp.swift
+  s_d9e29635a18db3::t_898924e31065ef 55-56
+pnpm-workspace.yaml
+  s_d9e29635a18db3::t_ed5aa379ad846c 28-29
+server/src/persistence/postgres/auth-client.ts
+  s_d9e29635a18db3::t_f7d62438159e58 48-49,56-57
+  s_d9e29635a18db3::t_11f357dbb7ac0c 2,24,26-37,47
+  s_d9e29635a18db3::t_780f65c8f0c9bb 7,18-23,58-62,66-85,115-121,141
+  s_d9e29635a18db3::t_0b856cbf3332d4 9,15,63-65
+  s_d9e29635a18db3::t_34ee1b88331218 25,42-46,50-55
+  s_d9e29635a18db3::t_e31573b3f03ff3 6
+server/src/open-api.integration.test.ts
+  s_d9e29635a18db3::t_6f4d1817f01e49 131
+server/vitest.config.ts
+  s_d9e29635a18db3::t_1e49c78e1a9485 9
+app/Modules/TCGApp/Package.swift
+  s_d9e29635a18db3::t_ed5aa379ad846c 15
+server/src/auth/routes/verification.ts
+  s_d9e29635a18db3::t_11f357dbb7ac0c 23,66,72,78-81,103-106,109,120,128-131,133-136,138-143,160
+  s_d9e29635a18db3::t_8596697367a7d0 116,166,173-174
+  s_d9e29635a18db3::t_0b856cbf3332d4 11,21-22,26
+  s_d9e29635a18db3::t_4ff86d0e6ad568 13-19
+  s_d9e29635a18db3::t_be0b28c91fb982 29-30,40,95
+  s_d9e29635a18db3::t_ff25746f1be7f4 76
+  s_d9e29635a18db3::t_6994b468ace68b 1-10,12,20,24-25,27-28,31-35,37-39,41-65,67-71,73-75,77,82-94,96-102,107-108,110-115,117-119,121-127,132,137,144-159,161-165,167-172,175-186
+  s_d9e29635a18db3::t_f7d62438159e58 36
+app/TCG.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_d9e29635a18db3::t_0982b9e9d5304b 2,18-19
+infra/setup.md
+  s_d9e29635a18db3::t_34ee1b88331218 306,315,317-318
+  s_d9e29635a18db3::t_e31573b3f03ff3 303-305,307-314,316
+  s_d9e29635a18db3::t_344061d13153ff 301-302,319
+app/Modules/TCGDesignSystem/Package.resolved
+  s_d9e29635a18db3::t_120a0d777fc821 2,18-19
+server/src/constants/time.ts
+  s_d9e29635a18db3::t_0b856cbf3332d4 3
+app/Modules/TCGClient/Sources/TCGClient/TCGAuthRequestHooks.swift
+  s_d9e29635a18db3::t_898924e31065ef 27-28,31-35,46-55,57,93-96,98,107-108,111
+  s_d9e29635a18db3::t_44ca1643542e03 92
+  s_d9e29635a18db3::t_f7d62438159e58 97,99-106,109
+  s_d9e29635a18db3::t_0b856cbf3332d4 7,29-30,56,58-67,84-91,110,112-116,131-134,153,168-170,172-174,183-184
+app/Modules/TCGClient/Package.swift
+  s_d9e29635a18db3::t_ed5aa379ad846c 19
+app/Modules/TCGFeatures/Package.swift
+  s_d9e29635a18db3::t_ed5aa379ad846c 26
+server/src/auth/hooks.ts
+  s_d9e29635a18db3::t_11f357dbb7ac0c 60,77-79,176-177,216
+  s_d9e29635a18db3::t_ff25746f1be7f4 69-70,72-75
+  s_d9e29635a18db3::t_0b856cbf3332d4 14,20,28,71,97,170,249,255-257
+  s_d9e29635a18db3::t_b1703d0ab97cd7 58-59,180,214-215,217-224
+  s_d9e29635a18db3::t_780f65c8f0c9bb 8-9,50-52,61-68,80-81
+  s_d9e29635a18db3::t_4ff86d0e6ad568 18
+  s_d9e29635a18db3::t_34ee1b88331218 53-57,161
+  s_d9e29635a18db3::t_86e93bc28cac11 76
+  s_d9e29635a18db3::t_8d4a12c381dab2 253-254,258
+app/Modules/TCGClient/Tests/TCGClientTests/TCGAuthClientTests.swift
+  s_d9e29635a18db3::t_11f357dbb7ac0c 536-546
+  s_d9e29635a18db3::t_2fa8f5195f4ec3 485-535,547-575,1234-1243
+server/src/auth/client.ts
+  s_d9e29635a18db3::t_e31573b3f03ff3 6-7
+  s_d9e29635a18db3::t_780f65c8f0c9bb 12
+server/drizzle/20261207115905_require_email_verification/migration.sql
+  s_d9e29635a18db3::t_44d312238b3c01 1
+server/src/auth/constants.ts
+  s_d9e29635a18db3::t_4ff86d0e6ad568 11
+  s_d9e29635a18db3::t_780f65c8f0c9bb 10,12
+server/src/auth/module.ts
+  s_d9e29635a18db3::t_6994b468ace68b 16,70-71
+.env.example
+  s_d9e29635a18db3::t_e31573b3f03ff3 13
+  s_d9e29635a18db3::t_44d312238b3c01 15
+  s_d9e29635a18db3::t_34ee1b88331218 14
+server/src/db/tests/migrate.integration.test.ts
+  s_d9e29635a18db3::t_4ff86d0e6ad568 202-235,237-243
+  s_d9e29635a18db3::t_07c7871b857e40 201,236
+app/Modules/TCGFeatures/Package.resolved
+  s_d9e29635a18db3::t_bf800bdbae06ac 2,18-19
+server/src/db/schema/better-auth.ts
+  s_d9e29635a18db3::t_07c7871b857e40 9
+packages/http/src/status.ts
+  s_d9e29635a18db3::t_6994b468ace68b 6
+infra/ansible/templates/server.env.j2
+  s_d9e29635a18db3::t_34ee1b88331218 9-10
+  s_d9e29635a18db3::t_44d312238b3c01 11
+  s_d9e29635a18db3::t_e31573b3f03ff3 7-8
+infra/ansible/site.yml
+  s_d9e29635a18db3::t_44d312238b3c01 203,207
+  s_d9e29635a18db3::t_e31573b3f03ff3 202,204-206,208-210
+server/drizzle/20261207115905_require_email_verification/snapshot.json
+  s_d9e29635a18db3::t_07c7871b857e40 585
+  s_d9e29635a18db3::t_44d312238b3c01 1-4,6-7,9-13,15-19,21-25,27-584,586-3058,3060-3061,3063-3071,3073-3074,3076-3084,3086-3087,3089-3097,3099-3100,3102-3110,3112-3113,3115-3123,3125-3126,3128-3136,3138-3139,3141-3149,3151-3152,3154-3162,3164-3165,3167-3175,3177-3178,3180-3188,3190-3191,3193-3201,3203-3204,3206-3214,3216-3217,3219-3227,3229-3230,3232-3240,3242-3243,3245-3253,3255-3256,3258-3265,3267-3273,3275-3281,3283-3289,3291-3297,3299-3305,3307-3313,3315-3321,3323-3329,3331-3337,3339-3345,3347-3353,3355-3361,3363-3369,3371-3377,3379-3385,3387-3393,3395-3401,3403-3409,3411-3417,3419-3426,3428-3435,3437-3549
+  s_d9e29635a18db3::t_11f357dbb7ac0c 5,8,14,20,26,3059,3062,3072,3075,3085,3088,3098,3101,3111,3114,3124,3127,3137,3140,3150,3153,3163,3166,3176,3179,3189,3192,3202,3205,3215,3218,3228,3231,3241,3244,3254,3257,3266,3274,3282,3290,3298,3306,3314,3322,3330,3338,3346,3354,3362,3370,3378,3386,3394,3402,3410,3418,3427,3436,3550
+server/src/runtime/node/app.ts
+  s_d9e29635a18db3::t_6896ba894db1b3 114
+  s_d9e29635a18db3::t_d3a8572eaf331c 29
+  s_d9e29635a18db3::t_780f65c8f0c9bb 117
+  s_d9e29635a18db3::t_e31573b3f03ff3 11
+  s_d9e29635a18db3::t_911066aa48a11d 112-113,115
+  s_d9e29635a18db3::t_11f357dbb7ac0c 116
+server/src/config.ts
+  s_d9e29635a18db3::t_cba28d491a51a8 58,120-122
+app/Modules/TCGApp/Package.resolved
+  s_d9e29635a18db3::t_03a718195b8def 2,18-19
+server/src/auth/tests/sign-up.integration.test.ts
+  s_d9e29635a18db3::t_6f4d1817f01e49 6,12,23-29,80,82,85-86,90-112,114-118,120-121,123-127,139,142,147-157,166-167,169-171,174,176,179-180,182,184-185,189-191,193,388-407,409-418,420-421
+  s_d9e29635a18db3::t_def9fc3db84667 64
+  s_d9e29635a18db3::t_11f357dbb7ac0c 83,177,199,247,408,419
+  s_d9e29635a18db3::t_0b856cbf3332d4 113,119,122,158-160,212,218,229,234-235,249,253,266
+  s_d9e29635a18db3::t_a33f1bb641942b 33,36-37,65,70
+  s_6da778ac6670af::t_a9a2e045f803fa 161-162
+  s_6da778ac6670af::t_4cff390d24f5ed 163,239
+  s_d9e29635a18db3::t_fd556a29580223 20,31,60,79,146,164,173,195,240,258
+  s_d9e29635a18db3::t_c287783cf6b298 10,217
+  s_d9e29635a18db3::t_e31573b3f03ff3 22
+  s_d9e29635a18db3::t_ff25746f1be7f4 242
+  s_d9e29635a18db3::t_b9d74f2e65f50b 9,30,87,181,186-188,192,243,246,248,250-252,254-255,270
+  s_d9e29635a18db3::t_34ee1b88331218 13,32,34-35,38-41,44-46,48-51,53-58,61-63,66-69,71-77,81,84,175,178,196-198,200-204,206-211,214-216,219-225,227-228,230-233,236-238,241,259-265,267-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e756ca4ba8e43f271d6b0f579e98fec7ef26a7bd",
+  "prompts": {},
+  "sessions": {
+    "s_6da778ac6670af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f3909-43db-7a53-990b-fac591194c8f",
+        "model": "gpt-5.5"
+      },
+      "human_author": null
+    },
+    "s_d9e29635a18db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-7c9e-72e0-90b6-ecc8eefd03ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
