@@ -19,7 +19,7 @@ The CLI guides you through the release:
    setup files or the applied server inventory change.
 3. Run server checks, build the Linux images, and upload them to GHCR.
 4. Check the database. If migrations are pending, ask before applying them.
-5. Ask before restarting the app, then verify the live release, database and storage.
+5. Deploy the app, then verify the live release, database and storage.
 
 Wait for **Release checks passed.** A configured API hostname automatically selects
 public HTTPS; otherwise the server stays private.
@@ -31,7 +31,7 @@ Yes and No do before asking: Yes reruns server setup with values you already sav
 It updates deployment scripts, reapplies the saved domain, database/storage
 settings, deployment SSH access and registry login, and checks Docker and Tailscale.
 You do not need to enter new credentials. No stops that release attempt and leaves
-your deployed app running. App deployment and database migrations have separate approvals.
+your deployed app running. Pending database migrations require separate approval.
 
 Ordinary app releases skip Terraform. To check for infrastructure drift
 independently of a release, run `just infra-plan`.
@@ -47,8 +47,8 @@ docker login ghcr.io --username "$(gh api user --jq .login)"
 
 `just rotate-keys` guides you through renewing expired credentials. Changed host
 credentials need host configuration again; the release CLI offers that step
-independently of Terraform planning. Applying server settings requires deployment
-approval and recreates the container even when its image is unchanged.
+independently of Terraform planning. Approving server setup recreates the
+container even when its image is unchanged.
 
 For live card prices and images, run `just rotate-keys` and select **Scrydex API key
 and team ID**. This saves `SCRYDEX_CLIENT=real`, `SCRYDEX_API_KEY`, and
@@ -68,8 +68,8 @@ step after host setup.
 
 ## If a release fails
 
-Fix the reported problem and run `just release-server` again. The CLI offers to
-resume an unfinished release, verifies saved images and checks the actual server
+Fix the reported problem and run `just release-server` again. The CLI resumes
+an unfinished release, verifies saved images and checks the actual server
 and database again. It never treats a database connection error as permission to
 run migrations. Failed infrastructure applies always require a fresh plan.
 
@@ -93,9 +93,9 @@ all commits, including app-only and merge commits, with short hashes and subject
 newest first. No terminal or Docker is required; Git, Tailscale and configured
 release SSH settings are required. No images are built or deployed.
 
-The guided release shows the same list before building and before migration or
-deployment approval, refreshing it if the host changes during approval. Resuming
-uses the pinned release revision, even if main has advanced.
+The guided release shows the same list before building and before migration
+approval, refreshing it if the host changes during approval. Resuming uses the
+pinned release revision, even if main has advanced.
 
 Identical revisions show **No unreleased commits.** A first release lists the
 selected revision's complete history. Older or divergent targets show an explicit
@@ -127,8 +127,8 @@ just release-server --non-interactive origin/main private false
 
 ## Release from Mintomo Devportal
 
-The private Mintomo Devportal web app can review pending commits and approve
-application releases from Tailscale-connected iPhone, iPad and Mac devices. A
+The private Mintomo Devportal web app can review pending commits and start
+server releases from Tailscale-connected iPhone, iPad and Mac devices. A
 private Hono service runs the existing release pipeline on the Mac mini. It uses
 an explicit Tailscale user allowlist and keeps credentials on that host.
 

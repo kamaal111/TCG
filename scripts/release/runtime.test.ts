@@ -1,4 +1,5 @@
 import childProcess from 'node:child_process';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -205,8 +206,8 @@ if (tool === 'ssh') {
 
       return revision;
     },
-    run: (revision: string, mode: RuntimeOptions['mode']) => {
-      return releaseFromTerminal({ root, configDirectory, revision, prompts, mode });
+    run: (revision: string, mode: RuntimeOptions['mode'], stage?: RuntimeOptions['stage']) => {
+      return releaseFromTerminal({ root, configDirectory, revision, prompts, mode, stage });
     },
     commands: readLog,
     published: async () => {
@@ -277,7 +278,8 @@ test('a failed deployment resumes the pinned release even when main has advanced
   f.git(['push', 'origin', 'main'], f.root);
   vi.stubEnv('TCG_TEST_FAIL_DEPLOY', '');
   await f.run('origin/main', 'terminal');
-  expect(f.confirm).toHaveBeenCalledWith(`Resume the unfinished release ${f.sha.slice(0, 12)}?`, true);
+  expect(f.confirm).not.toHaveBeenCalled();
+  expect(f.note).toHaveBeenCalledWith(`Resuming unfinished release ${f.sha.slice(0, 12)}.`);
   expect(f.note).not.toHaveBeenCalledWith(expect.stringContaining('Later fixture commit'));
   expect(f.note).toHaveBeenCalledWith(expect.stringContaining('Initial release fixture'));
   expect(await f.published()).toHaveLength(2);
@@ -355,11 +357,7 @@ test('documentation-only changes skip Terraform without asking on an established
   f.confirm.mockClear();
   await f.run('origin/main', 'terminal');
 
-  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
-    'Deploy this release?',
-    false,
-    expect.objectContaining({ kind: 'deploy' }),
-  );
+  expect(f.confirm).not.toHaveBeenCalled();
   expect((await f.commands()).some(command => command.tool === 'terraform')).toBe(false);
   expect(await f.deployed()).toHaveLength(2);
 }, 15_000);
@@ -402,8 +400,7 @@ for (const step of ['init', 'plan']) {
 
     await f.run('origin/main', 'terminal');
 
-    expect(f.confirm).toHaveBeenCalledWith('Continue releasing without an infrastructure plan?', false);
-    expect(f.confirm).toHaveBeenCalledWith('Deploy this release?', false, expect.objectContaining({ kind: 'deploy' }));
+    expect(f.confirm).toHaveBeenCalledExactlyOnceWith('Continue releasing without an infrastructure plan?', false);
     expect((await f.commands()).some(command => command.tool === 'terraform' && command.args.includes('apply'))).toBe(
       false,
     );
@@ -449,16 +446,16 @@ test('changed saved Terraform variables trigger a plan for the same application 
   expect(await f.deployed()).toHaveLength(1);
 }, 15_000);
 
-test('editing local settings during deployment approval stops the mutation', async t => {
+test('editing local settings before automatic deployment stops the mutation', async t => {
   const f = await fixture(t);
-  f.confirm.mockImplementation(async message => {
-    if (message.startsWith('Deploy this release?')) {
-      await fs.appendFile(f.releaseFile, 'CHANGED_DURING_APPROVAL=yes\n');
-    }
 
-    return true;
-  });
-  await expect(f.run('origin/main', 'terminal')).rejects.toThrow('Local settings changed');
+  const stage: RuntimeOptions['stage'] = current => {
+    if (current === 'deploy') {
+      fsSync.appendFileSync(f.releaseFile, 'CHANGED_BEFORE_DEPLOY=yes\n');
+    }
+  };
+
+  await expect(f.run('origin/main', 'terminal', stage)).rejects.toThrow('Local settings changed');
   expect(await f.deployed()).toHaveLength(0);
 }, 15_000);
 
@@ -482,11 +479,7 @@ test('a no-op Terraform plan asks only to deploy and is remembered for the next 
   vi.stubEnv('TCG_TEST_NO_PLAN_CHANGES', '1');
   await f.run('origin/main', 'terminal');
 
-  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
-    'Deploy this release?',
-    false,
-    expect.objectContaining({ kind: 'deploy' }),
-  );
+  expect(f.confirm).not.toHaveBeenCalled();
 
   await f.run('origin/main', 'terminal');
 
@@ -524,11 +517,7 @@ test('application-only release skips infrastructure prompts and uses the shared 
   await f.run(revision, 'application');
   expect(await f.deployed()).toHaveLength(1);
   expect((await f.commands()).some(command => ['terraform', 'ansible-playbook'].includes(command.tool))).toBe(false);
-  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
-    'Deploy this release?',
-    false,
-    expect.objectContaining({ kind: 'deploy' }),
-  );
+  expect(f.confirm).not.toHaveBeenCalled();
 }, 15_000);
 
 test('application-only release blocks older host tools before building or configuring', async t => {

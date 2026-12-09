@@ -332,7 +332,7 @@ export class ReleaseSessions {
 
         const kind = context?.kind;
 
-        if (kind !== 'migrations' && kind !== 'deploy' && kind !== 'provision' && kind !== 'upload') {
+        if (kind !== 'migrations' && kind !== 'provision' && kind !== 'upload') {
           return unsupported();
         }
 

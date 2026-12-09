@@ -162,16 +162,15 @@ export async function runReleaseRuntime({
   await gitFetch(command, {});
   const operations = ShaSchema.parse(await gitRevision(command, 'origin/main'));
 
-  const resume =
-    mode === 'terminal' &&
-    revision === 'origin/main' &&
-    previous.success &&
-    !previous.data.complete &&
-    (await prompts.confirm(`Resume the unfinished release ${previous.data.sha.slice(0, 12)}?`, true));
-
-  const selected = resume && previous.success ? previous.data.sha : revision;
+  const resume = mode === 'terminal' && revision === 'origin/main' && previous.success && !previous.data.complete;
+  const selected = resume ? previous.data.sha : revision;
 
   const sha = await selectRelease(command, selected, operations);
+
+  if (resume) {
+    prompts.note(`Resuming unfinished release ${sha.slice(0, 12)}.`);
+  }
+
   prompts.note(
     `Application: ${sha.slice(0, 12)}\nRelease tools: ${operations.slice(0, 12)}\nTarget: ${settings.TCG_DEPLOY_HOST}`,
   );
@@ -512,11 +511,11 @@ export async function runReleaseRuntime({
         prompts.note('Applying the approved database migrations.', '4. Migrations');
         await remote(`migrate-checked ${image} ${reviewed}`);
       },
-      deploy: async (images, reviewed) => {
+      deploy: async (images, current) => {
         prompts.note('Deploying and checking application health.', '5. Deploy');
 
         await remote(
-          `release-checked ${images.runtime} ${images.migration} ${reviewed.hostname ? 'public' : 'private'} false ${reviewed.fingerprint}`,
+          `release-checked ${images.runtime} ${images.migration} ${current.hostname ? 'public' : 'private'} false ${current.fingerprint}`,
         );
       },
       check: async () => {

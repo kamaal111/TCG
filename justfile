@@ -228,7 +228,7 @@ deployment-check:
 unreleased-server-commits *args:
     node scripts/unreleased-server-commits.ts "$@"
 
-# Guide a merged server release through infrastructure, migration, and deployment approvals
+# Release a merged server revision with infrastructure and migration approvals
 [positional-arguments]
 release-server *args:
     node scripts/release-cli.ts "$@"

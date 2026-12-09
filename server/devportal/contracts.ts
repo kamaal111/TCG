@@ -20,6 +20,7 @@ export const DecisionSchema = z
 
 const ApprovalSchema = z.object({
   id: z.uuid(),
+  // Older on-disk release sessions can contain deployment approvals.
   kind: z.enum(['migrations', 'deploy', 'provision', 'upload']),
   appReview: z
     .object({

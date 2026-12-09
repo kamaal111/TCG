@@ -63,17 +63,31 @@ test('an ordinary release skips cloud credentials, infers public mode from the h
   expect(options.infrastructure).not.toHaveBeenCalled();
   expect(options.configure).not.toHaveBeenCalled();
   expect(options.migrate).not.toHaveBeenCalled();
+  expect(options.prompts.confirm).not.toHaveBeenCalled();
   expect(options.deploy).toHaveBeenCalledWith(images, installed);
   expect(options.check).toHaveBeenCalledOnce();
   expect(options.complete).toHaveBeenCalledOnce();
 });
 
-test('declining final deployment leaves the host unchanged', async () => {
+test('a host that becomes busy before deployment stops the automatic release', async () => {
   const options = fixture();
-  options.prompts.confirm.mockResolvedValue(false);
-  await expect(runRelease(options)).rejects.toThrow('Stopped before');
+  options.host.mockResolvedValueOnce(installed).mockResolvedValue({ ...installed, busy: true });
+
+  await expect(runRelease(options)).rejects.toThrow('Another host');
+
   expect(options.deploy).not.toHaveBeenCalled();
-  expect(options.migrate).not.toHaveBeenCalled();
+  expect(options.prompts.confirm).not.toHaveBeenCalled();
+});
+
+test('a change to the host during build stops automatic deployment', async () => {
+  const options = fixture();
+  const changed = { ...installed, fingerprint: 'b'.repeat(64) };
+  options.host.mockResolvedValueOnce(installed).mockResolvedValue(changed);
+
+  await expect(runRelease(options)).rejects.toThrow('The host changed during the release');
+
+  expect(options.deploy).not.toHaveBeenCalled();
+  expect(options.prompts.confirm).not.toHaveBeenCalled();
 });
 
 test('applies pending migrations only after approval, then checks readiness again', async () => {
@@ -89,7 +103,7 @@ test('applies pending migrations only after approval, then checks readiness agai
     false,
     expect.objectContaining({ kind: 'migrations' }),
   );
-  expect(options.commits).toHaveBeenCalledTimes(3);
+  expect(options.commits).toHaveBeenCalledTimes(2);
   expect(options.deploy).toHaveBeenCalledOnce();
 });
 
@@ -139,17 +153,17 @@ test('applying server settings redeploys the installed image to load new environ
   expect(options.infrastructure).not.toHaveBeenCalled();
 });
 
-test('requires fresh approval when the remote target changes during the prompt', async () => {
+test('requires fresh migration approval when the remote target changes during the prompt', async () => {
   const options = fixture();
   const changed = { ...installed, revision: 'e'.repeat(40), fingerprint: 'b'.repeat(64) };
   options.commits.mockImplementation(async current => `Commits since ${current.revision ?? 'first release'}`);
-  options.host
-    .mockResolvedValueOnce(installed)
-    .mockResolvedValueOnce(installed)
-    .mockResolvedValueOnce(installed)
-    .mockResolvedValue(changed);
+  options.host.mockResolvedValueOnce(installed).mockResolvedValueOnce(installed).mockResolvedValue(changed);
+  options.migrations
+    .mockResolvedValueOnce({ status: 'pending', pending: 1 })
+    .mockResolvedValueOnce({ status: 'pending', pending: 1 });
   await runRelease(options);
   expect(options.prompts.confirm).toHaveBeenCalledTimes(2);
+  expect(options.migrate).toHaveBeenCalledWith(images.migration, changed.fingerprint);
   expect(options.deploy).toHaveBeenCalledWith(images, changed);
   expect(options.commits).toHaveBeenLastCalledWith(changed);
   expect(options.prompts.note).toHaveBeenCalledWith(`Commits since ${changed.revision}`);
@@ -179,30 +193,26 @@ test('failed image verification stops before migrations or deployment', async ()
   expect(options.deploy).not.toHaveBeenCalled();
 });
 
-test('resuming an unhealthy installed image offers an approved redeployment before verifying again', async () => {
+test('resuming an unhealthy installed image redeploys before verifying again', async () => {
   const options = fixture();
   options.host.mockResolvedValue({ ...installed, runtime: images.runtime, revision: sha });
   options.check.mockRejectedValueOnce(new InfraFailure('HTTPS unavailable', 1));
   await runRelease(options);
   expect(options.deploy).toHaveBeenCalledOnce();
   expect(options.check).toHaveBeenCalledTimes(2);
-  expect(options.prompts.confirm).toHaveBeenCalledWith(
-    'Deploy this release?',
-    false,
-    expect.objectContaining({ kind: 'deploy' }),
-  );
+  expect(options.prompts.confirm).not.toHaveBeenCalled();
 });
 
-test('commit previews precede infrastructure review and deployment approval', async () => {
+test('the commit preview precedes infrastructure review and automatic deployment', async () => {
   const options = fixture();
   options.reviewInfrastructure = true;
   await runRelease(options);
-  expect(options.commits).toHaveBeenCalledTimes(2);
+  expect(options.commits).toHaveBeenCalledOnce();
   expect(options.commits.mock.invocationCallOrder[0]).toBeLessThan(
     z.number().parse(options.infrastructure.mock.invocationCallOrder[0]),
   );
-  expect(options.commits.mock.invocationCallOrder[1]).toBeLessThan(
-    z.number().parse(options.prompts.confirm.mock.invocationCallOrder[0]),
+  expect(options.infrastructure.mock.invocationCallOrder[0]).toBeLessThan(
+    z.number().parse(options.deploy.mock.invocationCallOrder[0]),
   );
 });
 
