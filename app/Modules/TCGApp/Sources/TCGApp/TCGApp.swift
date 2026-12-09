@@ -52,7 +52,8 @@ public struct TCGScene: Scene {
             client: client.auth,
             configuration: KamaalAuthConfiguration(
                 appName: String(localized: "Mintomo", bundle: .module),
-                storageNamespace: TCGClient.authenticationStorageNamespace
+                storageNamespace: TCGClient.authenticationStorageNamespace,
+                allowsResendingVerificationEmail: true
             )
         )
         _auth = State(initialValue: auth)

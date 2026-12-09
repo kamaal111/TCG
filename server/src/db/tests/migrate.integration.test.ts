@@ -198,6 +198,49 @@ test('recognizes legacy migration records without names using exact hashes and t
   ]);
 });
 
+test('preserves existing users, existing sessions, and inserts from older servers', async t => {
+  const { folder } = await repositoryMigrationFixture(t);
+  const catalog = await readMigrationCatalog(folder);
+  const verification = catalog.active.find(migration => migration.name.endsWith('_require_email_verification'));
+
+  if (verification == null) {
+    throw new Error('Email verification migration is missing');
+  }
+
+  await Promise.all(
+    catalog.active
+      .filter(migration => migration.timestamp >= verification.timestamp)
+      .map(migration => fs.rm(path.join(folder, migration.name), { recursive: true })),
+  );
+
+  const database = await createTestDatabase(folder);
+  t.onTestFinished(database.cleanup);
+  await database.db.$client.query(`
+    INSERT INTO "user" (id, name, email) VALUES ('old-user', 'Old User', 'old@example.com');
+    INSERT INTO session (id, token, user_id, updated_at, expires_at)
+      VALUES ('old-session', 'old-session-token', 'old-user', now(), now() + interval '1 day');
+  `);
+
+  await migrateDatabase({ folder: './drizzle', connectionString: database.connectionString });
+  await database.db.$client.query('INSERT INTO "user" (id, name, email) VALUES ($1, $2, $3)', [
+    'new-user',
+    'New User',
+    'new@example.com',
+  ]);
+
+  const users = await database.db.$client.query(
+    'SELECT id, email_verified, email_verification_required FROM "user" ORDER BY id',
+  );
+
+  expect(users.rows).toEqual([
+    { id: 'new-user', email_verified: false, email_verification_required: false },
+    { id: 'old-user', email_verified: false, email_verification_required: false },
+  ]);
+  expect((await database.db.$client.query('SELECT id, token, user_id FROM session')).rows).toEqual([
+    { id: 'old-session', token: 'old-session-token', user_id: 'old-user' },
+  ]);
+});
+
 test('preserves real users, cards, collections, binder slots, quantities and purchases without rebuilding tables', async t => {
   const { folder } = await repositoryMigrationFixture(t);
   const original = await readMigrationCatalog(folder);

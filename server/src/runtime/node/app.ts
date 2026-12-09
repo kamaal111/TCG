@@ -8,6 +8,7 @@ import { showRoutes } from 'hono/dev';
 import { initializeNodeLogging } from './logging.ts';
 import { CardImageWarmer } from './warmer.ts';
 import { createApp } from '../../app.ts';
+import type { VerificationMailer } from '../../auth/client.ts';
 import { CardImageMaterializer } from '../../card-images/materializer.ts';
 import { HttpCardImageOriginClient } from '../../card-images/origin-client.ts';
 import { createPricingClient } from '../../card-pricing/scrydex/factory.ts';
@@ -25,6 +26,7 @@ import { createConfiguredObjectStorage } from '../../storage/config.ts';
 type AppOverrides = Partial<Omit<InjectedContext, 'persistence' | 'auth' | 'cardImageWarmer'>> & {
   db?: Database;
   cardImageWarmer?: CardImageWarmer;
+  verificationMailer?: VerificationMailer | null;
 };
 
 interface Lifecycle {
@@ -107,7 +109,12 @@ export function createNodeApplication(overrides: AppOverrides) {
       connectionTimeoutMs: config.DATABASE_CONNECTION_TIMEOUT_MS,
     });
 
-  const auth = createAuth(db, config, env.BETTER_AUTH_SECRET);
+  const verificationOriginSupported =
+    env.NODE_ENV !== 'production' || new URL(config.BETTER_AUTH_URL).protocol === 'https:';
+
+  const verificationMailer = verificationOriginSupported ? (overrides.verificationMailer ?? undefined) : undefined;
+
+  const auth = createAuth(db, config, env.BETTER_AUTH_SECRET, verificationMailer);
   const persistence = createPostgresPersistence(db, config.PRICING_LOCK_TIMEOUT_MS, config);
   const forexClient = overrides.forexClient ?? new EcbForexClient({});
   const pricingClient = overrides.pricingClient ?? createPricingClient(config);

@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
@@ -23,6 +24,15 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
     let tokenClient: Client
 
     func signUp(_ payload: SignUpPayload) async -> AuthRequestOutcome<AuthCredentialHeaders> {
+        switch await signUpOutcome(payload) {
+        case .success(.authenticated(let headers)): .success(headers)
+        case .success(.verificationRequired):
+            .failure(AuthRequestFailure(status: HTTPResponse.Status.forbidden.code, code: "EMAIL_NOT_VERIFIED"))
+        case .failure(let failure): .failure(failure)
+        }
+    }
+
+    func signUpOutcome(_ payload: SignUpPayload) async -> AuthRequestOutcome<SignUpRequestSuccess> {
         let response: Operations.PostAppApiAuthSignUpEmail.Output
         do {
             response = try await client.postAppApiAuthSignUpEmail(
@@ -33,11 +43,28 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
         }
 
         switch response {
-        case .created(let created): return AuthTokenHeadersMapper.credentials(from: created.headers)
-        case .badRequest(let badRequest): return .failure(failure(status: 400, body: try? badRequest.body.json))
-        case .conflict(let conflict): return .failure(failure(status: 409, body: try? conflict.body.json))
-        case .unauthorized(let unauthorized): return .failure(failure(status: 401, body: try? unauthorized.body.json))
-        case .internalServerError: return .failure(AuthRequestFailure(status: 500))
+        case .created(let created):
+            switch AuthTokenHeadersMapper.credentials(from: created.headers) {
+            case .success(let headers): return .success(.authenticated(headers))
+            case .failure(let failure): return .failure(failure)
+            }
+        case .accepted(let accepted):
+            do {
+                _ = try accepted.body.json
+                return .success(.verificationRequired)
+            } catch {
+                return .failure(AuthRequestFailure(status: HTTPResponse.Status.serviceUnavailable.code, cause: error))
+            }
+        case .badRequest(let badRequest): return .failure(failure(status: .badRequest, body: try? badRequest.body.json))
+        case .conflict(let conflict): return .failure(failure(status: .conflict, body: try? conflict.body.json))
+        case .unauthorized(let unauthorized):
+            return .failure(failure(status: .unauthorized, body: try? unauthorized.body.json))
+        case .tooManyRequests(let response):
+            return .failure(failure(status: .tooManyRequests, body: try? response.body.json))
+        case .serviceUnavailable(let response):
+            return .failure(failure(status: .serviceUnavailable, body: try? response.body.json))
+        case .internalServerError:
+            return .failure(AuthRequestFailure(status: HTTPResponse.Status.internalServerError.code))
         case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
         }
     }
@@ -54,9 +81,39 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
 
         switch response {
         case .ok(let ok): return AuthTokenHeadersMapper.credentials(from: ok.headers)
-        case .badRequest(let badRequest): return .failure(failure(status: 400, body: try? badRequest.body.json))
-        case .unauthorized(let unauthorized): return .failure(failure(status: 401, body: try? unauthorized.body.json))
-        case .internalServerError: return .failure(AuthRequestFailure(status: 500))
+        case .badRequest(let badRequest): return .failure(failure(status: .badRequest, body: try? badRequest.body.json))
+        case .unauthorized(let unauthorized):
+            return .failure(failure(status: .unauthorized, body: try? unauthorized.body.json))
+        case .forbidden(let forbidden): return .failure(failure(status: .forbidden, body: try? forbidden.body.json))
+        case .tooManyRequests(let response):
+            return .failure(failure(status: .tooManyRequests, body: try? response.body.json))
+        case .internalServerError:
+            return .failure(AuthRequestFailure(status: HTTPResponse.Status.internalServerError.code))
+        case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
+        }
+    }
+
+    func resendVerificationEmail(_ email: String) async -> AuthRequestOutcome<Void> {
+        let response: Operations.PostAppApiAuthSendVerificationEmail.Output
+        do {
+            response = try await client.postAppApiAuthSendVerificationEmail(body: .json(.init(email: email)))
+        } catch {
+            return .failure(unreachable(operation: "Verification email request", error: error))
+        }
+
+        switch response {
+        case .accepted(let accepted):
+            do {
+                _ = try accepted.body.json
+                return .success(())
+            } catch {
+                return .failure(AuthRequestFailure(status: HTTPResponse.Status.serviceUnavailable.code, cause: error))
+            }
+        case .badRequest(let response): return .failure(failure(status: .badRequest, body: try? response.body.json))
+        case .tooManyRequests(let response):
+            return .failure(failure(status: .tooManyRequests, body: try? response.body.json))
+        case .serviceUnavailable(let response):
+            return .failure(failure(status: .serviceUnavailable, body: try? response.body.json))
         case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
         }
     }
@@ -71,8 +128,10 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
 
         switch response {
         case .ok: return .success(())
-        case .unauthorized(let unauthorized): return .failure(failure(status: 401, body: try? unauthorized.body.json))
-        case .internalServerError: return .failure(AuthRequestFailure(status: 500))
+        case .unauthorized(let unauthorized):
+            return .failure(failure(status: .unauthorized, body: try? unauthorized.body.json))
+        case .internalServerError:
+            return .failure(AuthRequestFailure(status: HTTPResponse.Status.internalServerError.code))
         case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
         }
     }
@@ -91,7 +150,7 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
             do {
                 payload = try ok.body.json.value1
             } catch {
-                return .failure(AuthRequestFailure(status: 503, cause: error))
+                return .failure(AuthRequestFailure(status: HTTPResponse.Status.serviceUnavailable.code, cause: error))
             }
 
             return .success(
@@ -106,10 +165,13 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
             )
         case .unauthorized(let unauthorized):
             NotificationCenter.default.post(name: TCGClient.sessionRejected, object: nil)
-            return .failure(failure(status: 401, body: try? unauthorized.body.json))
-        case .internalServerError: return .failure(AuthRequestFailure(status: 500))
+            return .failure(failure(status: .unauthorized, body: try? unauthorized.body.json))
+        case .internalServerError:
+            return .failure(AuthRequestFailure(status: HTTPResponse.Status.internalServerError.code))
         case .undocumented(let statusCode, _):
-            if statusCode == 404 { NotificationCenter.default.post(name: TCGClient.sessionRejected, object: nil) }
+            if statusCode == HTTPResponse.Status.notFound.code {
+                NotificationCenter.default.post(name: TCGClient.sessionRejected, object: nil)
+            }
             return .failure(AuthRequestFailure(status: statusCode))
         }
     }
@@ -118,8 +180,8 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
         await AuthTokenIssuer.issue(using: tokenClient)
     }
 
-    private func failure(status: Int, body: (some Encodable)?) -> AuthRequestFailure {
-        AuthErrorBody.failure(status: status, body: body.flatMap { try? JSONEncoder().encode($0) })
+    private func failure(status: HTTPResponse.Status, body: (some Encodable)?) -> AuthRequestFailure {
+        AuthErrorBody.failure(status: status.code, body: body.flatMap { try? JSONEncoder().encode($0) })
     }
 
     private func unreachable(operation: String, error: any Error) -> AuthRequestFailure {

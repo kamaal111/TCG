@@ -1,5 +1,5 @@
 {
-  "originHash" : "bf2d8b2a0e1779d5d8e8649a46e06893bb835d12b4abc815564743b9b6aa7392",
+  "originHash" : "2e3560663fd048c9f99eddabb4f309487f18570767023450851371dbaec14e5b",
   "pins" : [
     {
       "identity" : "confettiswiftui",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Kamaalio/kamaal-auth",
       "state" : {
-        "revision" : "f83cc720cc3b4c70affee78bd63219c91faf1ce1",
-        "version" : "0.2.0"
+        "revision" : "4788222fd50a223ee89e7f509b0aa44dc1002f7d",
+        "version" : "0.3.0"
       }
     },
     {
