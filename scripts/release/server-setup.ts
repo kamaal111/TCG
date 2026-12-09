@@ -40,7 +40,7 @@ export async function inspectServerSetup(
   operations: string,
 ) {
   if (!host?.operationsRevision) {
-    return { setupChanged: true, infrastructureSuggested: true };
+    return { setupChanged: true };
   }
 
   const known = await gitCommitExists(command, host.operationsRevision).then(
@@ -49,21 +49,51 @@ export async function inspectServerSetup(
   );
 
   if (!known) {
-    return { setupChanged: true, infrastructureSuggested: true };
+    return { setupChanged: true };
   }
 
   const changedFiles = await gitChangedFiles(command, {
     from: host.operationsRevision,
     to: operations,
-    paths: ['infra', 'deploy', 'scripts/infrastructure.sh'],
+    paths: ['infra/ansible', 'deploy', 'scripts/infrastructure.sh'],
   });
 
+  const operationalChanges = changedFiles.split('\n').filter(file => file !== '' && !file.endsWith('.md'));
+
   return {
-    setupChanged: changedFiles
-      .split('\n')
-      .some(
-        file => file.startsWith('infra/ansible/') || file.startsWith('deploy/') || file === 'scripts/infrastructure.sh',
-      ),
-    infrastructureSuggested: Boolean(changedFiles),
+    setupChanged: operationalChanges.length > 0,
   };
+}
+
+export async function terraformConfigurationChanged(
+  command: (program: string, args: string[]) => Promise<string>,
+  reviewedRevision: string | null,
+  operations: string,
+): Promise<boolean> {
+  if (reviewedRevision == null) {
+    return true;
+  }
+
+  if (reviewedRevision === operations) {
+    return false;
+  }
+
+  const known = await gitCommitExists(command, reviewedRevision).then(
+    () => true,
+    () => false,
+  );
+
+  if (!known) {
+    return true;
+  }
+
+  const changedFiles = await gitChangedFiles(command, {
+    from: reviewedRevision,
+    to: operations,
+    paths: ['infra/environments/production', 'infra/modules'],
+  });
+
+  return changedFiles.split('\n').some(file => {
+    return file.endsWith('.tf') || file.endsWith('.tf.json') || file.endsWith('/.terraform.lock.hcl');
+  });
 }

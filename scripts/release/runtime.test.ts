@@ -116,6 +116,7 @@ if (tool === 'docker' && args[0] === 'image') console.log(JSON.stringify([{Confi
 if (tool === 'terraform') {
  const action=args[1];
  const dir=args[0].slice('-chdir='.length);
+ if (action===process.env.TCG_TEST_FAIL_REVIEW_STEP) process.exit(1);
  if (action==='plan') {fs.mkdirSync(path.join(dir,'.terraform'),{recursive:true});fs.writeFileSync(path.join(dir,'.terraform/review.tfplan'),'reviewed fixture plan');}
  if (action==='show') console.log(JSON.stringify(process.env.TCG_TEST_NO_PLAN_CHANGES ? {} : process.env.TCG_TEST_RESOURCE_ONLY ? {resource_changes:[{address:'module.tcg.firewall',type:'digitalocean_firewall',change:{actions:['update']}}]} : {output_changes:{inventory:{actions:['update']}}}));
  if (action==='apply' && process.env.TCG_TEST_FAIL_APPLY) process.exit(1);
@@ -161,9 +162,7 @@ if (tool === 'ssh') {
     vi.stubEnv(key, value);
   }
 
-  const confirm = vi
-    .fn<Prompts['confirm']>()
-    .mockImplementation(async message => message !== 'Review an infrastructure plan?');
+  const confirm = vi.fn<Prompts['confirm']>().mockResolvedValue(true);
 
   const note = vi.fn<Prompts['note']>();
 
@@ -195,6 +194,17 @@ if (tool === 'ssh') {
     note,
     git,
     releaseFile,
+    changeTerraform: async () => {
+      const inputs = 'infra/environments/production/main.tf';
+      await fs.appendFile(path.join(root, inputs), '\n# Modified Terraform fixture\n');
+      git(['add', inputs], root);
+      git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'Update Terraform fixture'], root);
+      git(['push', 'origin', 'main'], root);
+      const revision = git(['rev-parse', 'HEAD'], root);
+      vi.stubEnv('TCG_TEST_SHA', revision);
+
+      return revision;
+    },
     run: (revision: string, mode: RuntimeOptions['mode']) => {
       return releaseFromTerminal({ root, configDirectory, revision, prompts, mode });
     },
@@ -321,12 +331,8 @@ test('a source-label mismatch on resume prevents another deployment', async t =>
 
 test('older application releases still configure the host from the newly fetched main revision', async t => {
   const f = await fixture(t);
-  await fs.writeFile(path.join(f.root, 'operations-change'), 'new management revision');
-  f.git(['add', 'operations-change'], f.root);
-  f.git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'Update release tooling fixture'], f.root);
-  f.git(['push', 'origin', 'main'], f.root);
-  const operations = f.git(['rev-parse', 'HEAD'], f.root);
-  f.confirm.mockResolvedValue(true);
+  const operations = await f.changeTerraform();
+  vi.stubEnv('TCG_TEST_SHA', f.sha);
   await f.run(f.sha, 'terminal');
   expect(await f.state()).toMatchObject({ revision: f.sha, operationsRevision: operations });
   expect(await f.published()).toHaveLength(2);
@@ -335,8 +341,32 @@ test('older application releases still configure the host from the newly fetched
   ]);
 }, 15_000);
 
+test('documentation-only changes skip Terraform without asking on an established host', async t => {
+  const f = await fixture(t);
+  const guide = 'infra/release.md';
+
+  await f.run('origin/main', 'terminal');
+  await fs.writeFile(path.join(f.root, guide), '# Updated release guide');
+  f.git(['add', guide], f.root);
+  f.git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'Update release documentation'], f.root);
+  f.git(['push', 'origin', 'main'], f.root);
+  vi.stubEnv('TCG_TEST_SHA', f.git(['rev-parse', 'HEAD'], f.root));
+
+  f.confirm.mockClear();
+  await f.run('origin/main', 'terminal');
+
+  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
+    'Deploy this release?',
+    false,
+    expect.objectContaining({ kind: 'deploy' }),
+  );
+  expect((await f.commands()).some(command => command.tool === 'terraform')).toBe(false);
+  expect(await f.deployed()).toHaveLength(2);
+}, 15_000);
+
 test('output-only infrastructure changes require an explicit apply approval', async t => {
   const f = await fixture(t);
+  await f.changeTerraform();
   f.confirm.mockImplementation(async message => {
     return (
       !message.startsWith('Apply this infrastructure') &&
@@ -353,7 +383,7 @@ test('output-only infrastructure changes require an explicit apply approval', as
 
 test('retrying a failed infrastructure apply always creates a new plan', async t => {
   const f = await fixture(t);
-  f.confirm.mockResolvedValue(true);
+  await f.changeTerraform();
   vi.stubEnv('TCG_TEST_FAIL_APPLY', '1');
   await expect(f.run('origin/main', 'terminal')).rejects.toThrow('This step failed');
   vi.stubEnv('TCG_TEST_FAIL_APPLY', '');
@@ -364,12 +394,58 @@ test('retrying a failed infrastructure apply always creates a new plan', async t
   expect(await f.deployed()).toHaveLength(1);
 }, 15_000);
 
+for (const step of ['init', 'plan']) {
+  test(`a failed Terraform ${step} can be skipped before normal release approval`, async t => {
+    const f = await fixture(t);
+    await f.changeTerraform();
+    vi.stubEnv('TCG_TEST_FAIL_REVIEW_STEP', step);
+
+    await f.run('origin/main', 'terminal');
+
+    expect(f.confirm).toHaveBeenCalledWith('Continue releasing without an infrastructure plan?', false);
+    expect(f.confirm).toHaveBeenCalledWith('Deploy this release?', false, expect.objectContaining({ kind: 'deploy' }));
+    expect((await f.commands()).some(command => command.tool === 'terraform' && command.args.includes('apply'))).toBe(
+      false,
+    );
+    expect(await f.deployed()).toHaveLength(1);
+  }, 15_000);
+}
+
+test('declining to skip a failed Terraform review stops before publishing or deploying', async t => {
+  const f = await fixture(t);
+  await f.changeTerraform();
+  f.confirm.mockImplementation(async message => message !== 'Continue releasing without an infrastructure plan?');
+  vi.stubEnv('TCG_TEST_FAIL_REVIEW_STEP', 'init');
+
+  await expect(f.run('origin/main', 'terminal')).rejects.toThrow('This step failed');
+
+  expect(await f.published()).toHaveLength(0);
+  expect(await f.deployed()).toHaveLength(0);
+}, 15_000);
+
 test('the first guided release upgrades older host tools only after approval', async t => {
   const f = await fixture(t);
   vi.stubEnv('TCG_TEST_OLD_HOST', '1');
+  f.confirm.mockImplementation(async message => message !== 'Apply this infrastructure plan?');
   await f.run('origin/main', 'terminal');
   expect(f.confirm).toHaveBeenCalledWith('Apply saved settings and update deployment scripts on the server?', false);
   expect((await f.commands()).filter(command => command.tool === 'ansible-playbook')).toHaveLength(1);
+  expect(await f.deployed()).toHaveLength(1);
+}, 15_000);
+
+test('changed saved Terraform variables trigger a plan for the same application revision', async t => {
+  const f = await fixture(t);
+  await f.run('origin/main', 'terminal');
+  const variables = path.join(f.root, 'infra/environments/production/terraform.tfvars');
+  await fs.writeFile(variables, '# Updated saved variables', { mode: 0o600 });
+  f.confirm.mockClear().mockImplementation(async message => message !== 'Apply this infrastructure plan?');
+
+  await f.run('origin/main', 'terminal');
+
+  expect(f.confirm).toHaveBeenCalledWith('Apply this infrastructure plan?', false);
+  expect(
+    (await f.commands()).filter(command => command.tool === 'terraform' && command.args.includes('plan')),
+  ).toHaveLength(1);
   expect(await f.deployed()).toHaveLength(1);
 }, 15_000);
 
@@ -380,7 +456,7 @@ test('editing local settings during deployment approval stops the mutation', asy
       await fs.appendFile(f.releaseFile, 'CHANGED_DURING_APPROVAL=yes\n');
     }
 
-    return message !== 'Review an infrastructure plan?';
+    return true;
   });
   await expect(f.run('origin/main', 'terminal')).rejects.toThrow('Local settings changed');
   expect(await f.deployed()).toHaveLength(0);
@@ -400,16 +476,23 @@ test('a first-run server update is not offered again after an unchanged infrastr
   ).toHaveLength(1);
 }, 15_000);
 
-test('reviewing an unchanged plan after a successful release does not ask to reapply server settings', async t => {
+test('a no-op Terraform plan asks only to deploy and is remembered for the next release', async t => {
   const f = await fixture(t);
-  await f.run('origin/main', 'terminal');
-  f.confirm.mockClear().mockResolvedValue(true);
+  await f.changeTerraform();
   vi.stubEnv('TCG_TEST_NO_PLAN_CHANGES', '1');
   await f.run('origin/main', 'terminal');
-  expect(f.confirm).not.toHaveBeenCalledWith(
-    'Apply saved settings and update deployment scripts on the server?',
+
+  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
+    'Deploy this release?',
     false,
+    expect.objectContaining({ kind: 'deploy' }),
   );
+
+  await f.run('origin/main', 'terminal');
+
+  expect(
+    (await f.commands()).filter(command => command.tool === 'terraform' && command.args.includes('plan')),
+  ).toHaveLength(1);
   expect((await f.commands()).filter(command => command.tool === 'ansible-playbook')).toHaveLength(0);
 }, 15_000);
 
@@ -437,11 +520,15 @@ test('applying a resource-only plan does not reapply unchanged server settings a
 
 test('application-only release skips infrastructure prompts and uses the shared deployment pipeline', async t => {
   const f = await fixture(t);
-  f.confirm.mockResolvedValue(true);
-  await f.run(f.sha, 'application');
+  const revision = await f.changeTerraform();
+  await f.run(revision, 'application');
   expect(await f.deployed()).toHaveLength(1);
   expect((await f.commands()).some(command => ['terraform', 'ansible-playbook'].includes(command.tool))).toBe(false);
-  expect(f.confirm).not.toHaveBeenCalledWith('Review an infrastructure plan?', expect.anything());
+  expect(f.confirm).toHaveBeenCalledExactlyOnceWith(
+    'Deploy this release?',
+    false,
+    expect.objectContaining({ kind: 'deploy' }),
+  );
 }, 15_000);
 
 test('application-only release blocks older host tools before building or configuring', async t => {

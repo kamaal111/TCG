@@ -20,7 +20,12 @@ import {
 } from './contracts.ts';
 import { acquireReleaseLock } from './lock.ts';
 import { runRelease, type ReleaseStage } from './pipeline.ts';
-import { confirmServerSetup, inspectServerSetup, PORTAL_SETUP_REQUIRED } from './server-setup.ts';
+import {
+  confirmServerSetup,
+  inspectServerSetup,
+  PORTAL_SETUP_REQUIRED,
+  terraformConfigurationChanged,
+} from './server-setup.ts';
 import { readSettingsFile } from '../infra/config.ts';
 import { credentials } from '../infra/credentials.ts';
 import { InfraFailure } from '../infra/errors.ts';
@@ -37,6 +42,8 @@ const CheckpointSchema = z.object({
   artifacts: ArtifactsSchema,
   complete: z.boolean(),
   configurationPending: z.boolean().default(false),
+  hostSettings: z.string().optional(),
+  terraformReview: z.object({ revision: ShaSchema.nullable(), variables: z.string() }).optional(),
 });
 
 const CommandFailureSchema = z.object({
@@ -149,6 +156,7 @@ export async function runReleaseRuntime({
   const saved = await readSettingsFile(checkpointFile);
   const previous = CheckpointSchema.safeParse(saved ? JSON.parse(saved) : undefined);
   let configurationPending = previous.success && !previous.data.complete && previous.data.configurationPending;
+  let terraformReview = previous.success ? previous.data.terraformReview : undefined;
 
   prompts.note('Fetching main and selecting the exact application commit.', '1. Select release');
   await gitFetch(command, {});
@@ -175,6 +183,8 @@ export async function runReleaseRuntime({
   );
 
   const infrastructureContents = await readSettingsFile(store.paths.infrastructure);
+  const terraformVariables = fingerprint(terraform);
+  const hostSettingsHash = fingerprint([JSON.stringify(releaseEnvironment), key, hosts, infrastructureContents]);
 
   const settingsHash = fingerprint([
     JSON.stringify(releaseEnvironment),
@@ -228,6 +238,8 @@ export async function runReleaseRuntime({
         artifacts,
         complete,
         configurationPending: !complete && configurationPending,
+        hostSettings: hostSettingsHash,
+        terraformReview,
       }),
       { mode: 0o600 },
     );
@@ -268,7 +280,7 @@ export async function runReleaseRuntime({
 
   let infrastructureEnvironment: NodeJS.ProcessEnv | undefined;
 
-  async function infra(action: string): Promise<void> {
+  async function infrastructureCommandOptions(): Promise<CommandOptions> {
     await assertSettings();
 
     const directory = await ops();
@@ -287,7 +299,11 @@ export async function runReleaseRuntime({
       }
     }
 
-    await runCommand('bash', ['scripts/infrastructure.sh', action], { cwd: directory, env: infrastructureEnvironment });
+    return { cwd: directory, env: infrastructureEnvironment };
+  }
+
+  async function infra(action: string): Promise<void> {
+    await runCommand('bash', ['scripts/infrastructure.sh', action], await infrastructureCommandOptions());
   }
 
   async function configure(): Promise<void> {
@@ -298,7 +314,12 @@ export async function runReleaseRuntime({
     await checkpoint(false);
   }
 
-  const savedSettingsChanged = previous.success && previous.data.settings !== settingsHash;
+  const savedSettingsChanged =
+    previous.success &&
+    (previous.data.hostSettings == null
+      ? previous.data.settings !== settingsHash
+      : previous.data.hostSettings !== hostSettingsHash);
+
   let serverInventoryChanged = false;
 
   async function host() {
@@ -343,7 +364,12 @@ export async function runReleaseRuntime({
 
   const setupInspection = await inspectServerSetup(command, initial, operations);
   const serverSetupChanged = setupInspection.setupChanged;
-  const suggested = !previous.success || savedSettingsChanged || setupInspection.infrastructureSuggested;
+  terraformReview ??= { revision: initial?.operationsRevision || null, variables: terraformVariables };
+
+  const reviewInfrastructure =
+    mode === 'terminal' &&
+    (terraformReview.variables !== terraformVariables ||
+      (await terraformConfigurationChanged(command, terraformReview.revision, operations)));
 
   try {
     await runRelease({
@@ -352,7 +378,7 @@ export async function runReleaseRuntime({
       prompts,
       sha,
       repository: settings.TCG_IMAGE_REPOSITORY,
-      infrastructureSuggested: suggested,
+      reviewInfrastructure,
       host,
       commits: current => commitSummary(command, current.revision, sha),
       configure: async () => {
@@ -368,13 +394,34 @@ export async function runReleaseRuntime({
           'Planning infrastructure. Only resource names and actions are shown here; full output stays in the private log.',
           '2. Infrastructure',
         );
-        await infra('init');
-        await infra('plan');
-        const directory = await ops();
+        const commandOptions = await infrastructureCommandOptions();
+
+        try {
+          await runCommand('bash', ['scripts/infrastructure.sh', 'init'], commandOptions);
+          await runCommand('bash', ['scripts/infrastructure.sh', 'plan'], commandOptions);
+        } catch (error) {
+          if (!(error instanceof InfraFailure)) {
+            throw error;
+          }
+
+          await assertSettings();
+          prompts.note(
+            `Terraform could not finish the review. No infrastructure changes were applied. Details are in the private release log at ${log}.`,
+          );
+
+          if (!(await prompts.confirm('Continue releasing without an infrastructure plan?', false))) {
+            throw error;
+          }
+
+          return;
+        }
 
         const reviewedPlan = PlanSchema.parse(
           JSON.parse(
-            await fs.readFile(path.join(directory, 'infra/environments/production/.terraform/review.json'), 'utf8'),
+            await fs.readFile(
+              path.join(commandOptions.cwd, 'infra/environments/production/.terraform/review.json'),
+              'utf8',
+            ),
           ),
         );
 
@@ -395,6 +442,10 @@ export async function runReleaseRuntime({
         }
 
         serverInventoryChanged = applied && inventoryChanged;
+
+        if (!plan.changed || applied) {
+          terraformReview = { revision: operations, variables: terraformVariables };
+        }
       },
       setup: async ({ serverConfigured }) => {
         const setupNeeded =
