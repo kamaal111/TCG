@@ -17,7 +17,7 @@ interface SelectionQuestion {
 }
 
 interface ApprovalContext {
-  kind: 'resume' | 'migrations' | 'deploy' | 'provision' | 'upload';
+  kind: 'migrations' | 'provision' | 'upload';
   appReview?: {
     platform: 'ios' | 'macos';
     sha: string;

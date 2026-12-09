@@ -60,10 +60,6 @@ async function fixture() {
     migrate();
     options.stage?.('deploy');
 
-    if (!(await options.prompts.confirm('Deploy this release?', false, { kind: 'deploy' }))) {
-      return;
-    }
-
     deploy();
     options.stage?.('verify');
   });
@@ -123,7 +119,7 @@ test('rejects stale reviews, blocked targets and already deployed commits', asyn
   expect(f.run).not.toHaveBeenCalled();
 });
 
-test('persists stages across client reconnection and applies each approval once', async () => {
+test('persists migration approval across reconnection and deploys after applying it once', async () => {
   const f = await fixture();
   const started = await f.request('/v1/releases', f.start, operator);
   expect(started.status).toBe(202);
@@ -131,6 +127,8 @@ test('persists stages across client reconnection and applies each approval once'
   await vi.waitFor(() => expect(f.sessions.get(release.id).approval?.kind).toBe('migrations'));
   expect(f.migrate).not.toHaveBeenCalled();
   expect(f.deploy).not.toHaveBeenCalled();
+  expect((await f.request('/v1/releases', { ...f.start, requestId: crypto.randomUUID() }, operator)).status).toBe(409);
+  expect((await f.request('/v1/releases', f.start, operator)).status).toBe(202);
 
   const resumed = ReleaseSchema.parse(
     await (await f.request(`/v1/releases/${release.id}`, undefined, operator)).json(),
@@ -145,26 +143,14 @@ test('persists stages across client reconnection and applies each approval once'
   expect(
     (await f.request(`/v1/releases/${release.id}/approvals/${migrationApproval?.id}`, decision, operator)).status,
   ).toBe(200);
-  await vi.waitFor(() => expect(f.sessions.get(release.id).approval?.kind).toBe('deploy'));
-  expect(f.migrate).toHaveBeenCalledOnce();
-  expect(f.deploy).not.toHaveBeenCalled();
-  expect((await f.request('/v1/releases', { ...f.start, requestId: crypto.randomUUID() }, operator)).status).toBe(409);
-  expect((await f.request('/v1/releases', f.start, operator)).status).toBe(202);
-  expect(f.run).toHaveBeenCalledOnce();
-  const approval = f.sessions.get(release.id).approval;
-  await f.request(
-    `/v1/releases/${release.id}/approvals/${approval?.id}`,
-    {
-      approved: true,
-      requestId: crypto.randomUUID(),
-    },
-    operator,
-  );
   await vi.waitFor(() => expect(f.sessions.get(release.id).state).toBe('succeeded'));
+  expect(f.sessions.get(release.id).approval).toBeNull();
+  expect(f.run).toHaveBeenCalledOnce();
+  expect(f.migrate).toHaveBeenCalledOnce();
   expect(f.deploy).toHaveBeenCalledOnce();
   const recovered = new ReleaseSessions(f.dependencies);
   await recovered.initialize();
-  expect(recovered.get(release.id).decisions.map(item => item.operator)).toEqual([operator, operator]);
+  expect(recovered.get(release.id).decisions.map(item => item.operator)).toEqual([operator]);
 });
 
 test('marks unfinished persisted sessions interrupted without automatically running work', async () => {

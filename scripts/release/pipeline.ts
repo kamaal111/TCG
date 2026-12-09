@@ -42,10 +42,7 @@ function available(host: Host | undefined, repository: string): Host {
   return host;
 }
 
-async function approve(
-  options: Pipeline,
-  approval: { message: string; kind: 'migrations' | 'deploy'; pendingMigrations?: number },
-): Promise<Host> {
+async function approveMigrations(options: Pipeline, pendingMigrations: number): Promise<Host> {
   while (true) {
     const before = available(await options.host(), options.repository);
     options.prompts.note(
@@ -55,14 +52,14 @@ async function approve(
     options.prompts.note(await options.commits(before));
 
     if (
-      !(await options.prompts.confirm(approval.message, false, {
-        kind: approval.kind,
+      !(await options.prompts.confirm('Apply these database migrations?', false, {
+        kind: 'migrations',
         review: {
           target: before.hostname || 'private server',
           running: before.revision,
           sha: options.sha,
           fingerprint: before.fingerprint,
-          pendingMigrations: approval.pendingMigrations,
+          pendingMigrations,
         },
       }))
     ) {
@@ -100,13 +97,15 @@ export async function runRelease(options: Pipeline): Promise<void> {
     host = await options.host();
   }
 
-  prompts.note(await options.commits(available(host, options.repository)));
+  const selectedHost = available(host, options.repository);
+  prompts.note(await options.commits(selectedHost));
 
   if (options.mode !== 'application' && options.reviewInfrastructure) {
     await options.infrastructure({ serverConfigured });
   }
 
   serverConfigured = (await options.setup({ serverConfigured })) || serverConfigured;
+  let expectedHost = serverConfigured ? available(await options.host(), options.repository) : selectedHost;
 
   options.stage?.('build');
   const artifacts = await options.artifacts();
@@ -119,11 +118,8 @@ export async function runRelease(options: Pipeline): Promise<void> {
       `${readiness.pending} migration step(s) are pending. Back up the database and confirm the running app supports the new schema. Migrations cannot be automatically undone.`,
     );
 
-    const reviewed = await approve(options, {
-      message: 'Apply these database migrations?',
-      kind: 'migrations',
-      pendingMigrations: readiness.pending,
-    });
+    const reviewed = await approveMigrations(options, readiness.pending);
+    expectedHost = reviewed;
 
     // Recheck after approval: another release may have already applied them.
     readiness = await options.migrations(artifacts.migration);
@@ -140,6 +136,13 @@ export async function runRelease(options: Pipeline): Promise<void> {
   }
 
   const current = available(await options.host(), options.repository);
+
+  if (current.fingerprint !== expectedHost.fingerprint) {
+    throw new InfraFailure(
+      'The host changed during the release. Start the release again to inspect the current host.',
+      1,
+    );
+  }
 
   let healthy = false;
 
@@ -158,12 +161,7 @@ export async function runRelease(options: Pipeline): Promise<void> {
   if (!healthy) {
     options.stage?.('deploy');
 
-    const reviewed = await approve(options, {
-      message: 'Deploy this release?',
-      kind: 'deploy',
-    });
-
-    await options.deploy(artifacts, reviewed);
+    await options.deploy(artifacts, current);
     options.stage?.('verify');
 
     try {

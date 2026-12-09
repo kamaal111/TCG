@@ -106,7 +106,7 @@ a temporary assertion keeps the display and system awake for the release. See th
 
 ## Server release behavior
 
-An approved Server release prepares any missing card search catalog before
+A server release prepares any missing card search catalog before
 restarting the app. A failed import leaves the current release running.
 
 The dashboard lists every commit on freshly fetched remote `main` absent from the
@@ -115,9 +115,10 @@ The service runs the same checks, image publishing, migration readiness checks,
 approval rechecks, deployment and health verification as the guided CLI.
 
 Infrastructure review and server setup stay in `just release-server`. If setup is
-required, the portal blocks before building. Migration and deployment each require
-a separate explicit approval. If the host changes during approval, review the
-refreshed target and approve again. Declining stops before that operation.
+required, the portal blocks before building. Starting a server release authorizes
+deployment after the checks pass. Pending migrations require separate approval.
+If the host changes during migration approval, review the refreshed target and
+approve again. Declining stops before the migration.
 
 Closing the browser tab does not cancel a build. Reconnect to its active release; pending
 approvals remain paused. Restarting the service marks unfinished sessions
