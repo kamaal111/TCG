@@ -12,6 +12,9 @@ server/src/auth/hooks.ts
   s_d9e29635a18db3::t_b1703d0ab97cd7 56-57,178,180,212,213,215-222
   s_d9e29635a18db3::t_11f357dbb7ac0c 58,75-77,174-175,214
   s_d9e29635a18db3::t_780f65c8f0c9bb 8-9,48-50,59-66,78-79
+  s_d9e29635a18db3::t_8d4a12c381dab2 251-254
+  s_d9e29635a18db3::t_86e93bc28cac11 74
+  s_d9e29635a18db3::t_ff25746f1be7f4 67-73
 app/TCG.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
   s_d9e29635a18db3::t_0982b9e9d5304b 2,18-19
 server/src/auth/constants.ts
@@ -34,6 +37,7 @@ server/src/auth/routes/verification.ts
   s_d9e29635a18db3::t_f7d62438159e58 34
   s_d9e29635a18db3::t_6994b468ace68b 1-11,19-20,22-26,29-33,35-37,39-63,65-69,71-73,75,80-92,94-100,105-106,108-113,115-117,119-125,130,135,142-157,159-163,165-170,173-184
   s_d9e29635a18db3::t_be0b28c91fb982 27-28,38,93
+  s_d9e29635a18db3::t_ff25746f1be7f4 74
 .env.example
   s_d9e29635a18db3::t_34ee1b88331218 13-15
   s_d9e29635a18db3::t_44d312238b3c01 16-18
@@ -110,6 +114,7 @@ server/src/auth/tests/sign-up.integration.test.ts
   s_d9e29635a18db3::t_11f357dbb7ac0c 8,83,175,197,224,245,292,443,454
   s_d9e29635a18db3::t_fd556a29580223 20,31,60,79,146,162,171,193,238,256,293
   s_d9e29635a18db3::t_def9fc3db84667 29,64
+  s_d9e29635a18db3::t_ff25746f1be7f4 240
 server/drizzle/20261207115905_require_email_verification/migration.sql
   s_d9e29635a18db3::t_44d312238b3c01 1
 ---
