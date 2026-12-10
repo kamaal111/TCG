@@ -17,6 +17,8 @@ struct TCGSetsScreenSnapshotTests {
         logo: nil,
         symbol: nil,
         language: "en",
+        releaseDate: Calendar(identifier: .gregorian)
+            .date(from: .init(timeZone: .gmt, year: 2026, month: 1, day: 30)),
         progress: .init(collected: 184, total: 295)
     )
 
@@ -137,6 +139,7 @@ struct TCGSetsScreenSnapshotTests {
                     }
             }
             .cardImageLoader(PreviewCardImageLoader(outcome: .success))
+            .environment(\.timeZone, TimeZone(identifier: "America/Los_Angeles") ?? .gmt)
         }
     }
 
@@ -171,6 +174,7 @@ private struct SetsSnapshotClient: TCGSetsClient {
                 logo: nil,
                 symbol: nil,
                 language: "en",
+                releaseDate: nil,
                 progress: .init(collected: 5, total: 5)
             )
             return .success(.init(entries: [ascendedHeroes, promos], nextCursor: nil))
@@ -180,6 +184,7 @@ private struct SetsSnapshotClient: TCGSetsClient {
             logo: nil,
             symbol: nil,
             language: "en",
+            releaseDate: nil,
             progress: .init(collected: 0, total: 124)
         )
         return .success(.init(entries: [perfectOrder], nextCursor: nil))

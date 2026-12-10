@@ -78,6 +78,7 @@ struct PreviewTCGSetsClient: TCGSetsClient {
             logo: nil,
             symbol: nil,
             language: "en",
+            releaseDate: nil,
             progress: .init(collected: 0, total: 1)
         )
         let card = CatalogSetCard(

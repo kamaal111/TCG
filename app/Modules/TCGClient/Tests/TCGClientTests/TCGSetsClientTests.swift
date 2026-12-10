@@ -7,14 +7,18 @@ import Testing
 
 struct TCGSetsClientTests {
     @Test(arguments: [ListSortSelection.Direction.ascending, .descending])
-    func `Set list sends section and owned-count sort and decodes progress`(
+    func `Set list sends section and owned-count sort and decodes progress and release dates`(
         direction: ListSortSelection.Direction
     ) async throws {
         let transport = SetsRequestTransport(
             status: .ok,
             json: """
                 {
-                    "entries": [{"id":"op01","name":"Romance Dawn","collected":2,"total":10}],
+                    "entries": [
+                        {"id":"op01","name":"Romance Dawn","collected":2,"total":10,"release_date":"2022-12-02"},
+                        {"id":"op02","name":"Paramount War","collected":0,"total":10},
+                        {"id":"op03","name":"Pillars of Strength","collected":0,"total":10,"release_date":"2023-02-31"}
+                    ],
                     "next_cursor": "next"
                 }
                 """
@@ -47,8 +51,10 @@ struct TCGSetsClientTests {
             Set(components.queryItems?.map(\.name) ?? []) == ["game", "query", "section", "sort", "cursor", "view"]
         )
         #expect(await transport.operationID == "getAppApiSets")
-        #expect(page.entries.map(\.id) == ["op01"])
-        #expect(page.entries.map(\.progress) == [.init(collected: 2, total: 10)])
+        #expect(page.entries.map(\.id) == ["op01", "op02", "op03"])
+        #expect(page.entries.first?.progress == .init(collected: 2, total: 10))
+        let releaseDate = try Date.ISO8601FormatStyle().parse("2022-12-02T00:00:00Z")
+        #expect(page.entries.map(\.releaseDate) == [releaseDate, nil, nil])
         #expect(page.nextCursor == "next")
     }
 
@@ -56,7 +62,7 @@ struct TCGSetsClientTests {
         ("Erika’s Oddish", "&query=Erika%E2%80%99s%20Oddish"),
         (nil, ""),
     ])
-    func `Checklist request sends search, filters and cursor and decodes ownership`(
+    func `Checklist request sends search, filters and cursor and decodes ownership and the release date`(
         query: String?,
         queryParameter: String
     ) async throws {
@@ -87,7 +93,13 @@ struct TCGSetsClientTests {
                     "next_cursor": "next",
                     "available_rarities": ["Common", "Secret Rare"],
                     \(metadata)
-                    "set": {"id":"me2pt5","name":"Ascended Heroes","collected":184,"total":295}
+                    "set": {
+                        "id":"me2pt5",
+                        "name":"Ascended Heroes",
+                        "collected":184,
+                        "total":295,
+                        "release_date":"2026-01-30"
+                    }
                 }
                 """
         )
@@ -119,6 +131,8 @@ struct TCGSetsClientTests {
         )
         #expect(await transport.operationID == "getAppApiSetChecklist")
         #expect(page.set.progress == .init(collected: 184, total: 295))
+        let releaseDate = try Date.ISO8601FormatStyle().parse("2026-01-30T00:00:00Z")
+        #expect(page.set.releaseDate == releaseDate)
         #expect(page.cards.nextCursor == "next")
         #expect(page.availableRarities == ["Common", "Secret Rare"])
         #expect(page.availableIllustrators == (query == nil ? nil : names))
