@@ -1,0 +1,61 @@
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCollectionsClientTests.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 331-332
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionFilters.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 22
+  s_f52153fbdc2a67::t_275f3bb8d537ce 12,21,27,43-44
+app/Modules/TCGFeatures/Sources/TCGSearch/Views/Screens/TCGWishlistScreen.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 74-75
+app/Modules/TCGClient/Tests/TCGClientTests/CollectionBackupCodingTests.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 11-12
+app/Modules/TCGClient/Tests/TCGClientTests/PreviewTCGCardsClientTests.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 63-68,71,205,209,218,230,266,284,318,348,387,404-407
+  s_f52153fbdc2a67::t_88c98dbbe732c0 37-58,408,417
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_f52153fbdc2a67::t_3faf9c30ab79c7 161-162
+app/Modules/TCGClient/Sources/TCGClient/openapi.yaml
+  s_f52153fbdc2a67::t_e9710d8a52e5d6 714-715
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCollectionsTests.swift
+  s_f52153fbdc2a67::t_39b627d4f005b9 362-374
+app/Modules/TCGClient/Sources/TCGClient/Models/CardListSort.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 41
+  s_f52153fbdc2a67::t_e64feca9739126 9-10,18,25,40,59-60
+app/Modules/TCGClient/Tests/TCGClientTests/ClientCardFixtures.swift
+  s_f52153fbdc2a67::t_3ec20f8d82074f 6
+  s_f52153fbdc2a67::t_bcbd99907ecf6c 16
+app/Modules/TCGClient/Sources/TCGClient/Preview/PreviewTCGCardsClient.swift
+  s_f52153fbdc2a67::t_e96084a5cc6910 261-262
+app/Modules/TCGClient/Tests/TCGClientTests/TCGCardsClientTests.swift
+  s_f52153fbdc2a67::t_e3a85c2c6f3f78 564-572,582,596
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/Localizable.xcstrings
+  s_f52153fbdc2a67::t_b8d8e03534f4e8 130-135
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+CardOptions.swift
+  s_f52153fbdc2a67::t_1a62334a233f22 108-115,131-132
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_f52153fbdc2a67::t_806a9493e8d2ba 478-479
+server/src/cards/schemas/list-filters.ts
+  s_f52153fbdc2a67::t_81bd3f4df1f35e 20-29
+server/src/cards/schemas/params.ts
+  s_f52153fbdc2a67::t_bd891bff78c9b5 7,40
+server/src/cards/tests/list-cards.integration.test.ts
+  s_f52153fbdc2a67::t_5ff66e1cabe4ad 2,6,23-108
+server/src/cards/utils/pagination.ts
+  s_f52153fbdc2a67::t_45882ca60c0fd2 9-10,13
+server/src/persistence/postgres/cards.ts
+  s_f52153fbdc2a67::t_4b75d0fdf88389 12,54,59,67,195-202,258-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a8ecea9d85842bfac1801f93a85d50fef5cc0dc",
+  "prompts": {},
+  "sessions": {
+    "s_f52153fbdc2a67": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2619c-1ba6-7f53-a3ba-44edb227d954",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
