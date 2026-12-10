@@ -1,0 +1,25 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_ffc1df229923ec::t_32ea4a74295131 7,20-23,28,259
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchField.swift
+  s_ffc1df229923ec::t_3e4815943a9b2a 10-12
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchModifier.swift
+  s_ffc1df229923ec::t_7625ffaa3d0aad 1-54
+app/Modules/TCGFeatures/Sources/TCGCards/Views/CardTagPicker.swift
+  s_ffc1df229923ec::t_3e99f4093ce7d9 71-80,82-86,88-91,93-95,98,100-101,103-118,120,122,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c4a84ddb90013c9923c757462e85cfe1b1c7d14e",
+  "prompts": {},
+  "sessions": {
+    "s_ffc1df229923ec": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26197-a264-78e3-9352-eecbceb7f4ad",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
