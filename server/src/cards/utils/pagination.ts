@@ -6,9 +6,11 @@ import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 type CursorValue = z.infer<typeof CursorValueSchema>;
 
+export const CardCursorTimestampSchema = z.iso.datetime({ precision: 6 });
+
 const CursorValueSchema = z.strictObject({
   ...sortCursorFields,
-  createdAt: z.iso.datetime({ precision: 6 }),
+  createdAt: CardCursorTimestampSchema,
   id: UuidSchema,
   tagId: UuidSchema.optional(),
   rarityScope: z

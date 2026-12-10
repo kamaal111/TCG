@@ -258,7 +258,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 id: \.card.id,
                 name: \.card.name,
                 market: { CardListSort.marketAmount($0.price?.price, currency: .usd) },
-                collectorNumber: \.card.cardNumber
+                collectorNumber: \.card.cardNumber,
+                updatedAt: \.card.updatedAt
             ) ?? filtered
         guard offset <= matchingCards.count else {
             return .failure(.unknown(status: 400, payload: nil, cause: nil))

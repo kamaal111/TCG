@@ -4,7 +4,7 @@ import { DEFAULT_CARD_PAGE_SIZE, MAX_CARD_PAGE_SIZE } from '../constants.ts';
 import { CardCoreFieldsSchema } from './fields.ts';
 import {
   CardListFiltersSchema,
-  CardListSortSchema,
+  OwnedCardSortSchema,
   cardListOptionFilters,
   validateCardListFilters,
 } from './list-filters.ts';
@@ -37,7 +37,7 @@ export const CardsPaginationQuerySchema = z.object({
 export type CardsPaginationQuery = z.infer<typeof CardsPaginationQuerySchema>;
 
 export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
-  sort: CardListSortSchema,
+  sort: OwnedCardSortSchema,
   illustrator: cardListOptionFilters.illustrator,
   rarity: cardListOptionFilters.rarity,
   collection_id: UuidSchema.optional(),

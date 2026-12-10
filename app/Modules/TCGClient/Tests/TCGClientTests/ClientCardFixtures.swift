@@ -3,7 +3,7 @@ import Foundation
 @testable import TCGClient
 
 enum ClientCardFixtures {
-    static func card(id: UUID, setName: String?, createdAt: Date?) -> Card {
+    static func card(id: UUID, setName: String?, createdAt: Date?, updatedAt: Date?) -> Card {
         let original = PreviewTCGCardsClient.sampleCards[0]
         return Card(
             id: id,
@@ -13,7 +13,7 @@ enum ClientCardFixtures {
             cardNumber: original.cardNumber,
             notes: original.notes,
             createdAt: createdAt ?? original.createdAt,
-            updatedAt: original.updatedAt,
+            updatedAt: updatedAt ?? original.updatedAt,
             purchases: original.purchases,
             purchasePriceChangePercent: nil,
             displayCurrency: nil,

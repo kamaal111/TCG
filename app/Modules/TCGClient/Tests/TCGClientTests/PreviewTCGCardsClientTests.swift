@@ -35,13 +35,40 @@ struct PreviewTCGCardsClientTests {
     }
 
     @Test
+    func `Preview sorts by the last update with stable ties in both directions`() async throws {
+        let earlier = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3))
+        let firstTie = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+        let secondTie = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2))
+        let oldDate = Date(timeIntervalSince1970: 1)
+        let newDate = Date(timeIntervalSince1970: 2)
+        let client = TCGClient.preview(
+            cardsOutcome: .success(cards: [
+                ClientCardFixtures.card(id: earlier, setName: nil, createdAt: oldDate, updatedAt: oldDate),
+                ClientCardFixtures.card(id: secondTie, setName: nil, createdAt: oldDate, updatedAt: newDate),
+                ClientCardFixtures.card(id: firstTie, setName: nil, createdAt: oldDate, updatedAt: newDate),
+            ])
+        )
+
+        let ascending = try await listCards(client, game: nil, sort: .updatedAtAscending).get()
+        let descending = try await listCards(client, game: nil, sort: .updatedAtDescending).get()
+
+        #expect(ascending.cards.map(\.card.id) == [earlier, firstTie, secondTie])
+        #expect(descending.cards.map(\.card.id) == [firstTie, secondTie, earlier])
+    }
+
+    @Test
     func `Preview pages preserve complete set choices`() async throws {
         let source = PreviewTCGCardsClient.sampleCards[0]
         let cards = (0..<51).map { index in
-            ClientCardFixtures.card(id: UUID(), setName: index == 50 ? "Other Set" : source.setName, createdAt: nil)
+            ClientCardFixtures.card(
+                id: UUID(),
+                setName: index == 50 ? "Other Set" : source.setName,
+                createdAt: nil,
+                updatedAt: nil
+            )
         }
         let client = TCGClient.preview(cardsOutcome: .success(cards: cards))
-        let first = try await listCards(client, game: nil).get()
+        let first = try await listCards(client, game: nil, sort: nil).get()
         let second = try await client.cards.listPage(
             .init(
                 filters: .init(
@@ -175,11 +202,11 @@ struct PreviewTCGCardsClientTests {
         }
         let client = TCGClient.preview(cardsOutcome: .successWithPrices(cards))
         #expect(
-            try await listCards(client, game: nil).get().cards
+            try await listCards(client, game: nil, sort: nil).get().cards
                 == cards
         )
         #expect(
-            try await listCards(client, game: .pokemon).get().cards
+            try await listCards(client, game: .pokemon, sort: nil).get().cards
                 == cards.filter { $0.card.game == .pokemon }
         )
     }
@@ -188,7 +215,7 @@ struct PreviewTCGCardsClientTests {
     func `Success seeds the configured cards`() async throws {
         let client = TCGClient.preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards))
         #expect(
-            try await listCards(client, game: nil).get().cards.map(
+            try await listCards(client, game: nil, sort: nil).get().cards.map(
                 \.card
             )
                 == PreviewTCGCardsClient.sampleCards
@@ -200,7 +227,7 @@ struct PreviewTCGCardsClientTests {
         let client = TCGClient.preview(cardsOutcome: .success(cards: PreviewTCGCardsClient.sampleCards))
 
         #expect(
-            try await listCards(client, game: .pokemon).get().cards
+            try await listCards(client, game: .pokemon, sort: nil).get().cards
                 .map(\.card.id) == [
                     ClientTestIDs.secondary
                 ]
@@ -236,7 +263,7 @@ struct PreviewTCGCardsClientTests {
         let client = TCGClient.preview(cardsOutcome: .empty)
         let created = try await client.cards.create(with: previewCreatePayload).get()
         #expect(
-            try await listCards(client, game: nil).get().cards.map(
+            try await listCards(client, game: nil, sort: nil).get().cards.map(
                 \.card
             ) == [
                 created.card
@@ -254,7 +281,7 @@ struct PreviewTCGCardsClientTests {
         .get()
         #expect(updated.card.name == PreviewTCGCardsClient.sampleCards[0].name)
         #expect(
-            try await listCards(client, game: nil).get().cards.first?
+            try await listCards(client, game: nil, sort: nil).get().cards.first?
                 .card
                 == updated.card
         )
@@ -288,7 +315,7 @@ struct PreviewTCGCardsClientTests {
                 )
         )
         #expect(
-            try await listCards(client, game: nil).get().cards.map(
+            try await listCards(client, game: nil, sort: nil).get().cards.map(
                 \.card.id
             ) == [
                 ClientTestIDs.secondary
@@ -318,7 +345,7 @@ struct PreviewTCGCardsClientTests {
                 )
         )
         #expect(
-            try await listCards(client, game: nil).get().cards.count
+            try await listCards(client, game: nil, sort: nil).get().cards.count
                 == 2
         )
     }
@@ -357,7 +384,7 @@ struct PreviewTCGCardsClientTests {
     func `Server unavailable outcome rejects every operation`() async {
         let client = TCGClient.preview(cardsOutcome: .serverUnavailable)
         await #expect(throws: ListCardsErrors.unavailable) {
-            try await listCards(client, game: nil).get().cards
+            try await listCards(client, game: nil, sort: nil).get().cards
         }
         await #expect(throws: CreateCardErrors.unavailable) {
             try await client.cards.create(with: previewCreatePayload).get()
@@ -374,9 +401,11 @@ struct PreviewTCGCardsClientTests {
         }
     }
 
-    private func listCards(_ client: TCGClient, game: ClientCardGame?) async -> Result<
-        CardCollectionPage, ListCardsErrors
-    > {
+    private func listCards(
+        _ client: TCGClient,
+        game: ClientCardGame?,
+        sort: CardListSort?
+    ) async -> Result<CardCollectionPage, ListCardsErrors> {
         await client.cards.listPage(
             .init(
                 filters: .init(
@@ -385,7 +414,7 @@ struct PreviewTCGCardsClientTests {
                     illustrators: [],
                     query: nil,
                     rarity: nil,
-                    sort: nil,
+                    sort: sort,
                     tagID: nil
                 ),
                 cursor: nil,

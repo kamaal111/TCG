@@ -359,6 +359,19 @@ struct TCGCollectionsTests {
         #expect(cards.cards == savedCards.filter { $0.card.collectionID == nil })
         await collections.select(.allCards, using: cards, loadsList: true)
         #expect(Set(cards.cards) == Set(savedCards))
+
+        cards.useDownloadedCards(Array(savedCards.reversed()))
+        let filters = CardListFilters(
+            game: nil,
+            setNames: [],
+            illustrators: [],
+            query: nil,
+            rarity: nil,
+            sort: .updatedAtDescending,
+            tagID: nil
+        )
+        try await cards.load(filters: filters).get()
+        #expect(cards.cards.map(\.card.id) == savedCards.map(\.card.id))
     }
 
     @Test func `Creating a collection from a card draft preserves the draft and the browsed collection`() async throws {

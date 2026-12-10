@@ -561,8 +561,15 @@ struct TCGCardsClientTests {
         )
     }
 
-    @Test
-    func `Combines tag filtering, search, and sorting in the generated list request`() async throws {
+    @Test(arguments: [
+        (CardListSort.priceDescending, "price_desc"),
+        (.updatedAtAscending, "updated_at_asc"),
+        (.updatedAtDescending, "updated_at_desc"),
+    ])
+    func `Combines tag filtering, search, and sorting in the generated list request`(
+        sort: CardListSort,
+        wireValue: String
+    ) async throws {
         let transport = CardsRequestTransport(status: .ok, body: cardsListJSON, fails: false)
         let page = try await makeClient(transport: transport).cards.listPage(
             .init(
@@ -572,7 +579,7 @@ struct TCGCardsClientTests {
                     illustrators: [],
                     query: "Luffy %_",
                     rarity: nil,
-                    sort: .priceDescending,
+                    sort: sort,
                     tagID: ClientTestIDs.responseCard
                 ),
                 cursor: nil,
@@ -586,7 +593,7 @@ struct TCGCardsClientTests {
         let components = try #require(URLComponents(string: "https://example.com\(path)"))
         #expect(
             components.queryItems == [
-                URLQueryItem(name: "sort", value: "price_desc"),
+                URLQueryItem(name: "sort", value: wireValue),
                 URLQueryItem(name: "tag_id", value: ClientTestIDs.responseCard.uuidString.lowercased()),
                 URLQueryItem(name: "query", value: "Luffy %_"),
             ]

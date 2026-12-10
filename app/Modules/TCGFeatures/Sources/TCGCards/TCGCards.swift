@@ -475,7 +475,8 @@ public final class TCGCards {
                     id: \.card.id,
                     name: \.card.name,
                     market: { row in currency.flatMap { CardListSort.marketAmount(row.price?.price, currency: $0) } },
-                    collectorNumber: \.card.cardNumber
+                    collectorNumber: \.card.cardNumber,
+                    updatedAt: \.card.updatedAt
                 )
             }
             collectionState.status = .loaded

@@ -9,6 +9,7 @@ import {
   anyOf,
   caseOn,
   cast,
+  collate,
   descNullsLast,
   excluded,
   expression,
@@ -50,11 +51,12 @@ import {
   sameCardIdentity,
 } from '../../cards/policies.ts';
 import type { CardRepository, ResolvedCSVCard } from '../../cards/repository.ts';
+import { OWNED_CARD_UPDATED_SORT } from '../../cards/schemas/list-filters.ts';
 import type { ImportCard, UpdateCard } from '../../cards/schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schemas/responses.ts';
 import type { CardTag, CardTagSelection, NewCardTag } from '../../cards/schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting, ConditionQuantity } from '../../cards/types.ts';
-import { encodeCardCursor } from '../../cards/utils/pagination.ts';
+import { CardCursorTimestampSchema, encodeCardCursor } from '../../cards/utils/pagination.ts';
 import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
 import { purchaseQuantities } from '../../cards/utils/quantities.ts';
 import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfig } from '../../config.ts';
@@ -62,7 +64,7 @@ import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
-import { searchSortScope } from '../../schemas/search-sort.ts';
+import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
 import { cursorPage } from '../../utils/pagination.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
@@ -190,7 +192,14 @@ export class PostgresCardRepository implements CardRepository {
       options.rarities?.toSorted() ?? [],
     ]);
 
-    validateCardListSortCursor(cursor, sortScope, sort);
+    const sortsByUpdate = sort === OWNED_CARD_UPDATED_SORT.ASCENDING || sort === OWNED_CARD_UPDATED_SORT.DESCENDING;
+
+    if (sortsByUpdate) {
+      validateSortCursor(cursor, sortScope, value => CardCursorTimestampSchema.safeParse(value).success);
+    } else {
+      validateCardListSortCursor(cursor, sortScope, sort);
+    }
+
     const rarityScope = rarityCursorScope(options.rarities ?? []);
 
     if (cursor != null && (cursor.rarityScope !== rarityScope || cursor.tagId !== options.tag_id)) {
@@ -246,13 +255,15 @@ export class PostgresCardRepository implements CardRepository {
           eq(cardMetadata.pricingCardId, card.pricingCardId),
         );
 
-        const { key, quote } = cardSearchSortKey(
-          tx,
-          sort,
-          { source: card.pricingSource, game: card.game, pricingCardID: card.pricingCardId },
-          columns,
-          sortDisplay,
-        );
+        const { key, quote } = sortsByUpdate
+          ? { key: collate(cursorTimestamp(card.updatedAt), 'C'), quote: undefined }
+          : cardSearchSortKey(
+              tx,
+              sort,
+              { source: card.pricingSource, game: card.game, pricingCardID: card.pricingCardId },
+              columns,
+              sortDisplay,
+            );
 
         const sorted =
           sort != null
