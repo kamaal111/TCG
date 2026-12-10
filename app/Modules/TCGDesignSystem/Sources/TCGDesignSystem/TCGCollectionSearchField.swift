@@ -7,7 +7,9 @@ struct TCGCollectionSearchField<HelpContent: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             styledField
-            TCGCollectionSearchHelpButton(help: search.help)
+            if let help = search.help {
+                TCGCollectionSearchHelpButton(help: help)
+            }
         }
     }
 
