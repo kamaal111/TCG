@@ -68,64 +68,60 @@ package struct CardTagPicker: View {
     private var isManaging: Bool { onSelect == nil }
 
     package var body: some View {
-        VStack(spacing: 0) {
-            TextField(text: $search) { Text("Search tags", bundle: .module) }
-                .textFieldStyle(.roundedBorder)
-                .padding()
-            List {
-                if allowsClearing {
-                    Button {
-                        select(nil)
-                    } label: {
-                        Text("All tags", bundle: .module)
-                    }
+        List {
+            if allowsClearing {
+                Button {
+                    select(nil)
+                } label: {
+                    Text("All tags", bundle: .module)
                 }
-                if completedSearch == query {
-                    ForEach(pages.rows) { tag in
-                        Button {
-                            if isManaging {
-                                editedTag = tag
-                            } else {
-                                select(tag)
-                            }
-                        } label: {
-                            HStack {
-                                CardTagChip(name: tag.name, colorHex: tag.colorHex)
-                                Spacer()
-                                if selectedID == tag.id { Image(systemName: "checkmark") }
-                                if isManaging {
-                                    Image(systemName: "chevron.right")
-                                        .foregroundStyle(.secondary)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(isManaging && cards.isReadOnly)
-                    }
-                    if pages.rows.isEmpty && !isLoading && !hasError {
-                        Text("No tags found", bundle: .module).foregroundStyle(.secondary)
-                    }
-                }
-                if hasError {
-                    Text("Couldn’t load tags.", bundle: .module).foregroundStyle(.secondary)
-                    Button {
-                        loadContinuation(cursor: failedCursor, force: true)
-                    } label: {
-                        Text("Try Again", bundle: .module)
-                    }
-                } else if let nextCursor = pages.pagination.nextCursor, completedSearch == query {
-                    Button {
-                        loadContinuation(cursor: nextCursor, force: false)
-                    } label: {
-                        Text("Load More", bundle: .module)
-                    }
-                    .disabled(isLoading)
-                }
-                if isLoading { ProgressView().controlSize(.small) }
             }
+            if completedSearch == query {
+                ForEach(pages.rows) { tag in
+                    Button {
+                        if isManaging {
+                            editedTag = tag
+                        } else {
+                            select(tag)
+                        }
+                    } label: {
+                        HStack {
+                            CardTagChip(name: tag.name, colorHex: tag.colorHex)
+                            Spacer()
+                            if selectedID == tag.id { Image(systemName: "checkmark") }
+                            if isManaging {
+                                Image(systemName: "chevron.right")
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isManaging && cards.isReadOnly)
+                }
+                if pages.rows.isEmpty && !isLoading && !hasError {
+                    Text("No tags found", bundle: .module).foregroundStyle(.secondary)
+                }
+            }
+            if hasError {
+                Text("Couldn’t load tags.", bundle: .module).foregroundStyle(.secondary)
+                Button {
+                    loadContinuation(cursor: failedCursor, force: true)
+                } label: {
+                    Text("Try Again", bundle: .module)
+                }
+            } else if let nextCursor = pages.pagination.nextCursor, completedSearch == query {
+                Button {
+                    loadContinuation(cursor: nextCursor, force: false)
+                } label: {
+                    Text("Load More", bundle: .module)
+                }
+                .disabled(isLoading)
+            }
+            if isLoading { ProgressView().controlSize(.small) }
         }
+        .tcgCollectionSearch(.init(query: $search, prompt: Text("Search tags", bundle: .module)))
         #if os(macOS)
             .frame(width: 380, height: 420)
         #endif

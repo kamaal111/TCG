@@ -4,7 +4,7 @@ public struct TCGCollectionSearch<HelpContent: View> {
     let query: Binding<String>
     let prompt: Text
     let focus: FocusState<Bool>.Binding?
-    let help: TCGCollectionSearchHelp<HelpContent>
+    let help: TCGCollectionSearchHelp<HelpContent>?
     let onSubmit: (@MainActor () async -> Void)?
 
     public init(query: Binding<String>, help: TCGCollectionSearchHelp<HelpContent>) {
@@ -17,11 +17,15 @@ public struct TCGCollectionSearch<HelpContent: View> {
         )
     }
 
+    public init(query: Binding<String>, prompt: Text) where HelpContent == EmptyView {
+        self.init(query: query, prompt: prompt, focus: nil, help: nil, onSubmit: nil)
+    }
+
     public init(
         query: Binding<String>,
         prompt: Text,
         focus: FocusState<Bool>.Binding?,
-        help: TCGCollectionSearchHelp<HelpContent>,
+        help: TCGCollectionSearchHelp<HelpContent>?,
         onSubmit: (@MainActor () async -> Void)?
     ) {
         self.query = query
@@ -60,8 +64,6 @@ public struct TCGCollectionList<
     HelpContent: View,
     PageID: Hashable
 >: View {
-    @FocusState private var defaultSearchFocus: Bool
-
     private let filterSpacing: CGFloat = 8
     private let title: Text?
     private let search: TCGCollectionSearch<HelpContent>?
@@ -228,13 +230,6 @@ public struct TCGCollectionList<
         }
     }
 
-    private func searchField(_ search: TCGCollectionSearch<HelpContent>) -> some View {
-        let focus = search.focus ?? $defaultSearchFocus
-        return TCGSearchKeyboardScope(focus: focus) {
-            TCGCollectionSearchField(search: search, focus: focus)
-        }
-    }
-
     @ViewBuilder
     private var titledList: some View {
         if let title {
@@ -261,44 +256,9 @@ public struct TCGCollectionList<
         if let alternate {
             alternate
         } else {
-            listWithSearch
+            list.tcgCollectionSearch(search)
         }
     }
-
-    @ViewBuilder
-    private var listWithSearch: some View {
-        if let search {
-            #if os(macOS)
-                VStack(spacing: 0) {
-                    searchField(search)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 24)
-                        .padding(.bottom, filterSpacing)
-                    list
-                }
-            #else
-                if #available(iOS 26, *) {
-                    list.safeAreaBar(edge: .bottom, spacing: 0) {
-                        bottomSearchBar(search)
-                    }
-                } else {
-                    list.safeAreaInset(edge: .bottom, spacing: 0) {
-                        bottomSearchBar(search)
-                    }
-                }
-            #endif
-        } else {
-            list
-        }
-    }
-
-    #if os(iOS)
-        private func bottomSearchBar(_ search: TCGCollectionSearch<HelpContent>) -> some View {
-            searchField(search)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-        }
-    #endif
 
     private var filters: some View {
         controls
