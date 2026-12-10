@@ -46,7 +46,10 @@ test('combines token and JSON membership scores with a window rank', () => {
   const db = drizzle({ client });
   const titleAndSubtitle = concatWithSpace(items.title, items.subtitle);
   const hits = sumExpressions(['alpha', 'beta'].map(term => containsSpaceDelimitedTerm(titleAndSubtitle, term)));
-  const tier = caseWhen([{ when: jsonEachHasAny(items.tags, ['owner']), result: integer(2n) }], integer(0n));
+
+  const tier = caseWhen([{ when: jsonEachHasAny(items.tags, ['owner']), result: integer(2n) }], integer(0n)).mapWith(
+    Number,
+  );
 
   expect(
     db

@@ -483,6 +483,32 @@ struct TCGAuthClientTests {
     }
 
     @Test
+    func `Should require email verification without storing credentials after sign up is accepted`() async throws {
+        let credentialsStore = CredentialsStoreSpy(
+            initialData: nil,
+            throwsOnDelete: false,
+            throwsOnGet: false,
+            throwsOnSet: false
+        )
+        let transport = RequestTransport.signUpAccepted()
+        let client = TCGClient.default(
+            transport: transport,
+            credentialsKeychainKey: "credentials-key",
+            credentialsStore: credentialsStore
+        )
+
+        let result = await client.auth.signUp(
+            with: .init(email: "jane@example.com", password: "Password123!", name: "Jane Doe")
+        )
+
+        #expect(throws: SignUpErrors.verificationRequired) {
+            try result.get()
+        }
+        #expect(credentialsStore.storedCredentials == nil)
+        try await assertSignUpRequest(in: transport)
+    }
+
+    @Test
     func `Should report unavailable credentials when sign up cannot save them`() async throws {
         let client = TCGClient.default(
             transport: try RequestTransport.signUpSuccess(),
@@ -1156,6 +1182,16 @@ private actor RequestTransport: ClientTransport {
 
     static func signUpSuccess() throws -> RequestTransport {
         try authSuccess(status: .created)
+    }
+
+    static func signUpAccepted() -> RequestTransport {
+        RequestTransport(
+            response: .init(status: .accepted, headerFields: [.contentType: "application/json"]),
+            responseBody: Data(#"{"status":"verification_required"}"#.utf8),
+            tokenRefreshResponse: nil,
+            tokenRefreshResponseBody: nil,
+            isServerLike: false
+        )
     }
 
     static func tokenSuccess() throws -> RequestTransport {

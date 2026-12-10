@@ -175,13 +175,13 @@ test('previews and confirms the selected inclusive range in an interactive termi
   expect(output).toContain(`Created ${replacement}.`);
 });
 
-test('generates a subsequent Drizzle migration using the squashed snapshot', async t => {
+test.for([0, 1])('generates a subsequent Drizzle migration after squashing from index %i', async (first, t) => {
   const { root, folder } = await repositoryMigrationFixture(t);
   const catalog = await readMigrationCatalog(folder);
 
   const replacement = await squashMigrations({
     folder,
-    first: z.string().parse(catalog.active[0]?.name),
+    first: z.string().parse(catalog.active[first]?.name),
     last: z.string().parse(catalog.active.at(-1)?.name),
   });
 
@@ -211,10 +211,10 @@ export const squashFollowup = pgTable('squash_followup', { id: text('id').primar
     { timeout: 15_000 },
   );
   const after = await readMigrationCatalog(folder);
-  expect(after.active).toHaveLength(2);
-  expect(after.active[0]?.name).toBe(replacement);
-  expect(after.active[1]?.sql).toContain('CREATE TABLE "squash_followup"');
-  expect(after.active[1]?.sql).not.toContain('CREATE TABLE "card"');
+  t.expect(after.active).toHaveLength(first + 2);
+  t.expect(after.active[first]?.name).toBe(replacement);
+  t.expect(after.active.at(-1)?.sql).toContain('CREATE TABLE "squash_followup"');
+  t.expect(after.active.at(-1)?.sql).not.toContain('CREATE TABLE "card"');
 });
 
 test('rejects a preview if migration files have changed before confirmation', async t => {

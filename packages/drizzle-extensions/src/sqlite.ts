@@ -20,7 +20,7 @@ export function jsonEachHasAny(expression: SQLWrapper, values: readonly string[]
 }
 
 export function integer(value: bigint): SQL<number> {
-  return sql<number>`${value}`;
+  return sql`${value}`.mapWith(Number);
 }
 
 export function sumExpressions(terms: readonly SQLWrapper[]): SQL<number> {
@@ -28,12 +28,14 @@ export function sumExpressions(terms: readonly SQLWrapper[]): SQL<number> {
     return integer(0n);
   }
 
-  return sql<number>`${sql.join(
+  return sql`${sql.join(
     terms.map(term => sql`(${term})`),
     sql` + `,
-  )}`;
+  )}`.mapWith(Number);
 }
 
 export function rowNumber(partitionBy: SQLWrapper, orderBy: readonly [SQLWrapper, ...SQLWrapper[]]): SQL<number> {
-  return sql<number>`row_number() over (partition by ${partitionBy} order by ${sql.join([...orderBy], sql`, `)})`;
+  return sql`row_number() over (partition by ${partitionBy} order by ${sql.join([...orderBy], sql`, `)})`.mapWith(
+    Number,
+  );
 }

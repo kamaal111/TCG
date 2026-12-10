@@ -37,20 +37,6 @@ api_bind_addr = "[::]:3903"
 admin_token = "f77ba9b019735eb79da2fdd33ff2053d8e32a95ca5fbb19dbef6fc61ac8a770b"
 `;
 
-export interface TestObjectStorageConnection {
-  endpoint: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-  region: string;
-}
-
-declare module 'vitest' {
-  interface ProvidedContext {
-    databaseUrl: string;
-    objectStorage: TestObjectStorageConnection;
-  }
-}
-
 let container: StartedTestContainer | undefined = undefined;
 
 let postgresContainer: StartedTestContainer | undefined = undefined;

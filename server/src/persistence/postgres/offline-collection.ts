@@ -1,3 +1,5 @@
+import { EmptyFilter } from 'drizzle-orm';
+
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
 import { serializeCollectionLayout } from './collection-layout.ts';
 import { PostgresCollectionSlotRepository } from './collection-slots.ts';
@@ -44,7 +46,7 @@ export class PostgresOfflineCollectionRepository implements OfflineCollectionRep
     }
 
     const cards = await db.query.card.findMany({
-      where: { userId: this.identity.requireUserId(), id: ids != null ? { in: ids } : undefined },
+      where: { userId: this.identity.requireUserId(), id: ids != null ? { in: ids } : EmptyFilter },
       extras: {
         cachedAlias: owned => this.metadata.cachedEnglishSearchAlias(owned),
       },
@@ -78,7 +80,7 @@ export class PostgresOfflineCollectionRepository implements OfflineCollectionRep
     const owner = this.identity.requireUserId();
 
     const collections = await db.query.cardCollection.findMany({
-      where: { userId: owner, id: ids != null ? { in: ids } : undefined },
+      where: { userId: owner, id: ids != null ? { in: ids } : EmptyFilter },
       with: {
         pages: {
           orderBy: { position: 'asc' },
