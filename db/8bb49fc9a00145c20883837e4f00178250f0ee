@@ -2,6 +2,7 @@ app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
   s_da01104e7f675c::t_64372d2ace0404 160-164
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
   s_da01104e7f675c::t_c1379eca5bafbe 74,80,105,140,173,181,256-257
+  s_da01104e7f675c::t_eee8cd461da307 237
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchField.swift
   s_da01104e7f675c::t_1c5df326a919ff 3,7-8,11
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls.swift
@@ -20,6 +21,8 @@ app/Modules/TCGFeatures/Tests/TCGSetsTests/SetLogoImageTests.swift
   s_da01104e7f675c::t_1173b1171df4b8 38
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+ListOptions.swift
   s_da01104e7f675c::t_1173b1171df4b8 45,67,117
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchModifier.swift
+  s_da01104e7f675c::t_eee8cd461da307 5-12,16,20,51-53
 ---
 {
   "schema_version": "authorship/3.0.0",
