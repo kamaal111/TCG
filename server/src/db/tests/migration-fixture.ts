@@ -34,11 +34,12 @@ export async function migrationFixture(t: Pick<TestContext, 'onTestFinished'>) {
     await fs.writeFile(
       path.join(folder, definition.name, 'snapshot.json'),
       JSON.stringify({
-        version: '8',
+        version: '10',
         dialect: 'postgres',
         id,
         prevIds: [previous],
-        ddl: [],
+        footprints: [],
+        ...(definition === definitions[0] ? { type: 'base', ddl: [] } : { type: 'diff', deltas: [] }),
       }),
     );
     previous = id;

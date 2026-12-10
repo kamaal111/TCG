@@ -576,7 +576,9 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
               { when: exactText, result: sqlInteger(2n) },
             ],
             sqlInteger(3n),
-          ).as('tier'),
+          )
+            .mapWith(Number)
+            .as('tier'),
           nameHits: sumExpressions(nameHits).as('name_hits'),
         })
         .from(found)

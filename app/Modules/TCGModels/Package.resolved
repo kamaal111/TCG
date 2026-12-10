@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Kamaalio/kamaal-auth",
       "state" : {
-        "revision" : "f83cc720cc3b4c70affee78bd63219c91faf1ce1",
-        "version" : "0.2.0"
+        "revision" : "0f243f04a8b82d8553e1dec6ad41f610b813d51f",
+        "version" : "0.4.0"
       }
     },
     {

@@ -23,13 +23,20 @@ const ArchiveSchema = z.object({
   ),
 });
 
-const SnapshotSchema = z.looseObject({
-  version: z.literal('8'),
+const SnapshotHeaderSchema = z.object({
+  version: z.literal('10'),
   dialect: z.literal('postgres'),
   id: z.uuid(),
   prevIds: z.array(z.uuid()).length(1),
-  ddl: z.array(z.unknown()),
+  footprints: z.array(z.unknown()),
 });
+
+const SnapshotSchema = z.discriminatedUnion('type', [
+  SnapshotHeaderSchema.extend({ type: z.literal('base'), ddl: z.array(z.unknown()) }),
+  SnapshotHeaderSchema.extend({ type: z.literal('diff'), deltas: z.array(z.unknown()) }),
+]);
+
+type Snapshot = z.infer<typeof SnapshotSchema>;
 
 export type Migration = z.infer<typeof MigrationSchema>;
 
@@ -250,6 +257,46 @@ export function planSquash(catalog: MigrationCatalog, first: string, last: strin
   return { sources, migration };
 }
 
+async function squashSnapshots(entries: readonly { name: string; snapshot: Snapshot }[]): Promise<Snapshot> {
+  const first = entries[0]?.snapshot;
+  const last = entries.at(-1)?.snapshot;
+
+  if (first == null || last == null) {
+    migrationFailure('Cannot squash an empty snapshot range.');
+  }
+
+  const header = {
+    version: first.version,
+    dialect: first.dialect,
+    id: last.id,
+    prevIds: first.prevIds,
+    footprints: entries.flatMap(({ snapshot }) => snapshot.footprints),
+  };
+
+  if (first.type === 'base') {
+    const { reconstruct } = await import('drizzle-kit/api-postgres');
+
+    const { ddl } = await reconstruct(
+      Object.fromEntries(entries.map(({ name, snapshot }) => [name, snapshot])),
+      last.id,
+    );
+
+    return { ...header, type: 'base', ddl };
+  }
+
+  return {
+    ...header,
+    type: 'diff',
+    deltas: entries.flatMap(({ snapshot }) => {
+      if (snapshot.type === 'base') {
+        migrationFailure('Unexpected base snapshot in a migration range.');
+      }
+
+      return snapshot.deltas;
+    }),
+  };
+}
+
 export async function squashMigrations(options: {
   folder: string;
   first: string;
@@ -266,13 +313,16 @@ export async function squashMigrations(options: {
   const { sources, migration } = planSquash(catalog, first, last);
   const { name, sql } = migration;
 
-  const firstSnapshot = SnapshotSchema.parse(
-    JSON.parse(await fs.readFile(path.join(folder, first, 'snapshot.json'), 'utf8')),
+  const snapshots = await Promise.all(
+    sources.map(async source => ({
+      name: source.name,
+      snapshot: SnapshotSchema.parse(
+        JSON.parse(await fs.readFile(path.join(folder, source.name, 'snapshot.json'), 'utf8')),
+      ),
+    })),
   );
 
-  const lastSnapshot = SnapshotSchema.parse(
-    JSON.parse(await fs.readFile(path.join(folder, last, 'snapshot.json'), 'utf8')),
-  );
+  const snapshot = await squashSnapshots(snapshots);
 
   const workspace = workspaceFor(folder);
   await fs.mkdir(workspace);
@@ -283,10 +333,7 @@ export async function squashMigrations(options: {
     await fs.cp(folder, staged, { recursive: true });
     await fs.mkdir(path.join(staged, name));
     await fs.writeFile(path.join(staged, name, 'migration.sql'), sql);
-    await fs.writeFile(
-      path.join(staged, name, 'snapshot.json'),
-      `${JSON.stringify({ ...lastSnapshot, prevIds: firstSnapshot.prevIds }, null, 2)}\n`,
-    );
+    await fs.writeFile(path.join(staged, name, 'snapshot.json'), `${JSON.stringify(snapshot, null, 2)}\n`);
     await fs.mkdir(path.join(staged, 'compatibility'), { recursive: true });
     await fs.writeFile(
       path.join(staged, 'compatibility', 'manifest.json'),

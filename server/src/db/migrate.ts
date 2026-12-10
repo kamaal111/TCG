@@ -22,13 +22,14 @@ export async function migrateDatabase(options: { folder: string; connectionStrin
         migrationFailure('Migration files changed while waiting for the database lock; retry.');
       }
 
-      const table = await tx.execute(sql`SELECT to_regclass('drizzle.__drizzle_migrations') AS name`);
+      // Drizzle's transaction and these single-statement reads share this PostgreSQL connection.
+      const table = await client.query("SELECT to_regclass('drizzle.__drizzle_migrations') AS name");
       const tableExists = z.array(z.object({ name: z.string().nullable() })).parse(table.rows)[0]?.name != null;
 
       const history = tableExists
         ? HistorySchema.parse(
             (
-              await tx.execute(sql`SELECT to_jsonb(m) AS entry FROM drizzle.__drizzle_migrations m ORDER BY id`)
+              await client.query('SELECT to_jsonb(m) AS entry FROM drizzle.__drizzle_migrations m ORDER BY id')
             ).rows.map(row => z.object({ entry: z.unknown() }).parse(row).entry),
           )
         : [];

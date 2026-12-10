@@ -23,6 +23,14 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
     let tokenClient: Client
 
     func signUp(_ payload: SignUpPayload) async -> AuthRequestOutcome<AuthCredentialHeaders> {
+        switch await signUpOutcome(payload) {
+        case .success(.authenticated(let headers)): return .success(headers)
+        case .success(.verificationRequired): return .failure(AuthRequestFailure(status: 202))
+        case .failure(let failure): return .failure(failure)
+        }
+    }
+
+    func signUpOutcome(_ payload: SignUpPayload) async -> AuthRequestOutcome<SignUpRequestSuccess> {
         let response: Operations.PostAppApiAuthSignUpEmail.Output
         do {
             response = try await client.postAppApiAuthSignUpEmail(
@@ -33,10 +41,17 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
         }
 
         switch response {
-        case .created(let created): return AuthTokenHeadersMapper.credentials(from: created.headers)
+        case .created(let created):
+            switch AuthTokenHeadersMapper.credentials(from: created.headers) {
+            case .success(let headers): return .success(.authenticated(headers))
+            case .failure(let failure): return .failure(failure)
+            }
+        case .accepted: return .success(.verificationRequired)
         case .badRequest(let badRequest): return .failure(failure(status: 400, body: try? badRequest.body.json))
         case .conflict(let conflict): return .failure(failure(status: 409, body: try? conflict.body.json))
         case .unauthorized(let unauthorized): return .failure(failure(status: 401, body: try? unauthorized.body.json))
+        case .tooManyRequests(let response): return .failure(failure(status: 429, body: try? response.body.json))
+        case .serviceUnavailable(let response): return .failure(failure(status: 503, body: try? response.body.json))
         case .internalServerError: return .failure(AuthRequestFailure(status: 500))
         case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
         }
@@ -56,6 +71,8 @@ struct TCGAuthRequestHooks: AuthRequestHooks {
         case .ok(let ok): return AuthTokenHeadersMapper.credentials(from: ok.headers)
         case .badRequest(let badRequest): return .failure(failure(status: 400, body: try? badRequest.body.json))
         case .unauthorized(let unauthorized): return .failure(failure(status: 401, body: try? unauthorized.body.json))
+        case .forbidden(let forbidden): return .failure(failure(status: 403, body: try? forbidden.body.json))
+        case .tooManyRequests(let response): return .failure(failure(status: 429, body: try? response.body.json))
         case .internalServerError: return .failure(AuthRequestFailure(status: 500))
         case .undocumented(let statusCode, _): return .failure(AuthRequestFailure(status: statusCode))
         }

@@ -1,124 +1,918 @@
 {
-  "version": "8",
+  "type": "base",
+  "version": "10",
   "dialect": "postgres",
   "id": "9751c00e-79db-4e2e-8ee0-e6faaf4e87b5",
   "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "card_image_status"],
+      "writes": [
+        "s|enum|public.card_image_status",
+        "n|enum|public.card_image_status",
+        "e|enum|public.card_image_status",
+        "n|type|public.card_image_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "card_condition"],
+      "writes": [
+        "s|enum|public.card_condition",
+        "n|enum|public.card_condition",
+        "e|enum|public.card_condition",
+        "n|type|public.card_condition"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "card_game"],
+      "writes": [
+        "s|enum|public.card_game",
+        "n|enum|public.card_game",
+        "e|enum|public.card_game",
+        "n|type|public.card_game"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "account"],
+      "writes": [
+        "s|tbl|public.account",
+        "n|tbl|public.account",
+        "e|tbl|public.account",
+        "n|rel|public.account",
+        "n|type|public.account",
+        "n|rel|public.account_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "jwks"],
+      "writes": [
+        "s|tbl|public.jwks",
+        "n|tbl|public.jwks",
+        "e|tbl|public.jwks",
+        "n|rel|public.jwks",
+        "n|type|public.jwks",
+        "n|rel|public.jwks_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "session"],
+      "writes": [
+        "s|tbl|public.session",
+        "n|tbl|public.session",
+        "e|tbl|public.session",
+        "n|rel|public.session",
+        "n|type|public.session",
+        "n|rel|public.session_pkey",
+        "n|rel|public.session_token_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "user"],
+      "writes": [
+        "s|tbl|public.user",
+        "n|tbl|public.user",
+        "e|tbl|public.user",
+        "n|rel|public.user",
+        "n|type|public.user",
+        "n|rel|public.user_pkey",
+        "n|rel|public.user_email_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "verification"],
+      "writes": [
+        "s|tbl|public.verification",
+        "n|tbl|public.verification",
+        "e|tbl|public.verification",
+        "n|rel|public.verification",
+        "n|type|public.verification",
+        "n|rel|public.verification_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_image"],
+      "writes": [
+        "s|tbl|public.card_image",
+        "n|tbl|public.card_image",
+        "e|tbl|public.card_image",
+        "n|rel|public.card_image",
+        "n|type|public.card_image",
+        "n|rel|public.card_image_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_image_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_price"],
+      "writes": [
+        "s|tbl|public.card_price",
+        "n|tbl|public.card_price",
+        "e|tbl|public.card_price",
+        "n|rel|public.card_price",
+        "n|type|public.card_price",
+        "n|rel|public.card_price_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_game"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_price_search"],
+      "writes": [
+        "s|tbl|public.card_price_search",
+        "n|tbl|public.card_price_search",
+        "e|tbl|public.card_price_search",
+        "n|rel|public.card_price_search",
+        "n|type|public.card_price_search",
+        "n|rel|public.card_price_search_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_game"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "binder_page"],
+      "writes": [
+        "s|tbl|public.binder_page",
+        "n|tbl|public.binder_page",
+        "e|tbl|public.binder_page",
+        "n|rel|public.binder_page",
+        "n|type|public.binder_page",
+        "n|rel|public.binder_page_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "binder_slot"],
+      "writes": [
+        "s|tbl|public.binder_slot",
+        "n|tbl|public.binder_slot",
+        "e|tbl|public.binder_slot",
+        "n|rel|public.binder_slot",
+        "n|type|public.binder_slot",
+        "n|rel|public.binder_slot_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card"],
+      "writes": [
+        "s|tbl|public.card",
+        "n|tbl|public.card",
+        "e|tbl|public.card",
+        "n|rel|public.card",
+        "n|type|public.card",
+        "n|rel|public.card_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_game"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_collection"],
+      "writes": [
+        "s|tbl|public.card_collection",
+        "n|tbl|public.card_collection",
+        "e|tbl|public.card_collection",
+        "n|rel|public.card_collection",
+        "n|type|public.card_collection",
+        "n|rel|public.card_collection_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_condition_quantity"],
+      "writes": [
+        "s|tbl|public.card_condition_quantity",
+        "n|tbl|public.card_condition_quantity",
+        "e|tbl|public.card_condition_quantity",
+        "n|rel|public.card_condition_quantity",
+        "n|type|public.card_condition_quantity",
+        "n|rel|public.card_condition_quantity_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_condition"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "card_purchase_batch"],
+      "writes": [
+        "s|tbl|public.card_purchase_batch",
+        "n|tbl|public.card_purchase_batch",
+        "e|tbl|public.card_purchase_batch",
+        "n|rel|public.card_purchase_batch",
+        "n|type|public.card_purchase_batch",
+        "n|rel|public.card_purchase_batch_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.card_condition"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "exchange_rate"],
+      "writes": [
+        "s|tbl|public.exchange_rate",
+        "n|tbl|public.exchange_rate",
+        "e|tbl|public.exchange_rate",
+        "n|rel|public.exchange_rate",
+        "n|type|public.exchange_rate",
+        "n|rel|public.exchange_rate_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "user_preferences"],
+      "writes": [
+        "s|tbl|public.user_preferences",
+        "n|tbl|public.user_preferences",
+        "e|tbl|public.user_preferences",
+        "n|rel|public.user_preferences",
+        "n|type|public.user_preferences",
+        "n|rel|public.user_preferences_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "account", "account_userId_idx"],
+      "writes": [
+        "s|idx|public.account_userId_idx",
+        "n|idx|public.account_userId_idx",
+        "e|idx|public.account_userId_idx",
+        "n|rel|public.account_userId_idx"
+      ],
+      "reads": ["n|tbl|public.account", "n|sch|public", "n|col|public.account.user_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "session", "session_userId_idx"],
+      "writes": [
+        "s|idx|public.session_userId_idx",
+        "n|idx|public.session_userId_idx",
+        "e|idx|public.session_userId_idx",
+        "n|rel|public.session_userId_idx"
+      ],
+      "reads": ["n|tbl|public.session", "n|sch|public", "n|col|public.session.user_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "verification", "verification_identifier_idx"],
+      "writes": [
+        "s|idx|public.verification_identifier_idx",
+        "n|idx|public.verification_identifier_idx",
+        "e|idx|public.verification_identifier_idx",
+        "n|rel|public.verification_identifier_idx"
+      ],
+      "reads": ["n|tbl|public.verification", "n|sch|public", "n|col|public.verification.identifier"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_image", "card_image_image_key_idx"],
+      "writes": [
+        "s|idx|public.card_image_image_key_idx",
+        "n|idx|public.card_image_image_key_idx",
+        "e|idx|public.card_image_image_key_idx",
+        "n|rel|public.card_image_image_key_idx"
+      ],
+      "reads": ["n|tbl|public.card_image", "n|sch|public", "n|col|public.card_image.image_key"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_image", "card_image_work_queue_idx"],
+      "writes": [
+        "s|idx|public.card_image_work_queue_idx",
+        "n|idx|public.card_image_work_queue_idx",
+        "e|idx|public.card_image_work_queue_idx",
+        "n|rel|public.card_image_work_queue_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_image",
+        "n|sch|public",
+        "n|col|public.card_image.status",
+        "n|col|public.card_image.next_attempt_at",
+        "n|col|public.card_image.lease_expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_image", "card_image_claim_order_idx"],
+      "writes": [
+        "s|idx|public.card_image_claim_order_idx",
+        "n|idx|public.card_image_claim_order_idx",
+        "e|idx|public.card_image_claim_order_idx",
+        "n|rel|public.card_image_claim_order_idx"
+      ],
+      "reads": ["n|tbl|public.card_image", "n|sch|public", "n|col|public.card_image.image_key"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_image", "card_image_fetching_lease_idx"],
+      "writes": [
+        "s|idx|public.card_image_fetching_lease_idx",
+        "n|idx|public.card_image_fetching_lease_idx",
+        "e|idx|public.card_image_fetching_lease_idx",
+        "n|rel|public.card_image_fetching_lease_idx"
+      ],
+      "reads": ["n|tbl|public.card_image", "n|sch|public", "n|col|public.card_image.lease_expires_at"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_price", "card_price_source_game_cardId_pricedOn_idx"],
+      "writes": [
+        "s|idx|public.card_price_source_game_cardId_pricedOn_idx",
+        "n|idx|public.card_price_source_game_cardId_pricedOn_idx",
+        "e|idx|public.card_price_source_game_cardId_pricedOn_idx",
+        "n|rel|public.card_price_source_game_cardId_pricedOn_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_price",
+        "n|sch|public",
+        "n|col|public.card_price.pricing_source",
+        "n|col|public.card_price.game",
+        "n|col|public.card_price.pricing_card_id",
+        "n|col|public.card_price.priced_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_price", "card_price_source_game_cardNumber_pricedOn_idx"],
+      "writes": [
+        "s|idx|public.card_price_source_game_cardNumber_pricedOn_idx",
+        "n|idx|public.card_price_source_game_cardNumber_pricedOn_idx",
+        "e|idx|public.card_price_source_game_cardNumber_pricedOn_idx",
+        "n|rel|public.card_price_source_game_cardNumber_pricedOn_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_price",
+        "n|sch|public",
+        "n|col|public.card_price.pricing_source",
+        "n|col|public.card_price.game",
+        "n|col|public.card_price.card_number",
+        "n|col|public.card_price.priced_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "card_price_search",
+        "card_price_search_source_game_queryKey_pricedOn_idx"
+      ],
+      "writes": [
+        "s|idx|public.card_price_search_source_game_queryKey_pricedOn_idx",
+        "n|idx|public.card_price_search_source_game_queryKey_pricedOn_idx",
+        "e|idx|public.card_price_search_source_game_queryKey_pricedOn_idx",
+        "n|rel|public.card_price_search_source_game_queryKey_pricedOn_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_price_search",
+        "n|sch|public",
+        "n|col|public.card_price_search.pricing_source",
+        "n|col|public.card_price_search.game",
+        "n|col|public.card_price_search.query_key",
+        "n|col|public.card_price_search.priced_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "binder_page", "binder_page_position_idx"],
+      "writes": [
+        "s|idx|public.binder_page_position_idx",
+        "n|idx|public.binder_page_position_idx",
+        "e|idx|public.binder_page_position_idx",
+        "n|rel|public.binder_page_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.binder_page",
+        "n|sch|public",
+        "n|col|public.binder_page.collection_id",
+        "n|col|public.binder_page.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "binder_slot", "binder_slot_position_idx"],
+      "writes": [
+        "s|idx|public.binder_slot_position_idx",
+        "n|idx|public.binder_slot_position_idx",
+        "e|idx|public.binder_slot_position_idx",
+        "n|rel|public.binder_slot_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.binder_slot",
+        "n|sch|public",
+        "n|col|public.binder_slot.page_id",
+        "n|col|public.binder_slot.row",
+        "n|col|public.binder_slot.column"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "binder_slot", "binder_slot_card_idx"],
+      "writes": [
+        "s|idx|public.binder_slot_card_idx",
+        "n|idx|public.binder_slot_card_idx",
+        "e|idx|public.binder_slot_card_idx",
+        "n|rel|public.binder_slot_card_idx"
+      ],
+      "reads": ["n|tbl|public.binder_slot", "n|sch|public", "n|col|public.binder_slot.card_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card", "card_id_user_idx"],
+      "writes": [
+        "s|idx|public.card_id_user_idx",
+        "n|idx|public.card_id_user_idx",
+        "e|idx|public.card_id_user_idx",
+        "n|rel|public.card_id_user_idx"
+      ],
+      "reads": ["n|tbl|public.card", "n|sch|public", "n|col|public.card.id", "n|col|public.card.user_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card", "card_user_collection_idx"],
+      "writes": [
+        "s|idx|public.card_user_collection_idx",
+        "n|idx|public.card_user_collection_idx",
+        "e|idx|public.card_user_collection_idx",
+        "n|rel|public.card_user_collection_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|col|public.card.user_id",
+        "n|col|public.card.collection_id",
+        "n|col|public.card.created_at",
+        "n|col|public.card.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card", "card_userId_importSourceId_idx"],
+      "writes": [
+        "s|idx|public.card_userId_importSourceId_idx",
+        "n|idx|public.card_userId_importSourceId_idx",
+        "e|idx|public.card_userId_importSourceId_idx",
+        "n|rel|public.card_userId_importSourceId_idx"
+      ],
+      "reads": ["n|tbl|public.card", "n|sch|public", "n|col|public.card.user_id", "n|col|public.card.import_source_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card", "card_userId_createdAt_id_idx"],
+      "writes": [
+        "s|idx|public.card_userId_createdAt_id_idx",
+        "n|idx|public.card_userId_createdAt_id_idx",
+        "e|idx|public.card_userId_createdAt_id_idx",
+        "n|rel|public.card_userId_createdAt_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|col|public.card.user_id",
+        "n|col|public.card.created_at",
+        "n|col|public.card.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_collection", "collection_user_id_idx"],
+      "writes": [
+        "s|idx|public.collection_user_id_idx",
+        "n|idx|public.collection_user_id_idx",
+        "e|idx|public.collection_user_id_idx",
+        "n|rel|public.collection_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|col|public.card_collection.user_id",
+        "n|col|public.card_collection.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_collection", "collection_id_user_idx"],
+      "writes": [
+        "s|idx|public.collection_id_user_idx",
+        "n|idx|public.collection_id_user_idx",
+        "e|idx|public.collection_id_user_idx",
+        "n|rel|public.collection_id_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|col|public.card_collection.id",
+        "n|col|public.card_collection.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_collection", "collection_user_source_idx"],
+      "writes": [
+        "s|idx|public.collection_user_source_idx",
+        "n|idx|public.collection_user_source_idx",
+        "e|idx|public.collection_user_source_idx",
+        "n|rel|public.collection_user_source_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|col|public.card_collection.user_id",
+        "n|col|public.card_collection.import_source_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_collection", "collection_user_unfiled_idx"],
+      "writes": [
+        "s|idx|public.collection_user_unfiled_idx",
+        "n|idx|public.collection_user_unfiled_idx",
+        "e|idx|public.collection_user_unfiled_idx",
+        "n|rel|public.collection_user_unfiled_idx"
+      ],
+      "reads": ["n|tbl|public.card_collection", "n|sch|public", "n|col|public.card_collection.user_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_condition_quantity", "card_condition_quantity_cardId_condition_idx"],
+      "writes": [
+        "s|idx|public.card_condition_quantity_cardId_condition_idx",
+        "n|idx|public.card_condition_quantity_cardId_condition_idx",
+        "e|idx|public.card_condition_quantity_cardId_condition_idx",
+        "n|rel|public.card_condition_quantity_cardId_condition_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_condition_quantity",
+        "n|sch|public",
+        "n|col|public.card_condition_quantity.card_id",
+        "n|col|public.card_condition_quantity.condition"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "card_purchase_batch", "card_purchase_batch_cardId_idx"],
+      "writes": [
+        "s|idx|public.card_purchase_batch_cardId_idx",
+        "n|idx|public.card_purchase_batch_cardId_idx",
+        "e|idx|public.card_purchase_batch_cardId_idx",
+        "n|rel|public.card_purchase_batch_cardId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.card_purchase_batch",
+        "n|sch|public",
+        "n|col|public.card_purchase_batch.card_id",
+        "n|col|public.card_purchase_batch.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "account"],
+      "writes": [
+        "s|fk|public.account.account_user_id_user_id_fkey",
+        "n|fk|public.account.account_user_id_user_id_fkey",
+        "e|fk|public.account.account_user_id_user_id_fkey",
+        "n|con|public.account.account_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.account.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "session"],
+      "writes": [
+        "s|fk|public.session.session_user_id_user_id_fkey",
+        "n|fk|public.session.session_user_id_user_id_fkey",
+        "e|fk|public.session.session_user_id_user_id_fkey",
+        "n|con|public.session.session_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.session.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "binder_page"],
+      "writes": [
+        "s|fk|public.binder_page.binder_page_collection_id_card_collection_id_fkey",
+        "n|fk|public.binder_page.binder_page_collection_id_card_collection_id_fkey",
+        "e|fk|public.binder_page.binder_page_collection_id_card_collection_id_fkey",
+        "n|con|public.binder_page.binder_page_collection_id_card_collection_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.binder_page",
+        "n|sch|public",
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|col|public.binder_page.collection_id",
+        "n|col|public.card_collection.id",
+        "e|uniqueness|public.card_collection.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "binder_slot"],
+      "writes": [
+        "s|fk|public.binder_slot.binder_slot_page_id_binder_page_id_fkey",
+        "n|fk|public.binder_slot.binder_slot_page_id_binder_page_id_fkey",
+        "e|fk|public.binder_slot.binder_slot_page_id_binder_page_id_fkey",
+        "n|con|public.binder_slot.binder_slot_page_id_binder_page_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.binder_slot",
+        "n|sch|public",
+        "n|tbl|public.binder_page",
+        "n|sch|public",
+        "n|col|public.binder_slot.page_id",
+        "n|col|public.binder_page.id",
+        "e|uniqueness|public.binder_page.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "binder_slot"],
+      "writes": [
+        "s|fk|public.binder_slot.binder_slot_card_id_card_id_fkey",
+        "n|fk|public.binder_slot.binder_slot_card_id_card_id_fkey",
+        "e|fk|public.binder_slot.binder_slot_card_id_card_id_fkey",
+        "n|con|public.binder_slot.binder_slot_card_id_card_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.binder_slot",
+        "n|sch|public",
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|col|public.binder_slot.card_id",
+        "n|col|public.card.id",
+        "e|uniqueness|public.card.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "card"],
+      "writes": [
+        "s|fk|public.card.card_user_id_user_id_fkey",
+        "n|fk|public.card.card_user_id_user_id_fkey",
+        "e|fk|public.card.card_user_id_user_id_fkey",
+        "n|con|public.card.card_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.card.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "card"],
+      "writes": [
+        "s|fk|public.card.card_collection_id_user_id_card_collection_id_user_id_fkey",
+        "n|fk|public.card.card_collection_id_user_id_card_collection_id_user_id_fkey",
+        "e|fk|public.card.card_collection_id_user_id_card_collection_id_user_id_fkey",
+        "n|con|public.card.card_collection_id_user_id_card_collection_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|col|public.card.collection_id",
+        "n|col|public.card.user_id",
+        "n|col|public.card_collection.id",
+        "n|col|public.card_collection.user_id",
+        "e|uniqueness|public.card_collection.id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "card_collection"],
+      "writes": [
+        "s|fk|public.card_collection.card_collection_user_id_user_id_fkey",
+        "n|fk|public.card_collection.card_collection_user_id_user_id_fkey",
+        "e|fk|public.card_collection.card_collection_user_id_user_id_fkey",
+        "n|con|public.card_collection.card_collection_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.card_collection",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.card_collection.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "card_condition_quantity"],
+      "writes": [
+        "s|fk|public.card_condition_quantity.card_condition_quantity_card_id_card_id_fkey",
+        "n|fk|public.card_condition_quantity.card_condition_quantity_card_id_card_id_fkey",
+        "e|fk|public.card_condition_quantity.card_condition_quantity_card_id_card_id_fkey",
+        "n|con|public.card_condition_quantity.card_condition_quantity_card_id_card_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.card_condition_quantity",
+        "n|sch|public",
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|col|public.card_condition_quantity.card_id",
+        "n|col|public.card.id",
+        "e|uniqueness|public.card.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "card_purchase_batch"],
+      "writes": [
+        "s|fk|public.card_purchase_batch.card_purchase_batch_card_id_card_id_fkey",
+        "n|fk|public.card_purchase_batch.card_purchase_batch_card_id_card_id_fkey",
+        "e|fk|public.card_purchase_batch.card_purchase_batch_card_id_card_id_fkey",
+        "n|con|public.card_purchase_batch.card_purchase_batch_card_id_card_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.card_purchase_batch",
+        "n|sch|public",
+        "n|tbl|public.card",
+        "n|sch|public",
+        "n|col|public.card_purchase_batch.card_id",
+        "n|col|public.card.id",
+        "e|uniqueness|public.card.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "user_preferences"],
+      "writes": [
+        "s|fk|public.user_preferences.user_preferences_user_id_user_id_fkey",
+        "n|fk|public.user_preferences.user_preferences_user_id_user_id_fkey",
+        "e|fk|public.user_preferences.user_preferences_user_id_user_id_fkey",
+        "n|con|public.user_preferences.user_preferences_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_preferences",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user_preferences.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
   "ddl": [
     {
-      "values": ["pending", "fetching", "ready", "failed"],
-      "name": "card_image_status",
-      "entityType": "enums",
-      "schema": "public"
-    },
-    {
-      "values": ["mint", "near_mint", "excellent", "good", "played", "damaged"],
-      "name": "card_condition",
-      "entityType": "enums",
-      "schema": "public"
-    },
-    {
-      "values": ["one_piece", "pokemon"],
-      "name": "card_game",
-      "entityType": "enums",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "account",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "jwks",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "session",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "user",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "verification",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_image",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_price",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_price_search",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "binder_page",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "binder_slot",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_collection",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_condition_quantity",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "card_purchase_batch",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
-      "isRlsEnabled": false,
+      "schema": "public",
       "name": "exchange_rate",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
       "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
       "name": "user_preferences",
-      "entityType": "tables",
-      "schema": "public"
+      "isRlsEnabled": false,
+      "entityType": "tables"
     },
     {
+      "schema": "public",
+      "name": "card_image_status",
+      "values": ["pending", "fetching", "ready", "failed"],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "card_condition",
+      "values": ["mint", "near_mint", "excellent", "good", "played", "damaged"],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "card_game",
+      "values": ["one_piece", "pokemon"],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "account",
+      "name": "id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -126,38 +920,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "account",
       "name": "issuer",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "account_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -165,12 +946,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "provider_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -178,25 +959,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "account",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "access_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -204,12 +985,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "refresh_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -217,25 +998,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "id_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "access_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
@@ -243,25 +1024,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "refresh_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "type": "text",
+      "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "scope",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -269,12 +1050,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "password",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "account",
+      "name": "created_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -282,12 +1076,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "account",
+      "name": "updated_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -295,25 +1089,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "jwks",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -321,12 +1102,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "jwks",
       "name": "public_key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -334,25 +1115,38 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "jwks",
       "name": "private_key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "jwks",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "jwks",
+      "name": "expires_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
@@ -360,25 +1154,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "jwks",
       "name": "alg",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -386,12 +1167,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "crv",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "jwks"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "jwks",
+      "name": "crv",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
+      "name": "id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -399,12 +1193,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "expires_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -412,12 +1206,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "token",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -425,12 +1219,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "created_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -438,12 +1232,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "updated_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -451,25 +1245,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "session",
       "name": "ip_address",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -477,25 +1258,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "user_agent",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -503,12 +1284,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -516,12 +1297,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user",
       "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -529,12 +1310,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "email",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user",
+      "name": "email_verified",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -542,12 +1336,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "email_verified",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user",
+      "name": "image",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -555,25 +1349,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "image",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "user",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -581,25 +1362,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
+      "entityType": "columns"
     },
     {
-      "type": "text",
+      "schema": "public",
+      "table": "user",
+      "name": "updated_at",
+      "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "now()",
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -607,12 +1388,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "identifier",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -620,38 +1401,38 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "value",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": "now()",
+      "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -659,25 +1440,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
-      "type": "text",
+      "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "now()",
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "image_key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -685,12 +1466,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "origin_url",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -698,12 +1479,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "storage_key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "storage_key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
+      "name": "status",
       "type": "card_image_status",
       "typeSchema": "public",
       "notNull": true,
@@ -711,12 +1505,12 @@
       "default": "'pending'",
       "generated": null,
       "identity": null,
-      "name": "status",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "content_type",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -724,12 +1518,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "content_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "content_length",
       "type": "integer",
       "typeSchema": null,
       "notNull": false,
@@ -737,12 +1531,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "content_length",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "checksum",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -750,12 +1544,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "checksum",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "attempt_count",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -763,25 +1557,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "attempt_count",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_image",
       "name": "last_error",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -789,25 +1570,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "last_error_code",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "last_attempted_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
@@ -815,38 +1596,38 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "next_attempt_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
-      "type": "text",
+      "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "lease_owner",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "lease_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
@@ -854,25 +1635,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "stored_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "now()",
+      "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -880,12 +1661,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "updated_at",
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_price",
+      "name": "id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -893,12 +1687,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "game",
       "type": "card_game",
       "typeSchema": "public",
       "notNull": true,
@@ -906,25 +1700,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "game",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_price",
       "name": "pricing_card_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -932,12 +1713,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_price",
       "name": "card_number",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -945,12 +1726,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_price",
+      "name": "priced_on",
       "type": "date",
       "typeSchema": null,
       "notNull": true,
@@ -958,25 +1752,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "priced_on",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_price",
       "name": "prices",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "raw",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": false,
@@ -984,12 +1778,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "raw",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "pricing_source",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -997,12 +1791,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "pricing_source",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "fetched_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -1010,12 +1804,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "fetched_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1023,12 +1817,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "game",
       "type": "card_game",
       "typeSchema": "public",
       "notNull": true,
@@ -1036,12 +1830,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "game",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "query_key",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1049,12 +1843,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "query_key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "priced_on",
       "type": "date",
       "typeSchema": null,
       "notNull": true,
@@ -1062,12 +1856,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "priced_on",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "pricing_card_ids",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
@@ -1075,12 +1869,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "pricing_card_ids",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "pricing_source",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1088,12 +1882,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "pricing_source",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "fetched_at",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -1101,25 +1895,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "fetched_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "columns"
     },
     {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "binder_page",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_page"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1127,25 +1908,38 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "collection_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_page"
+      "entityType": "columns"
     },
     {
-      "type": "integer",
+      "schema": "public",
+      "table": "binder_page",
+      "name": "collection_id",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "binder_page",
       "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_page"
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1153,25 +1947,12 @@
       "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "columns"
     },
     {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "binder_slot",
       "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1179,25 +1960,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "binder_slot",
       "name": "card_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
-    },
-    {
-      "type": "integer",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "binder_slot",
       "name": "row",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1205,12 +1986,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "binder_slot",
       "name": "column",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1218,12 +1999,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quantity",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "quantity",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
+      "name": "id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1231,25 +2025,12 @@
       "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
+      "entityType": "columns"
     },
     {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card",
       "name": "import_source_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": false,
@@ -1257,12 +2038,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "collection_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "collection_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1270,12 +2064,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "game",
       "type": "card_game",
       "typeSchema": "public",
       "notNull": true,
@@ -1283,25 +2077,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "game",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card",
       "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1309,12 +2090,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "set_name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1322,25 +2103,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "card_number",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "text",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "pricing_card_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -1348,12 +2129,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "pricing_source",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -1361,25 +2142,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "notes",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
-      "type": "timestamp",
+      "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "now()",
+      "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -1387,12 +2168,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "updated_at",
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1400,12 +2194,12 @@
       "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1413,12 +2207,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "import_source_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": false,
@@ -1426,12 +2220,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "import_source_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "name",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1439,12 +2233,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "is_unfiled",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1452,25 +2246,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "is_unfiled",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "3",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_collection",
       "name": "columns",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1478,12 +2259,25 @@
       "default": "3",
       "generated": null,
       "identity": null,
-      "name": "rows",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "rows",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "3",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "revision",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1491,12 +2285,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "revision",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1504,12 +2298,12 @@
       "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "card_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1517,12 +2311,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "card_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "condition",
       "type": "card_condition",
       "typeSchema": "public",
       "notNull": true,
@@ -1530,12 +2324,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "condition",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "quantity",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1543,25 +2337,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quantity",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_condition_quantity",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -1569,12 +2350,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "updated_at",
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1582,12 +2376,12 @@
       "default": "gen_random_uuid()",
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "card_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -1595,12 +2389,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "card_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "condition",
       "type": "card_condition",
       "typeSchema": "public",
       "notNull": true,
@@ -1608,12 +2402,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "condition",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "quantity",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1621,12 +2415,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quantity",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "purchase_price",
       "type": "numeric(20,6)",
       "typeSchema": null,
       "notNull": false,
@@ -1634,12 +2428,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "purchase_price",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "currency",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -1647,12 +2441,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "currency",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "automatic_price_date",
       "type": "date",
       "typeSchema": null,
       "notNull": false,
@@ -1660,25 +2454,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "automatic_price_date",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
-    },
-    {
       "type": "timestamp",
       "typeSchema": null,
       "notNull": true,
@@ -1686,12 +2467,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "updated_at",
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "exchange_rate",
+      "name": "date",
       "type": "date",
       "typeSchema": null,
       "notNull": true,
@@ -1699,12 +2493,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "date",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "exchange_rate"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "exchange_rate",
+      "name": "rates",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
@@ -1712,12 +2506,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "rates",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "exchange_rate"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "exchange_rate",
+      "name": "collected_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1725,25 +2519,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "collected_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "exchange_rate"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "user_preferences",
       "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_preferences"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1751,33 +2532,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user_preferences",
       "name": "preferred_currency",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_preferences"
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "user_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
+      "schema": "public",
+      "table": "account",
       "name": "account_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "nameExplicit": true,
       "columns": [
         {
@@ -1792,13 +2565,32 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "session_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "session"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "session_userId_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
+      "name": "verification_identifier_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1813,13 +2605,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "verification_identifier_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "verification"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "card_image_image_key_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1834,13 +2625,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_image_image_key_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "card_image_work_queue_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1869,13 +2659,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_image_work_queue_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "card_image_claim_order_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1897,13 +2686,12 @@
       "where": "\"status\" <> 'ready'",
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_image_claim_order_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_image",
+      "name": "card_image_fetching_lease_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1918,13 +2706,12 @@
       "where": "\"status\" = 'fetching'",
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_image_fetching_lease_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_image"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "card_price_source_game_cardId_pricedOn_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1960,13 +2747,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_price_source_game_cardId_pricedOn_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_price",
+      "name": "card_price_source_game_cardNumber_pricedOn_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2002,13 +2788,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_price_source_game_cardNumber_pricedOn_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_price"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "card_price_search_source_game_queryKey_pricedOn_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2044,13 +2829,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_price_search_source_game_queryKey_pricedOn_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_price_search"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "binder_page",
+      "name": "binder_page_position_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2072,13 +2856,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "binder_page_position_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "binder_page"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "binder_slot_position_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2107,13 +2890,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "binder_slot_position_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "binder_slot_card_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2128,13 +2910,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "binder_slot_card_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_id_user_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2156,13 +2937,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_id_user_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_user_collection_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2198,13 +2978,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_user_collection_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_userId_importSourceId_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2226,13 +3005,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_userId_importSourceId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_userId_createdAt_id_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2261,13 +3039,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_userId_createdAt_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "collection_user_id_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2289,13 +3066,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "collection_user_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "collection_id_user_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2317,13 +3093,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "collection_id_user_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "collection_user_source_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2345,13 +3120,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "collection_user_source_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "collection_user_unfiled_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2366,13 +3140,12 @@
       "where": "\"is_unfiled\"",
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "collection_user_unfiled_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_collection"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "card_condition_quantity_cardId_condition_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2394,13 +3167,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_condition_quantity_cardId_condition_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_condition_quantity"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "card_purchase_batch_cardId_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -2422,26 +3194,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "card_purchase_batch_cardId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "entityType": "indexes"
     },
     {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
+      "schema": "public",
+      "table": "account",
       "name": "account_user_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "nameExplicit": false,
       "columns": ["user_id"],
       "schemaTo": "public",
@@ -2449,12 +3207,25 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "session_user_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "session"
+      "entityType": "fks"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "session_user_id_user_id_fkey",
+      "nameExplicit": false,
+      "columns": ["user_id"],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "binder_page",
+      "name": "binder_page_collection_id_card_collection_id_fkey",
       "nameExplicit": false,
       "columns": ["collection_id"],
       "schemaTo": "public",
@@ -2462,12 +3233,12 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "binder_page_collection_id_card_collection_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "binder_page"
+      "entityType": "fks"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "binder_slot_page_id_binder_page_id_fkey",
       "nameExplicit": false,
       "columns": ["page_id"],
       "schemaTo": "public",
@@ -2475,12 +3246,12 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "binder_slot_page_id_binder_page_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "fks"
     },
     {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "binder_slot_card_id_card_id_fkey",
       "nameExplicit": false,
       "columns": ["card_id"],
       "schemaTo": "public",
@@ -2488,12 +3259,12 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "binder_slot_card_id_card_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "binder_slot"
+      "entityType": "fks"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_user_id_user_id_fkey",
       "nameExplicit": false,
       "columns": ["user_id"],
       "schemaTo": "public",
@@ -2501,12 +3272,12 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "card_user_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "card"
+      "entityType": "fks"
     },
     {
+      "schema": "public",
+      "table": "card",
+      "name": "card_collection_id_user_id_card_collection_id_user_id_fkey",
       "nameExplicit": false,
       "columns": ["collection_id", "user_id"],
       "schemaTo": "public",
@@ -2514,279 +3285,275 @@
       "columnsTo": ["id", "user_id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "card_collection_id_user_id_card_collection_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "card"
+      "entityType": "fks"
     },
     {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "card_collection_user_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "card_collection"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["card_id"],
-      "schemaTo": "public",
-      "tableTo": "card",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "card_condition_quantity_card_id_card_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "card_condition_quantity"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["card_id"],
-      "schemaTo": "public",
-      "tableTo": "card",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "card_purchase_batch_card_id_card_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "card_purchase_batch"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "user_preferences_user_id_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "user_preferences"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "account_pkey",
-      "schema": "public",
-      "table": "account",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "jwks_pkey",
-      "schema": "public",
-      "table": "jwks",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "session_pkey",
-      "schema": "public",
-      "table": "session",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "user_pkey",
-      "schema": "public",
-      "table": "user",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "verification_pkey",
-      "schema": "public",
-      "table": "verification",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["image_key"],
-      "nameExplicit": false,
-      "name": "card_image_pkey",
-      "schema": "public",
-      "table": "card_image",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_price_pkey",
-      "schema": "public",
-      "table": "card_price",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_price_search_pkey",
-      "schema": "public",
-      "table": "card_price_search",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "binder_page_pkey",
-      "schema": "public",
-      "table": "binder_page",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "binder_slot_pkey",
-      "schema": "public",
-      "table": "binder_slot",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_pkey",
-      "schema": "public",
-      "table": "card",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_collection_pkey",
       "schema": "public",
       "table": "card_collection",
-      "entityType": "pks"
+      "name": "card_collection_user_id_user_id_fkey",
+      "nameExplicit": false,
+      "columns": ["user_id"],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_condition_quantity_pkey",
       "schema": "public",
       "table": "card_condition_quantity",
-      "entityType": "pks"
+      "name": "card_condition_quantity_card_id_card_id_fkey",
+      "nameExplicit": false,
+      "columns": ["card_id"],
+      "schemaTo": "public",
+      "tableTo": "card",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "card_purchase_batch_pkey",
       "schema": "public",
       "table": "card_purchase_batch",
-      "entityType": "pks"
+      "name": "card_purchase_batch_card_id_card_id_fkey",
+      "nameExplicit": false,
+      "columns": ["card_id"],
+      "schemaTo": "public",
+      "tableTo": "card",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
     },
     {
-      "columns": ["date"],
-      "nameExplicit": false,
-      "name": "exchange_rate_pkey",
-      "schema": "public",
-      "table": "exchange_rate",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["user_id"],
-      "nameExplicit": false,
-      "name": "user_preferences_pkey",
       "schema": "public",
       "table": "user_preferences",
+      "name": "user_preferences_user_id_user_id_fkey",
+      "nameExplicit": false,
+      "columns": ["user_id"],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "account",
+      "name": "account_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
       "entityType": "pks"
     },
     {
+      "schema": "public",
+      "table": "jwks",
+      "name": "jwks_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "session",
+      "name": "session_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "user",
+      "name": "user_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
+      "name": "verification_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_image",
+      "name": "card_image_pkey",
+      "columns": ["image_key"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_price",
+      "name": "card_price_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_price_search",
+      "name": "card_price_search_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "binder_page",
+      "name": "binder_page_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "binder_slot",
+      "name": "binder_slot_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card",
+      "name": "card_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_collection",
+      "name": "card_collection_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_condition_quantity",
+      "name": "card_condition_quantity_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "card_purchase_batch",
+      "name": "card_purchase_batch_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "exchange_rate",
+      "name": "exchange_rate_pkey",
+      "columns": ["date"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "user_preferences",
+      "name": "user_preferences_pkey",
+      "columns": ["user_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "session",
+      "name": "session_token_key",
       "nameExplicit": false,
       "columns": ["token"],
       "nullsNotDistinct": false,
-      "name": "session_token_key",
-      "schema": "public",
-      "table": "session",
       "entityType": "uniques"
     },
     {
+      "schema": "public",
+      "table": "user",
+      "name": "user_email_key",
       "nameExplicit": false,
       "columns": ["email"],
       "nullsNotDistinct": false,
-      "name": "user_email_key",
-      "schema": "public",
-      "table": "user",
       "entityType": "uniques"
     },
     {
-      "value": "\"status\" <> 'ready' OR (\"content_type\" IS NOT NULL AND \"content_length\" IS NOT NULL AND \"checksum\" IS NOT NULL)",
+      "schema": "public",
+      "table": "card_image",
       "name": "card_image_ready_metadata_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_image"
+      "value": "\"status\" <> 'ready' OR (\"content_type\" IS NOT NULL AND \"content_length\" IS NOT NULL AND \"checksum\" IS NOT NULL)",
+      "entityType": "checks"
     },
     {
-      "value": "\"row\" > 0 and \"column\" > 0 and \"quantity\" > 0",
+      "schema": "public",
+      "table": "binder_slot",
       "name": "binder_slot_positive_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "binder_slot"
+      "value": "\"row\" > 0 and \"column\" > 0 and \"quantity\" > 0",
+      "entityType": "checks"
     },
     {
-      "value": "(\"pricing_card_id\" is null and \"pricing_source\" is null) or (\"pricing_card_id\" is not null and \"pricing_source\" is not null)",
+      "schema": "public",
+      "table": "card",
       "name": "card_pricing_identity_pair_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card"
+      "value": "(\"pricing_card_id\" is null and \"pricing_source\" is null) or (\"pricing_card_id\" is not null and \"pricing_source\" is not null)",
+      "entityType": "checks"
     },
     {
-      "value": "\"columns\" between 1 and 20 and \"rows\" between 1 and 20",
+      "schema": "public",
+      "table": "card_collection",
       "name": "collection_dimensions_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_collection"
+      "value": "\"columns\" between 1 and 20 and \"rows\" between 1 and 20",
+      "entityType": "checks"
     },
     {
-      "value": "\"quantity\" between 1 and 999",
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "card_purchase_batch_quantity_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "value": "\"quantity\" between 1 and 999",
+      "entityType": "checks"
     },
     {
-      "value": "\"purchase_price\" >= 0 and \"purchase_price\" < 'Infinity'::numeric",
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "card_purchase_batch_price_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "value": "\"purchase_price\" >= 0 and \"purchase_price\" < 'Infinity'::numeric",
+      "entityType": "checks"
     },
     {
-      "value": "\"currency\" in ('EUR', 'USD', 'JPY', 'CZK', 'DKK', 'GBP', 'HUF', 'PLN', 'RON', 'SEK', 'CHF', 'ISK', 'NOK', 'TRY', 'AUD', 'BRL', 'CAD', 'CNY', 'HKD', 'IDR', 'ILS', 'INR', 'KRW', 'MXN', 'MYR', 'NZD', 'PHP', 'SGD', 'THB', 'ZAR')",
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "card_purchase_batch_currency_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "value": "\"currency\" in ('EUR', 'USD', 'JPY', 'CZK', 'DKK', 'GBP', 'HUF', 'PLN', 'RON', 'SEK', 'CHF', 'ISK', 'NOK', 'TRY', 'AUD', 'BRL', 'CAD', 'CNY', 'HKD', 'IDR', 'ILS', 'INR', 'KRW', 'MXN', 'MYR', 'NZD', 'PHP', 'SGD', 'THB', 'ZAR')",
+      "entityType": "checks"
     },
     {
-      "value": "(\"purchase_price\" is null) = (\"currency\" is null)",
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "card_purchase_batch_price_pair_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "value": "(\"purchase_price\" is null) = (\"currency\" is null)",
+      "entityType": "checks"
     },
     {
-      "value": "\"automatic_price_date\" is null or \"purchase_price\" is not null",
+      "schema": "public",
+      "table": "card_purchase_batch",
       "name": "card_purchase_batch_date_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "card_purchase_batch"
+      "value": "\"automatic_price_date\" is null or \"purchase_price\" is not null",
+      "entityType": "checks"
     },
     {
-      "value": "\"preferred_currency\" in ('EUR', 'USD', 'JPY', 'CZK', 'DKK', 'GBP', 'HUF', 'PLN', 'RON', 'SEK', 'CHF', 'ISK', 'NOK', 'TRY', 'AUD', 'BRL', 'CAD', 'CNY', 'HKD', 'IDR', 'ILS', 'INR', 'KRW', 'MXN', 'MYR', 'NZD', 'PHP', 'SGD', 'THB', 'ZAR')",
-      "name": "user_preferences_currency_check",
-      "entityType": "checks",
       "schema": "public",
-      "table": "user_preferences"
+      "table": "user_preferences",
+      "name": "user_preferences_currency_check",
+      "value": "\"preferred_currency\" in ('EUR', 'USD', 'JPY', 'CZK', 'DKK', 'GBP', 'HUF', 'PLN', 'RON', 'SEK', 'CHF', 'ISK', 'NOK', 'TRY', 'AUD', 'BRL', 'CAD', 'CNY', 'HKD', 'IDR', 'ILS', 'INR', 'KRW', 'MXN', 'MYR', 'NZD', 'PHP', 'SGD', 'THB', 'ZAR')",
+      "entityType": "checks"
     }
-  ],
-  "renames": []
+  ]
 }
