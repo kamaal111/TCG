@@ -18,6 +18,7 @@ struct CatalogSetRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                SetReleaseDateView(date: summary.releaseDate)
                 SetProgressView(progress: summary.progress)
             }
         }

@@ -951,6 +951,7 @@ private actor SetsModelTestClient: TCGSetsClient {
             logo: nil,
             symbol: nil,
             language: "en",
+            releaseDate: nil,
             progress: .init(collected: collected, total: 10)
         )
     }

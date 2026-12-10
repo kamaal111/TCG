@@ -86,6 +86,7 @@ private struct SetsViewportClient: TCGSetsClient {
             logo: nil,
             symbol: nil,
             language: "en",
+            releaseDate: nil,
             progress: .init(collected: 0, total: 72)
         )
     }

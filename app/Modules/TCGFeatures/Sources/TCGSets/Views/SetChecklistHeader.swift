@@ -17,6 +17,7 @@ struct SetChecklistHeader: View {
             SetLogo(url: summary.logo ?? summary.symbol)
                 .frame(maxWidth: .infinity)
                 .frame(height: 72)
+            SetReleaseDateView(date: summary.releaseDate)
             SetProgressView(progress: summary.progress)
         }
         TCGSortFilterControls(

@@ -25,6 +25,7 @@
                             logo: logo,
                             symbol: symbol,
                             language: "en",
+                            releaseDate: nil,
                             progress: progress
                         )
                     )
@@ -34,6 +35,7 @@
                             logo: nil,
                             symbol: symbol,
                             language: "en",
+                            releaseDate: nil,
                             progress: progress
                         ),
                         game: .pokemon,

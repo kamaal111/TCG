@@ -27,6 +27,7 @@ public struct CatalogSetSummary: Codable, Hashable, Sendable, Identifiable {
     public let logo: URL?
     public let symbol: URL?
     public let language: String?
+    public let releaseDate: Date?
     public let progress: CatalogSetProgress
 
     public var id: String { self.set.id }
@@ -36,12 +37,14 @@ public struct CatalogSetSummary: Codable, Hashable, Sendable, Identifiable {
         logo: URL?,
         symbol: URL?,
         language: String?,
+        releaseDate: Date?,
         progress: CatalogSetProgress
     ) {
         self.set = set
         self.logo = logo
         self.symbol = symbol
         self.language = language
+        self.releaseDate = releaseDate
         self.progress = progress
     }
 }
@@ -378,7 +381,14 @@ struct TCGSetsClientImpl: TCGSetsClient {
             logo: set.logo.flatMap(URL.init(string:)),
             symbol: set.symbol.flatMap(URL.init(string:)),
             language: set.language,
+            releaseDate: set.releaseDate.flatMap(Self.parseReleaseDate),
             progress: .init(collected: set.collected, total: set.total)
         )
+    }
+
+    private static func parseReleaseDate(_ value: String) -> Date? {
+        let format = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day().dateSeparator(.dash)
+        guard let date = try? format.parse(value), format.format(date) == value else { return nil }
+        return date
     }
 }
