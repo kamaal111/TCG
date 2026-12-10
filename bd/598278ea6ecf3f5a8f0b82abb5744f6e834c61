@@ -1,0 +1,36 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+CardOptions.swift
+  s_da01104e7f675c::t_1173b1171df4b8 8,12-16,22,29-30,41,52,70,81,92-93,106-107
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+ListOptions.swift
+  s_da01104e7f675c::t_1173b1171df4b8 45,67,117
+app/Modules/TCGFeatures/Sources/TCGSets/Views/Screens/SetChecklistScreen.swift
+  s_da01104e7f675c::t_6a9ae9bcdfb942 28-51,69
+  s_da01104e7f675c::t_34d16b27922cf3 71
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls.swift
+  s_da01104e7f675c::t_1173b1171df4b8 28,31-39,48,55,70,77,102,112
+  s_da01104e7f675c::t_6a9ae9bcdfb942 159-170,172-184,187-188,190-193,228-230,232-237,240-241
+  s_da01104e7f675c::t_6524bb52ff4952 3-8,10,19,143,238-239,242-243,264
+app/Modules/TCGFeatures/Tests/TCGSetsTests/SetLogoImageTests.swift
+  s_da01104e7f675c::t_1173b1171df4b8 38
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_da01104e7f675c::t_b04948b5fc67d0 234-238,309,331,374
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchField.swift
+  s_da01104e7f675c::t_1c5df326a919ff 3,7-8,11
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_da01104e7f675c::t_64372d2ace0404 160-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bd598278ea6ecf3f5a8f0b82abb5744f6e834c61",
+  "prompts": {},
+  "sessions": {
+    "s_da01104e7f675c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2619a-dcb0-7872-8cbb-b8460be0e737",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
