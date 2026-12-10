@@ -1,11 +1,14 @@
 import SwiftUI
 
-struct TCGCollectionSearchField<HelpContent: View>: View {
+struct TCGCollectionSearchField<HelpContent: View, Filters: View>: View {
     let search: TCGCollectionSearch<HelpContent>
     let focus: FocusState<Bool>.Binding
 
+    @ViewBuilder let filters: () -> Filters
+
     var body: some View {
         HStack(spacing: 8) {
+            filters()
             styledField
             if let help = search.help {
                 TCGCollectionSearchHelpButton(help: help)

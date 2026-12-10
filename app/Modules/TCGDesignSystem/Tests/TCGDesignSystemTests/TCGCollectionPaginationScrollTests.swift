@@ -157,13 +157,11 @@ struct TCGCollectionPaginationScrollTests {
                 case .section:
                     TCGCollectionList(
                         title: nil,
-                        search: Optional<TCGCollectionSearch<EmptyView>>.none,
                         usesGridLayout: false,
                         hidesScrollBackground: false,
-                        onRefresh: nil
-                    ) {
-                        EmptyView()
-                    } content: {
+                        onRefresh: nil,
+                        data: TCGCollectionListData<Never, Never>(items: [])
+                    ) { _ in
                         TCGCollectionListSection(data: fixture.data) { items in
                             rows(items)
                         } header: {

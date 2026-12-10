@@ -2,14 +2,22 @@ import SwiftUI
 
 extension View {
     public func tcgCollectionSearch<HelpContent: View>(_ search: TCGCollectionSearch<HelpContent>?) -> some View {
-        modifier(TCGCollectionSearchModifier(search: search))
+        tcgCollectionSearch(search) { EmptyView() }
+    }
+
+    func tcgCollectionSearch<HelpContent: View, Filters: View>(
+        _ search: TCGCollectionSearch<HelpContent>?,
+        @ViewBuilder filters: () -> Filters
+    ) -> some View {
+        modifier(TCGCollectionSearchModifier(search: search, filters: filters()))
     }
 }
 
-private struct TCGCollectionSearchModifier<HelpContent: View>: ViewModifier {
+private struct TCGCollectionSearchModifier<HelpContent: View, Filters: View>: ViewModifier {
     @FocusState private var defaultSearchFocus: Bool
 
     let search: TCGCollectionSearch<HelpContent>?
+    let filters: Filters
 
     func body(content: Content) -> some View {
         if let search {
@@ -40,7 +48,9 @@ private struct TCGCollectionSearchModifier<HelpContent: View>: ViewModifier {
     private func searchField(_ search: TCGCollectionSearch<HelpContent>) -> some View {
         let focus = search.focus ?? $defaultSearchFocus
         return TCGSearchKeyboardScope(focus: focus) {
-            TCGCollectionSearchField(search: search, focus: focus)
+            TCGCollectionSearchField(search: search, focus: focus) {
+                filters
+            }
         }
     }
 

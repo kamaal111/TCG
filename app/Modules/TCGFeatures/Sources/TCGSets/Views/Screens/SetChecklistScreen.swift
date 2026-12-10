@@ -25,6 +25,30 @@ struct SetChecklistScreen<AddForm: View>: View {
         self.addForm = addForm
     }
 
+    private var filters: some View {
+        TCGSortFilterControls(
+            summary: [
+                TCGSortFilterControls.orderSummary(model.resultOrder),
+                TCGSortFilterControls.ownershipLabel(model.filter),
+            ],
+            controls: [
+                .resultOrder(
+                    selection: $model.resultOrder,
+                    choices: [.collectorNumberAscending, .collectorNumberDescending] + CardListSort.collectionOptions
+                ),
+                .ownership(selection: $model.filter),
+                .rarity(available: model.availableRarities, selection: $model.rarity),
+            ],
+            options: [
+                .illustrators(
+                    game: model.destination.game,
+                    available: model.availableIllustrators,
+                    selection: $model.illustrators.labels
+                )
+            ]
+        )
+    }
+
     var body: some View {
         TCGCollectionList(
             title: Text(model.destination.set.name),
@@ -42,17 +66,9 @@ struct SetChecklistScreen<AddForm: View>: View {
             onRefresh: refresh,
             data: model.listData(request: { request }, isVisible: { isVisible })
         ) {
-            SetChecklistHeader(
-                summary: model.summary,
-                game: model.destination.game,
-                filter: $model.filter,
-                order: $model.resultOrder,
-                availableRarities: model.availableRarities,
-                rarity: $model.rarity,
-                availableIllustrators: model.availableIllustrators,
-                illustrators: $model.illustrators.labels
-            )
+            filters
         } content: { items in
+            SetChecklistHeader(summary: model.summary)
             SetChecklistGrid(cards: items) { model.selected = $0 }
                 #if os(iOS)
                     .padding(.horizontal, 8)

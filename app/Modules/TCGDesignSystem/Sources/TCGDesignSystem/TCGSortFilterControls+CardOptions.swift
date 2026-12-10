@@ -5,23 +5,29 @@ import TCGModels
 @MainActor
 extension TCGSortFilterControls.Control {
     public static func game(selection: Binding<CardGame>) -> Self {
-        gameControl(selection: selection, choices: CardGame.allCases, cardGame: Optional.some)
+        gameControl(selection: selection, choices: CardGame.allCases, isFiltering: false, cardGame: Optional.some)
     }
 
     public static func allGames(selection: Binding<CardGame?>) -> Self {
-        gameControl(selection: selection, choices: [nil] + CardGame.allCases.map(Optional.some)) { $0 }
+        gameControl(
+            selection: selection,
+            choices: [nil] + CardGame.allCases.map(Optional.some),
+            isFiltering: selection.wrappedValue != nil
+        ) { $0 }
     }
 
     private static func gameControl<Value: Hashable>(
         selection: Binding<Value>,
         choices: [Value],
+        isFiltering: Bool,
         cardGame: @escaping (Value) -> CardGame?
     ) -> Self {
         .single(
             id: "game",
             title: Text("Game", bundle: .module),
             choices: choices,
-            selection: selection
+            selection: selection,
+            isFiltering: isFiltering
         ) { TCGSortFilterControls.gameLabel(cardGame($0)) }
     }
 
@@ -32,6 +38,7 @@ extension TCGSortFilterControls.Control {
             choices: ClientCardLanguage.supported(for: game ?? .pokemon),
             selection: selection,
             clearLabel: nil,
+            isFiltering: !ClientCardLanguage.normalized(selection.wrappedValue, for: game).isEmpty,
             label: TCGSortFilterControls.languageLabel
         )
     }
@@ -42,6 +49,7 @@ extension TCGSortFilterControls.Control {
             title: Text("Search by", bundle: .module),
             choices: game == .onePiece ? [] : [.card, .illustrator],
             selection: selection,
+            isFiltering: selection.wrappedValue == .illustrator,
             label: { mode in
                 game == nil && mode == .illustrator
                     ? Text("Illustrator (Pokémon only)", bundle: .module)
@@ -59,6 +67,7 @@ extension TCGSortFilterControls.Control {
             title: Text("Sort by", bundle: .module),
             choices: choices,
             selection: selection,
+            isFiltering: false,
             label: { TCGSortFilterControls.orderLabel($0) }
         )
     }
@@ -69,6 +78,7 @@ extension TCGSortFilterControls.Control {
             title: Text("Ownership", bundle: .module),
             choices: CatalogChecklistFilter.allCases,
             selection: selection,
+            isFiltering: selection.wrappedValue != .all,
             label: TCGSortFilterControls.ownershipLabel
         )
     }
@@ -79,7 +89,8 @@ extension TCGSortFilterControls.Control {
             title: Text("Rarity", bundle: .module),
             choices: selection.wrappedValue.choices(in: available),
             selection: selection.labels,
-            clearLabel: nil
+            clearLabel: nil,
+            isFiltering: !selection.wrappedValue.labels.isEmpty
         ) { Text(verbatim: $0) }
     }
 
@@ -92,7 +103,8 @@ extension TCGSortFilterControls.Control {
             title: Text("Set name", bundle: .module),
             choices: choices,
             selection: selection,
-            clearLabel: Text("All sets", bundle: .module)
+            clearLabel: Text("All sets", bundle: .module),
+            isFiltering: !selection.wrappedValue.isEmpty
         ) { Text(verbatim: $0) }
     }
 }
