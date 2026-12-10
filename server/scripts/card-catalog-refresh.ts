@@ -198,7 +198,9 @@ export async function fetchCatalogDelta({
     }
 
     if (checklistRows.length === before) {
-      throw new InternalServerError(undefined, { diagnosticMessage: 'Scoped expansion had no usable printings' });
+      throw new InternalServerError(undefined, {
+        diagnosticMessage: `Catalog expansion ${game}/${id} had no usable printings`,
+      });
     }
 
     expansionRows.push(catalogSetExpansion(game, metadata));
@@ -243,6 +245,10 @@ export async function fetchChangedCatalogSets(
     const changedIds: string[] = [];
 
     for (const [id, current] of providerRecords) {
+      if (current.is_online_only === true) {
+        continue;
+      }
+
       const previous = saved.get(id);
       const currentCounts = ExpansionCountsSchema.parse(current);
 
