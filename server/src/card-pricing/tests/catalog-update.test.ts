@@ -517,7 +517,7 @@ it('fills missing rarity from saved values without replacing catalog data', asyn
   expect(catalog.setInventory(CARD_GAME_MAP.ONE_PIECE)?.printings[0]?.rarity).toBe('Rare');
 });
 
-it('refreshes only sets with changed card counts and reuses discovered expansion metadata', async () => {
+it('refreshes changed physical sets, skips online-only sets, and reuses discovered expansion metadata', async () => {
   const { parent, output } = await makeFiles();
 
   const expansions = setInventory.expansions.map(set => ({
@@ -541,7 +541,13 @@ it('refreshes only sets with changed card counts and reuses discovered expansion
   const fetch = vi
     .fn<ScrydexFetch>()
     .mockResolvedValueOnce(catalogPage(onePieceRecord))
-    .mockResolvedValueOnce(catalogPage(updated, { id: 'future', name: 'Future Set', total: 0 }))
+    .mockResolvedValueOnce(
+      catalogPage({ id: 'tcgp-C1', name: 'Pocket Set', total: 217, is_online_only: true }, updated, {
+        id: 'future',
+        name: 'Future Set',
+        total: 0,
+      }),
+    )
     .mockResolvedValueOnce(catalogPage(pokemonCard));
 
   const client = new ScrydexClient({ fetch, apiKey: 'test', teamId: 'test' });
