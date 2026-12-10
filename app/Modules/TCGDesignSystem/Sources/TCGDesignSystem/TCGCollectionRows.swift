@@ -99,7 +99,7 @@ public struct TCGCollectionRows<Item, ID: Hashable, Row: View, EmptyContent: Vie
                 #if os(iOS)
                     .listRowInsets(
                         item[keyPath: id] == items.first?[keyPath: id]
-                            ? EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)
+                            ? EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16)
                             : nil
                     )
                 #endif

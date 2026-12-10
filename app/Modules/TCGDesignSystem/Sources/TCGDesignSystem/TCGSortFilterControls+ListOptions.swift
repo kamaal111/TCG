@@ -42,6 +42,7 @@ extension TCGSortFilterControls {
                     title: title,
                     choices: [nil] + labels.map { Optional($0.0) },
                     selection: binding,
+                    isFiltering: false,
                     label: { $0.flatMap { labelsBySort[$0] } ?? defaultLabel }
                 ),
                 summary: binding.wrappedValue.flatMap { labelsBySort[$0] }
@@ -63,6 +64,7 @@ extension TCGSortFilterControls {
                     title: title,
                     choices: [false, true],
                     selection: binding,
+                    isFiltering: binding.wrappedValue,
                     label: { $0 ? enabled : disabled }
                 ),
                 summary: binding.wrappedValue ? enabled : nil
@@ -112,6 +114,7 @@ extension TCGSortFilterControls {
                     choices: available,
                     selection: selection,
                     clearLabel: clearLabel,
+                    isFiltering: !selection.wrappedValue.isEmpty,
                     label: { Text(verbatim: $0) }
                 ),
                 summary: TCGSortFilterControls.selectedNamesSummary(for: selection.wrappedValue)

@@ -64,7 +64,7 @@ public struct TCGCollectionList<
     HelpContent: View,
     PageID: Hashable
 >: View {
-    private let filterSpacing: CGFloat = 8
+    private let resultsTopPadding: CGFloat = 8
     private let title: Text?
     private let search: TCGCollectionSearch<HelpContent>?
     private let usesGridLayout: Bool
@@ -72,13 +72,13 @@ public struct TCGCollectionList<
     private let onRefresh: (@Sendable () async -> Void)?
     private let pagination: TCGCollectionPagination<PageID>?
     private let extraControls: ExtraControls?
-    private let controls: Controls?
+    private let controls: Controls
     private let content: Content
     private let alternate: Alternate?
 
     public init<Item>(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>?,
+        search: TCGCollectionSearch<HelpContent>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -103,7 +103,7 @@ public struct TCGCollectionList<
 
     public init<Item>(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>?,
+        search: TCGCollectionSearch<HelpContent>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -138,7 +138,7 @@ public struct TCGCollectionList<
         pagination: TCGCollectionPagination<PageID>?,
         showsAlternate: Bool,
         extraControls: ExtraControls?,
-        controls: Controls?,
+        controls: Controls,
         @ViewBuilder content: () -> Content,
         @ViewBuilder alternate: () -> Alternate
     ) {
@@ -160,27 +160,6 @@ public struct TCGCollectionList<
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
-        @ViewBuilder controls: () -> Controls,
-        @ViewBuilder content: ([Item]) -> Content
-    ) where ExtraControls == EmptyView, Alternate == EmptyView, HelpContent == EmptyView {
-        self.init(
-            title: title,
-            search: nil,
-            usesGridLayout: usesGridLayout,
-            hidesScrollBackground: hidesScrollBackground,
-            onRefresh: onRefresh,
-            data: data,
-            controls: controls,
-            content: content
-        )
-    }
-
-    public init<Item>(
-        title: Text?,
-        usesGridLayout: Bool,
-        hidesScrollBackground: Bool,
-        onRefresh: (@Sendable () async -> Void)?,
-        data: TCGCollectionListData<Item, PageID>,
         @ViewBuilder content: ([Item]) -> Content
     ) where ExtraControls == EmptyView, Controls == EmptyView, Alternate == EmptyView, HelpContent == EmptyView {
         self.init(
@@ -192,7 +171,7 @@ public struct TCGCollectionList<
             pagination: data.pagination,
             showsAlternate: false,
             extraControls: nil,
-            controls: nil,
+            controls: EmptyView(),
             content: { content(data.items) },
             alternate: { EmptyView() }
         )
@@ -200,7 +179,7 @@ public struct TCGCollectionList<
 
     public init(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>?,
+        search: TCGCollectionSearch<HelpContent>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -256,16 +235,8 @@ public struct TCGCollectionList<
         if let alternate {
             alternate
         } else {
-            list.tcgCollectionSearch(search)
+            list.tcgCollectionSearch(search) { controls }
         }
-    }
-
-    private var filters: some View {
-        controls
-            .environment(\.tcgCompactCollectionFilters, true)
-            #if os(iOS)
-                .buttonStyle(.borderless)
-            #endif
     }
 
     @ViewBuilder
@@ -283,20 +254,12 @@ public struct TCGCollectionList<
 
     private var scrollView: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: filterSpacing) {
-                if controls != nil {
-                    filters
-                        #if os(iOS)
-                            .padding(.horizontal, 16)
-                        #endif
-                }
-                LazyVStack(alignment: .leading, spacing: scrollResultSpacing) {
-                    results
-                }
+            LazyVStack(alignment: .leading, spacing: scrollResultSpacing) {
+                results
             }
             #if os(macOS)
                 .padding([.horizontal, .bottom], 24)
-                .padding(.top, search == nil ? 24 : 0)
+                .padding(.top, search == nil ? 24 : resultsTopPadding)
             #else
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
@@ -327,11 +290,6 @@ public struct TCGCollectionList<
     #if os(iOS)
         private var rowList: some View {
             List {
-                if controls != nil {
-                    filters
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: filterSpacing, trailing: 16))
-                        .listRowSeparator(.hidden)
-                }
                 results
             }
             .scrollContentBackground(hidesScrollBackground ? .hidden : .automatic)
