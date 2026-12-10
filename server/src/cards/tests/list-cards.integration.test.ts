@@ -1,9 +1,9 @@
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Client } from 'pg';
 
-import { createCardRequest, validCardPayload, createTestCard } from './utils.ts';
+import { createCardRequest, validCardPayload, createTestCard, ownershipPayload } from './utils.ts';
 import { StaticScrydexClient } from '../../card-pricing/scrydex/static-client.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { todayUTC } from '../../card-pricing/utils/query.ts';
@@ -20,6 +20,92 @@ import { LIST_CARDS_ROUTE_PATH } from '../routes/list-cards.ts';
 import { CardsListResponseSchema } from '../schemas/responses.ts';
 
 describe('List cards integration', () => {
+  integrationTest(
+    'orders filtered pages by update time with microsecond precision and stable ties',
+    async ({ app, db, user, authenticatedHeaders: headers }) => {
+      const owned = { userId: user.userId, game: 'pokemon', setName: 'Selected set' } as const;
+      const earlier = '00000000-0000-4000-8000-000000000003';
+      const tiedFirst = '00000000-0000-4000-8000-000000000001';
+      const tiedSecond = '00000000-0000-4000-8000-000000000002';
+      await db.insert(card).values([
+        { ...owned, id: earlier, name: 'Earlier update', cardNumber: '1' },
+        { ...owned, id: tiedSecond, name: 'Second tie', cardNumber: '2' },
+        { ...owned, id: tiedFirst, name: 'First tie', cardNumber: '3' },
+        { ...owned, setName: 'Excluded set', name: 'Excluded card', cardNumber: '4' },
+      ]);
+      await db.execute(sql`
+      update ${card}
+      set updated_at = case when id = ${earlier} then timestamp '2026-07-20 10:30:00.000001'
+                            else timestamp '2026-07-20 10:30:00.000002' end
+      where user_id = ${user.userId}
+    `);
+
+      const list = async (sort: string, cursor?: string) => {
+        const query = new URLSearchParams({ set_name: owned.setName, sort, limit: '1' });
+
+        if (cursor != null) {
+          query.set('cursor', cursor);
+        }
+
+        return app.request(`${LIST_CARDS_ROUTE_PATH}?${query}`, { headers });
+      };
+
+      for (const [sort, expected] of [
+        ['updated_at_asc', [earlier, tiedFirst, tiedSecond]],
+        ['updated_at_desc', [tiedFirst, tiedSecond, earlier]],
+      ] as const) {
+        let cursor: string | undefined;
+
+        for (const id of expected) {
+          const response = await list(sort, cursor);
+          expect(response.status).toBe(200);
+          const page = CardsListResponseSchema.parse(await response.json());
+          expect(page.entries.map(entry => entry.id)).toEqual([id]);
+          cursor = page.next_cursor ?? undefined;
+        }
+
+        expect(cursor).toBeUndefined();
+      }
+
+      const first = await list('updated_at_desc');
+      expect(first.status).toBe(200);
+      const { next_cursor: cursor } = CardsListResponseSchema.parse(await first.json());
+      assert(cursor);
+      await expectValidationIssueForField(await list('updated_at_asc', cursor), 'cursor');
+    },
+  );
+
+  integrationTest(
+    'editing a card changes its update order while the default still uses creation time',
+    async ({ app, db, user, authenticatedHeaders: headers }) => {
+      const older = await createTestCard(app, user.sessionToken, validCardPayload);
+      const newer = await createTestCard(app, user.sessionToken, validCardPayload);
+      const firstDay = new Date('2026-01-01T00:00:00Z');
+      const secondDay = new Date('2026-01-02T00:00:00Z');
+      await db.update(card).set({ createdAt: firstDay, updatedAt: firstDay }).where(eq(card.id, older.id));
+      await db.update(card).set({ createdAt: secondDay, updatedAt: secondDay }).where(eq(card.id, newer.id));
+
+      const orderedIDs = async (query: string) => {
+        const response = await app.request(`${LIST_CARDS_ROUTE_PATH}${query}`, { headers });
+        expect(response.status).toBe(200);
+
+        return CardsListResponseSchema.parse(await response.json()).entries.map(entry => entry.id);
+      };
+
+      expect(await orderedIDs('?sort=updated_at_desc')).toEqual([newer.id, older.id]);
+
+      const update = await app.request(`${LIST_CARDS_ROUTE_PATH}/${older.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ ...ownershipPayload(validCardPayload), notes: 'Updated by the owner' }),
+      });
+
+      expect(update.status).toBe(200);
+      expect(await orderedIDs('?sort=updated_at_desc')).toEqual([older.id, newer.id]);
+      expect(await orderedIDs('')).toEqual([newer.id, older.id]);
+    },
+  );
+
   integrationTest(
     'finds marked numbers and card names in saved collection cards',
     async ({ db, app, user, authenticatedHeaders: headers }) => {

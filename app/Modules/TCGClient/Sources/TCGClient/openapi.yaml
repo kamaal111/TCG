@@ -711,6 +711,8 @@ paths:
               - price_desc
               - name_asc
               - name_desc
+              - updated_at_asc
+              - updated_at_desc
             description: One result order. Omit for the default order.
           required: false
           description: One result order. Omit for the default order.

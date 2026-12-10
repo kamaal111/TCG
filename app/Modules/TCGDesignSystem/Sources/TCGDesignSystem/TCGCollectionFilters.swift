@@ -9,6 +9,7 @@ public struct TCGCollectionFilters: View {
     private let availableIllustrators: Set<String>
     private let availableRarities: Set<String>
     private let tagName: String?
+    private let includesUpdateSort: Bool
     private let tagControl: TCGSortFilterControls.Control?
 
     public init(
@@ -17,11 +18,13 @@ public struct TCGCollectionFilters: View {
         availableIllustrators: Set<String>,
         availableRarities: Set<String>,
         tagName: String?,
-        tagControl: TCGSortFilterControls.Control?
+        tagControl: TCGSortFilterControls.Control?,
+        includesUpdateSort: Bool
     ) {
         self.availableRarities = availableRarities
         self.tagName = tagName
         self.tagControl = tagControl
+        self.includesUpdateSort = includesUpdateSort
         self.state = state
         self.availableSets = availableSets
         self.availableIllustrators = availableIllustrators
@@ -37,7 +40,8 @@ public struct TCGCollectionFilters: View {
 
     private var sortOption: TCGSortFilterControls.ListOption {
         .sort(
-            TCGSortFilterControls.collectionSortFields,
+            TCGSortFilterControls.collectionSortFields
+                + (includesUpdateSort ? [TCGSortFilterControls.ownedCardSortField] : []),
             title: Text("Sort by", bundle: .module),
             defaultLabel: TCGSortFilterControls.orderLabel(nil),
             selection: $state.options

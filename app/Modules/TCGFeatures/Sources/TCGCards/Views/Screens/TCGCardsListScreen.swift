@@ -158,7 +158,8 @@ public struct TCGCardsListScreen: View {
                 tagName: model.selectedTag.map { cardCollection.currentTag($0).name },
                 tagControl: binder == nil
                     ? .action(id: "tag", title: Text("Filter by tag", bundle: .module)) { showsTagFilter = true }
-                    : nil
+                    : nil,
+                includesUpdateSort: true
             )
         } content: { items in
             listResults(items)

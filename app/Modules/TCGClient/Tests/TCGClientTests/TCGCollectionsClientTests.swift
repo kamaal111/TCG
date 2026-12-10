@@ -328,7 +328,8 @@ struct TCGCollectionsClientTests {
             card: ClientCardFixtures.card(
                 id: ClientTestIDs.third,
                 setName: nil,
-                createdAt: Date(timeIntervalSince1970: 1_750_000_000.125)
+                createdAt: Date(timeIntervalSince1970: 1_750_000_000.125),
+                updatedAt: nil
             )
         )
         card.collectionID = collection.id

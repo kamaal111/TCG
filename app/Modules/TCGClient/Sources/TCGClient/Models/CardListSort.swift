@@ -6,6 +6,8 @@ public enum CardListSort: String, CaseIterable, Codable, Hashable, Sendable {
     case priceDescending = "price_desc"
     case nameAscending = "name_asc"
     case nameDescending = "name_desc"
+    case updatedAtAscending = "updated_at_asc"
+    case updatedAtDescending = "updated_at_desc"
     case collectorNumberAscending = "collector_number_asc"
     case collectorNumberDescending = "collector_number_desc"
 
@@ -13,12 +15,14 @@ public enum CardListSort: String, CaseIterable, Codable, Hashable, Sendable {
         case price
         case name
         case collectorNumber
+        case updatedAt
     }
 
     public var field: Field {
         switch self {
         case .priceAscending, .priceDescending: .price
         case .nameAscending, .nameDescending: .name
+        case .updatedAtAscending, .updatedAtDescending: .updatedAt
         case .collectorNumberAscending, .collectorNumberDescending: .collectorNumber
         }
     }
@@ -33,7 +37,8 @@ public enum CardListSort: String, CaseIterable, Codable, Hashable, Sendable {
         id: (Row) -> ID,
         name: (Row) -> String,
         market: (Row) -> Double?,
-        collectorNumber: (Row) -> String
+        collectorNumber: (Row) -> String,
+        updatedAt: (Row) -> Date
     ) -> [Row] {
         switch field {
         case .name:
@@ -51,6 +56,8 @@ public enum CardListSort: String, CaseIterable, Codable, Hashable, Sendable {
                 guard left != right else { return .orderedSame }
                 return left < right ? .orderedAscending : .orderedDescending
             }
+        case .updatedAt:
+            return ordered(rows, id: id, key: { updatedAt($0) }, compare: { $0.compare($1) })
         case .collectorNumber:
             let locale = Locale(identifier: "en")
             return ordered(

@@ -17,6 +17,16 @@ export type CardListOptionSortField = keyof typeof cardListOptionSorts;
 
 export const CardListSortSchema = searchSortSchema(listSortRegistry(cardListOptionSorts).keys);
 
+export const OWNED_CARD_UPDATED_SORT = {
+  ASCENDING: 'updated_at_asc',
+  DESCENDING: 'updated_at_desc',
+} as const;
+
+export const OwnedCardSortSchema = searchSortSchema([
+  ...CardListSortSchema.unwrap().options,
+  ...Object.values(OWNED_CARD_UPDATED_SORT),
+]);
+
 export const cardListOptionFilters = {
   rarity: RarityFilterSchema,
   illustrator: IllustratorFilterSchema,

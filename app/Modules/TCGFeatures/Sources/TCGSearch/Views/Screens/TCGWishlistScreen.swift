@@ -71,7 +71,8 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 availableIllustrators: model.availableIllustrators,
                 availableRarities: model.availableRarities,
                 tagName: nil,
-                tagControl: nil
+                tagControl: nil,
+                includesUpdateSort: false
             )
         } content: { items in
             TCGCollectionRows(

@@ -105,6 +105,14 @@ extension TCGSortFilterControls {
         ]
     }
 
+    static var ownedCardSortField: SortField {
+        .init(
+            key: "updated_at",
+            ascending: orderLabel(.updatedAtAscending),
+            descending: orderLabel(.updatedAtDescending)
+        )
+    }
+
     public static func orderSummary(_ order: CardListSort) -> Text {
         switch order {
         case .collectorNumberAscending: Text("Lowest first", bundle: .module)
@@ -120,6 +128,8 @@ extension TCGSortFilterControls {
         case .collectorNumberDescending: Text("Collector number: Highest first", bundle: .module)
         case .priceAscending: Text("Price: Low to high", bundle: .module)
         case .priceDescending: Text("Price: High to low", bundle: .module)
+        case .updatedAtAscending: Text("Last updated: Oldest first", bundle: .module)
+        case .updatedAtDescending: Text("Last updated: Newest first", bundle: .module)
         case .nameAscending: Text("Name: A–Z", bundle: .module)
         case .nameDescending: Text("Name: Z–A", bundle: .module)
         }
