@@ -24,6 +24,8 @@ app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
   s_da01104e7f675c::t_64372d2ace0404 160-164
 app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGSortFilterControls+ListOptions.swift
   s_da01104e7f675c::t_1173b1171df4b8 45,67,117
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionRows.swift
+  s_da01104e7f675c::t_59c1de2c68627a 102
 ---
 {
   "schema_version": "authorship/3.0.0",
