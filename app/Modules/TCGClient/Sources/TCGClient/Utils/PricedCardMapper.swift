@@ -62,7 +62,8 @@ enum PricedCardMapper {
             pricedOnText: card.display?.pricedOnText
                 ?? card.pricedOn.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
             fetchedAtText: card.display?.fetchedAtText
-                ?? card.fetchedAt.formatted(.dateTime.year().month().day().hour().minute())
+                ?? card.fetchedAt.formatted(.dateTime.year().month().day().hour().minute()),
+            language: card.language
         )
     }
 

@@ -719,6 +719,12 @@ paths:
           name: sort
           in: query
         - schema:
+            type: string
+            maxLength: 512
+          required: false
+          name: languages
+          in: query
+        - schema:
             type: array
             items:
               type: string
@@ -2273,14 +2279,15 @@ paths:
           in: query
         - schema:
             type: string
+            maxLength: 512
             description: >-
-              Comma-separated language codes: en, ja for Pokémon; en for One
-              Piece. Empty or all supported languages means unrestricted.
+              Comma-separated language codes supported by the selected game.
+              Empty or all supported languages means unrestricted.
             example: ja
           required: false
           description: >-
-            Comma-separated language codes: en, ja for Pokémon; en for One
-            Piece. Empty or all supported languages means unrestricted.
+            Comma-separated language codes supported by the selected game. Empty
+            or all supported languages means unrestricted.
           name: languages
           in: query
         - schema:
@@ -2382,6 +2389,12 @@ paths:
             maxLength: 200
           required: false
           name: query
+          in: query
+        - schema:
+            type: string
+            maxLength: 512
+          required: false
+          name: languages
           in: query
         - schema:
             type: string
@@ -2730,6 +2743,12 @@ paths:
   /app-api/wishlist:
     get:
       parameters:
+        - schema:
+            type: string
+            maxLength: 512
+          required: false
+          name: languages
+          in: query
         - schema:
             type: array
             items:
@@ -3517,6 +3536,8 @@ components:
           description: Card number
           example: OP01-003
         illustrator:
+          type: string
+        language:
           type: string
         rarity:
           type: string
@@ -4323,6 +4344,8 @@ components:
           type: string
           description: Card number
           example: GG69
+        language:
+          type: string
         illustrator:
           type: string
           description: Illustrator when provided
@@ -5553,6 +5576,8 @@ components:
           type: string
           description: Illustrator when provided
           example: Mitsuhiro Arita
+        language:
+          type: string
         english_search_alias:
           type: string
           description: English name when supplied for this printing

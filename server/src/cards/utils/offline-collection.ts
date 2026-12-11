@@ -2,6 +2,7 @@ import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
 import type { z } from 'zod';
 
+import { printingLanguageKey, resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
 import { OFFLINE_RECORD_KIND_MAP } from '../constants.ts';
 import { ownedCardContentHash, serializeCardWithPrice } from './cards.ts';
 import { OWNED_CARD_PRICE_STATUSES } from '../../card-pricing/schemas/responses.ts';
@@ -37,6 +38,11 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
 
   const identifiers = catalog?.searchIdentifiers(CARD_GAME_MAP.POKEMON, [...pricingIds]);
 
+  const languages = resolvePrintingLanguages(
+    catalog,
+    snapshot.cards.map(({ owned }) => owned),
+  );
+
   const cards = snapshot.cards.map(({ owned, price }) => {
     const cached = price != null ? serializePricedCard(owned.game, price, c.get('config').PUBLIC_BASE_URL) : undefined;
 
@@ -52,10 +58,18 @@ export async function readOfflineRecords(c: HonoContext, ids: OfflineCollectionI
         ? identifiers?.get(owned.pricingCardId)
         : undefined;
 
-    return { ...serializeCardWithPrice(owned, priceFields, presentation), search_identifiers: searchIdentifiers };
+    return {
+      ...serializeCardWithPrice(owned, priceFields, presentation),
+      search_identifiers: searchIdentifiers,
+      language: languages.get(printingLanguageKey(owned) ?? ''),
+    };
   });
 
-  const cardContentHashes = new Map(snapshot.cards.map(({ owned }) => [owned.id, ownedCardContentHash(owned)]));
+  const cardContentHashes = new Map(
+    snapshot.cards.map(({ owned }) => {
+      return [owned.id, ownedCardContentHash(owned, languages.get(printingLanguageKey(owned) ?? ''))];
+    }),
+  );
 
   const baseURL = c.get('config').PUBLIC_BASE_URL;
   const wishlist = new Map(snapshot.wishlist.map(row => [row.key, serializeCollectionWishlistPreview(row, baseURL)]));

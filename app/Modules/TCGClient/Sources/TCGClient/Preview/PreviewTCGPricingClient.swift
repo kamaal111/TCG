@@ -89,7 +89,8 @@ struct PreviewTCGPricingClient: TCGPricingClient {
             ),
             pricedOn: fixedDate,
             pricedOnText: "Jul 23, 2025",
-            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
+            fetchedAtText: "Jul 23, 2025 at 10:50 AM",
+            language: nil
         ),
         PricedCard(
             id: "00000000-0000-0000-0000-000000000002",
@@ -128,7 +129,8 @@ struct PreviewTCGPricingClient: TCGPricingClient {
             ),
             pricedOn: fixedDate,
             pricedOnText: "Jul 23, 2025",
-            fetchedAtText: "Jul 23, 2025 at 10:50 AM"
+            fetchedAtText: "Jul 23, 2025 at 10:50 AM",
+            language: nil
         ),
     ]
 

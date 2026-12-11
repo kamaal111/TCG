@@ -219,7 +219,8 @@ struct TCGCardsListScreenSnapshotTests {
             illustrator: nil,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
     }
 

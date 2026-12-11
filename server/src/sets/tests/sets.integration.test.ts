@@ -18,6 +18,19 @@ import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
 import { ChecklistResponseSchema, SetListResponseSchema } from '../schemas/responses.ts';
 
 integrationTest(
+  'returns empty language-filtered owned and saved lists when printing languages are unavailable',
+  async ({ app, authenticatedHeaders: headers }) => {
+    const owned = await app.request('/app-api/cards?game=pokemon&languages=ja', { headers });
+    expect(owned.status).toBe(200);
+    expect(await owned.json()).toMatchObject({ entries: [], next_cursor: null });
+
+    const wishlist = await app.request('/app-api/wishlist?game=pokemon&languages=ja', { headers });
+    expect(wishlist.status).toBe(200);
+    expect(await wishlist.json()).toMatchObject({ entries: [], next_cursor: null });
+  },
+);
+
+integrationTest(
   'counts a legacy Pokémon provider ID as an owned collector slot without choosing a finish',
   async ({ createApp, db, user, authenticatedHeaders }) => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-legacy-pokemon-printing-'));
@@ -241,8 +254,8 @@ integrationTest(
       ];
 
       const expansions = [
-        { game: 'pokemon' as const, id: 'me2pt5', name: 'Ascended Heroes', aliases: [], code: 'ASC' },
-        { game: 'pokemon' as const, id: 'promo', name: 'Single Promo', aliases: [] },
+        { game: 'pokemon' as const, id: 'me2pt5', name: 'Ascended Heroes', aliases: [], code: 'ASC', language: 'en' },
+        { game: 'pokemon' as const, id: 'promo', name: 'Single Promo', aliases: [], language: 'ja' },
         ...Array.from({ length: 30 }, (_, index) => ({
           game: 'pokemon' as const,
           id: `test-${index}`,
@@ -343,6 +356,57 @@ integrationTest(
       const request = (route: string) => app.request(route, { headers: authenticatedHeaders });
 
       const pokemonSets = '/app-api/sets?game=pokemon';
+      const japanese = await request(`${pokemonSets}&languages=JA,ja`);
+      expect(japanese.status).toBe(200);
+      expect(await japanese.json()).toMatchObject({
+        entries: [{ id: 'promo', language: 'ja' }],
+        next_cursor: null,
+      });
+
+      const englishOwned = await request('/app-api/cards?game=pokemon&languages=en');
+      expect(englishOwned.status).toBe(200);
+      expect(await englishOwned.json()).toMatchObject({
+        entries: [{ name: 'Oddish', language: 'en' }],
+        next_cursor: null,
+      });
+
+      const [price] = await db
+        .insert(cardPrice)
+        .values({
+          pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+          game: 'pokemon',
+          pricingCardId: 'me2pt5-1',
+          name: 'Oddish',
+          cardNumber: '1',
+          prices: { setName: 'Ascended Heroes' },
+          pricedOn: '2026-01-30',
+        })
+        .returning();
+
+      assert(price);
+
+      const saved = await app.request('/app-api/wishlist', {
+        headers: authenticatedHeaders,
+        method: 'POST',
+        body: JSON.stringify({ priced_card_id: price.id }),
+      });
+
+      expect(saved.status).toBe(204);
+
+      const englishWishlist = await request('/app-api/wishlist?game=pokemon&languages=en');
+      expect(englishWishlist.status).toBe(200);
+      expect(await englishWishlist.json()).toMatchObject({
+        entries: [{ name: 'Oddish', language: 'en' }],
+        next_cursor: null,
+      });
+      const japaneseWishlist = await request('/app-api/wishlist?game=pokemon&languages=ja');
+      expect(japaneseWishlist.status).toBe(200);
+      expect(await japaneseWishlist.json()).toMatchObject({ entries: [], next_cursor: null });
+
+      const invalid = await request('/app-api/sets?game=one_piece&languages=ja');
+      expect(invalid.status).toBe(400);
+      expect(await invalid.json()).toMatchObject({ code: 'INVALID_PAYLOAD' });
+
       const ascended = `${pokemonSets}&query=ascended`;
       const list = await request(`${ascended}&section=in_progress`);
 

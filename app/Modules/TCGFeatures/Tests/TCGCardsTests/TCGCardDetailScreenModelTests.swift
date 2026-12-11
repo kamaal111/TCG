@@ -47,7 +47,8 @@ struct TCGCardDetailScreenModelTests {
                 query: nil,
                 rarity: nil,
                 sort: nil,
-                tagID: nil
+                tagID: nil,
+                languages: []
             )
         )
         .get()

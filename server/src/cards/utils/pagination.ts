@@ -13,6 +13,7 @@ const CursorValueSchema = z.strictObject({
   createdAt: CardCursorTimestampSchema,
   id: UuidSchema,
   tagId: UuidSchema.optional(),
+  languageScope: z.hash('sha256').optional(),
   rarityScope: z
     .string()
     .regex(/^[a-f0-9]{64}$/)

@@ -355,6 +355,7 @@ export const PricedCardSchema = z
     name: z.string().meta({ description: 'Card name', example: 'Giratina VSTAR' }),
     set_name: z.string().optional().meta({ description: 'Set name when provided', example: 'Crown Zenith' }),
     card_number: z.string().meta({ description: 'Card number', example: 'GG69' }),
+    language: z.string().optional(),
     illustrator: z.string().optional().meta({ description: 'Illustrator when provided', example: 'Mitsuhiro Arita' }),
     english_search_alias: z.string().optional().meta({ description: 'English name when supplied for this printing' }),
     variant_name: z.string().optional().meta({ description: 'Collectible variant name when provided' }),

@@ -13,6 +13,7 @@ final class CollectionSnapshotCache {
         var illustrators: [String] = []
         var rarities: [String]?
         var tagID: UUID?
+        var languages: [String]?
         var query: String?
         var sort: CardListSort?
         var revision: Int?

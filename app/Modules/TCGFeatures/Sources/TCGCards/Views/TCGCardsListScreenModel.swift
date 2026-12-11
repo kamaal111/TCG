@@ -30,14 +30,15 @@ final class TCGCardsListScreenModel {
 
     var filters: CardListFilters {
         let filters = filterState.filters
-        return .init(
+        return CardListFilters(
             game: filters.game,
             setNames: filters.setNames,
             illustrators: filters.illustrators,
             query: filters.query,
             rarity: filters.rarity,
             sort: filters.sort,
-            tagID: selectedTag?.id
+            tagID: selectedTag?.id,
+            languages: filters.languages
         )
     }
 

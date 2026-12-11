@@ -240,6 +240,7 @@ struct TCGSetsClientImpl: TCGSetsClient {
                 query: .init(
                     game: game == .pokemon ? .pokemon : .onePiece,
                     query: query,
+                    languages: ClientCardLanguage.queryParameter(options[ClientCardLanguage.selectionKey]),
                     section: .init(rawValue: selectedSection.rawValue),
                     sort: options.sort.flatMap { .init(rawValue: $0.wireValue) },
                     cursor: cursor,

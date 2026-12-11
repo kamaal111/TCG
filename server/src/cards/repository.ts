@@ -1,3 +1,4 @@
+import type { PrintingLanguageFilter } from '../card-pricing/printing-languages.ts';
 import type { CardsPaginationQuery, CardGame } from './schemas/params.ts';
 import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
@@ -35,6 +36,7 @@ export interface CardRepository {
       setNames: string[];
       illustrators: string[];
       rarities?: string[];
+      languageFilter?: PrintingLanguageFilter;
       collection_id?: string;
       query?: string;
       catalogMatches?: Readonly<{ pricingIds: readonly string[]; qualifier: string }>;

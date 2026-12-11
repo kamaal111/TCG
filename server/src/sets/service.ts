@@ -16,6 +16,7 @@ import {
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
+import { cardLanguageFilter } from '../card-pricing/languages.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 import { parseCardNumberAlias } from '../card-search/query.ts';
@@ -101,7 +102,7 @@ export class SetsService {
     this.c = c;
   }
 
-  async list({ game, query: requestedQuery, section: requestedSection, cursor, view, sort }: SetListQuery) {
+  async list({ game, query: requestedQuery, section: requestedSection, cursor, view, sort, languages }: SetListQuery) {
     const query = requestedQuery ?? '';
     const section = requestedSection ?? SET_LIST_SECTION_MAP.ALL;
     const { catalog, checklists } = this.catalogForGame(game);
@@ -118,6 +119,12 @@ export class SetsService {
     }
 
     const scope = ['sets-v2', catalog.version, game, query, section, ...(individual ? [view] : [])];
+    const selectedLanguages = new Set(cardLanguageFilter(game, languages));
+
+    if (selectedLanguages.size > 0) {
+      scope.push(`languages:${[...selectedLanguages].join(',')}`);
+    }
+
     const order = setListSorts.get(sort);
 
     const optionContext: SetListContext = {
@@ -128,7 +135,11 @@ export class SetsService {
     };
 
     const include = (row: (typeof checklists.ordered)[number]) => {
-      return setListSectionMatches[section](row, optionContext) && matchesSet(row.expansion, query);
+      return (
+        (selectedLanguages.size === 0 || selectedLanguages.has(row.expansion.language?.trim().toLowerCase() ?? '')) &&
+        setListSectionMatches[section](row, optionContext) &&
+        matchesSet(row.expansion, query)
+      );
     };
 
     const matches = order != null ? checklists.ordered.filter(include) : undefined;

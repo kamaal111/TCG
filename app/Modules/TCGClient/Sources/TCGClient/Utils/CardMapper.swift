@@ -6,6 +6,7 @@ enum CardMapper {
         .init(
             cursor: query.cursor,
             sort: query.filters.sort.flatMap { .init(rawValue: $0.rawValue) },
+            languages: query.filters.languageParameter,
             illustrator: query.filters.illustratorParameters,
             rarity: query.filters.rarity?.queryParameters,
             collectionId: query.collectionID.map(UUIDCoding.encode),
@@ -270,7 +271,8 @@ enum CardMapper {
                                             illustrator: card.illustrator,
                                             englishSearchAlias: card.englishSearchAlias,
                                             rarity: card.rarity,
-                                            tags: tags
+                                            tags: tags,
+                                            language: card.language
                                         )
                                     }
                             }

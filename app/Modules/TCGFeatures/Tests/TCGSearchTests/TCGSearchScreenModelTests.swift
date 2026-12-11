@@ -92,7 +92,8 @@ struct TCGSearchScreenModelTests {
             display: nil,
             pricedOn: .now,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         let alternate = PricedCard(
             id: "zoro-alt",
@@ -115,7 +116,8 @@ struct TCGSearchScreenModelTests {
             display: nil,
             pricedOn: .now,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         let pokemon = ["pikachu-one", "pikachu-two"].map { id in
             PricedCard(
@@ -139,7 +141,8 @@ struct TCGSearchScreenModelTests {
                 display: nil,
                 pricedOn: .now,
                 pricedOnText: "—",
-                fetchedAtText: "—"
+                fetchedAtText: "—",
+                language: nil
             )
         }
         let groups = CardVariantGroup.group([base] + pokemon + [alternate])

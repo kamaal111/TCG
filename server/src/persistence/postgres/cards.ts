@@ -17,7 +17,21 @@ import {
   now,
   qualifiedColumn,
 } from 'drizzle-extensions/postgres';
-import { and, eq, exists, getColumns, gt, ilike, inArray, isNotNull, isNull, notInArray, or, sum } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  getColumns,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sum,
+  type SQL,
+} from 'drizzle-orm';
 
 import { aggregateCardListChoices, cardListChoices, cardListPredicates } from './card-list-filters.ts';
 import { PostgresCardMetadataRepository } from './card-metadata.ts';
@@ -38,6 +52,11 @@ import {
   searchOrder,
   validateCardListSortCursor,
 } from './search-sort.ts';
+import {
+  printingLanguageKey,
+  resolvePrintingLanguages,
+  type PrintingLanguageFilter,
+} from '../../card-pricing/printing-languages.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
@@ -70,6 +89,40 @@ import { literalSubstringPattern } from '../../utils/search.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+async function ownedLanguagePredicate(
+  tx: Transaction,
+  languageFilter: PrintingLanguageFilter | undefined,
+  scope: SQL | undefined,
+) {
+  if (languageFilter == null) {
+    return undefined;
+  }
+
+  if (languageFilter.catalog?.printingLanguages == null) {
+    return anyOf(card.id, [], 'uuid');
+  }
+
+  const candidates = await tx
+    .select({
+      id: card.id,
+      game: card.game,
+      pricingSource: card.pricingSource,
+      pricingCardId: card.pricingCardId,
+    })
+    .from(card)
+    .where(and(scope, isNotNull(card.pricingCardId)));
+
+  const languages = resolvePrintingLanguages(languageFilter.catalog, candidates);
+
+  const ids = compactMap(candidates, candidate => {
+    const language = languages.get(printingLanguageKey(candidate) ?? '');
+
+    return language != null && languageFilter.codes.includes(language) ? candidate.id : undefined;
+  });
+
+  return anyOf(card.id, ids, 'uuid');
+}
 
 type PurchaseWrite = typeof cardPurchaseBatch.$inferInsert;
 
@@ -181,7 +234,7 @@ export class PostgresCardRepository implements CardRepository {
    * database snapshot. Set choices do not depend on the set filter or cursor.
    */
   async listCollection(options: Parameters<CardRepository['listCollection']>[0]): Promise<CardCollection> {
-    const { limit, cursor, sort, sortDisplay } = options;
+    const { limit, cursor, sort, sortDisplay, languageFilter } = options;
 
     const sortScope = searchSortScope(sort, sortDisplay, [
       options.collection_id,
@@ -202,7 +255,12 @@ export class PostgresCardRepository implements CardRepository {
 
     const rarityScope = rarityCursorScope(options.rarities ?? []);
 
-    if (cursor != null && (cursor.rarityScope !== rarityScope || cursor.tagId !== options.tag_id)) {
+    if (
+      cursor != null &&
+      (cursor.rarityScope !== rarityScope ||
+        cursor.tagId !== options.tag_id ||
+        cursor.languageScope !== languageFilter?.scope)
+    ) {
       throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
     }
 
@@ -249,6 +307,10 @@ export class PostgresCardRepository implements CardRepository {
           selectedCollection !== undefined ? membershipFilter(selectedCollection) : undefined,
         );
 
+        const tag = options.tag_id != null ? this.tagRepository.assignmentPredicate(tx, options.tag_id) : undefined;
+
+        const languageMatches = await ownedLanguagePredicate(tx, languageFilter, and(ownership, tag));
+
         const metadataIdentity = and(
           eq(cardMetadata.game, card.game),
           eq(cardMetadata.pricingSource, card.pricingSource),
@@ -286,14 +348,7 @@ export class PostgresCardRepository implements CardRepository {
           quote != null ? pageQuery.leftJoinLateral(quote, eq(quote.pricingCardID, card.pricingCardId)) : pageQuery;
 
         const rows = await source
-          .where(
-            and(
-              ownership,
-              filters.matches,
-              options.tag_id != null ? this.tagRepository.assignmentPredicate(tx, options.tag_id) : undefined,
-              sorted?.after ?? defaultAfter,
-            ),
-          )
+          .where(and(ownership, filters.matches, tag, languageMatches, sorted?.after ?? defaultAfter))
           .orderBy(...(sorted?.ordering ?? [descNullsLast(card.createdAt), descNullsLast(card.id)]))
           .limit(limit + 1);
 
@@ -302,6 +357,7 @@ export class PostgresCardRepository implements CardRepository {
             createdAt: row.cursorCreatedAt,
             id: row.id,
             rarityScope,
+            languageScope: languageFilter?.scope,
             tagId: options.tag_id,
             sortScope,
             sortValue: row.sortValue ?? undefined,

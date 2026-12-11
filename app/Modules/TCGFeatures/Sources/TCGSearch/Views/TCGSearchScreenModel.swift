@@ -82,7 +82,7 @@ final class TCGSearchScreenModel {
 
     private func loadLanguages(for game: ClientCardGame?) -> Set<ClientCardLanguage> {
         guard let game, let codes = preferences?.stringArray(forKey: Self.preferenceKey(for: game)) else { return [] }
-        let parsed = codes.compactMap(ClientCardLanguage.init(rawValue:))
+        let parsed = codes.map(ClientCardLanguage.init(rawValue:))
         guard parsed.count == codes.count else { return [] }
         let selection = Set(parsed)
         guard selection.isSubset(of: Set(ClientCardLanguage.supported(for: game))) else { return [] }

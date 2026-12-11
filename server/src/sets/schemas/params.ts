@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CardLanguagesQuerySchema, validateCardLanguageFilter } from '../../card-pricing/languages.ts';
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { IllustratorFilterSchema } from '../../schemas/illustrator-filter.ts';
@@ -31,14 +32,17 @@ const SetCursorSchema = paginationCursor(
 const SetSearchQuerySchema = z.string().trim().max(200).optional();
 const SetViewSchema = z.enum(['printings']).optional();
 
-export const SetListQuerySchema = z.object({
-  game: GameSchema,
-  query: SetSearchQuerySchema,
-  section: SetListSectionSchema,
-  sort: SetListSortSchema,
-  cursor: SetCursorSchema,
-  view: SetViewSchema,
-});
+export const SetListQuerySchema = z
+  .object({
+    game: GameSchema,
+    query: SetSearchQuerySchema,
+    languages: CardLanguagesQuerySchema,
+    section: SetListSectionSchema,
+    sort: SetListSortSchema,
+    cursor: SetCursorSchema,
+    view: SetViewSchema,
+  })
+  .superRefine(validateCardLanguageFilter);
 
 export const ChecklistQuerySchema = z.object({
   sort: searchSortSchema(Object.values(SEARCH_SORT_MAP), 'ascending collector number'),

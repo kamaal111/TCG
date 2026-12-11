@@ -5,6 +5,8 @@ import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 
 import { requireSessionMiddleware } from '../../auth/module.ts';
 import { collectionCatalogQuery } from '../../card-pricing/catalog-query.ts';
+import { cardLanguageFilter } from '../../card-pricing/languages.ts';
+import { printingLanguageFilter } from '../../card-pricing/printing-languages.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { APP_API_ROUTE_NAME } from '../../constants/common.ts';
 import type { HonoEnvironment } from '../../context.ts';
@@ -57,7 +59,7 @@ export const LIST_CARDS_ROUTE_PATH = `${APP_API_ROUTE_NAME}${CARDS_ROUTE_NAME}` 
 const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
   route: routeConfig,
   handler: async c => {
-    const { game, set_name, illustrator, rarity, ...pagination } = c.req.valid('query');
+    const { game, set_name, illustrator, rarity, languages, ...pagination } = c.req.valid('query');
 
     const repository = c.get('cardRepository');
     const catalog = c.get('cardCatalog');
@@ -80,6 +82,7 @@ const listCardsRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
       setNames: set_name ?? [],
       illustrators: illustrator ?? [],
       rarities: rarity,
+      languageFilter: printingLanguageFilter(catalog, cardLanguageFilter(game, languages)),
       backfillEnglishAliases: true,
     });
 

@@ -78,7 +78,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: first.nextCursor,
                 collectionID: nil,
@@ -106,7 +107,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -123,7 +125,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -159,7 +162,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -176,7 +180,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -246,7 +251,8 @@ struct PreviewTCGCardsClientTests {
                         query: nil,
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil,
                     collectionID: nil,
@@ -415,7 +421,8 @@ struct PreviewTCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: sort,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,

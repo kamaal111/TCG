@@ -64,7 +64,8 @@ struct TCGCardFormScreenModelTests {
             display: nil,
             pricedOn: Date(timeIntervalSince1970: 0),
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         var values = CardFormValues(pricedCard: card)
         values.batches = [values.newBatch(condition: .excellent), values.newBatch(condition: .good)]
@@ -764,7 +765,8 @@ struct TCGCardFormScreenModelTests {
             ),
             pricedOn: .now,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         let model = TCGCardFormScreenModel(mode: .add(card), initialValues: nil)
         model.addBatch(condition: .mint)

@@ -82,7 +82,8 @@ struct TCGWishlistClientTests {
             query: " Pikachu ",
             rarity: nil,
             sort: .nameAscending,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         _ = try await makeClient(transport).list(.init(filters: filters, cursor: "previous")).get()
 

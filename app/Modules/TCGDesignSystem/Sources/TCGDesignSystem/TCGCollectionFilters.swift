@@ -10,6 +10,7 @@ public struct TCGCollectionFilters: View {
     private let availableRarities: Set<String>
     private let tagName: String?
     private let includesUpdateSort: Bool
+    private let includesLanguages: Bool
     private let tagControl: TCGSortFilterControls.Control?
 
     public init(
@@ -19,12 +20,14 @@ public struct TCGCollectionFilters: View {
         availableRarities: Set<String>,
         tagName: String?,
         tagControl: TCGSortFilterControls.Control?,
-        includesUpdateSort: Bool
+        includesUpdateSort: Bool,
+        includesLanguages: Bool
     ) {
         self.availableRarities = availableRarities
         self.tagName = tagName
         self.tagControl = tagControl
         self.includesUpdateSort = includesUpdateSort
+        self.includesLanguages = includesLanguages
         self.state = state
         self.availableSets = availableSets
         self.availableIllustrators = availableIllustrators
@@ -73,6 +76,16 @@ public struct TCGCollectionFilters: View {
                 selection: $state.options
             ),
         ]
+            + [
+                includesLanguages
+                    ? .languages(
+                        for: state.game?.clientGame,
+                        selection: Binding(
+                            get: { state.options[ClientCardLanguage.selectionKey] },
+                            set: { state.options[ClientCardLanguage.selectionKey] = $0 }
+                        )
+                    ) : nil
+            ].compactMap { $0 }
     }
 
     private var summary: [Text] {

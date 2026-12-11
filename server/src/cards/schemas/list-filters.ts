@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CardCoreFieldsSchema } from './fields.ts';
+import { CardLanguagesQuerySchema, validateCardLanguageFilter } from '../../card-pricing/languages.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { IllustratorFilterSchema, illustratorFilterIssue } from '../../schemas/illustrator-filter.ts';
 import { listSortRegistry } from '../../schemas/list-options.ts';
@@ -39,6 +40,7 @@ export const cardListOptionFilters = {
 };
 
 export const CardListFiltersSchema = z.object({
+  languages: CardLanguagesQuerySchema,
   rarity: cardListOptionFilters.rarity,
   illustrator: cardListOptionFilters.illustrator,
   game: z.enum(CARD_GAMES).optional().meta({ description: 'Optional game filter', example: CARD_GAME_MAP.ONE_PIECE }),
@@ -46,9 +48,10 @@ export const CardListFiltersSchema = z.object({
 });
 
 export function validateCardListFilters(
-  { game, illustrator }: z.infer<typeof CardListFiltersSchema>,
+  { game, illustrator, languages }: z.infer<typeof CardListFiltersSchema>,
   ctx: z.RefinementCtx,
 ) {
+  validateCardLanguageFilter({ game, languages }, ctx);
   const issue = illustratorFilterIssue(game, illustrator);
 
   if (issue != null) {

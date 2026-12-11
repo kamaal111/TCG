@@ -114,7 +114,8 @@ struct CollectionSlotCardPicker: View {
             query: input,
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         let result: (items: [Item], nextCursor: String?)
         switch source {

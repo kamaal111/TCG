@@ -9,7 +9,8 @@ public struct CardListFilters: Codable, Hashable, Sendable {
         query: nil,
         rarity: nil,
         sort: nil,
-        tagID: nil
+        tagID: nil,
+        languages: []
     )
 
     public let game: ClientCardGame?
@@ -19,6 +20,11 @@ public struct CardListFilters: Codable, Hashable, Sendable {
     public let rarity: CardFilterSelection?
     public let sort: CardListSort?
     public let tagID: UUID?
+    private let selectedLanguages: [String]?
+
+    public var languages: Set<String> { Set(selectedLanguages ?? []) }
+
+    var languageParameter: String? { ClientCardLanguage.queryParameter(languages) }
 
     public init(
         game: ClientCardGame?,
@@ -27,10 +33,13 @@ public struct CardListFilters: Codable, Hashable, Sendable {
         query: String?,
         rarity: CardFilterSelection?,
         sort: CardListSort?,
-        tagID: UUID?
+        tagID: UUID?,
+        languages: Set<String>
     ) {
         self.sort = sort
         self.tagID = tagID
+        let effective = ClientCardLanguage.effectiveCodes(languages, for: game)
+        selectedLanguages = effective.isEmpty ? nil : effective.sorted()
         self.rarity = rarity?.labels.isEmpty == false ? rarity : nil
         self.game = game
         self.setNames = setNames
@@ -41,6 +50,7 @@ public struct CardListFilters: Codable, Hashable, Sendable {
 
     public var isActive: Bool {
         game != nil || !setNames.isEmpty || !illustrators.isEmpty || query != nil || rarity != nil || tagID != nil
+            || !languages.isEmpty
     }
 
     var setNameParameters: [String]? { setNames.isEmpty ? nil : setNames.sorted() }

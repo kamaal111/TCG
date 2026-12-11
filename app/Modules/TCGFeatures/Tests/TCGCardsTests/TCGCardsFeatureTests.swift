@@ -155,7 +155,8 @@ struct TCGCardsFeatureTests {
                     query: "Shiftry",
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -211,7 +212,8 @@ struct TCGCardsFeatureTests {
             query: "9 69",
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         let path = "/app-api/cards?query=9%2069"
 
@@ -249,7 +251,8 @@ struct TCGCardsFeatureTests {
             query: "Unrelated",
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         let other = Task { await reopened.load(filters: otherFilters) }
         let otherPath = "/app-api/cards?query=Unrelated"
@@ -268,7 +271,8 @@ struct TCGCardsFeatureTests {
             query: "OP09-069",
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         try await reopened.load(filters: printed).get()
         #expect(reopened.cards.map(\.card.id) == [matched.card.id])
@@ -430,7 +434,8 @@ struct TCGCardsFeatureTests {
             query: nil,
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         let refresh = Task { await feature.load(filters: filters) }
         await transport.waitForRequest(filteredList)
@@ -939,7 +944,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -992,7 +998,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1239,7 +1246,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1253,7 +1261,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1287,7 +1296,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1301,7 +1311,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1365,7 +1376,8 @@ struct TCGCardsFeatureTests {
             query: nil,
             rarity: nil,
             sort: nil,
-            tagID: tag.id
+            tagID: tag.id,
+            languages: []
         )
         try await feature.load(filters: filters).get()
         _ = try await feature.listTags(query: "Japan trip", cursor: nil, force: false).get()
@@ -1433,7 +1445,8 @@ struct TCGCardsFeatureTests {
                 query: nil,
                 rarity: nil,
                 sort: nil,
-                tagID: nil
+                tagID: nil,
+                languages: []
             )
         )
         .get()
@@ -1628,7 +1641,8 @@ struct TCGCardsFeatureTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 )
             )
         }
@@ -1838,7 +1852,8 @@ struct TCGCardsFeatureTests {
             query: nil,
             rarity: nil,
             sort: nil,
-            tagID: tag.id
+            tagID: tag.id,
+            languages: []
         )
         let path = "/app-api/cards?tag_id=\(tag.id.uuidString.lowercased())"
         let card = CardsTestIDs.firstPageCard

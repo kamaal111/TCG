@@ -35,6 +35,7 @@ export default defineConfig({
   jsPlugins: ['@tcg/oxlint-plugin'],
   rules: {
     'tcg/no-default-parameters': 'error',
+    'tcg/no-iife': 'error',
     'no-restricted-imports': [importSeverity, { ...sharedImportRestrictions, paths: [vitestGlobalImports] }],
     'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['integrationTest'] }],
   },

@@ -47,7 +47,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Luffy",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -59,7 +60,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Luffy",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -104,7 +106,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Pikachu",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -149,7 +152,8 @@ struct TCGWishlistScreenModelTests {
             query: "Luffy",
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         #expect(
             await client.requests == [
@@ -307,7 +311,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Luffy",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -319,7 +324,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Pikachu",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -331,7 +337,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Luffy",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -572,7 +579,8 @@ struct TCGWishlistScreenModelTests {
                         query: "Luffy",
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil
                 ),
@@ -726,7 +734,8 @@ actor WishlistTestClient: TCGWishlistClient {
         display: nil,
         pricedOn: Date(timeIntervalSince1970: 0),
         pricedOnText: "—",
-        fetchedAtText: "—"
+        fetchedAtText: "—",
+        language: nil
     )
 
     static let pikachu = PricedCard(
@@ -750,7 +759,8 @@ actor WishlistTestClient: TCGWishlistClient {
         display: nil,
         pricedOn: Date(timeIntervalSince1970: 0),
         pricedOnText: "—",
-        fetchedAtText: "—"
+        fetchedAtText: "—",
+        language: nil
     )
 
     private(set) var requests: [WishlistListQuery] = []

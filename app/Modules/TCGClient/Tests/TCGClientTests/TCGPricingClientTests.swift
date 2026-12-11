@@ -420,7 +420,8 @@ private let expectedPricedCard = PricedCard(
     pricedOnText: Date(timeIntervalSince1970: 1_784_764_800)
         .formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)),
     fetchedAtText: Date(timeIntervalSince1970: 1_753_266_600)
-        .formatted(.dateTime.year().month().day().hour().minute())
+        .formatted(.dateTime.year().month().day().hour().minute()),
+    language: nil
 )
 
 private let pricedCardJSON =

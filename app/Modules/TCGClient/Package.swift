@@ -42,7 +42,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "EmbedCardSearchRules",
-            resources: [.embedInCode("card-search-rules.json")]
+            resources: [.embedInCode("card-search-rules.json"), .embedInCode("card-languages.json")]
         ),
         .plugin(name: "CardSearchRulesPlugin", capability: .buildTool(), dependencies: ["EmbedCardSearchRules"]),
         .testTarget(

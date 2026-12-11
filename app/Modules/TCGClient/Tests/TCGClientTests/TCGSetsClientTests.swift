@@ -6,6 +6,27 @@ import Testing
 @testable import TCGClient
 
 struct TCGSetsClientTests {
+    @Test
+    func `Set list sends a partial language selection`() async throws {
+        let transport = SetsRequestTransport(
+            status: .ok,
+            json: """
+                {"entries":[],"next_cursor":null}
+                """
+        )
+        let client = try TCGSetsClientImpl(
+            client: Client(serverURL: #require(URL(string: "https://example.com")), transport: transport)
+        )
+        var options = ListOptions()
+        options[ClientCardLanguage.selectionKey] = ["ja"]
+        let result = await client.list(game: .pokemon, query: nil, section: .allSets, options: options, cursor: nil)
+        #expect(try result.get().entries.isEmpty)
+        let request = try #require(await transport.request)
+        let path = try #require(request.path)
+        let components = try #require(URLComponents(string: path))
+        #expect(components.queryItems?.first(where: { $0.name == "languages" })?.value == "ja")
+    }
+
     @Test(arguments: [ListSortSelection.Direction.ascending, .descending])
     func `Set list sends section and owned-count sort and decodes progress and release dates`(
         direction: ListSortSelection.Direction

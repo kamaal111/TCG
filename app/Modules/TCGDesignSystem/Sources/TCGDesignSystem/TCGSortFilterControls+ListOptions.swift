@@ -84,6 +84,35 @@ extension TCGSortFilterControls {
         }
 
         @MainActor
+        public static func languages(
+            for game: ClientCardGame?,
+            selection: Binding<Set<String>>
+        ) -> Self? {
+            let choices = ClientCardLanguage.supported(for: game)
+            guard choices.count > 1 else { return nil }
+
+            let binding = Binding(
+                get: { Set(selection.wrappedValue.map(ClientCardLanguage.init(rawValue:))) },
+                set: { selection.wrappedValue = Set($0.map(\.rawValue)) }
+            )
+            let active = ClientCardLanguage.normalized(binding.wrappedValue, for: game)
+            let labels = active.map(TCGSortFilterControls.languageLabel)
+            let summary = labels.reduce(nil as Text?) { result, label in
+                result.map { Text("\($0) · \(label)", bundle: .module) } ?? label
+            }
+            return Self(
+                control: .languagePicker(
+                    title: Text("Languages", bundle: .module),
+                    choices: choices,
+                    selection: binding,
+                    clearLabel: Text("All languages", bundle: .module),
+                    isFiltering: !active.isEmpty
+                ),
+                summary: summary
+            )
+        }
+
+        @MainActor
         public static func illustrators(
             game: ClientCardGame?,
             available: Set<String>,

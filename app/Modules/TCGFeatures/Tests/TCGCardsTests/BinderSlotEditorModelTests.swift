@@ -134,7 +134,8 @@ struct BinderSlotEditorModelTests {
                 illustrator: nil,
                 englishSearchAlias: nil,
                 rarity: nil,
-                tags: []
+                tags: [],
+                language: nil
             )
         }
         let client = TCGClient.preview(cardsOutcome: .success(cards: entries))

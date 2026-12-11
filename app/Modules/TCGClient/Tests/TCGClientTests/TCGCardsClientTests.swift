@@ -178,7 +178,8 @@ struct TCGCardsClientTests {
                     query: "Shiftry",
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -220,7 +221,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -377,7 +379,8 @@ struct TCGCardsClientTests {
             illustrator: nil,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
         let input = ImportCardsPayload(cards: [.init(card: source, pricedCardID: ClientTestIDs.responseCard)])
         let result = try await makeClient(transport: transport).cards.importCards(input).get()
@@ -535,7 +538,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -580,7 +584,8 @@ struct TCGCardsClientTests {
                     query: "Luffy %_",
                     rarity: nil,
                     sort: sort,
-                    tagID: ClientTestIDs.responseCard
+                    tagID: ClientTestIDs.responseCard,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -613,7 +618,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -654,7 +660,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -680,7 +687,8 @@ struct TCGCardsClientTests {
                         query: nil,
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil,
                     collectionID: nil,
@@ -708,7 +716,8 @@ struct TCGCardsClientTests {
                         query: nil,
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil,
                     collectionID: ClientTestIDs.responseCard,
@@ -796,7 +805,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -819,7 +829,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: nil,
                 collectionID: nil,
@@ -1251,7 +1262,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: "page-two",
                 collectionID: nil,
@@ -1290,7 +1302,8 @@ struct TCGCardsClientTests {
                     query: nil,
                     rarity: nil,
                     sort: nil,
-                    tagID: nil
+                    tagID: nil,
+                    languages: []
                 ),
                 cursor: "start",
                 collectionID: nil,
@@ -1321,7 +1334,8 @@ struct TCGCardsClientTests {
                         query: nil,
                         rarity: nil,
                         sort: nil,
-                        tagID: nil
+                        tagID: nil,
+                        languages: []
                     ),
                     cursor: nil,
                     collectionID: nil,
@@ -1491,7 +1505,8 @@ private let expectedCard = Card(
     illustrator: nil,
     englishSearchAlias: nil,
     rarity: nil,
-    tags: []
+    tags: [],
+    language: nil
 )
 
 private let expectedPrice = OwnedCardPrice(

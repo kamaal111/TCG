@@ -32,13 +32,29 @@ extension TCGSortFilterControls.Control {
     }
 
     public static func languages(for game: ClientCardGame?, selection: Binding<Set<ClientCardLanguage>>) -> Self {
-        .multiple(
-            id: "language",
+        languagePicker(
             title: game == nil ? Text("Languages (Pokémon only)", bundle: .module) : Text("Languages", bundle: .module),
             choices: ClientCardLanguage.supported(for: game ?? .pokemon),
             selection: selection,
             clearLabel: nil,
-            isFiltering: !ClientCardLanguage.normalized(selection.wrappedValue, for: game).isEmpty,
+            isFiltering: !ClientCardLanguage.normalized(selection.wrappedValue, for: game).isEmpty
+        )
+    }
+
+    static func languagePicker(
+        title: Text,
+        choices: [ClientCardLanguage],
+        selection: Binding<Set<ClientCardLanguage>>,
+        clearLabel: Text?,
+        isFiltering: Bool
+    ) -> Self {
+        .multiple(
+            id: "language",
+            title: title,
+            choices: choices,
+            selection: selection,
+            clearLabel: clearLabel,
+            isFiltering: isFiltering,
             label: TCGSortFilterControls.languageLabel
         )
     }
@@ -165,10 +181,12 @@ extension TCGSortFilterControls {
         return languageLabel(language)
     }
 
-    fileprivate static func languageLabel(_ language: ClientCardLanguage) -> Text {
+    public static func languageLabel(_ language: ClientCardLanguage) -> Text {
         switch language {
         case .english: Text("English", bundle: .module)
         case .japanese: Text("Japanese", bundle: .module)
+        default:
+            Text(verbatim: Locale.current.localizedString(forIdentifier: language.rawValue) ?? language.rawValue)
         }
     }
 

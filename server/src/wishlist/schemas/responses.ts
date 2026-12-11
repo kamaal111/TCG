@@ -12,6 +12,7 @@ export const WishlistCardSchema = PricedCardSchema.pick({
   card_number: true,
   variant_name: true,
   illustrator: true,
+  language: true,
   english_search_alias: true,
   rarity: true,
   image_url: true,

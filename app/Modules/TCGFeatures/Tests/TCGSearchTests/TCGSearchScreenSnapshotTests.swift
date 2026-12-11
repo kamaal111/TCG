@@ -193,7 +193,8 @@ struct TCGSearchScreenSnapshotTests {
             display: nil,
             pricedOn: date,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         #expect(search.results.isEmpty)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -309,7 +310,8 @@ struct TCGSearchScreenSnapshotTests {
                 display: nil,
                 pricedOn: Date(timeIntervalSince1970: 0),
                 pricedOnText: "—",
-                fetchedAtText: "—"
+                fetchedAtText: "—",
+                language: nil
             )
             await assertScreenSnapshot(
                 testName: testName,
@@ -414,7 +416,8 @@ struct TCGSearchScreenSnapshotTests {
             ),
             pricedOn: source.pricedOn,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         #expect(card.conversionUnavailable)
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
@@ -797,7 +800,8 @@ struct TCGSearchScreenSnapshotTests {
             ),
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
@@ -886,7 +890,8 @@ struct TCGSearchScreenSnapshotTests {
             ),
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
     }
 
@@ -970,7 +975,8 @@ struct TCGSearchScreenSnapshotTests {
             ),
             pricedOn: pricedOn,
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
         return TCGSearchDetailView(
             card: card,
@@ -1065,7 +1071,8 @@ struct TCGSearchScreenSnapshotTests {
             ),
             pricedOn: Date(timeIntervalSince1970: 1_750_000_000),
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
     }
 

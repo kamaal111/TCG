@@ -31,7 +31,7 @@ import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, type CardGame } from '../../car
 import { normalizeCollectorNumber } from '../../card-pricing/utils/identifiers.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
 import { normalizeCardNumber } from '../../card-pricing/utils/query.ts';
-import { VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
+import { splitScrydexPricingId, VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
 import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
 
@@ -390,6 +390,48 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     this.raritiesByScope.set(key, labels);
 
     return labels;
+  }
+
+  printingLanguages(game: CardGame, pricingIds: readonly string[]) {
+    const printing = catalogPrintingTable;
+    const exact = new Map<string, string>();
+    const byProvider = new Map<string, Set<string>>();
+    const ids = [...new Set(pricingIds)];
+    const selection = { pricingId: printing.pricingId, providerId: printing.providerId, language: printing.language };
+
+    for (let start = 0; start < ids.length; start += 500) {
+      const batch = ids.slice(start, start + 500);
+      const providers = [...new Set(batch.map(id => splitScrydexPricingId(id).providerId))];
+
+      const rows = this.db
+        .select(selection)
+        .from(printing)
+        .where(
+          and(eq(printing.game, game), or(inArray(printing.pricingId, batch), inArray(printing.providerId, providers))),
+        )
+        .all();
+
+      for (const row of rows) {
+        const language = row.language.trim().toLowerCase();
+        exact.set(row.pricingId, language);
+        const codes = byProvider.get(row.providerId) ?? new Set<string>();
+        codes.add(language);
+        byProvider.set(row.providerId, codes);
+      }
+    }
+
+    const result = new Map<string, string>();
+
+    for (const id of ids) {
+      const codes = byProvider.get(splitScrydexPricingId(id).providerId);
+      const language = exact.get(id) ?? (codes?.size === 1 ? [...codes][0] : undefined);
+
+      if (language) {
+        result.set(id, language);
+      }
+    }
+
+    return result;
   }
 
   variantPrintings(game: CardGame, pricingIds: readonly string[]) {
