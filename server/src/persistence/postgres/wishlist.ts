@@ -1,6 +1,7 @@
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { InvalidValidation } from '@tcg/http/exceptions';
-import { coalesce, descNullsLast, jsonText, trim } from 'drizzle-extensions/postgres';
-import { and, eq, inArray } from 'drizzle-orm';
+import { anyOf, coalesce, descNullsLast, jsonText, trim } from 'drizzle-extensions/postgres';
+import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { cardListChoices, cardListPredicates } from './card-list-filters.ts';
@@ -14,6 +15,7 @@ import {
   validateCardListSortCursor,
 } from './search-sort.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
+import { resolvePrintingLanguages, type PrintingLanguageFilter } from '../../card-pricing/printing-languages.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
@@ -31,6 +33,47 @@ import type { AuthenticatedIdentity } from '../contracts.ts';
 
 const PAGE_SIZE = 50;
 const savedPrice = alias(cardPrice, 'saved_price');
+const savedPriceId = eq(savedPrice.id, jsonText(wishlist.card, 'id'));
+
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+async function wishlistLanguagePredicate(
+  tx: Transaction,
+  languageFilter: PrintingLanguageFilter | undefined,
+  scope: SQL | undefined,
+) {
+  if (languageFilter == null) {
+    return undefined;
+  }
+
+  if (languageFilter.catalog?.printingLanguages == null) {
+    return anyOf(wishlist.printingKey, [], 'text');
+  }
+
+  const candidates = await tx
+    .select({
+      key: wishlist.printingKey,
+      game: savedPrice.game,
+      pricingSource: savedPrice.pricingSource,
+      pricingCardId: savedPrice.pricingCardId,
+    })
+    .from(wishlist)
+    .innerJoin(savedPrice, savedPriceId)
+    .where(scope);
+
+  const languages = resolvePrintingLanguages(
+    languageFilter.catalog,
+    candidates.filter(candidate => printingKey(candidate) === candidate.key),
+  );
+
+  const keys = compactMap(candidates, ({ key }) => {
+    const language = languages.get(key);
+
+    return language != null && languageFilter.codes.includes(language) ? key : undefined;
+  });
+
+  return anyOf(wishlist.printingKey, keys, 'text');
+}
 
 export class PostgresWishlistRepository implements WishlistRepository {
   private readonly db: Database;
@@ -47,6 +90,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
     { cursor, game, query, set_name, illustrator, rarity, sort }: Parameters<WishlistRepository['list']>[0],
     baseURL: string,
     sortDisplay?: ForexDisplayContext,
+    languageFilter?: PrintingLanguageFilter,
   ) {
     const sortScope = searchSortScope(sort, sortDisplay, [
       game,
@@ -59,7 +103,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
     validateCardListSortCursor(cursor, sortScope, sort);
     const rarityScope = rarityCursorScope(rarity ?? []);
 
-    if (cursor != null && cursor.rarityScope !== rarityScope) {
+    if (cursor != null && (cursor.rarityScope !== rarityScope || cursor.languageScope !== languageFilter?.scope)) {
       throw new InvalidValidation(undefined, [{ path: ['cursor'], message: 'Invalid pagination cursor' }]);
     }
 
@@ -95,8 +139,6 @@ export class PostgresWishlistRepository implements WishlistRepository {
 
     const ownership = and(eq(wishlist.userId, this.identity.requireUserId()), filters.game);
 
-    const savedPriceId = eq(savedPrice.id, jsonText(wishlist.card, 'id'));
-
     const metadataIdentity = and(
       eq(savedGame, CARD_GAME_MAP.POKEMON),
       eq(savedPrice.game, CARD_GAME_MAP.POKEMON),
@@ -115,6 +157,8 @@ export class PostgresWishlistRepository implements WishlistRepository {
 
     return this.db.transaction(
       async tx => {
+        const languageMatches = await wishlistLanguagePredicate(tx, languageFilter, ownership);
+
         const sets = await tx
           .selectDistinct({ name: savedSet.as('name') })
           .from(wishlist)
@@ -176,7 +220,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
             : pageQuery;
 
         const rows = await source
-          .where(and(ownership, filters.matches, sorted?.after ?? defaultAfter))
+          .where(and(ownership, filters.matches, languageMatches, sorted?.after ?? defaultAfter))
           .orderBy(...(sorted?.ordering ?? [descNullsLast(wishlist.savedAt), descNullsLast(wishlist.printingKey)]))
           .limit(PAGE_SIZE + 1);
 
@@ -185,6 +229,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
             savedAt: row.savedAt,
             printingKey: row.printingKey,
             rarityScope,
+            languageScope: languageFilter?.scope,
             sortScope,
             sortValue: row.sortValue ?? undefined,
           });

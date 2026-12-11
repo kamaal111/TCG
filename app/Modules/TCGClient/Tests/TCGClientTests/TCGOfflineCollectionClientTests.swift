@@ -21,6 +21,21 @@ struct TCGOfflineCollectionClientTests {
         #expect(stored.name == "ダーテング")
     }
 
+    @Test func `Retains downloaded card language after reopening`() async throws {
+        let cardJSON = shiftryOwnedCardJSON.dropLast()
+        let transport = OfflineTransport(
+            status: .ok,
+            response: """
+                {"cards":[\(cardJSON),"language":"ja"}],"collections":[]}
+                """
+        )
+        let records = try await makeClient(transport).records([])
+        let stored = try JSONDecoder().decode([CardWithPrice].self, from: JSONEncoder().encode(records.cards))
+        let card = try #require(stored.first?.card)
+        #expect(card.language == "ja")
+        #expect(ClientCardLanguage.supported(for: card.game).contains(.japanese))
+    }
+
     @Test(arguments: [
         ("No.072", true), ("No 072", true), ("#72", true), ("№072", true), ("Ｎｏ．０７２", true),
         ("Shiftry #072", true), ("ダーテング No.072", true), ("#072/071", true), ("072 071", true),

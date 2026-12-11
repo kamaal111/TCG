@@ -368,7 +368,8 @@ struct TCGCollectionsTests {
             query: nil,
             rarity: nil,
             sort: .updatedAtDescending,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         try await cards.load(filters: filters).get()
         #expect(cards.cards.map(\.card.id) == savedCards.map(\.card.id))

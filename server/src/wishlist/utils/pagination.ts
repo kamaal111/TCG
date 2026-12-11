@@ -8,6 +8,7 @@ const CursorSchema = z.strictObject({
   ...sortCursorFields,
   savedAt: z.iso.datetime({ precision: 6 }),
   printingKey: PrintingKeySchema,
+  languageScope: z.hash('sha256').optional(),
   rarityScope: z
     .string()
     .regex(/^[a-f0-9]{64}$/)

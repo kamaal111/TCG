@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { CARD_GAMES } from '../../cards/types.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { paginationCursor } from '../../utils/pagination.ts';
-import { CardLanguageSchema, parseCardLanguages, SUPPORTED_CARD_LANGUAGES } from '../languages.ts';
+import {
+  CardLanguagesQuerySchema,
+  CardLanguageSchema,
+  parseCardLanguages,
+  supportedCardLanguages,
+} from '../languages.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP } from '../types.ts';
 import { decodeSearchCursor, searchCursorIdentity } from '../utils/pagination.ts';
 import { searchScopeKey } from '../utils/query.ts';
@@ -12,9 +17,9 @@ const SearchQuerySchema = z.object({
   search_by: z
     .enum(PRICING_SEARCH_MODE_MAP)
     .meta({ description: 'Search card names/numbers, Pokémon illustrator names, or all matches' }),
-  languages: z.string().optional().meta({
+  languages: CardLanguagesQuerySchema.meta({
     description:
-      'Comma-separated language codes: en, ja for Pokémon; en for One Piece. Empty or all supported languages means unrestricted.',
+      'Comma-separated language codes supported by the selected game. Empty or all supported languages means unrestricted.',
     example: 'ja',
   }),
   rarity: RarityFilterSchema,
@@ -58,7 +63,7 @@ export const PricingSearchQuerySchema = SearchQuerySchema.superRefine((input, ct
   for (const value of languageCodes) {
     const parsed = CardLanguageSchema.safeParse(value);
 
-    if (!parsed.success || game == null || !SUPPORTED_CARD_LANGUAGES[game].includes(parsed.data)) {
+    if (!parsed.success || game == null || !supportedCardLanguages(game).includes(parsed.data)) {
       ctx.addIssue({ code: 'custom', path: ['languages'], message: 'Unsupported language for the selected game' });
 
       return;

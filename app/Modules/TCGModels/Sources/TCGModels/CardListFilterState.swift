@@ -16,6 +16,7 @@ public final class CardListFilterState {
             setNames = []
             illustrators = []
             rarity = .init(labels: [])
+            options[ClientCardLanguage.selectionKey] = []
             preferences?.set(game?.clientGame.rawValue, forKey: keys.game)
         }
     }
@@ -78,7 +79,8 @@ public final class CardListFilterState {
             query: query,
             rarity: rarity,
             sort: options.sort.flatMap { CardListSort(rawValue: $0.wireValue) },
-            tagID: nil
+            tagID: nil,
+            languages: options[ClientCardLanguage.selectionKey]
         )
     }
 

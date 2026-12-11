@@ -223,7 +223,8 @@ enum CardsCSVFixtures {
         illustrator: nil,
         englishSearchAlias: nil,
         rarity: nil,
-        tags: []
+        tags: [],
+        language: nil
     )
     static var rows: [CSVImportRow] {
         card.purchases.enumerated().map { CardsCSV.row(card: card, purchase: $0.element, line: $0.offset + 2) }

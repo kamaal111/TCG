@@ -2,6 +2,7 @@ import { sha256Hex } from '@tcg/crypto/sha256';
 
 import { ownedValuation, purchasePriceChangePercent } from './purchase-price.ts';
 import { proxyURLForOriginURL } from '../../card-images/keys.ts';
+import { printingLanguageKey, resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import type { HonoContext } from '../../context.ts';
 import { displayPricedCard, displayPurchase, type ForexDisplayContext } from '../../forex/display.ts';
@@ -30,14 +31,21 @@ export async function serializeOwnedCardDetails(c: HonoContext, cards: CardWithP
     cached.map(({ id, origin }) => [id, origin != null ? proxyURLForOriginURL(origin, baseURL) : undefined]),
   );
 
-  return cards.map(card => ({
-    ...serializeCardFields(card, display.isOk() ? display.value : undefined),
-    artwork_url: artwork.get(card.id),
-    content_hash: ownedCardContentHash(card),
-  }));
+  const languages = resolvePrintingLanguages(c.get('cardCatalog'), cards);
+
+  return cards.map(card => {
+    const language = languages.get(printingLanguageKey(card) ?? '');
+
+    return {
+      ...serializeCardFields(card, display.isOk() ? display.value : undefined),
+      artwork_url: artwork.get(card.id),
+      language,
+      content_hash: ownedCardContentHash(card, language),
+    };
+  });
 }
 
-export function ownedCardContentHash(card: CardWithPurchases) {
+export function ownedCardContentHash(card: CardWithPurchases, language?: string) {
   const {
     id,
     collection_id,
@@ -68,6 +76,7 @@ export function ownedCardContentHash(card: CardWithPurchases) {
       rarity,
       illustrator,
       english_search_alias,
+      language,
       purchases: purchases.toSorted((left, right) => left.id.localeCompare(right.id)),
       created_at,
       updated_at,

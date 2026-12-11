@@ -71,6 +71,31 @@ struct TCGSetsScreenSnapshotTests {
     }
 
     @Test
+    func `Shows an active Japanese language filter in the set browser`() async {
+        let model = TCGSetsScreenModel(debounce: .zero)
+        let sets = TCGSets(
+            client: SetsSnapshotClient(ascendedHeroes: ascendedHeroes, cards: []),
+            accountID: nil,
+            cacheRoot: TCGSets.defaultCacheRoot,
+            now: { .now },
+            logger: TCGLogging.logger(from: TCGSets.self),
+            preferences: nil
+        )
+        model.setLanguages(["ja"], for: .pokemon)
+        await model.search(model.request(game: .pokemon, collectionRevision: 0), using: sets)
+        #expect(model.page(for: .allSets).entries.map(\.id) == ["xy2_ja"])
+        await assertScreenSnapshot(
+            testName: #function,
+            fileID: #fileID,
+            file: #filePath,
+            line: #line,
+            column: #column
+        ) {
+            setBrowser(model: model, sets: sets)
+        }
+    }
+
+    @Test
     func `Shows owned and missing cards in collector order`() async {
         let imageURL = URL(string: "https://example.com/preview.png")
         let cards: [CatalogSetCard] = [
@@ -168,6 +193,23 @@ private struct SetsSnapshotClient: TCGSetsClient {
         options: ListOptions,
         cursor: String?
     ) async -> Result<CatalogSetPage<CatalogSetSummary>, CatalogSetsError> {
+        if options[ClientCardLanguage.selectionKey] == ["ja"] {
+            return .success(
+                .init(
+                    entries: [
+                        .init(
+                            set: .init(id: "xy2_ja", name: "Wild Blaze"),
+                            logo: nil,
+                            symbol: nil,
+                            language: "ja",
+                            releaseDate: nil,
+                            progress: .init(collected: 0, total: 80)
+                        )
+                    ],
+                    nextCursor: nil
+                )
+            )
+        }
         if section == .inProgress || options[CatalogSetListOptions.ownedOnly] {
             let promos = CatalogSetSummary(
                 set: .init(id: "svp", name: "Scarlet & Violet Promos"),

@@ -19,13 +19,15 @@ export function trackPoolShutdown(pool: PoolLifecycle): () => Promise<void> {
     });
   });
 
+  async function closePool() {
+    await pool.end();
+    await Promise.all(pending);
+  }
+
   let closing: Promise<void> | undefined;
 
   return () => {
-    closing ??= (async () => {
-      await pool.end();
-      await Promise.all(pending);
-    })();
+    closing ??= closePool();
 
     return closing;
   };

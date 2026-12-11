@@ -13,6 +13,10 @@ struct PreviewTCGSetsClient: TCGSetsClient {
         else {
             return .success(.init(entries: [], nextCursor: nil))
         }
+        let selected = options[ClientCardLanguage.selectionKey]
+        guard selected.isEmpty || selected.contains(set.summary.language ?? "") else {
+            return .success(.init(entries: [], nextCursor: nil))
+        }
         let query = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let matches =
             query.isEmpty

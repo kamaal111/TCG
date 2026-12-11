@@ -14,7 +14,7 @@ struct CatalogSetRow: View {
                 Text(summary.set.name)
                     .font(.headline)
                 if let language = summary.language {
-                    Text(Locale.current.localizedString(forLanguageCode: language) ?? language)
+                    TCGSortFilterControls.languageLabel(.init(rawValue: language))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

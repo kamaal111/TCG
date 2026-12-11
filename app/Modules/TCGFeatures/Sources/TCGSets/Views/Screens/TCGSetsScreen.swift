@@ -73,6 +73,7 @@ public struct TCGSetsScreen<AddForm: View>: View {
         }
         .cardArtworkCachePolicy(.search)
         .onChange(of: gameSelection.game) { _, game in
+            model.resetLanguages(for: game)
             if path.last?.game != game { path.removeAll() }
         }
         .task(id: isVisible ? request : nil) {
@@ -137,6 +138,15 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 selection: $model.options
             ),
         ]
+            + [
+                .languages(
+                    for: gameSelection.game,
+                    selection: Binding(
+                        get: { model.languages(for: gameSelection.game) },
+                        set: { model.setLanguages($0, for: gameSelection.game) }
+                    )
+                )
+            ].compactMap { $0 }
     }
 
     private func refresh() async {

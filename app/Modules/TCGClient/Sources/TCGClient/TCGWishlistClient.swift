@@ -17,7 +17,8 @@ extension TCGWishlistClient {
             query: query,
             rarity: nil,
             sort: nil,
-            tagID: nil
+            tagID: nil,
+            languages: []
         )
         return await list(.init(filters: filters, cursor: cursor))
     }
@@ -33,6 +34,7 @@ struct TCGWishlistClientImpl: TCGWishlistClient {
     func list(_ request: WishlistListQuery) async -> Result<WishlistPage, WishlistError> {
         do {
             let query = Operations.GetAppApiWishlist.Input.Query(
+                languages: request.filters.languageParameter,
                 rarity: request.filters.rarity?.queryParameters,
                 illustrator: request.filters.illustratorParameters,
                 game: request.filters.game.map(Self.makeListGame),

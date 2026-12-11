@@ -44,7 +44,8 @@ struct TCGCardDetailScreenSnapshotTests {
             illustrator: nil,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
         let model = TCGCardDetailScreenModel(
             card: .init(
@@ -123,7 +124,8 @@ struct TCGCardDetailScreenSnapshotTests {
             illustrator: "Mitsuhiro Arita",
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
         let model = TCGCardDetailScreenModel(
             card: .init(
@@ -225,7 +227,8 @@ struct TCGCardDetailScreenSnapshotTests {
             illustrator: nil,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
         let model = TCGCardDetailScreenModel(
             card: .init(
@@ -512,7 +515,8 @@ struct TCGCardDetailScreenSnapshotTests {
             ),
             pricedOn: pricedOn,
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
         let price = OwnedCardPrice(cardId: card.id, status: .priced, price: priced, valuation: nil)
         let model = TCGCardDetailScreenModel(
@@ -577,7 +581,8 @@ struct TCGCardDetailScreenSnapshotTests {
             ),
             pricedOn: pricedOn,
             pricedOnText: "Jun 15, 2025",
-            fetchedAtText: "Jun 15, 2025 at 3:06 PM"
+            fetchedAtText: "Jun 15, 2025 at 3:06 PM",
+            language: nil
         )
         let price = OwnedCardPrice(cardId: card.id, status: .noPrice, price: priced, valuation: nil)
         let model = TCGCardDetailScreenModel(
@@ -618,7 +623,8 @@ struct TCGCardDetailScreenSnapshotTests {
             illustrator: illustrator,
             englishSearchAlias: "Shiftry",
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         )
         return TCGCardDetailScreenModel(
             card: .init(

@@ -27,6 +27,7 @@ const OWNED_CARD_PRICE_UPDATE_EXAMPLE = {
 
 export const CardSchema = CardCoreFieldsSchema.extend({
   illustrator: z.string().optional(),
+  language: z.string().optional(),
   rarity: z.string().optional(),
   english_search_alias: z.string().optional(),
   collection_id: UuidSchema.nullish(),

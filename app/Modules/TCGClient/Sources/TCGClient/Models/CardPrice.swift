@@ -307,6 +307,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     public let cardNumber: String
     public let illustrator: String?
     public let englishSearchAlias: String?
+    public let language: String?
     public let variantName: String?
     public let rarity: String?
     public let imageURL: URL?
@@ -338,7 +339,8 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
         display: PricedCardDisplay?,
         pricedOn: Date,
         pricedOnText: String,
-        fetchedAtText: String
+        fetchedAtText: String,
+        language: String?
     ) {
         self.id = id
         self.printingKey = printingKey
@@ -350,6 +352,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
         self.name = name
         self.illustrator = illustrator
         self.englishSearchAlias = englishSearchAlias
+        self.language = language
         self.variantName = variantName
         self.cardNumber = cardNumber
         self.setName = setName
@@ -364,7 +367,7 @@ public struct PricedCard: Codable, Hashable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case game, name, rarity, display, id, illustrator
+        case game, name, rarity, display, id, illustrator, language
         case marketEstimate = "market"
         case conditionEstimates = "condition_values"
         case printingKey = "printing_key"

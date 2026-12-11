@@ -52,6 +52,7 @@ export interface CardCatalog {
     pricingIds: readonly string[],
   ): ReadonlyMap<string, Pick<SetExpansion, 'id' | 'name'>[]> | undefined;
   setInventory(game: CardGame): SetInventory | undefined;
+  printingLanguages?(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, string>;
   variantPrintings(game: CardGame, pricingIds: readonly string[]): Pick<CatalogPrinting, 'pricingId' | 'providerId'>[];
   searchIdentifiers(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, CatalogSearchIdentifier[]>;
   printingCandidates(

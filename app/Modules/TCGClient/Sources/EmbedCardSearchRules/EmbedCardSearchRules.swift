@@ -13,7 +13,22 @@ enum EmbedCardSearchRules {
         let output = URL(filePath: arguments[1])
         let rules = try JSONDecoder().decode(Rules.self, from: Data(PackageResources.card_search_rules_json))
         guard rules.version == 1 else { throw BuildError.unsupportedVersion(rules.version) }
-        try rules.swiftSource.write(to: output, atomically: true, encoding: .utf8)
+        let decoder = JSONDecoder()
+        let languages = try decoder.decode([String: [String]].self, from: Data(PackageResources.card_languages_json))
+        let entries =
+            languages
+            .sorted { $0.key < $1.key }
+            .map { "\(String(reflecting: $0.key)): \(String(reflecting: $0.value))" }
+            .joined(separator: ", ")
+        let source =
+            rules.swiftSource + """
+
+                enum ConfiguredCardLanguages {
+                    static let byGame: [String: [String]] = [\(entries)]
+                }
+
+                """
+        try source.write(to: output, atomically: true, encoding: .utf8)
     }
 }
 

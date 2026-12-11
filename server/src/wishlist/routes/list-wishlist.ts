@@ -1,8 +1,11 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
+import { compactMap } from '@kamaalio/kamaal/arrays';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 import { ok } from 'neverthrow';
 
+import { cardLanguageFilter } from '../../card-pricing/languages.ts';
+import { printingLanguageFilter, resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
 import { serializeCardListPage } from '../../cards/list-page.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { displayPricedCard } from '../../forex/display.ts';
@@ -39,9 +42,22 @@ const listWishlistRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig
     const query = c.req.valid('query');
     const sortDisplay = await searchSortDisplay(c, query.sort);
 
-    const { entries: savedEntries, ...pageInfo } = await c
+    const catalog = c.get('cardCatalog');
+    const languageFilter = printingLanguageFilter(catalog, cardLanguageFilter(query.game, query.languages));
+
+    const { entries, ...pageInfo } = await c
       .get('wishlistRepository')
-      .list(query, c.get('config').PUBLIC_BASE_URL, sortDisplay);
+      .list(query, c.get('config').PUBLIC_BASE_URL, sortDisplay, languageFilter);
+
+    const languages = resolvePrintingLanguages(
+      catalog,
+      compactMap(entries, entry => entry.pricingIdentity),
+    );
+
+    const savedEntries = entries.map(entry => ({
+      ...entry,
+      card: { ...entry.card, language: languages.get(entry.card.printing_key) },
+    }));
 
     const prices = await c.get('cardPricingService').priceWishlistEntries(savedEntries, sortDisplay != null);
 
@@ -61,7 +77,7 @@ const listWishlistRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig
       throw display.error;
     }
 
-    const entries = savedEntries.map(({ card }) => {
+    const displayedEntries = savedEntries.map(({ card }) => {
       const price = prices.get(card.printing_key);
 
       if (price == null) {
@@ -84,9 +100,9 @@ const listWishlistRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig
       );
     });
 
-    logDisplayPrices(c, display.value, entries);
+    logDisplayPrices(c, display.value, displayedEntries);
 
-    return c.json(serializeCardListPage(entries, pageInfo), CONTENTFUL_STATUS_CODES.OK);
+    return c.json(serializeCardListPage(displayedEntries, pageInfo), CONTENTFUL_STATUS_CODES.OK);
   },
 });
 

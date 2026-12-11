@@ -102,7 +102,8 @@ struct TCGSearchPresentationTests {
             display: nil,
             pricedOn: .distantPast,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
         model.exploreImage(of: .init(card: card, variants: [card]))
         #expect(model.presentedImage == nil)
@@ -217,7 +218,8 @@ struct TCGSearchPresentationTests {
             display: nil,
             pricedOn: .distantPast,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
     }
 
@@ -243,7 +245,8 @@ struct TCGSearchPresentationTests {
             display: nil,
             pricedOn: .distantPast,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
     }
 }
@@ -275,7 +278,8 @@ enum SearchVariantFixtures {
             display: nil,
             pricedOn: .distantPast,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
     }
 
@@ -338,7 +342,8 @@ enum SearchVariantFixtures {
             display: display,
             pricedOn: .distantPast,
             pricedOnText: "—",
-            fetchedAtText: "—"
+            fetchedAtText: "—",
+            language: nil
         )
     }
 }

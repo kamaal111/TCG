@@ -154,6 +154,7 @@ public final class TCGCards {
             illustrators: filters.illustrators.map { $0.lowercased() }.sorted(),
             rarities: filters.rarity?.queryParameters,
             tagID: filters.tagID,
+            languages: filters.languages.isEmpty ? nil : filters.languages.sorted(),
             query: query,
             sort: filters.sort,
             revision: query?.isEmpty == false ? CollectionSnapshotCache.Scope.currentSearchRevision : nil
@@ -1032,6 +1033,10 @@ public final class TCGCards {
                 !collectionState.serverSearchMatchIDs.contains(entry.card.id),
                 !entry.matchesSearch(query)
             {
+                return false
+            }
+
+            guard filters.languages.isEmpty || filters.languages.contains(entry.card.language ?? "") else {
                 return false
             }
 

@@ -21,6 +21,23 @@ final class TCGSetsScreenModel {
 
     var query = ""
     var options = ListOptions()
+    private var languageGame: ClientCardGame?
+
+    func languages(for game: ClientCardGame) -> Set<String> {
+        languageGame == game ? options[ClientCardLanguage.selectionKey] : []
+    }
+
+    func setLanguages(_ languages: Set<String>, for game: ClientCardGame) {
+        languageGame = game
+        options[ClientCardLanguage.selectionKey] = languages
+    }
+
+    func resetLanguages(for game: ClientCardGame) {
+        if languageGame != game {
+            setLanguages([], for: game)
+        }
+    }
+
     var showsMySets: Bool {
         let progress = page(for: .inProgress)
         return !progress.entries.isEmpty || progress.canLoadMore
@@ -48,11 +65,13 @@ final class TCGSetsScreenModel {
     }
 
     func request(game: ClientCardGame, collectionRevision: Int) -> Request {
-        .init(
+        var effective = options
+        effective[ClientCardLanguage.selectionKey] = ClientCardLanguage.effectiveCodes(languages(for: game), for: game)
+        return .init(
             game: game,
             query: query.trimmingCharacters(in: .whitespacesAndNewlines),
             collectionRevision: collectionRevision,
-            options: options
+            options: effective
         )
     }
 

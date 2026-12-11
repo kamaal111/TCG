@@ -187,7 +187,8 @@ struct BinderCardPaginationTests {
             illustrator: source.illustrator,
             englishSearchAlias: source.englishSearchAlias,
             rarity: source.rarity,
-            tags: []
+            tags: [],
+            language: nil
         )
         return CardWithPrice(
             card: card,

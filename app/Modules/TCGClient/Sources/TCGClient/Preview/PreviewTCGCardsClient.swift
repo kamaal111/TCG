@@ -47,7 +47,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 illustrator: card.illustrator,
                 englishSearchAlias: card.englishSearchAlias,
                 rarity: card.rarity,
-                tags: card.tags
+                tags: card.tags,
+                language: card.language
             )
             return .success(())
         }
@@ -143,7 +144,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                     illustrator: printing.illustrator,
                     englishSearchAlias: nil,
                     rarity: nil,
-                    tags: existing?.tags ?? []
+                    tags: existing?.tags ?? [],
+                    language: existing?.language
                 )
                 if let index = existingIndex {
                     if cards[index] != imported {
@@ -248,6 +250,9 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                         name.caseInsensitiveCompare(entry.card.illustrator ?? "") == .orderedSame
                     }))
             guard containsQuery else { return false }
+            guard query.filters.languages.isEmpty || query.filters.languages.contains(entry.card.language ?? "") else {
+                return false
+            }
             guard query.setNames.isEmpty || query.setNames.contains(entry.card.setName) else { return false }
             guard let search = query.query else { return true }
             return entry.card.matchesSearch(search)
@@ -306,7 +311,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             illustrator: printing.illustrator,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: resolvedTags(payload.tags ?? [])
+            tags: resolvedTags(payload.tags ?? []),
+            language: printing.language
         )
         state.cards.withLock { $0.append(card) }
         return .success(
@@ -345,7 +351,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
                 illustrator: previous.illustrator,
                 englishSearchAlias: previous.englishSearchAlias,
                 rarity: previous.rarity,
-                tags: payload.tags.map(resolvedTags) ?? previous.tags
+                tags: payload.tags.map(resolvedTags) ?? previous.tags,
+                language: previous.language
             )
             cards[index] = card
             return .success(
@@ -443,7 +450,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             illustrator: nil,
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         ),
         Card(
             id: UUID(uuid: (0, 0, 0, 0, 0, 0, 64, 0, 128, 0, 0, 0, 0, 0, 0, 2)),
@@ -472,7 +480,8 @@ struct PreviewTCGCardsClient: TCGCardsClient {
             illustrator: "Mitsuhiro Arita",
             englishSearchAlias: nil,
             rarity: nil,
-            tags: []
+            tags: [],
+            language: nil
         ),
     ]
 

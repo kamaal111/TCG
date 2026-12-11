@@ -168,7 +168,8 @@ public struct TCGCardsListScreen: View {
                         isFiltering: model.selectedTag != nil
                     ) { showsTagFilter = true }
                     : nil,
-                includesUpdateSort: true
+                includesUpdateSort: true,
+                includesLanguages: binder == nil
             )
         } content: { items in
             listResults(items)
