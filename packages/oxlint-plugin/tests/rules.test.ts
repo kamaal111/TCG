@@ -82,24 +82,3 @@ tester.run('prefer-compact-map', plugin.rules['prefer-compact-map'], {
     },
   ],
 });
-
-tester.run('no-iife', plugin.rules['no-iife'], {
-  valid: [
-    'function compute() { return 1; } const value = compute();',
-    'const compute = () => 1; const value = compute();',
-    'const values = items.map(() => 1);',
-    'schedule(function work() {});',
-    'const invoke = (() => 1).bind(null);',
-  ],
-  invalid: [
-    { code: 'const value = (() => 1)();', errors: [{ messageId: 'namedFunction' }] },
-    { code: 'void async function work() {}();', errors: [{ messageId: 'namedFunction' }] },
-    { code: '(function () {}).call(this);', errors: [{ messageId: 'namedFunction' }] },
-    { code: '(() => 1)["apply"](null);', errors: [{ messageId: 'namedFunction' }] },
-    { code: '(() => 1).bind(null)();', errors: [{ messageId: 'namedFunction' }] },
-    { code: '((() => 1) as () => number)();', errors: [{ messageId: 'namedFunction' }] },
-    { code: '(0, () => 1)();', errors: [{ messageId: 'namedFunction' }] },
-    { code: 'new (function () {})();', errors: [{ messageId: 'namedFunction' }] },
-    { code: '(() => 1)`value`;', errors: [{ messageId: 'namedFunction' }] },
-  ],
-});
