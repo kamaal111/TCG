@@ -76,7 +76,16 @@ public final class TCGCards {
         self.logger = logger
         self.snapshot = snapshot
         self.now = now
-        pricing = CollectionPricing(client: client.cards, snapshot: snapshot, now: now)
+        pricing = CollectionPricing(
+            client: client.cards,
+            snapshot: snapshot,
+            now: now,
+            backgroundTime: .system
+        )
+    }
+
+    public func resumePriceRefreshAfterBackground() {
+        pricing.resumeAfterBackground()
     }
 
     public static func `default`() -> TCGCards {

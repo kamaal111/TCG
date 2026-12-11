@@ -163,7 +163,8 @@ public struct TCGSearchScreen<AddForm: View>: View {
                 help: TCGCollectionSearchHelp {
                     TCGSearchHelpView(.cardSearch(game: model.game, mode: model.mode))
                 },
-                onSubmit: { await model.performSearch(using: search) }
+                onSubmit: { await model.performSearch(using: search) },
+                overlayAboveField: EmptyView()
             ),
             usesGridLayout: false,
             hidesScrollBackground: false,

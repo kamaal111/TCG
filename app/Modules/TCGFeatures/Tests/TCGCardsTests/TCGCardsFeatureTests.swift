@@ -560,7 +560,7 @@ struct TCGCardsFeatureTests {
     }
 
     @Test
-    func `Price requests share in-flight work, persist no-match, and refresh after midnight UTC`() async throws {
+    func `Returning to prices after cancelling a view reuses the request and its daily cache`() async throws {
         let midnight = Date(timeIntervalSince1970: 86_400 * 20_000)
         let clock = CollectionTestClock(now: midnight.addingTimeInterval(-60))
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
@@ -583,10 +583,10 @@ struct TCGCardsFeatureTests {
         let path = "/app-api/cards/prices"
         let first = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
         await transport.waitForRequest(path)
+        first.cancel()
+        #expect(await first.value == [row])
         let duplicate = Task { await feature.refreshedPrices(for: [row], currency: nil, retry: false) }
         await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noMatch, valuation: nil)
-        let priced = await first.value
-        try #require(priced.first?.price?.status == .noMatch)
         #expect(await duplicate.value.first?.price?.status == .noMatch)
         #expect(await transport.requestCount == 1)
 
@@ -607,6 +607,66 @@ struct TCGCardsFeatureTests {
         await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice, valuation: nil)
         #expect(await nextDay.value.first?.price?.status == .noPrice)
         #expect(await transport.requestCount == 2)
+    }
+
+    @Test
+    func `Expired background prices retry once on activation and ignore the cancelled response`() async throws {
+        let transport = PendingCollectionTransport(holdPrices: true)
+        let background = PriceRefreshBackgroundTimeStub()
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let snapshot = CollectionSnapshotCache(root: directory)
+        let today = Date(timeIntervalSince1970: 86_400 * 20_000)
+        let pricing = CollectionPricing(
+            client: makePendingClient(transport).cards,
+            snapshot: snapshot,
+            now: { today },
+            backgroundTime: background.time
+        )
+        snapshot.useAccount("prices@example.test")
+        let entry = try #require(PreviewTCGCardsClient.sampleCards.first)
+        let previous = OwnedCardPriceUpdate(
+            updatedAt: entry.updatedAt,
+            price: .init(cardId: entry.id, status: .noMatch, price: nil, valuation: nil),
+            displayCurrency: entry.displayCurrency,
+            illustrator: nil,
+            purchasePriceChangePercent: nil,
+            purchases: []
+        )
+        let yesterday = CollectionPricing.Key(
+            cardID: entry.id,
+            revision: entry.updatedAt,
+            currency: entry.displayCurrency,
+            day: today.addingTimeInterval(-86_400)
+        )
+        snapshot.savePrices([yesterday: previous])
+        let row = CardWithPrice(
+            card: entry,
+            price: previous.price,
+            imageURL: nil,
+            contentHash: nil,
+            searchIdentifiers: nil
+        )
+        let path = "/app-api/cards/prices"
+        let price = Task { await pricing.refresh([row], currency: nil, retry: false) }
+        await transport.waitForRequest(path)
+
+        let expire = try #require(background.expire)
+        expire()
+        #expect(background.endCount == 1)
+        #expect(await transport.requestCount == 1)
+        #expect(pricing.needsRefresh([row], currency: nil, retry: false))
+        #expect(snapshot.latestPrice(for: yesterday) == previous)
+
+        pricing.resumeAfterBackground()
+        pricing.resumeAfterBackground()
+        await transport.waitForRequests(path, count: 2)
+        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noMatch, valuation: nil)
+        await transport.completePrice(id: entry.id, updatedAt: entry.updatedAt, status: .noPrice, valuation: nil)
+        #expect(await price.value.first?.price?.status == .noPrice)
+        #expect(await pricing.refresh([row], currency: nil, retry: false).first?.price?.status == .noPrice)
+        #expect(await transport.requestCount == 2)
+        #expect(background.endCount == 2)
     }
 
     @Test
@@ -1932,6 +1992,22 @@ struct TCGCardsFeatureTests {
             credentialsKeychainKey: "collection-load-tests",
             credentialsStore: InMemoryCredentialsStore(seed: try? JSONEncoder().encode(credentials))
         )
+    }
+}
+
+@MainActor
+private final class PriceRefreshBackgroundTimeStub {
+    private(set) var endCount = 0
+    private(set) var expire: PriceRefreshBackgroundTime.Expiration?
+
+    var time: PriceRefreshBackgroundTime {
+        .init { expire in
+            self.expire = expire
+            return {
+                self.expire = nil
+                self.endCount += 1
+            }
+        }
     }
 }
 

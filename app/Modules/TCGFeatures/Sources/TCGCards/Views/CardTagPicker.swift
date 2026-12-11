@@ -121,7 +121,9 @@ package struct CardTagPicker: View {
             }
             if isLoading { ProgressView().controlSize(.small) }
         }
-        .tcgCollectionSearch(.init(query: $search, prompt: Text("Search tags", bundle: .module)))
+        .tcgCollectionSearch(
+            .init(query: $search, prompt: Text("Search tags", bundle: .module), overlayAboveField: EmptyView())
+        )
         #if os(macOS)
             .frame(width: 380, height: 420)
         #endif

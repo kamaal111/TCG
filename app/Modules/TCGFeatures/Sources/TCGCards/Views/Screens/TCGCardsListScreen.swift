@@ -116,11 +116,6 @@ public struct TCGCardsListScreen: View {
     private var content: some View {
         #if os(iOS)
             collectionList
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if showsPriceStatus {
-                        CollectionPriceStatus().padding(.bottom, 8)
-                    }
-                }
         #else
             collectionList.collectionPriceStatus(isVisible: showsPriceStatus, bottomInset: 8)
         #endif
@@ -129,6 +124,15 @@ public struct TCGCardsListScreen: View {
     private var showsPriceStatus: Bool {
         binder == nil && model.showsPriceProgress(using: cardCollection)
             && cardCollection.displayRefreshError == nil && pricePrivacy?.hidePrices != true
+    }
+
+    @ViewBuilder
+    private var searchPriceStatus: some View {
+        #if os(iOS)
+            if showsPriceStatus { CollectionPriceStatus() }
+        #else
+            EmptyView()
+        #endif
     }
 
     private var collectionList: some View {
@@ -141,7 +145,8 @@ public struct TCGCardsListScreen: View {
                     TCGSearchHelpView(
                         .collection(game: filterState.game?.clientGame, downloaded: cardCollection.isReadOnly)
                     )
-                }
+                },
+                overlayAboveField: searchPriceStatus
             ),
             usesGridLayout: false,
             hidesScrollBackground: hidesScrollBackground,

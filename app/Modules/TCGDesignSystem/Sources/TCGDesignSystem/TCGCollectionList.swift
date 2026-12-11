@@ -1,24 +1,33 @@
 import SwiftUI
 
-public struct TCGCollectionSearch<HelpContent: View> {
+public struct TCGCollectionSearch<HelpContent: View, SearchOverlay: View> {
     let query: Binding<String>
     let prompt: Text
     let focus: FocusState<Bool>.Binding?
     let help: TCGCollectionSearchHelp<HelpContent>?
     let onSubmit: (@MainActor () async -> Void)?
+    let overlayAboveField: SearchOverlay
 
-    public init(query: Binding<String>, help: TCGCollectionSearchHelp<HelpContent>) {
+    public init(query: Binding<String>, help: TCGCollectionSearchHelp<HelpContent>, overlayAboveField: SearchOverlay) {
         self.init(
             query: query,
             prompt: Text("Search cards", bundle: .module),
             focus: nil,
             help: help,
-            onSubmit: nil
+            onSubmit: nil,
+            overlayAboveField: overlayAboveField
         )
     }
 
-    public init(query: Binding<String>, prompt: Text) where HelpContent == EmptyView {
-        self.init(query: query, prompt: prompt, focus: nil, help: nil, onSubmit: nil)
+    public init(query: Binding<String>, prompt: Text, overlayAboveField: SearchOverlay) where HelpContent == EmptyView {
+        self.init(
+            query: query,
+            prompt: prompt,
+            focus: nil,
+            help: nil,
+            onSubmit: nil,
+            overlayAboveField: overlayAboveField
+        )
     }
 
     public init(
@@ -26,13 +35,15 @@ public struct TCGCollectionSearch<HelpContent: View> {
         prompt: Text,
         focus: FocusState<Bool>.Binding?,
         help: TCGCollectionSearchHelp<HelpContent>?,
-        onSubmit: (@MainActor () async -> Void)?
+        onSubmit: (@MainActor () async -> Void)?,
+        overlayAboveField: SearchOverlay
     ) {
         self.query = query
         self.prompt = prompt
         self.focus = focus
         self.help = help
         self.onSubmit = onSubmit
+        self.overlayAboveField = overlayAboveField
     }
 }
 
@@ -62,11 +73,12 @@ public struct TCGCollectionList<
     Content: View,
     Alternate: View,
     HelpContent: View,
+    SearchOverlay: View,
     PageID: Hashable
 >: View {
     private let resultsTopPadding: CGFloat = 8
     private let title: Text?
-    private let search: TCGCollectionSearch<HelpContent>?
+    private let search: TCGCollectionSearch<HelpContent, SearchOverlay>?
     private let usesGridLayout: Bool
     private let hidesScrollBackground: Bool
     private let onRefresh: (@Sendable () async -> Void)?
@@ -78,7 +90,7 @@ public struct TCGCollectionList<
 
     public init<Item>(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>,
+        search: TCGCollectionSearch<HelpContent, SearchOverlay>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -103,7 +115,7 @@ public struct TCGCollectionList<
 
     public init<Item>(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>,
+        search: TCGCollectionSearch<HelpContent, SearchOverlay>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -131,7 +143,7 @@ public struct TCGCollectionList<
 
     private init(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>?,
+        search: TCGCollectionSearch<HelpContent, SearchOverlay>?,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,
@@ -161,7 +173,11 @@ public struct TCGCollectionList<
         onRefresh: (@Sendable () async -> Void)?,
         data: TCGCollectionListData<Item, PageID>,
         @ViewBuilder content: ([Item]) -> Content
-    ) where ExtraControls == EmptyView, Controls == EmptyView, Alternate == EmptyView, HelpContent == EmptyView {
+    )
+    where
+        ExtraControls == EmptyView, Controls == EmptyView, Alternate == EmptyView,
+        HelpContent == EmptyView, SearchOverlay == EmptyView
+    {
         self.init(
             title: title,
             search: nil,
@@ -179,7 +195,7 @@ public struct TCGCollectionList<
 
     public init(
         title: Text?,
-        search: TCGCollectionSearch<HelpContent>,
+        search: TCGCollectionSearch<HelpContent, SearchOverlay>,
         usesGridLayout: Bool,
         hidesScrollBackground: Bool,
         onRefresh: (@Sendable () async -> Void)?,

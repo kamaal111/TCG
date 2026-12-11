@@ -1,22 +1,24 @@
 import SwiftUI
 
 extension View {
-    public func tcgCollectionSearch<HelpContent: View>(_ search: TCGCollectionSearch<HelpContent>?) -> some View {
+    public func tcgCollectionSearch<HelpContent: View, SearchOverlay: View>(
+        _ search: TCGCollectionSearch<HelpContent, SearchOverlay>?
+    ) -> some View {
         tcgCollectionSearch(search) { EmptyView() }
     }
 
-    func tcgCollectionSearch<HelpContent: View, Filters: View>(
-        _ search: TCGCollectionSearch<HelpContent>?,
+    func tcgCollectionSearch<HelpContent: View, SearchOverlay: View, Filters: View>(
+        _ search: TCGCollectionSearch<HelpContent, SearchOverlay>?,
         @ViewBuilder filters: () -> Filters
     ) -> some View {
         modifier(TCGCollectionSearchModifier(search: search, filters: filters()))
     }
 }
 
-private struct TCGCollectionSearchModifier<HelpContent: View, Filters: View>: ViewModifier {
+private struct TCGCollectionSearchModifier<HelpContent: View, SearchOverlay: View, Filters: View>: ViewModifier {
     @FocusState private var defaultSearchFocus: Bool
 
-    let search: TCGCollectionSearch<HelpContent>?
+    let search: TCGCollectionSearch<HelpContent, SearchOverlay>?
     let filters: Filters
 
     func body(content: Content) -> some View {
@@ -45,7 +47,7 @@ private struct TCGCollectionSearchModifier<HelpContent: View, Filters: View>: Vi
         }
     }
 
-    private func searchField(_ search: TCGCollectionSearch<HelpContent>) -> some View {
+    private func searchField(_ search: TCGCollectionSearch<HelpContent, SearchOverlay>) -> some View {
         let focus = search.focus ?? $defaultSearchFocus
         return TCGSearchKeyboardScope(focus: focus) {
             TCGCollectionSearchField(search: search, focus: focus) {
@@ -55,10 +57,15 @@ private struct TCGCollectionSearchModifier<HelpContent: View, Filters: View>: Vi
     }
 
     #if os(iOS)
-        private func bottomSearchBar(_ search: TCGCollectionSearch<HelpContent>) -> some View {
+        private func bottomSearchBar(_ search: TCGCollectionSearch<HelpContent, SearchOverlay>) -> some View {
             searchField(search)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .overlay(alignment: .top) {
+                    search.overlayAboveField
+                        .alignmentGuide(.top) { dimensions in dimensions[.bottom] }
+                        .allowsHitTesting(false)
+                }
         }
     #endif
 }
