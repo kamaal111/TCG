@@ -58,7 +58,8 @@ public struct TCGWishlistScreen<AddForm: View>: View {
                 query: $filterState.query,
                 help: TCGCollectionSearchHelp {
                     TCGSearchHelpView(.wishlist(game: filterState.game?.clientGame))
-                }
+                },
+                overlayAboveField: EmptyView()
             ),
             usesGridLayout: false,
             hidesScrollBackground: false,

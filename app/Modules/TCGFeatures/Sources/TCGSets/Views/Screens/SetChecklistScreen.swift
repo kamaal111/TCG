@@ -59,7 +59,8 @@ struct SetChecklistScreen<AddForm: View>: View {
                 help: TCGCollectionSearchHelp {
                     TCGSearchHelpView(.checklist(game: model.destination.game))
                 },
-                onSubmit: nil
+                onSubmit: nil,
+                overlayAboveField: EmptyView()
             ),
             usesGridLayout: true,
             hidesScrollBackground: false,

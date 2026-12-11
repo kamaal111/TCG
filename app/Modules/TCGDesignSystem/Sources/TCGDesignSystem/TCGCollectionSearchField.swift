@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct TCGCollectionSearchField<HelpContent: View, Filters: View>: View {
-    let search: TCGCollectionSearch<HelpContent>
+struct TCGCollectionSearchField<HelpContent: View, SearchOverlay: View, Filters: View>: View {
+    let search: TCGCollectionSearch<HelpContent, SearchOverlay>
     let focus: FocusState<Bool>.Binding
 
     @ViewBuilder let filters: () -> Filters

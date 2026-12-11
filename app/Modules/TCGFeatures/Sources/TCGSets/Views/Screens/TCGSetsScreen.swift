@@ -89,7 +89,8 @@ public struct TCGSetsScreen<AddForm: View>: View {
                 prompt: Text("Set name or code", bundle: .module),
                 focus: nil,
                 help: TCGCollectionSearchHelp { TCGSearchHelpView(.sets) },
-                onSubmit: nil
+                onSubmit: nil,
+                overlayAboveField: EmptyView()
             ),
             usesGridLayout: false,
             hidesScrollBackground: false,

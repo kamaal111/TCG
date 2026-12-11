@@ -55,32 +55,25 @@ actor ImageRequestCoordinator {
         if inFlight[key] == nil, let image = readImage(for: key, loader: loader, policy: policy) {
             return image
         }
+        guard !Task.isCancelled else { return nil }
 
-        let consumerID = UUID()
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                guard !Task.isCancelled else {
-                    continuation.resume(returning: nil)
-                    return
-                }
-                if inFlight[key] == nil {
-                    startLoad(
-                        key: key,
-                        loader: loader,
-                        url: url,
-                        policy: policy,
-                        shouldCache: true,
-                        transferID: nil,
-                        attempt: 1
-                    )
-                }
-                if priority == .standard { inFlight[key]?.keepsDownloading = true }
-                inFlight[key]?.consumers[consumerID] = Consumer(priority: priority, continuation: continuation)
-                promoteLoad(for: key, to: policy, loader: loader)
-            }
-        } onCancel: {
+        if inFlight[key] == nil {
+            startLoad(
+                key: key,
+                loader: loader,
+                url: url,
+                policy: policy,
+                shouldCache: true,
+                transferID: nil,
+                attempt: 1
+            )
+        }
+        if priority == .standard { inFlight[key]?.keepsDownloading = true }
+        var result = inFlight[key]?.consumers.subscribe(context: priority) { consumerID in
             Task { await self.cancelConsumer(consumerID, for: key, loader: loader) }
         }
+        promoteLoad(for: key, to: policy, loader: loader)
+        return await result?.next(isolation: self)
     }
 
     private func promoteLoad(for key: String, to policy: ImageCachePolicy, loader: ImageLoader) {
@@ -99,8 +92,7 @@ actor ImageRequestCoordinator {
     }
 
     private func cancelConsumer(_ id: UUID, for key: String, loader: ImageLoader) {
-        guard let consumer = inFlight[key]?.consumers.removeValue(forKey: id) else { return }
-        consumer.continuation.resume(returning: nil)
+        guard inFlight[key]?.consumers.cancel(id) == true else { return }
         guard let load = inFlight[key], !load.isApplyingAttempt, !load.hasDemand else { return }
         finishLoad(for: key, loadID: load.id, loader: loader, artwork: nil)
         load.task.cancel()
@@ -234,9 +226,7 @@ actor ImageRequestCoordinator {
                     finishTransfer(id, background: background)
                 }
             #endif
-            for consumer in load.consumers.values {
-                consumer.continuation.resume(returning: artwork?.image)
-            }
+            load.consumers.finish(with: artwork?.image)
         }
         guard let artwork, load.shouldCache else { return }
 
@@ -643,11 +633,6 @@ actor ImageRequestCoordinator {
         let continuation: CheckedContinuation<Bool, Never>
     }
 
-    private struct Consumer {
-        let priority: ImageRequestPriority
-        let continuation: CheckedContinuation<LoadedImage?, Never>
-    }
-
     private struct Load {
         let id: UUID
         let task: Task<Void, Never>
@@ -658,12 +643,12 @@ actor ImageRequestCoordinator {
         var attempt: Int
         var keepsDownloading: Bool
         var isApplyingAttempt: Bool
-        var consumers: [UUID: Consumer] = [:]
+        var consumers = RequestSubscribers<LoadedImage, ImageRequestPriority>()
 
         var hasDemand: Bool { keepsDownloading || !consumers.isEmpty }
 
         var isSupplemental: Bool {
-            !keepsDownloading && consumers.values.allSatisfy { $0.priority == .searchSupplemental }
+            !keepsDownloading && consumers.allSatisfy { $0 == .searchSupplemental }
         }
     }
 }

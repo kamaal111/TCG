@@ -1,5 +1,6 @@
 import Foundation
 import KamaalExtensions
+import TCGCache
 import TCGClient
 
 @MainActor
@@ -18,24 +19,52 @@ final class CollectionPricing {
         var cardCurrency: CardCurrency { .init(cardID: cardID, currency: currency) }
     }
 
+    private struct Batch {
+        let keys: [Key]
+        var attempt: Task<Void, Never>?
+        var subscribers = RequestSubscribers<Void, Void>()
+    }
+
     private let client: TCGCardsClient
     private let snapshot: CollectionSnapshotCache
     private let now: () -> Date
-    private var pending: [Key: Task<Void, Never>] = [:]
+    private let backgroundTime: PriceRefreshBackgroundTime
+    private var pending: [Key: UUID] = [:]
+    private var batches: [UUID: Batch] = [:]
     private var retryAfter: [Key: Date] = [:]
     private var generation = UUID()
+    private var backgroundAssertion: (id: UUID, end: PriceRefreshBackgroundTime.End)?
+    private var waitsForForeground = false
 
-    init(client: TCGCardsClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date) {
+    init(
+        client: TCGCardsClient,
+        snapshot: CollectionSnapshotCache,
+        now: @escaping () -> Date,
+        backgroundTime: PriceRefreshBackgroundTime
+    ) {
         self.client = client
         self.snapshot = snapshot
         self.now = now
+        self.backgroundTime = backgroundTime
     }
 
     func clear() {
         generation = UUID()
-        for batch in pending.values { batch.cancel() }
+        for batch in batches.values {
+            batch.attempt?.cancel()
+            batch.subscribers.finish(with: nil)
+        }
+        batches.removeAll()
         pending.removeAll()
         retryAfter.removeAll()
+        endBackgroundTime()
+    }
+
+    func resumeAfterBackground() {
+        guard waitsForForeground else { return }
+
+        waitsForForeground = false
+        for id in Array(batches.keys) { startBatch(id) }
     }
 
     func needsRefresh(_ rows: [CardWithPrice], currency: Currency?, retry: Bool) -> Bool {
@@ -71,14 +100,21 @@ final class CollectionPricing {
         let newKeys = needed.filter { pending[$0] == nil }
         for start in stride(from: 0, to: newKeys.count, by: 100) {
             let batchKeys = Array(newKeys.ranged(from: start, to: start + 100))
-            let batch = Task { await fetch(batchKeys, generation: token) }
-            for key in batchKeys { pending[key] = batch }
+            let id = UUID()
+            batches[id] = Batch(keys: batchKeys)
+            for key in batchKeys { pending[key] = id }
+            startBatch(id)
         }
 
-        for key in needed {
+        for id in Set(needed.compactMap { pending[$0] }) {
             guard !Task.isCancelled else { return rows }
 
-            if let batch = pending[key] { await batch.value }
+            var completion = batches[id]?.subscribers.subscribe(context: ()) { [weak self] subscriber in
+                Task { @MainActor in
+                    _ = self?.batches[id]?.subscribers.cancel(subscriber)
+                }
+            }
+            _ = await completion?.next(isolation: MainActor.shared)
         }
 
         guard token == generation, !Task.isCancelled else { return rows }
@@ -120,10 +156,45 @@ final class CollectionPricing {
         }
     }
 
-    private func fetch(_ keys: [Key], generation token: UUID) async {
+    private func startBatch(_ id: UUID) {
+        guard !waitsForForeground, let keys = batches[id]?.keys else { return }
+
+        if backgroundAssertion == nil {
+            let token = UUID()
+            if let end = backgroundTime.begin({ [weak self] in self?.expireBackgroundTime(token) }) {
+                backgroundAssertion = (token, end)
+            }
+        }
+        batches[id]?.attempt = Task { await fetch(keys, batchID: id) }
+    }
+
+    private func expireBackgroundTime(_ token: UUID) {
+        guard backgroundAssertion?.id == token else { return }
+
+        waitsForForeground = true
+        for id in Array(batches.keys) {
+            batches[id]?.attempt?.cancel()
+            batches[id]?.attempt = nil
+        }
+        endBackgroundTime()
+    }
+
+    private func endBackgroundTime() {
+        let end = backgroundAssertion?.end
+        backgroundAssertion = nil
+        end?()
+    }
+
+    private func fetch(_ keys: [Key], batchID: UUID) async {
+        guard !Task.isCancelled else { return }
+
         let ids = Array(Set(keys.map(\.cardID))).sorted { $0.uuidString < $1.uuidString }
         let result = await client.prices(ids: ids)
-        guard token == generation, !Task.isCancelled else { return }
+        guard !Task.isCancelled, let batch = batches.removeValue(forKey: batchID) else { return }
+        defer {
+            if batches.isEmpty { endBackgroundTime() }
+            batch.subscribers.finish(with: nil)
+        }
 
         let byID = Dictionary(
             ((try? result.get()) ?? []).map { ($0.cardID, $0) },

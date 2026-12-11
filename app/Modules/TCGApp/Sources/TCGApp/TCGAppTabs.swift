@@ -124,6 +124,9 @@ struct TCGAppTabs: View {
         .task(id: scenePhase) {
             if scenePhase == .active, auth.isLoggedIn { await preferences.refresh(locale: .current) }
         }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { cards.resumePriceRefreshAfterBackground() }
+        }
         .task(id: isCollectionVisible) {
             if isCollectionVisible { await collections.refreshOnForeground(using: cards) }
         }
