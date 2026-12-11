@@ -1,0 +1,22 @@
+pnpm-workspace.yaml
+  s_a2fa9106a9c193::t_763eeaec1cc2ac 24
+  s_a2fa9106a9c193::t_7f49f3f5a5898f 69
+pnpm-lock.yaml
+  s_a2fa9106a9c193::t_29b7118387ca14 198-199,397,1166-1167,4808
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "89fe13a63f2cafe358ece3cb91a294cf4e38d74c",
+  "prompts": {},
+  "sessions": {
+    "s_a2fa9106a9c193": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263f8-9eaf-7c72-ae23-a5b701cac172",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
