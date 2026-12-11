@@ -1,0 +1,43 @@
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionSearchModifier.swift
+  s_481cc587bc50dc::t_9711ce1dd33070 62-66
+app/Modules/TCGDesignSystem/Sources/TCGDesignSystem/TCGCollectionList.swift
+  s_481cc587bc50dc::t_288ddf2616d591 9,38-42
+  s_481cc587bc50dc::t_e0554125178591 43
+app/Modules/TCGFeatures/Sources/TCGCards/Models/CollectionPricing.swift
+  s_481cc587bc50dc::t_0a2fe306581a0e 21-26,30-32,35-43,47,52-56,59-66,102-105,108,111-117,159-190,193-197
+app/Modules/TCGFeatures/Sources/TCGCards/Views/Screens/TCGCardsListScreen.swift
+  s_481cc587bc50dc::t_9711ce1dd33070 129-136
+  s_481cc587bc50dc::t_8a45071b8707ab 139-146,149
+app/Modules/TCGFeatures/Sources/TCGCards/Models/PriceRefreshBackgroundTime.swift
+  s_481cc587bc50dc::t_0a2fe306581a0e 1-26
+app/Modules/TCGApp/Sources/TCGApp/TCGAppTabs.swift
+  s_481cc587bc50dc::t_0a2fe306581a0e 127-129
+app/Modules/TCGFeatures/Tests/TCGCardsTests/TCGCardsFeatureTests.swift
+  s_481cc587bc50dc::t_b381760f3207f5 563,586,589,612-615,625,627,650,652-653,656-657,660,663-666,669-671,1998-2010
+  s_481cc587bc50dc::t_00d7e958d34b2b 654-655
+  s_481cc587bc50dc::t_288ddf2616d591 620-621,624,626,651,658,661-662,667
+  s_481cc587bc50dc::t_82fe1bd56047d7 637-639,644-648
+  s_481cc587bc50dc::t_791f16dac097e0 616-619,622-623,628-636,640-643,649,659
+  s_481cc587bc50dc::t_0e9de9537fe83d 668
+  s_481cc587bc50dc::t_eca319ad8cc3ac 2011-2013
+app/Modules/TCGFeatures/Sources/TCGCards/TCGCards.swift
+  s_481cc587bc50dc::t_e491e510dbbc03 79-82,84
+  s_481cc587bc50dc::t_0a2fe306581a0e 85-88
+  s_481cc587bc50dc::t_288ddf2616d591 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "195e0cb34d890dd01f69a498cf3fa1b177f76e7c",
+  "prompts": {},
+  "sessions": {
+    "s_481cc587bc50dc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263b7-1733-77e3-b967-8122b9399a6b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
