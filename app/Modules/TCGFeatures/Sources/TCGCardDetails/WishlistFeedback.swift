@@ -18,7 +18,16 @@ package struct WishlistFeedback: Identifiable {
 
 extension View {
     package func wishlistFeedback(_ feedback: Binding<WishlistFeedback?>) -> some View {
-        toast(
+        modifier(WishlistFeedbackModifier(feedback: feedback))
+    }
+}
+
+// Keep the SwiftUI task's opaque type inside this module for Release linking.
+private struct WishlistFeedbackModifier: ViewModifier {
+    let feedback: Binding<WishlistFeedback?>
+
+    func body(content: Content) -> some View {
+        content.toast(
             isPresented: Binding(
                 get: { feedback.wrappedValue != nil },
                 set: { if !$0 { feedback.wrappedValue = nil } }
