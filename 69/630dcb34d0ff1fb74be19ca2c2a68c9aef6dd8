@@ -1,0 +1,435 @@
+server/src/tests/request-security.test.ts
+  s_ce0a3d057d9656::t_cddc2509ce315a 5,135,137,145
+  s_ce0a3d057d9656::t_bcb6584a4f2a78 119-134,136,138-144,146
+server/src/runtime/node/tests/composition.integration.test.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 9,131
+server/src/forex/errors.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5,7,9,11
+server/src/forex/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5
+server/src/card-pricing/scrydex/normalize.ts
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 25
+  s_ce0a3d057d9656::t_5fc215b6445cff 198-201
+server/scripts/build-tcggraph-catalog.ts
+  s_ce0a3d057d9656::t_66a0172641172f 66-68
+  s_ce0a3d057d9656::t_a4d9881db5ce50 105
+  s_ce0a3d057d9656::t_3305e852c089d6 12,128-130,135-136
+  s_ce0a3d057d9656::t_0aaeca519980f3 29,51,59,122
+  s_ce0a3d057d9656::t_152728abf591d8 4,11
+  s_ce0a3d057d9656::t_9656b8d1b070b4 10,75
+  s_ce0a3d057d9656::t_220fd711e911a6 27,69
+  s_ce0a3d057d9656::t_dd9693015f8580 20,32,39,62,104
+  s_ce0a3d057d9656::t_23370ed1ae82d5 1-3,5-9,13-19,21-26,28,30-31,33-38,40-50,52-58,60-61,63-65,70-74,76-103,106-121,123-127
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 131-134
+packages/http/src/exceptions/too-many-requests.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/src/tests/result.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 1-15
+server/src/cards/exceptions/card-tag-not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+server/src/card-pricing/scrydex/catalog-metadata.ts
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 7-9,11-12
+  s_ce0a3d057d9656::t_69ce6aa75607dc 10
+  s_ce0a3d057d9656::t_af2a9788c3ecc8 6
+server/src/forex/exceptions/forex-exception.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-5
+server/src/cards/utils/cards.ts
+  s_ce0a3d057d9656::t_79547af62858b1 6
+  s_ce0a3d057d9656::t_6b057d88b41621 5,47
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_ce0a3d057d9656::t_79547af62858b1 13
+  s_ce0a3d057d9656::t_f9eff91b85747e 21
+  s_ce0a3d057d9656::t_b2ba65ccd9dd9c 22
+  s_ce0a3d057d9656::t_9972711ace5ceb 615,624,626,634,653,672,681,696,711
+  s_ce0a3d057d9656::t_6b057d88b41621 616
+  s_ce0a3d057d9656::t_4e55ed90ce156b 617
+scripts/oxlint-neverthrow.test.ts
+  s_ce0a3d057d9656::t_8e8ef593e7900c 1-25
+packages/http/src/exceptions/internal-server-error.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-14
+packages/http/src/exceptions/request-timeout.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/scripts/card-catalog-refresh.ts
+  s_ce0a3d057d9656::t_69ce6aa75607dc 21
+server/src/collections/exceptions/collection-request-timeout.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-10
+server/src/card-pricing/constants.ts
+  s_ce0a3d057d9656::t_828b040fb53f56 5-6
+packages/http/src/exceptions/payload-too-large.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/src/card-pricing/scrydex/catalog-compatibility.ts
+  s_ce0a3d057d9656::t_a4d9881db5ce50 1,3-18
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 2
+packages/http/src/exceptions/forbidden.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-8
+packages/tcggraph/src/client.ts
+  s_ce0a3d057d9656::t_220fd711e911a6 1-17,23-49,51-98
+  s_ce0a3d057d9656::t_152728abf591d8 18-22,50
+packages/tcggraph/src/index.ts
+  s_ce0a3d057d9656::t_220fd711e911a6 1-5
+server/src/card-images/domain/origin-url.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 7
+packages/http/src/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5,7,9,11,13,15,17,19,21,23,25
+server/src/card-pricing/exceptions/pricing-provider-unavailable.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 3,5-12
+  s_ce0a3d057d9656::t_9656b8d1b070b4 2
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,4
+server/src/card-pricing/http/routes/search-pricing.ts
+  s_ce0a3d057d9656::t_9656b8d1b070b4 63
+  s_ce0a3d057d9656::t_821616a65ecaf5 65-68
+  s_ce0a3d057d9656::t_0293c8f64b22ed 61
+  s_ce0a3d057d9656::t_846342d99b2a37 19
+packages/oxlint-plugin/src/index.ts
+  s_ce0a3d057d9656::t_29ff82151fa43f 4,12
+pnpm-lock.yaml
+  s_ce0a3d057d9656::t_9cab50ee708168 642-660,708-710
+packages/tcggraph/package.json
+  s_ce0a3d057d9656::t_220fd711e911a6 1-22
+server/src/forex/errors/forex-error.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/src/card-images/exceptions/card-image-not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-8
+packages/oxlint-plugin/tests/rules.test.ts
+  s_ce0a3d057d9656::t_f9eff91b85747e 85-99
+server/src/cards/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5,7,9
+server/src/forex/errors/forex-invalid-response.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-5
+server/src/runtime/node/app.ts
+  s_ce0a3d057d9656::t_0da75c5576a745 8
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 21,113-115
+  s_ce0a3d057d9656::t_48f319751cd926 14
+  s_ce0a3d057d9656::t_0aaeca519980f3 112
+  s_ce0a3d057d9656::t_821616a65ecaf5 118-119
+server/src/forex/errors/forex-write-failed.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+packages/http/src/exceptions/invalid-validation.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-2,4-23
+  s_ce0a3d057d9656::t_60b7c6853c0c10 3
+server/src/forex/exceptions/exchange-rates-read-failed.ts
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,3
+  s_ce0a3d057d9656::t_6c79847b6b4202 2,4-18
+server/src/collections/exceptions/layout-conflict.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+server/src/card-pricing/tests/catalog-update.test.ts
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 731,739
+  s_ce0a3d057d9656::t_bcb6584a4f2a78 705-721,727-728,741,771-781,784
+  s_ce0a3d057d9656::t_cddc2509ce315a 24,730,732-737,742-746,783
+  s_ce0a3d057d9656::t_79547af62858b1 19,22-23,724,749-770
+  s_ce0a3d057d9656::t_858654f3a40f87 722-723,725-726,782
+  s_ce0a3d057d9656::t_0293c8f64b22ed 729,740
+  s_ce0a3d057d9656::t_909f4d4c178f9e 738
+  s_ce0a3d057d9656::t_ed6a086e19f311 747-748
+server/src/card-pricing/tcggraph/client.ts
+  s_ce0a3d057d9656::t_4e55ed90ce156b 116
+  s_ce0a3d057d9656::t_afa97043ab64a1 60
+  s_ce0a3d057d9656::t_cddc2509ce315a 8,18-25,32-39,42,50,62-67,91,96
+  s_ce0a3d057d9656::t_6b057d88b41621 115
+  s_ce0a3d057d9656::t_f9eff91b85747e 9
+  s_ce0a3d057d9656::t_79547af62858b1 7
+  s_ce0a3d057d9656::t_9656b8d1b070b4 26-31,56,85
+  s_ce0a3d057d9656::t_b9c037b659c7d2 51,151
+  s_ce0a3d057d9656::t_220fd711e911a6 2,14-15,70-71,87,90,99,105,114,119,121-122
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 1,43,45-46,68-69,88,93-94,97,106-108
+  s_ce0a3d057d9656::t_152728abf591d8 10,101-104
+  s_ce0a3d057d9656::t_6c3c8e685b3716 72,100
+  s_ce0a3d057d9656::t_858654f3a40f87 59,61
+  s_ce0a3d057d9656::t_0aaeca519980f3 57,133,136
+  s_ce0a3d057d9656::t_6e91157a74937f 3-6,11-13,16-17,40-41,44,47-49,52-55,58,73-84,86,89,92,95,98,109-113,117-118,120,123-132,134-135,137-150,152-154
+server/src/card-images/exceptions/card-image-busy.ts
+  s_ce0a3d057d9656::t_60b7c6853c0c10 3
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-2,4-14
+server/src/persistence/postgres/cards.ts
+  s_ce0a3d057d9656::t_5fc215b6445cff 59
+  s_ce0a3d057d9656::t_6b057d88b41621 116
+  s_ce0a3d057d9656::t_94eb463de6a8d2 287,290
+  s_ce0a3d057d9656::t_79547af62858b1 56-57,277-284
+  s_ce0a3d057d9656::t_749cbe374db9eb 285
+server/src/card-pricing/tests/tcggraph-client.test.ts
+  s_ce0a3d057d9656::t_e9d1f5127e677c 1-4,7-14,16,74-80,86-93,95-109,111-113,125-126,128-130,132-146,148-149,151-159
+  s_ce0a3d057d9656::t_220fd711e911a6 6,19,131
+  s_ce0a3d057d9656::t_a228d354fdc266 5,18,42,46
+  s_ce0a3d057d9656::t_91acad43c8d617 47,58,70-71
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 114,124
+  s_ce0a3d057d9656::t_a58e849ea8c523 147
+  s_ce0a3d057d9656::t_152728abf591d8 15,43-45,66-68
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 17,21-41,48-57,59-65,69,72-73
+  s_ce0a3d057d9656::t_cddc2509ce315a 20,81-85,94,110,115-123,127,150
+server/src/card-pricing/exceptions/card-price-exception.ts
+  s_ce0a3d057d9656::t_60b7c6853c0c10 3,5
+  s_ce0a3d057d9656::t_9656b8d1b070b4 4
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-2,6-28
+server/src/card-images/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5
+server/src/card-pricing/application/search.ts
+  s_ce0a3d057d9656::t_48f319751cd926 6,12,32,34,37-38,40,43-49
+  s_ce0a3d057d9656::t_f9eff91b85747e 1,8-9,13,22,33,35,39
+  s_ce0a3d057d9656::t_4e55ed90ce156b 2-5,7,10-11,14-21,23-31,36,41-42,50
+server/scripts/set-catalog-refresh.ts
+  s_ce0a3d057d9656::t_69ce6aa75607dc 15,18
+server/src/card-pricing/exceptions/pricing-lock-unavailable.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 3,5-12
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,4
+  s_ce0a3d057d9656::t_9656b8d1b070b4 2
+packages/http/src/exceptions/invalid-payload.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-13
+server/src/sets/service.ts
+  s_ce0a3d057d9656::t_6b057d88b41621 25,386-390
+  s_ce0a3d057d9656::t_71e0c002fbd6ec 380-381,391-392
+  s_ce0a3d057d9656::t_a4d9881db5ce50 9,236,249,396,401,408
+  s_ce0a3d057d9656::t_0aaeca519980f3 382-385
+server/src/forex/errors/forex-read-failed.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/src/cards/tests/utils.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 15,63
+server/src/card-pricing/application/catalog-pricing-search.ts
+  s_ce0a3d057d9656::t_9656b8d1b070b4 1-9
+  s_ce0a3d057d9656::t_60b7c6853c0c10 10
+  s_ce0a3d057d9656::t_f9eff91b85747e 11-86
+server/src/sets/domain/checklist.ts
+  s_ce0a3d057d9656::t_79547af62858b1 7-13,90-94
+  s_ce0a3d057d9656::t_a4d9881db5ce50 4,21,26,31,44,46,62,64,66,84-85,87,89,96-98,117,122-123,130-131,168,171,184
+  s_ce0a3d057d9656::t_3305e852c089d6 121
+server/scripts/card-catalog-file.ts
+  s_ce0a3d057d9656::t_3305e852c089d6 10,73-76,285-293,296-297,303,311
+  s_ce0a3d057d9656::t_79547af62858b1 167
+  s_ce0a3d057d9656::t_0aaeca519980f3 295,302,312
+  s_ce0a3d057d9656::t_a4d9881db5ce50 163-166,168-170,188,192-194
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 298-300
+  s_ce0a3d057d9656::t_23370ed1ae82d5 294,301,304-306
+  s_ce0a3d057d9656::t_5c266f8568bc71 195
+server/src/tests/persistence-contracts.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 3,153,160,166,188,195-196,203-204,208,212-213,215
+server/src/persistence/postgres/tests/coordinator.integration.test.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 6,30,67,70-71,84,88
+server/src/card-pricing/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 13,15,17,19,21,23,25
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1-3,14,16,18,20,22,24
+  s_ce0a3d057d9656::t_9656b8d1b070b4 4
+server/src/card-pricing/scrydex/static-client.ts
+  s_ce0a3d057d9656::t_a6c36b5bcf942e 4,236-237
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 22
+  s_ce0a3d057d9656::t_f9eff91b85747e 9
+  s_ce0a3d057d9656::t_6b057d88b41621 7,154
+  s_ce0a3d057d9656::t_4e55ed90ce156b 11,153,155
+  s_ce0a3d057d9656::t_7f47bc2dc97124 10
+server/src/card-pricing/client.ts
+  s_ce0a3d057d9656::t_b2ba65ccd9dd9c 49
+  s_ce0a3d057d9656::t_6b057d88b41621 42
+  s_ce0a3d057d9656::t_4e55ed90ce156b 3-4,41,43-44,48,58-59
+server/src/card-pricing/application/search-cursor.ts
+  s_ce0a3d057d9656::t_f9eff91b85747e 1-2,4,9-18
+  s_ce0a3d057d9656::t_9656b8d1b070b4 3
+  s_ce0a3d057d9656::t_60b7c6853c0c10 5-8
+server/src/cards/application/list-cards.ts
+  s_ce0a3d057d9656::t_94eb463de6a8d2 1,22,24,41-46
+  s_ce0a3d057d9656::t_fe9c9325b3bcb6 47
+server/src/card-pricing/scrydex/real-client.ts
+  s_ce0a3d057d9656::t_6b057d88b41621 5,22
+  s_ce0a3d057d9656::t_f9eff91b85747e 6
+  s_ce0a3d057d9656::t_4e55ed90ce156b 8-9,21,23
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 16
+packages/tcggraph/tsconfig.json
+  s_ce0a3d057d9656::t_220fd711e911a6 1-19
+server/src/collections/exceptions/collection-not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+server/src/sets/catalog.ts
+  s_ce0a3d057d9656::t_a4d9881db5ce50 5,33,46-51,60,62
+  s_ce0a3d057d9656::t_ecc4e2f2da00d6 26
+server/src/card-pricing/printing-languages.ts
+  s_ce0a3d057d9656::t_79547af62858b1 7-10
+  s_ce0a3d057d9656::t_6b057d88b41621 5,17-22,25-32
+server/src/collections/exceptions/binder-full.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-13
+server/src/cards/repository.ts
+  s_ce0a3d057d9656::t_94eb463de6a8d2 41
+packages/tcggraph/src/types.ts
+  s_ce0a3d057d9656::t_220fd711e911a6 1-25
+server/src/card-pricing/exceptions/pricing-lock-timeout.ts
+  s_ce0a3d057d9656::t_9656b8d1b070b4 2
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,4
+  s_ce0a3d057d9656::t_6c79847b6b4202 3,5-12
+packages/http/src/exceptions/api-exception.ts
+  s_ce0a3d057d9656::t_60b7c6853c0c10 2-3
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,4-46
+server/src/card-pricing/scrydex/printing-id.ts
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 1-25
+packages/http/src/exceptions/not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-12
+server/src/card-pricing/catalog.ts
+  s_ce0a3d057d9656::t_94eb463de6a8d2 52
+  s_ce0a3d057d9656::t_3305e852c089d6 5,48-49
+  s_ce0a3d057d9656::t_a4d9881db5ce50 7,57
+server/src/card-pricing/exceptions/pricing-operation-failed.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-14
+packages/http/src/exceptions/unauthorized.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-12
+packages/oxlint-plugin/src/one-exported-class.ts
+  s_ce0a3d057d9656::t_7316c38d7e4a3f 11-12
+  s_ce0a3d057d9656::t_29ff82151fa43f 1-10,13-78
+server/src/sets/tests/sets.integration.test.ts
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 10
+server/src/card-pricing/service.ts
+  s_ce0a3d057d9656::t_6b057d88b41621 24,527,596,968,979,996,1008
+  s_ce0a3d057d9656::t_48f319751cd926 242,278-283,288-290,517,532,551-564,615,618,651
+  s_ce0a3d057d9656::t_821616a65ecaf5 12-13,19,120,208,212,219,236,287,309,319,345,531,565,616,655,848,867
+  s_ce0a3d057d9656::t_846342d99b2a37 595,598-604
+  s_ce0a3d057d9656::t_0293c8f64b22ed 35,526
+  s_ce0a3d057d9656::t_0aaeca519980f3 529-530
+  s_ce0a3d057d9656::t_23370ed1ae82d5 597,605-606,849-850,866,868-869
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 31
+  s_ce0a3d057d9656::t_b2ba65ccd9dd9c 158,300-301
+  s_ce0a3d057d9656::t_65f71146d9ae1e 566
+  s_ce0a3d057d9656::t_5fc215b6445cff 45,682,859
+oxlint.config.ts
+  s_ce0a3d057d9656::t_91acad43c8d617 38-42
+  s_ce0a3d057d9656::t_29ff82151fa43f 47
+server/src/persistence/sqlite/card-catalog.ts
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 83,87,203,278,457,468
+  s_ce0a3d057d9656::t_ee8357a02ecd17 231
+  s_ce0a3d057d9656::t_a4d9881db5ce50 31,35,89-94,194-195,198,204-205,227,237,383,438,441,448-451,458-467,515,537
+  s_ce0a3d057d9656::t_bc01f023a2a617 264
+  s_ce0a3d057d9656::t_3305e852c089d6 82,84-86,88,95,225-226,228-229,263,270
+  s_ce0a3d057d9656::t_94eb463de6a8d2 279,281-286,291-302
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 224,268-269,271-277
+  s_ce0a3d057d9656::t_786f07d21ed999 193,236
+  s_ce0a3d057d9656::t_79547af62858b1 37-43,287-290,412-416,439-440,442-447
+  s_ce0a3d057d9656::t_ea20d37ca25047 96
+  s_ce0a3d057d9656::t_23370ed1ae82d5 201-202,230,232-234,265-267
+  s_ce0a3d057d9656::t_7a3f585c20f014 280
+server/package.json
+  s_ce0a3d057d9656::t_220fd711e911a6 27
+server/src/collections/exceptions/collection-account-busy.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3-13
+  s_ce0a3d057d9656::t_60b7c6853c0c10 2
+server/src/card-pricing/scrydex/persisted-price.ts
+  s_ce0a3d057d9656::t_69ce6aa75607dc 4
+  s_ce0a3d057d9656::t_5fc215b6445cff 1-3,5,7-33
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 6
+server/src/card-images/exceptions/card-image-storage-unavailable.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-2,4-14
+  s_ce0a3d057d9656::t_60b7c6853c0c10 3
+server/src/collections/exceptions/collection-capacity-busy.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3-13
+  s_ce0a3d057d9656::t_60b7c6853c0c10 2
+server/src/card-pricing/stored-pricing.ts
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 1-10
+server/src/collections/exceptions/collection-request-too-large.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-10
+server/src/card-pricing/exceptions/pricing-exception-codes.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-6
+server/src/persistence/postgres/card-metadata.ts
+  s_ce0a3d057d9656::t_ecc4e2f2da00d6 9,29,46-50,85
+  s_ce0a3d057d9656::t_79547af62858b1 32-36
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 17-18
+server/src/card-pricing/utils/variant-identity.ts
+  s_ce0a3d057d9656::t_5fc215b6445cff 9-10
+server/src/forex/errors/forex-request-failed.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-11
+server/src/card-pricing/scrydex/english-search-alias.ts
+  s_ce0a3d057d9656::t_ecc4e2f2da00d6 1-2,5-24
+  s_ce0a3d057d9656::t_69ce6aa75607dc 4
+  s_ce0a3d057d9656::t_3d3f71d4867cf1 3
+server/src/card-pricing/application/synthetic-pricing-search.ts
+  s_ce0a3d057d9656::t_9656b8d1b070b4 1-9
+  s_ce0a3d057d9656::t_60b7c6853c0c10 10
+  s_ce0a3d057d9656::t_f9eff91b85747e 11-100
+server/src/cards/application/offline-collection.ts
+  s_ce0a3d057d9656::t_6b057d88b41621 6,9,41-42,58-59,64,70
+  s_ce0a3d057d9656::t_79547af62858b1 7
+server/src/card-pricing/types.ts
+  s_ce0a3d057d9656::t_5fc215b6445cff 86
+  s_ce0a3d057d9656::t_aede901762632c 25
+  s_ce0a3d057d9656::t_96b0bbb08afabc 10,12-16
+  s_ce0a3d057d9656::t_0293c8f64b22ed 27-28,85
+server/src/forex/errors/forex-stored-snapshot-invalid.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-9
+server/src/cards/exceptions/offline-collection-conflict.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+server/src/collections/exceptions.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1,3,5,7,9,11,13,15,17
+packages/http/src/exceptions/service-unavailable.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-12
+server/src/cards/exceptions/card-not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+justfile
+  s_ce0a3d057d9656::t_d8b7da70a44583 187-191
+Dockerfile
+  s_ce0a3d057d9656::t_220fd711e911a6 17,52,54,56
+server/src/cards/exceptions/duplicate-card-tag-name.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-8
+server/src/collections/exceptions/collection-operation-timeout.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-11
+server/src/card-pricing/utils/pagination.ts
+  s_ce0a3d057d9656::t_821616a65ecaf5 5,16,63
+server/src/forex/exceptions/exchange-rates-unavailable.ts
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,3
+  s_ce0a3d057d9656::t_6c79847b6b4202 2,4-15
+packages/tcggraph/tests/client.test.ts
+  s_ce0a3d057d9656::t_152728abf591d8 1-64
+server/src/cards/exceptions/invalid-catalog-printing.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-26
+server/src/runtime/node/card-data-providers.ts
+  s_ce0a3d057d9656::t_220fd711e911a6 1-2,5,21
+  s_ce0a3d057d9656::t_cddc2509ce315a 6,16,20
+  s_ce0a3d057d9656::t_195ce2b2a04f3f 3-4,8-15,17,19,22-28
+  s_ce0a3d057d9656::t_821616a65ecaf5 7
+  s_ce0a3d057d9656::t_48f319751cd926 18
+docs/development.md
+  s_ce0a3d057d9656::t_e59931e6a6e0c9 396,399-402
+  s_ce0a3d057d9656::t_10d84334669354 392-395
+  s_ce0a3d057d9656::t_6634923f68231c 366-369,372-374,376-391
+  s_ce0a3d057d9656::t_9656b8d1b070b4 375,397-398
+  s_ce0a3d057d9656::t_152728abf591d8 370-371
+server/src/card-pricing/exceptions/pricing-catalog-unavailable.ts
+  s_ce0a3d057d9656::t_9656b8d1b070b4 2
+  s_ce0a3d057d9656::t_6c79847b6b4202 3,5-10
+  s_ce0a3d057d9656::t_60b7c6853c0c10 1,4
+packages/http/src/exceptions/conflict.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-8
+packages/tcggraph/src/schemas.ts
+  s_ce0a3d057d9656::t_220fd711e911a6 1-45
+server/src/card-images/exceptions/retry-headers.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-5
+server/src/config.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 151-152,251,255
+  s_ce0a3d057d9656::t_f9363ef3f62c0e 231,234-238,244-250,252
+  s_ce0a3d057d9656::t_0aaeca519980f3 253
+  s_ce0a3d057d9656::t_cddc2509ce315a 9-13,66,148-150,232-233,254
+  s_ce0a3d057d9656::t_b1009cdfa03086 256-257
+server/src/persistence/postgres/card-pricing.ts
+  s_ce0a3d057d9656::t_5fc215b6445cff 17,127,224
+  s_ce0a3d057d9656::t_69ce6aa75607dc 21,119,128
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 118
+server/src/card-pricing/utils/english-search-alias.ts
+  s_ce0a3d057d9656::t_5fc215b6445cff 8
+  s_ce0a3d057d9656::t_79547af62858b1 9-11
+  s_ce0a3d057d9656::t_ecc4e2f2da00d6 1-2
+  s_ce0a3d057d9656::t_8d5af8ddf9fe0e 12
+server/src/card-pricing/utils/pricing.ts
+  s_ce0a3d057d9656::t_79547af62858b1 17
+  s_ce0a3d057d9656::t_969ba09f3ac8dc 16,20
+server/src/collections/exceptions/binder-page-not-found.ts
+  s_ce0a3d057d9656::t_6c79847b6b4202 1-7
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_ce0a3d057d9656::t_69ce6aa75607dc 26
+server/src/card-pricing/printing-reference.ts
+  s_ce0a3d057d9656::t_6b057d88b41621 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69630dcb34d0ff1fb74be19ca2c2a68c9aef6dd8",
+  "prompts": {},
+  "sessions": {
+    "s_ce0a3d057d9656": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26add-8a7a-7692-be20-193b946c78ef",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
