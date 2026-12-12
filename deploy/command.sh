@@ -13,16 +13,24 @@ case "$action" in
         exec /usr/local/sbin/tcg-release release-checked "$runtime" "$migration" "$exposure" "$rollback" "$fingerprint"
         ;;
     migrate-checked)
-        [[ -n "${runtime:-}" && "${migration:-}" =~ ^[a-f0-9]{64}$ && -z "${exposure:-}" ]] || exit 64
+        [[ -n "${runtime:-}" && "${migration:-}" =~ ^[a-f0-9]{64}$ && -z "${rollback:-}" ]] || exit 64
+        if [[ -n "${exposure:-}" ]]; then
+            [[ "$exposure" =~ ^[a-f0-9]{64}$ ]] || exit 64
+            exec /usr/local/sbin/tcg-release migrate-checked "$runtime" "$migration" "$exposure"
+        fi
         exec /usr/local/sbin/tcg-release migrate-checked "$runtime" "$migration"
         ;;
     status)
         [[ -z "${runtime:-}" ]] || exit 64
         exec /usr/local/sbin/tcg-release status
         ;;
-    migration-status)
+    migration-history)
+        [[ -z "${runtime:-}" ]] || exit 64
+        exec /usr/local/sbin/tcg-release migration-history
+        ;;
+    migration-status|migration-preview)
         [[ -n "${runtime:-}" && -z "${migration:-}" ]] || exit 64
-        exec /usr/local/sbin/tcg-release migration-status "$runtime"
+        exec /usr/local/sbin/tcg-release "$action" "$runtime"
         ;;
     check)
         [[ -z "${runtime:-}" ]] || exit 64

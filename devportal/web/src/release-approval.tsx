@@ -28,6 +28,33 @@ export function ReleaseApproval({
           )}
         </dl>
       )}
+      {approval.kind === 'migrations' &&
+        (approval.review?.preview ? (
+          <ol aria-label="Database migrations">
+            {approval.review.preview.steps.map(step => {
+              return (
+                <li key={step.name}>
+                  <strong>{step.name.slice(15)}</strong>
+                  {step.kind === 'ledger' && <p>Migration history update</p>}
+                  {step.operations.map((op, index) => {
+                    return (
+                      <div key={index}>
+                        <code>
+                          {[op.operation, op.object, op.table, op.columns?.join(', ')].filter(Boolean).join(' ')}
+                        </code>
+                      </div>
+                    );
+                  })}
+                  {step.warnings.map(warning => {
+                    return <p key={warning}>⚠ {warning}</p>;
+                  })}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p>Migration preview unavailable. Only the pending count is available.</p>
+        ))}
       {approval.appReview && (
         <dl>
           <Detail label="Platform and version">

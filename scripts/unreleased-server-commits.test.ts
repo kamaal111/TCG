@@ -44,6 +44,22 @@ async function createRepository() {
 
   git('init', '-b', 'main');
   commit('Initial release');
+  const migration = 'server/drizzle/20261212185403_test';
+  await fs.mkdir(path.join(root, migration), { recursive: true });
+  await fs.writeFile(path.join(root, migration, 'migration.sql'), 'CREATE TABLE probe(id int);');
+  await fs.writeFile(
+    path.join(root, migration, 'snapshot.json'),
+    JSON.stringify({
+      version: '10',
+      dialect: 'postgres',
+      type: 'base',
+      ddl: [],
+      footprints: [],
+      id: crypto.randomUUID(),
+      prevIds: ['00000000-0000-0000-0000-000000000000'],
+    }),
+  );
+  git('add', migration);
   commit('feat(app): add search');
   const [selected, base] = git('rev-list', '--max-count=2', 'HEAD').split('\n');
   assert(selected != null && base != null);
@@ -95,6 +111,7 @@ case "$tool" in
   git) exec /usr/bin/git -C "$TEST_REPO" "$@" ;;
   ssh)
     if [ -n "$TEST_SSH_FAIL" ]; then exit 255; fi
+    case "$*" in *migration-history) echo '{"protocol":1,"history":[]}'; exit 0 ;; esac
     printf '%s\\n' "$TEST_STATUS"
     ;;
   *) exit 99 ;;
@@ -110,7 +127,7 @@ esac
   const run = (args: string[], overrides: NodeJS.ProcessEnv) => {
     return childProcess.spawnSync(
       'just',
-      ['--justfile', justfile, 'unreleased-server-commits', '--config-dir', config, ...args],
+      ['--justfile', justfile, overrides.TEST_RECIPE ?? 'unreleased-server-commits', '--config-dir', config, ...args],
       {
         encoding: 'utf8',
         env: {
@@ -194,3 +211,23 @@ test.each([{ args: ['--unknown'] }, { args: ['one', 'two'] }, { args: ['--config
     expect(result.status).toBe(64);
   },
 );
+
+test('standalone preview uses merged Git files and live history without a build or deployment', async () => {
+  const f = await fixture();
+
+  const env = {
+    TEST_RECIPE: 'preview-migrations',
+    TEST_STATUS: JSON.stringify({ ...f.state, migrationPreview: true }),
+  };
+
+  const result = f.run([], env);
+  expect(result.stderr).not.toContain('Cannot preview');
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('CREATE TABLE');
+  expect(f.run([f.selected, '--sql'], env).stdout).toContain('CREATE TABLE probe(id int);');
+  expect(f.run(['unmerged'], env).status).not.toBe(0);
+  expect(f.run([], { TEST_RECIPE: 'preview-migrations' }).stderr).toContain('updated deployment tools');
+  const log = await fs.readFile(f.log, 'utf8');
+  expect(log).toContain('migration-history');
+  expect(log).not.toMatch(/docker|terraform|release-checked|migrate-checked/);
+});

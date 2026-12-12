@@ -128,6 +128,8 @@ if (tool === 'ansible-playbook') {
 }
 if (tool === 'ssh') {
  const request = args.at(-1).split(' ');
+ if (process.env.TCG_TEST_PREVIEW) state.migrationPreview=true;
+ if (request[0] === 'migration-preview') {console.log('PRIVATE_SQL_FIXTURE'); process.exit(Number(process.env.TCG_TEST_PREVIEW));}
  if (request[0] === 'status') {if(process.env.TCG_TEST_OLD_HOST && !state.upgraded) process.exit(64);console.log(JSON.stringify(state));}
  if (request[0] === 'migration-status') console.log(JSON.stringify({protocol:1,status:'ready',pending:0}));
  if (request[0] === 'release-checked') {
@@ -528,3 +530,20 @@ test('application-only release blocks older host tools before building or config
   expect(await f.deployed()).toHaveLength(0);
   expect((await f.commands()).some(command => command.tool === 'ansible-playbook')).toBe(false);
 });
+
+test.each(['0', '1'])(
+  'keeps preview payloads out of release logs on exit %s',
+  async code => {
+    const f = await fixture({ onTestFinished });
+    vi.stubEnv('TCG_TEST_PREVIEW', code);
+    await expect(f.run('origin/main', 'terminal')).rejects.toThrow(
+      code === '0' ? 'Cannot determine migration readiness' : 'This step failed',
+    );
+    const directory = path.join(f.configDirectory, 'releases');
+    const session = z.string().parse((await fs.readdir(directory)).find(name => name.startsWith('.session-')));
+    const log = await fs.readFile(path.join(directory, session, 'release.log'), 'utf8');
+    expect(log).toContain('migration-preview');
+    expect(log).not.toContain('PRIVATE_SQL_FIXTURE');
+  },
+  15000,
+);

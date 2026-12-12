@@ -5,9 +5,13 @@ import { Client } from 'pg';
 import { z } from 'zod';
 
 import { migrationFailure, readMigrationCatalog } from './migration-files.ts';
-import { HistorySchema, planMigrations, resolveHistory } from './migration-plan.ts';
+import { HistorySchema, migrationFingerprint, planMigrations, resolveHistory } from './migration-plan.ts';
 
-export async function migrateDatabase(options: { folder: string; connectionString: string }): Promise<void> {
+export async function migrateDatabase(options: {
+  folder: string;
+  connectionString: string;
+  expectedPlan?: string;
+}): Promise<void> {
   const catalog = await readMigrationCatalog(options.folder);
   const client = new Client({ connectionString: options.connectionString, connectionTimeoutMillis: 10_000 });
 
@@ -37,6 +41,10 @@ export async function migrateDatabase(options: { folder: string; connectionStrin
       const { applied, resolvedHistory } = resolveHistory(catalog, history);
 
       const pending = planMigrations(catalog, applied);
+
+      if (options.expectedPlan !== undefined && migrationFingerprint(pending) !== options.expectedPlan) {
+        migrationFailure('The migration plan changed after approval. Review the release again.');
+      }
 
       if (tableExists) {
         await tx.execute(sql`ALTER TABLE drizzle.__drizzle_migrations ADD COLUMN IF NOT EXISTS name text`);

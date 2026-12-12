@@ -282,3 +282,24 @@ test('public deployment checks fail when HTTPS is unavailable even if the app is
   expect(await f.log()).toContain('https://api.example.com/health/ping');
   expect(await f.release()).toBe(oldRelease);
 });
+
+test('preview and history use only the read-only migration checker', async t => {
+  const f = await fixture(t);
+  expect(f.run(['migration-preview', migration], {}).status).toBe(0);
+  expect(f.run(['migration-history'], {}).status).toBe(0);
+  const log = await f.log();
+  expect(log).toContain('--preview');
+  expect(log).toContain('--history');
+  expect(log).not.toContain('scripts/migrate.ts');
+  expect(await f.release()).toBe(oldRelease);
+});
+
+test('checked migration validates and forwards the reviewed plan', async t => {
+  const f = await fixture(t);
+  const { fingerprint } = JSON.parse(f.run(['status'], {}).stdout);
+  expect(f.run(['migrate-checked', migration, fingerprint, 'invalid'], {}).status).toBe(1);
+  expect(await f.log()).not.toContain('scripts/migrate.ts');
+  const plan = 'e'.repeat(64);
+  expect(f.run(['migrate-checked', migration, fingerprint, plan], {}).status).toBe(0);
+  expect(await f.log()).toContain(plan);
+});

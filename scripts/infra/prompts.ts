@@ -1,8 +1,11 @@
+import childProcess from 'node:child_process';
+
 import * as clack from '@clack/prompts';
 import z from 'zod';
 
 import type { Choice } from './digitalocean.ts';
 import { InfraFailure } from './errors.ts';
+import { terminalText, type MigrationPreview } from '../release/migration-preview.ts';
 
 interface TextQuestion {
   message: string;
@@ -26,10 +29,18 @@ interface ApprovalContext {
     apiHost: string;
     fingerprint: string;
   };
-  review?: { target: string; running: string | null; sha: string; fingerprint: string; pendingMigrations?: number };
+  review?: {
+    target: string;
+    running: string | null;
+    sha: string;
+    fingerprint: string;
+    pendingMigrations?: number;
+    preview?: MigrationPreview;
+  };
 }
 
 export interface Prompts {
+  reviewSql?(sql: string): void;
   text(question: TextQuestion): Promise<string>;
   password(message: string): Promise<string>;
   select(question: SelectionQuestion): Promise<string>;
@@ -53,6 +64,27 @@ function answer<T>(schema: z.ZodType<T>, value: string | boolean | string[] | sy
 }
 
 export const terminalPrompts: Prompts = {
+  reviewSql(sql) {
+    const safe = terminalText(sql);
+
+    const input =
+      process.env.NO_COLOR !== undefined
+        ? safe
+        : safe.replace(
+            /\b(CREATE|ALTER|DROP|TABLE|INDEX|UPDATE|INSERT|DELETE|FROM|WHERE|INTO|SET|ON|AND|OR|VALUES|SELECT|COLUMN|ADD|TRUNCATE)\b/gi,
+            '\x1b[36m$1\x1b[0m',
+          );
+
+    const pager = childProcess.spawnSync('less', ['-R', '-X'], {
+      input,
+      stdio: ['pipe', 'inherit', 'inherit'],
+      env: { ...process.env, LESSSECURE: '1', LESS: '' },
+    });
+
+    if (pager.status !== 0) {
+      console.log(safe);
+    }
+  },
   text: async question => {
     return answer(z.string(), await clack.text({ ...question, validate: value => question.validate?.(value ?? '') }));
   },

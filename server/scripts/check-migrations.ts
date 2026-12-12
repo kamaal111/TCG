@@ -4,7 +4,7 @@ import z from 'zod';
 
 import { withDeploymentDatabase } from './deployment-database.ts';
 import { migrationFailure, readMigrationCatalog } from '../src/db/migration-files.ts';
-import { HistorySchema, planMigrations, resolveHistory } from '../src/db/migration-plan.ts';
+import { HistorySchema, pendingMigrations, migrationFingerprint } from '../src/db/migration-plan.ts';
 
 // This operation never creates or updates the migration ledger.
 try {
@@ -24,22 +24,24 @@ try {
         )
       : [];
 
-    const identities = new Set(history.map(row => `${row.hash}:${row.created_at}`));
-
-    // Older application releases can still be ready after a newer schema was applied.
-    if (catalog.active.every(migration => identities.has(`${migration.hash}:${migration.timestamp}`))) {
-      return { protocol: 1, status: 'ready', pending: 0 };
+    if (process.argv.includes('--history')) {
+      return { protocol: 1, history };
     }
 
-    const { applied } = resolveHistory(catalog, history);
-    const pending = planMigrations(catalog, applied).length;
+    const steps = pendingMigrations(catalog, history);
+    const pending = steps.length;
 
-    return { protocol: 1, status: pending ? 'pending' : 'ready', pending };
+    const preview =
+      process.argv.includes('--preview') && pending
+        ? { preview: { fingerprint: migrationFingerprint(steps), steps } }
+        : {};
+
+    return { protocol: 1, status: pending ? 'pending' : 'ready', pending, ...preview };
   });
 
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify(status));
-  } else if (status.status === 'ready') {
+  } else if ('status' in status && status.status === 'ready') {
     console.log('Required database migrations are applied.');
   } else {
     migrationFailure('Migrations are pending.');

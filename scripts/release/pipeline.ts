@@ -1,4 +1,5 @@
-import type { Artifacts, Host } from './contracts.ts';
+import type { Artifacts, Host, MigrationStatus } from './contracts.ts';
+import { renderPreview } from './migration-preview.ts';
 import { confirmServerSetup, PORTAL_SETUP_REQUIRED } from './server-setup.ts';
 import { InfraFailure } from '../infra/errors.ts';
 import type { Prompts } from '../infra/prompts.ts';
@@ -19,8 +20,8 @@ interface Pipeline {
   configure(): Promise<void>;
   artifacts(): Promise<Artifacts>;
   verify(artifacts: Artifacts): Promise<void>;
-  migrations(image: string): Promise<{ status: 'ready' | 'pending'; pending: number }>;
-  migrate(image: string, fingerprint: string): Promise<void>;
+  migrations(image: string, preview?: boolean): Promise<MigrationStatus>;
+  migrate(image: string, fingerprint: string, plan?: string): Promise<void>;
   deploy(artifacts: Artifacts, host: Host): Promise<void>;
   check(): Promise<void>;
   complete(): Promise<void>;
@@ -42,7 +43,49 @@ function available(host: Host | undefined, repository: string): Host {
   return host;
 }
 
-async function approveMigrations(options: Pipeline, pendingMigrations: number): Promise<Host> {
+async function decide(options: Pipeline, before: Host, status: MigrationStatus) {
+  const { prompts } = options;
+
+  if (status.preview && status.sql && options.mode !== 'application' && prompts.reviewSql) {
+    prompts.note(renderPreview(status.preview), 'Database migrations');
+
+    while (true) {
+      const choice = await prompts.select({
+        message: 'How would you like to proceed?',
+        initialValue: 'review',
+        options: [
+          { value: 'apply', label: 'Apply migrations' },
+          { value: 'review', label: 'Review SQL' },
+          { value: 'cancel', label: 'Cancel release' },
+        ],
+      });
+
+      if (choice !== 'review') {
+        return choice === 'apply';
+      }
+
+      prompts.reviewSql(status.sql);
+    }
+  }
+
+  if (!status.preview) {
+    prompts.note('Migration preview unavailable. Older release tools or images report only the pending count.');
+  }
+
+  return prompts.confirm('Apply these database migrations?', false, {
+    kind: 'migrations',
+    review: {
+      target: before.hostname || 'private server',
+      running: before.revision,
+      sha: options.sha,
+      fingerprint: before.fingerprint,
+      pendingMigrations: status.pending,
+      preview: status.preview,
+    },
+  });
+}
+
+async function approveMigrations(options: Pipeline, status: MigrationStatus): Promise<Host> {
   while (true) {
     const before = available(await options.host(), options.repository);
     options.prompts.note(
@@ -51,18 +94,7 @@ async function approveMigrations(options: Pipeline, pendingMigrations: number): 
 
     options.prompts.note(await options.commits(before));
 
-    if (
-      !(await options.prompts.confirm('Apply these database migrations?', false, {
-        kind: 'migrations',
-        review: {
-          target: before.hostname || 'private server',
-          running: before.revision,
-          sha: options.sha,
-          fingerprint: before.fingerprint,
-          pendingMigrations,
-        },
-      }))
-    ) {
+    if (!(await decide(options, before, status))) {
       throw new InfraFailure('Stopped before making this change. Rerun just release-server to continue.', 130);
     }
 
@@ -111,28 +143,41 @@ export async function runRelease(options: Pipeline): Promise<void> {
   const artifacts = await options.artifacts();
   await options.verify(artifacts);
   options.stage?.('migrations');
-  let readiness = await options.migrations(artifacts.migration);
+  const inspect = () => options.migrations(artifacts.migration, expectedHost.migrationPreview);
+  let readiness = await inspect();
 
-  if (readiness.status === 'pending') {
+  while (readiness.status === 'pending') {
     prompts.note(
       `${readiness.pending} migration step(s) are pending. Back up the database and confirm the running app supports the new schema. Migrations cannot be automatically undone.`,
     );
 
-    const reviewed = await approveMigrations(options, readiness.pending);
+    const reviewed = await approveMigrations(options, readiness);
     expectedHost = reviewed;
 
     // Recheck after approval: another release may have already applied them.
-    readiness = await options.migrations(artifacts.migration);
+    const updated = await inspect();
 
-    if (readiness.status === 'pending') {
+    if (updated.status === 'ready') {
+      break;
+    }
+
+    if (updated.pending !== readiness.pending || updated.preview?.fingerprint !== readiness.preview?.fingerprint) {
+      prompts.note('The migration plan changed. Review the refreshed plan before approving again.');
+      readiness = updated;
+      continue;
+    }
+
+    if (updated.preview) {
+      await options.migrate(artifacts.migration, reviewed.fingerprint, updated.preview.fingerprint);
+    } else {
       await options.migrate(artifacts.migration, reviewed.fingerprint);
     }
 
-    readiness = await options.migrations(artifacts.migration);
-  }
+    if ((await inspect()).status !== 'ready') {
+      throw new InfraFailure('Migrations are still pending. Deployment was stopped.', 1);
+    }
 
-  if (readiness.status !== 'ready') {
-    throw new InfraFailure('Migrations are still pending. Deployment was stopped.', 1);
+    break;
   }
 
   const current = available(await options.host(), options.repository);

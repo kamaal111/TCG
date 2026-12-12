@@ -233,6 +233,11 @@ deployment-check:
 unreleased-server-commits *args:
     node scripts/unreleased-server-commits.ts "$@"
 
+# Preview a merged revision against live migration history without deploying
+[positional-arguments]
+preview-migrations *args:
+    node scripts/preview-migrations.ts "$@"
+
 # Release a merged server revision with infrastructure and migration approvals
 [positional-arguments]
 release-server *args:
