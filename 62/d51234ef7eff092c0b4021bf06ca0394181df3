@@ -1,0 +1,114 @@
+scripts/release/inspect.ts
+  s_5144b90d3032e5::t_16d2bf4a5449c1 11,40
+  s_5144b90d3032e5::t_8a4f13beded91d 1-10,13-39,41-42
+  s_5144b90d3032e5::t_6a5f5333b26dc2 12
+scripts/release/pipeline.ts
+  s_5144b90d3032e5::t_6a5f5333b26dc2 66,74
+  s_5144b90d3032e5::t_16d2bf4a5449c1 48,51,62-65,70-71,73,159-162,169
+  s_5144b90d3032e5::t_1416cb15b37954 1,67-69,86-87,147,149,154,165,167-168,177-178,180
+  s_5144b90d3032e5::t_8a4f13beded91d 2,23-24,46-47,49-50,52-61,72,75-85,88,97,146,158,164,166,170-172,176
+scripts/release/contracts.ts
+  s_5144b90d3032e5::t_1416cb15b37954 4,36,85
+  s_5144b90d3032e5::t_6a5f5333b26dc2 80
+  s_5144b90d3032e5::t_16d2bf4a5449c1 5,76-79,82,86
+  s_5144b90d3032e5::t_8a4f13beded91d 19,37-38,60-65,75,81,83-84,87
+scripts/release/migration-preview.test.ts
+  s_5144b90d3032e5::t_49f28445e00485 1-31,33-42,46-52,55-58
+  s_5144b90d3032e5::t_cafe6caac26026 32,43-45,53-54
+server/scripts/check-migrations.ts
+  s_5144b90d3032e5::t_16d2bf4a5449c1 33
+  s_5144b90d3032e5::t_8a4f13beded91d 34-37
+  s_5144b90d3032e5::t_6a5f5333b26dc2 44
+  s_5144b90d3032e5::t_53f860e986f03f 7,27-28,31-32,39
+deploy/release.sh
+  s_5144b90d3032e5::t_53f860e986f03f 27-29,31,62-68,77-81
+  s_5144b90d3032e5::t_f8af1c3b77004c 23,30,88
+deploy/command.sh
+  s_5144b90d3032e5::t_53f860e986f03f 16-20,27-31,33
+deploy/status.py
+  s_5144b90d3032e5::t_53f860e986f03f 46
+server/scripts/migrate.ts
+  s_5144b90d3032e5::t_53f860e986f03f 12
+justfile
+  s_5144b90d3032e5::t_8a4f13beded91d 236-240
+server/devportal/contracts.ts
+  s_5144b90d3032e5::t_8a4f13beded91d 42
+  s_5144b90d3032e5::t_16d2bf4a5449c1 4
+scripts/release/pipeline.test.ts
+  s_5144b90d3032e5::t_49f28445e00485 226-228,231-236,238-249,251-256,258-264
+  s_5144b90d3032e5::t_cafe6caac26026 229-230,237,250,257
+scripts/release/runtime.test.ts
+  s_5144b90d3032e5::t_a5e6f44357f69c 534-538,542-549
+  s_5144b90d3032e5::t_e81c2f10efe101 539-541
+  s_5144b90d3032e5::t_047cfc8bcf710c 131-132,533
+devportal/web/src/release-approval.tsx
+  s_5144b90d3032e5::t_8a4f13beded91d 31-33,54-57
+  s_5144b90d3032e5::t_16d2bf4a5449c1 34-53
+scripts/unreleased-server-commits.test.ts
+  s_5144b90d3032e5::t_f6e5a584d875ff 50-61
+  s_5144b90d3032e5::t_a5e6f44357f69c 217,222
+  s_5144b90d3032e5::t_cafe6caac26026 47-49,62,114,130,214-216,218-221,223-233
+server/src/db/tests/check-migrations.integration.test.ts
+  s_5144b90d3032e5::t_cafe6caac26026 8,88-95
+  s_5144b90d3032e5::t_49f28445e00485 84-87,96-107
+scripts/release/migration-preview.ts
+  s_5144b90d3032e5::t_6a5f5333b26dc2 56,60-67
+  s_5144b90d3032e5::t_8a4f13beded91d 15-22,35,38,40-44,46,48,52,58,69,74,78,82,86,90,94,98,101,112,115-120,122-129,133,137,139,142-143,146-148,150-157,160,162
+  s_5144b90d3032e5::t_1416cb15b37954 100
+  s_5144b90d3032e5::t_16d2bf4a5449c1 26,28,37,45,51,53-55,57,59,68,73,77,81,85,89,93,102-105,109,111,121,132,134-136,138,149,159,161
+  s_5144b90d3032e5::t_224ff03d2dc6b7 1-14,23-25,27,29-34,36,39,47,49-50,70-72,75-76,79-80,83-84,87-88,91-92,95-97,99,106-108,110,113-114,130-131,140-141,144-145,158,163
+scripts/unreleased-server-commits.ts
+  s_5144b90d3032e5::t_8a4f13beded91d 4-5,31-33,36
+scripts/deployment.test.ts
+  s_5144b90d3032e5::t_49f28445e00485 285-305
+scripts/infra/prompts.ts
+  s_5144b90d3032e5::t_1416cb15b37954 1,87
+  s_5144b90d3032e5::t_16d2bf4a5449c1 2,8,69,77,83-86
+  s_5144b90d3032e5::t_8a4f13beded91d 32-39,43,67-68,70-76,78-82
+server/src/db/migration-plan.ts
+  s_5144b90d3032e5::t_16d2bf4a5449c1 111,115
+  s_5144b90d3032e5::t_53f860e986f03f 1,107-110,112-114,116-128
+server/src/db/migrate.ts
+  s_5144b90d3032e5::t_53f860e986f03f 8,45-47
+  s_5144b90d3032e5::t_8a4f13beded91d 10-14
+  s_5144b90d3032e5::t_cd45d8b08e5102 48
+scripts/release/runtime.ts
+  s_5144b90d3032e5::t_1416cb15b37954 111
+  s_5144b90d3032e5::t_16d2bf4a5449c1 120-122,129-131,516-517
+  s_5144b90d3032e5::t_8a4f13beded91d 61,281,519,521
+  s_5144b90d3032e5::t_9a2d8786ffec19 119,518
+scripts/preview-migrations.ts
+  s_5144b90d3032e5::t_6a5f5333b26dc2 37,46,53,60
+  s_5144b90d3032e5::t_8a4f13beded91d 1-4,6-15,17-24,26-29,31-32,35,38-41,47-48,54-55,61,63-69,71-72,80-83,85-94
+  s_5144b90d3032e5::t_16d2bf4a5449c1 5,16,25,30,33-34,36,42-45,49-52,56-59,62,70,73-79,84
+devportal/web/src/portal.test.tsx
+  s_5144b90d3032e5::t_cafe6caac26026 158-184,191,194
+  s_5144b90d3032e5::t_a5e6f44357f69c 192-193
+infra/release.md
+  s_5144b90d3032e5::t_f8af1c3b77004c 79
+  s_5144b90d3032e5::t_66fd0cdd75dbec 21,80-104
+package.json
+  s_5144b90d3032e5::t_d9f8028bd94596 35
+pnpm-lock.yaml
+  s_5144b90d3032e5::t_aac8993f32e7c0 293-295,388-390,2434-2436,2552-2554,3476-3478,3503-3506,3684-3686,3787-3793,3850-3853,5929-5930,6046-6047,6862-6863,6878-6884,7103-7107,7231-7237,7317-7318
+pnpm-workspace.yaml
+  s_5144b90d3032e5::t_4ffa279a2f72aa 56
+server/README.md
+  s_5144b90d3032e5::t_81110abfbaaf8a 47-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "62d51234ef7eff092c0b4021bf06ca0394181df3",
+  "prompts": {},
+  "sessions": {
+    "s_5144b90d3032e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bc9-9cbf-7872-b8fe-d58fe3a82ccb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
