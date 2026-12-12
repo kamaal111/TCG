@@ -1,5 +1,6 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { InvalidValidation } from '@tcg/http/exceptions';
+import { cursorPage } from '@tcg/pagination';
 import { anyOf, coalesce, descNullsLast, jsonText, trim } from 'drizzle-extensions/postgres';
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -14,7 +15,7 @@ import {
   searchOrder,
   validateCardListSortCursor,
 } from './search-sort.ts';
-import { proxyURLForOriginURL } from '../../card-images/keys.ts';
+import { proxyURLForOriginURL } from '../../card-images/domain/keys.ts';
 import { resolvePrintingLanguages, type PrintingLanguageFilter } from '../../card-pricing/printing-languages.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { pricedCardMetadata } from '../../card-pricing/utils/pricing.ts';
@@ -25,7 +26,6 @@ import { cardMetadata, cardPrice, wishlist } from '../../db/schema/index.ts';
 import type { ForexDisplayContext } from '../../forex/display.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { searchSortScope } from '../../schemas/search-sort.ts';
-import { cursorPage } from '../../utils/pagination.ts';
 import type { WishlistRepository } from '../../wishlist/repository.ts';
 import { WishlistCardSchema } from '../../wishlist/schemas/responses.ts';
 import { encodeWishlistCursor } from '../../wishlist/utils/pagination.ts';

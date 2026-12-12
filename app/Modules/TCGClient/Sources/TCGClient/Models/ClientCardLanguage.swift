@@ -1,3 +1,5 @@
+import TCGDomain
+
 public struct ClientCardLanguage: RawRepresentable, Codable, Hashable, Sendable {
     public let rawValue: String
 

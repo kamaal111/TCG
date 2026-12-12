@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import OpenAPIRuntime
+import TCGDomain
 
 public protocol TCGPreferencesClient: Sendable {
     func initialize(_ payload: CurrencyPreferencePayload) async -> Result<AccountPreferences, PreferencesClientError>

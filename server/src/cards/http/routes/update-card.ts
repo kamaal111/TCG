@@ -1,0 +1,80 @@
+import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
+import { ErrorResponseSchema, ValidationErrorResponseSchema } from '@tcg/http/error-schemas';
+import { MIME_TYPES } from '@tcg/http/mime';
+import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
+
+import { requireSessionMiddleware } from '../../../auth/module.ts';
+import type { HonoEnvironment } from '../../../context.ts';
+import { logDisplayPrices } from '../../../forex/logging.ts';
+import { CardNotFoundErrorResponseSchema } from '../../../schemas/errors.ts';
+import { CARDS_OPENAPI_TAG } from '../../constants.ts';
+import { CardNotFound } from '../../exceptions.ts';
+import { cardsLogger } from '../../logging.ts';
+import { CardIdParamsSchema } from '../../schemas/params.ts';
+import { UpdateCardSchema } from '../../schemas/payloads.ts';
+import { CardWithPriceSchema } from '../../schemas/responses.ts';
+
+const UPDATE_CARD_PATH = '/{cardId}';
+
+const routeConfig = createRoute({
+  method: 'put',
+  path: UPDATE_CARD_PATH,
+  tags: [CARDS_OPENAPI_TAG],
+  summary: 'Update ownership details for a card',
+  description: 'Replace purchases and notes and optionally move the card to another collection.',
+  middleware: [requireSessionMiddleware] as const,
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: CardIdParamsSchema,
+    body: { content: { [MIME_TYPES.JSON]: { schema: UpdateCardSchema } } },
+  },
+  responses: {
+    [CONTENTFUL_STATUS_CODES.OK]: {
+      description: 'Card updated successfully',
+      content: { [MIME_TYPES.JSON]: { schema: CardWithPriceSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.BAD_REQUEST]: {
+      description: 'Invalid card details',
+      content: { [MIME_TYPES.JSON]: { schema: ValidationErrorResponseSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.UNAUTHORIZED]: {
+      description: 'Authenticated session not found',
+      content: { [MIME_TYPES.JSON]: { schema: ErrorResponseSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.NOT_FOUND]: {
+      description: 'Card not found or not owned by the authenticated user',
+      content: { [MIME_TYPES.JSON]: { schema: CardNotFoundErrorResponseSchema } },
+    },
+    [CONTENTFUL_STATUS_CODES.SERVICE_UNAVAILABLE]: {
+      description: 'Pricing is temporarily unavailable: the lock could not be acquired or the upstream failed',
+      content: { [MIME_TYPES.JSON]: { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+const updateCardRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfig>({
+  route: routeConfig,
+  handler: async c => {
+    const { cardId } = c.req.valid('param');
+    const result = await c.get('cardMutations').update(cardId, c.req.valid('json'));
+
+    if (result == null) {
+      cardsLogger(c).warn(
+        { event: 'cards.access_denied', outcome: 'failure', error_code: 'CARD_NOT_FOUND', card_id: cardId },
+        'Card not found or not owned by the authenticated user.',
+      );
+      throw new CardNotFound(c);
+    }
+
+    const { response, display } = result;
+    logDisplayPrices(c, display, [response]);
+    cardsLogger(c).info(
+      { event: 'cards.update', outcome: 'success', card_id: cardId },
+      'Updated an owned card in the collection.',
+    );
+
+    return c.json(response, { status: CONTENTFUL_STATUS_CODES.OK });
+  },
+});
+
+export default updateCardRoute;

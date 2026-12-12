@@ -4,6 +4,7 @@ import KamaalAuth
 import OpenAPIRuntime
 import TCGCardDetails
 import TCGListSupport
+import TCGSearchCore
 import TCGUtils
 import Testing
 
@@ -1165,22 +1166,34 @@ actor HistoryPricingTransport: ClientTransport {
         }
         if outcome == .sets {
             let cards: [(String, String?)] = [
-                ("zenith", "Crown Zenith"), ("origin", "Lost Origin"), ("zenith-2", "Crown Zenith"), ("unknown", nil),
+                ("zenith", "Crown Zenith"),
+                ("origin", "Lost Origin"),
+                ("zenith-2", "Crown Zenith"),
+                ("unknown", nil),
             ]
             let entries = cards.map { id, setName in
                 var card: [String: Any] = [
-                    "id": id, "game": "pokemon", "name": "Giratina", "card_number": "GG69",
+                    "id": id,
+                    "game": "pokemon",
+                    "name": "Giratina",
+                    "card_number": "GG69",
                     "headline": ["amount": 10, "currency": "USD", "metric": "lowest_near_mint"],
                     "market": ["condition": "near_mint", "currency": "USD", "low": 10, "market": 10],
                     "display": [
-                        "preferred_currency": "USD", "conversion_unavailable": false,
-                        "priced_on_text": "Oct 2, 2026", "fetched_at_text": "Oct 2, 2026, 12:00 PM",
+                        "preferred_currency": "USD",
+                        "conversion_unavailable": false,
+                        "priced_on_text": "Oct 2, 2026",
+                        "fetched_at_text": "Oct 2, 2026, 12:00 PM",
                         "headline": [
-                            "amount": 10, "amount_text": "$10.00", "currency": "USD", "metric": "lowest_near_mint",
+                            "amount": 10,
+                            "amount_text": "$10.00",
+                            "currency": "USD",
+                            "metric": "lowest_near_mint",
                         ],
                         "market": ["condition": "near_mint", "currency": "USD", "market": 10, "market_text": "$10.00"],
                     ],
-                    "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z",
+                    "priced_on": "2026-10-02T00:00:00.000Z",
+                    "fetched_at": "2026-10-02T12:00:00.000Z",
                 ]
                 card["set_name"] = setName
                 return card
@@ -1221,17 +1234,26 @@ actor HistoryPricingTransport: ClientTransport {
         let ids = amounts.indices
         let entries = ids.map { index -> [String: Any] in
             let headline: [String: Any] = [
-                "amount": amounts[index], "amount_text": "\(symbol)\(amounts[index]).00",
-                "currency": currency, "metric": "lowest_near_mint",
+                "amount": amounts[index],
+                "amount_text": "\(symbol)\(amounts[index]).00",
+                "currency": currency,
+                "metric": "lowest_near_mint",
             ]
             return [
-                "id": "zoro-\(index)", "game": "one_piece", "name": "Roronoa Zoro", "card_number": "OP01-025",
+                "id": "zoro-\(index)",
+                "game": "one_piece",
+                "name": "Roronoa Zoro",
+                "card_number": "OP01-025",
                 "display": [
-                    "preferred_currency": currency, "conversion_unavailable": false, "headline": headline,
-                    "priced_on_text": "Oct 2, 2026", "fetched_at_text": "Oct 2, 2026, 12:00 PM",
+                    "preferred_currency": currency,
+                    "conversion_unavailable": false,
+                    "headline": headline,
+                    "priced_on_text": "Oct 2, 2026",
+                    "fetched_at_text": "Oct 2, 2026, 12:00 PM",
                     "headline_text": text,
                 ],
-                "priced_on": "2026-10-02T00:00:00.000Z", "fetched_at": "2026-10-02T12:00:00.000Z",
+                "priced_on": "2026-10-02T00:00:00.000Z",
+                "fetched_at": "2026-10-02T12:00:00.000Z",
             ]
         }
         let data = try JSONSerialization.data(withJSONObject: ["entries": entries, "next_cursor": NSNull()])

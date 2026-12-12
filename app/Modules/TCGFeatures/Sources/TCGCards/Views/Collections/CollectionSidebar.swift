@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 
 struct CollectionSidebar: View {
     @Environment(TCGCards.self) private var cards

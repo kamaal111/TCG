@@ -9,9 +9,11 @@ import Foundation
 import HTTPTypes
 import KamaalLogger
 import OpenAPIRuntime
+import TCGContracts
+import TCGDomain
 import TCGUtils
 
-public protocol TCGCardsClient: Sendable {
+public protocol TCGCardsClient: CardTagClient {
     func details(id: UUID) async -> Result<CardWithPrice, OwnedCardReadError>
 
     func prices(ids: [UUID]) async -> Result<[OwnedCardPriceUpdate], OwnedCardReadError>
@@ -19,10 +21,6 @@ public protocol TCGCardsClient: Sendable {
     func exportCards() async -> Result<[Card], CardBackupErrors>
 
     func importCards(_ payload: ImportCardsPayload) async -> Result<ImportCardsResult, CardBackupErrors>
-
-    func listTags(query: String?, cursor: String?) async -> Result<CardTagsPage, ListCardTagsError>
-
-    func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError>
 
     /// Matches any selected set name exactly; an empty selection includes all sets.
     func listPage(_ query: ListCardsQuery) async -> Result<

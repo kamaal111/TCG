@@ -1,6 +1,6 @@
 import type { PricedCardResponse } from '../../card-pricing/schemas/responses.ts';
-import { convertMoney } from '../conversion.ts';
 import { createDisplayFormatter, displayPricedCard, displayPurchase, formatDisplayPrice } from '../display.ts';
+import { convertMoney } from '../domain/conversion.ts';
 
 const snapshot = { base: 'EUR', date: '2026-10-16', rates: { EUR: 1, USD: 1.25, JPY: 150 } } as const;
 const english = createDisplayFormatter('en-US', 'UTC');

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import TCGClient
+import TCGDomain
 
 @MainActor
 @Observable

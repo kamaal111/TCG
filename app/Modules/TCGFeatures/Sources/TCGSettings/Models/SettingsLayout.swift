@@ -2,7 +2,6 @@ import KamaalAuth
 import KamaalExtensions
 import KamaalUI
 import SwiftUI
-import TCGCards
 import TCGClient
 import TCGPreferences
 
@@ -53,7 +52,7 @@ enum SettingsLayout {
 
     enum Sheet {
         case appLogs(KamaalAuth)
-        case tags(TCGCards)
+        case tags
         case importCards(CardTransfer)
     }
 
@@ -69,14 +68,14 @@ enum SettingsLayout {
         let action: () -> Void
     }
 
-    static func form<Artwork: View, Offline: View>(
+    static func form<Artwork: View, Offline: View, Transfer: View, Tags: View>(
         auth: KamaalAuth,
         pricePrivacy: TCGPricePrivacy?,
         artworkCache: Artwork?,
         offlineCollection: Offline?,
         preferences: TCGPreferences?,
-        showsCollectionTransfer: Bool,
-        tagManagementCards: TCGCards?,
+        collectionTransfer: Transfer?,
+        tagDestination: (@MainActor () -> Tags)?,
         cardTransfer: CardTransfer?,
         versionText: String?,
         sessionEnd: SessionEnd?
@@ -93,15 +92,15 @@ enum SettingsLayout {
             },
             offlineCollection.map { _ in Section(id: .offlineCollection, content: .embedded) },
             preferences.map(currencySection),
-            showsCollectionTransfer ? collectionTransferSection : nil,
-            tagManagementCards.map(tagSection),
+            collectionTransfer.map { _ in collectionTransferSection() },
+            tagDestination.map { _ in tagSection() },
             cardTransfer.map(dataSection),
             aboutSection(auth: auth, versionText: versionText),
             sessionEnd.map(signOutSection),
         ]
 
         return SettingsForm(sections: sections.unpacked()) { row in
-            rowContent(row, artworkCache: artworkCache)
+            rowContent(row, artworkCache: artworkCache, transfer: collectionTransfer, tags: tagDestination)
         } embedded: {
             offlineCollection
         }
@@ -139,7 +138,7 @@ enum SettingsLayout {
         )
     }
 
-    private static var collectionTransferSection: Section {
+    private static func collectionTransferSection() -> Section {
         Section(
             id: .collections,
             content: .group(
@@ -176,14 +175,14 @@ enum SettingsLayout {
         )
     }
 
-    private static func tagSection(_ cards: TCGCards) -> Section {
+    private static func tagSection() -> Section {
         Section(
             id: .tags,
             content: .group(
                 .init(
                     header: Text("Tags", bundle: .module),
                     footer: nil,
-                    rows: [Row(id: .tags, content: .sheet(Text("Manage Tags", bundle: .module), .tags(cards)))]
+                    rows: [Row(id: .tags, content: .sheet(Text("Manage Tags", bundle: .module), .tags))]
                 )
             )
         )
@@ -217,7 +216,12 @@ enum SettingsLayout {
     }
 
     @ViewBuilder
-    private static func rowContent<Artwork: View>(_ row: Row, artworkCache: Artwork?) -> some View {
+    private static func rowContent<Artwork: View, Transfer: View, Tags: View>(
+        _ row: Row,
+        artworkCache: Artwork?,
+        transfer: Transfer?,
+        tags: (@MainActor () -> Tags)?
+    ) -> some View {
         switch row.content {
         case .pricePrivacy(let privacy):
             Toggle(isOn: Binding(get: { privacy.hidePrices }, set: { privacy.hidePrices = $0 })) {
@@ -228,12 +232,12 @@ enum SettingsLayout {
         case .preferredCurrency(let preferences):
             currencyPicker(preferences)
         case .collectionTransfer:
-            CollectionTransferControls()
+            transfer
         case .button(let title, let action):
             Button(action: action) { title }
         case .sheet(let title, let sheet):
             SettingsSheetButton(title: title) { isPresented in
-                sheetContent(sheet, isPresented: isPresented)
+                sheetContent(sheet, isPresented: isPresented, tags: tags)
             }
         case .transferProgress:
             ProgressView()
@@ -274,12 +278,16 @@ enum SettingsLayout {
     }
 
     @ViewBuilder
-    private static func sheetContent(_ sheet: Sheet, isPresented: Binding<Bool>) -> some View {
+    private static func sheetContent<Tags: View>(
+        _ sheet: Sheet,
+        isPresented: Binding<Bool>,
+        tags: (@MainActor () -> Tags)?
+    ) -> some View {
         switch sheet {
         case .appLogs(let auth):
             if auth.isLoggedIn { TCGAppLogsScreen() }
-        case .tags(let cards):
-            CardTagPicker().tcgCards(cards)
+        case .tags:
+            tags?()
         case .importCards(let transfer):
             let close = { isPresented.wrappedValue = false }
             TCGCSVImportIntroduction(

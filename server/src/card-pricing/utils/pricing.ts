@@ -4,7 +4,7 @@ import { resolveConditionValues } from './conditions.ts';
 import { readEnglishSearchAlias } from './english-search-alias.ts';
 import { cachedIllustrator } from './illustrator.ts';
 import { printingKey } from './printing-key.ts';
-import { proxyURLForOriginURL } from '../../card-images/keys.ts';
+import { proxyURLForOriginURL } from '../../card-images/domain/keys.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
 import { toISO8601String } from '../../utils/strings.ts';
 import type { CardPriceRow } from '../repository.ts';

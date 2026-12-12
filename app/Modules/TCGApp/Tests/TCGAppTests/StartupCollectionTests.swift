@@ -50,7 +50,10 @@ struct StartupCollectionTests {
         let logs = await holder.logs
         #expect(
             logs.map(\.message) == [
-                "startup.unlock.started", "startup.unlock.failed", "startup.unlock.started", "startup.unlock.completed",
+                "startup.unlock.started",
+                "startup.unlock.failed",
+                "startup.unlock.started",
+                "startup.unlock.completed",
             ]
         )
         let completed = try #require(logs.last)

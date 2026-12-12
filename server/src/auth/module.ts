@@ -11,8 +11,8 @@ import type { ApplicationConfig } from '../config.ts';
 import { ONE_DAY_IN_SECONDS, ONE_HOUR_IN_MS, ONE_SECOND_IN_MS } from '../constants/time.ts';
 import type { HonoContext, HonoEnvironment } from '../context.ts';
 import { limitJsonBody } from '../request-security.ts';
+import { createPreferencesRoutes } from './http/routes/preferences.ts';
 import { createAuthRateLimits } from './request-rate-limit.ts';
-import { createPreferencesRoutes } from './routes/preferences.ts';
 import type { SessionExtrasSchema } from './schemas/responses.ts';
 
 const TRUSTED_ORIGINS = ['tcg://'];

@@ -2,6 +2,7 @@ import KamaalUI
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGListCore
 
 struct BinderCardPicker: View {
     private enum Metrics {

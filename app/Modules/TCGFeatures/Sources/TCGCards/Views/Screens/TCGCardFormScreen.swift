@@ -88,17 +88,7 @@ public struct TCGCardFormScreen: View {
     }
 
     private var submitButton: some View {
-        Button(action: submit) {
-            if model.isSubmitting {
-                ProgressView().controlSize(.small)
-            } else {
-                submitTitle
-            }
-        }
-        .keyboardShortcut(.defaultAction)
-        .disabled(model.isSubmitting)
-        .accessibilityLabel(submitTitle)
-        .help(submitTitle)
+        TCGSheetSubmitButton(title: submitTitle, isSubmitting: model.isSubmitting, canSubmit: true, action: submit)
     }
 
     private var submitTitle: Text {

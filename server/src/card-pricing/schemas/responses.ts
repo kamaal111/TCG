@@ -1,10 +1,10 @@
+import { paginatedResponseSchema } from '@tcg/http/pagination';
 import { z } from 'zod';
 
 import { CATALOG_PRINTING_EXAMPLE } from './examples.ts';
 import { CARD_CONDITION_MAP, CARD_CONDITIONS, CARD_GAMES } from '../../cards/types.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
 import { ApiCommonDatetime, ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
-import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 import { CONDITION_VALUE_BASIS_MAP, QUOTED_CONDITIONS } from '../types.ts';
 

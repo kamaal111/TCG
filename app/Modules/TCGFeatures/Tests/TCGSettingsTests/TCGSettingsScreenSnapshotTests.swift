@@ -39,7 +39,11 @@ struct TCGSettingsScreenSnapshotTests {
             NavigationStack {
                 TCGSettingsScreen(
                     version: AppVersion(marketing: "1.0", build: "1"),
-                    tagManagementCards: cards,
+                    artwork: EmptyView?.none,
+                    offline: EmptyView?.none,
+                    onSignOut: nil,
+                    collectionTransfer: EmptyView?.none,
+                    tagDestination: { CardTagPicker().tcgCards(cards) },
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -124,9 +128,13 @@ struct TCGSettingsScreenSnapshotTests {
             column: #column
         ) {
             NavigationStack {
-                TCGSettingsScreen(
+                TCGSettingsScreen<EmptyView, EmptyView, EmptyView, EmptyView>(
                     version: AppVersion(marketing: "1.0", build: "1"),
-                    tagManagementCards: nil,
+                    artwork: nil,
+                    offline: nil,
+                    onSignOut: nil,
+                    collectionTransfer: nil,
+                    tagDestination: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -150,9 +158,13 @@ struct TCGSettingsScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
-                TCGSettingsScreen(
+                TCGSettingsScreen<EmptyView, EmptyView, EmptyView, EmptyView>(
                     version: AppVersion(marketing: "1.0", build: "1"),
-                    tagManagementCards: nil,
+                    artwork: nil,
+                    offline: nil,
+                    onSignOut: nil,
+                    collectionTransfer: nil,
+                    tagDestination: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -170,9 +182,13 @@ struct TCGSettingsScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
-                TCGSettingsScreen(
+                TCGSettingsScreen<EmptyView, EmptyView, EmptyView, EmptyView>(
                     version: AppVersion(marketing: "1.0", build: "1"),
-                    tagManagementCards: nil,
+                    artwork: nil,
+                    offline: nil,
+                    onSignOut: nil,
+                    collectionTransfer: nil,
+                    tagDestination: nil,
                     onExport: { .success(URL(fileURLWithPath: "/tmp/cards.csv")) },
                     onDownloadTemplate: { .success(URL(fileURLWithPath: "/tmp/cards-template.csv")) },
                     onImport: { _ in }
@@ -197,9 +213,13 @@ struct TCGSettingsScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function, fileID: #fileID, file: #filePath, line: #line, column: #column)
         {
             NavigationStack {
-                TCGSettingsScreen(
+                TCGSettingsScreen<EmptyView, EmptyView, EmptyView, EmptyView>(
                     version: AppVersion(marketing: "1.0", build: "1"),
-                    tagManagementCards: nil,
+                    artwork: nil,
+                    offline: nil,
+                    onSignOut: nil,
+                    collectionTransfer: nil,
+                    tagDestination: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil

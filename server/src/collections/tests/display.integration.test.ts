@@ -6,7 +6,7 @@ import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import { createTestCard, seedCatalogPrinting, validCardPayload } from '../../cards/tests/utils.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { COLLECTION_KIND_MAP } from '../kinds.ts';
+import { COLLECTION_KIND_MAP } from '../domain/kinds.ts';
 import { BackupSchema, BinderPageCardsSchema, CollectionReadSchema } from '../schemas/responses.ts';
 
 integrationTest(

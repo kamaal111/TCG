@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import TCGDomain
 
 public struct CardWithPrice: Codable, Hashable, Sendable {
     public let card: Card

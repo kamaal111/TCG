@@ -23,7 +23,7 @@ import type { Currency } from '../../card-pricing/types.ts';
 import { MAX_CARD_TAGS } from '../../cards/constants.ts';
 import { CARD_GAMES, CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../../cards/types.ts';
 import { MAX_BINDER_DIMENSION } from '../../collections/constants.ts';
-import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/domain/kinds.ts';
 
 export const cardGameEnum = pgEnum('card_game', CARD_GAMES);
 

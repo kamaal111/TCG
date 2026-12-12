@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCardsCore
 import TCGDesignSystem
 
 struct CSVRowEditor: View {

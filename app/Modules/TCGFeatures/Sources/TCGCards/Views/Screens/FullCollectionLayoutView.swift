@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGDesignSystem
 
 struct FullCollectionLayoutView<Content: View>: View {
     let collection: CardBinderCollection
@@ -13,7 +14,7 @@ struct FullCollectionLayoutView<Content: View>: View {
             case .success(let layout): content(layout)
             case .failure(let error):
                 VStack {
-                    Text(error.localizedDescription)
+                    TCGInlineError(error.localizedDescription)
                     Button {
                         Task { await load() }
                     } label: {
@@ -21,7 +22,7 @@ struct FullCollectionLayoutView<Content: View>: View {
                     }
                 }
                 .padding()
-            case nil: ProgressView().padding()
+            case nil: TCGCollectionLoadingView().padding()
             }
         }
         .task(id: collection.id) { await load() }

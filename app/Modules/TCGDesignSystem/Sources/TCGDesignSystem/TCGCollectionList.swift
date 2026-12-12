@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGListCore
 
 public struct TCGCollectionSearch<HelpContent: View, SearchOverlay: View> {
     let query: Binding<String>

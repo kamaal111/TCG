@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCardsCore
 
 struct CSVImportIssueView: View {
     let issue: CSVImportIssue

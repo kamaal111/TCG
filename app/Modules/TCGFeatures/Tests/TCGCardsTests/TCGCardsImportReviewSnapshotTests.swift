@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGDomain
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils

@@ -1,6 +1,6 @@
+import { paginatedResponseSchema, serializePage } from '@tcg/http/pagination';
 import { z } from 'zod';
 
-import { paginatedResponseSchema, serializePage } from '../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../schemas/rarity-filter.ts';
 
 export interface CardListChoices {

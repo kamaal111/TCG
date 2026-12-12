@@ -1,3 +1,4 @@
+import { base64UrlCursorPattern, paginationCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
@@ -6,7 +7,6 @@ import {
   validateCardListFilters,
   CardListSortSchema,
 } from '../../cards/schemas/list-filters.ts';
-import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { decodeWishlistCursor } from '../utils/pagination.ts';
 
 export const WishlistPrintingParamsSchema = z.object({ printingKey: PrintingKeySchema });

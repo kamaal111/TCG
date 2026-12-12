@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 
 struct PreviewTCGSetsClient: TCGSetsClient {
     func list(

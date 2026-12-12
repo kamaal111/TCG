@@ -3,6 +3,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { encodeCursor } from '@tcg/pagination';
+
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { catalogSetPrinting } from '../../../scripts/set-catalog-refresh.ts';
 import { catalogPrintings } from '../../card-pricing/catalog-metadata.ts';
@@ -13,7 +15,6 @@ import { card, cardConditionQuantity } from '../../db/schema/cards.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { expectValidationIssueForField, sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { encodeCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
 import { ChecklistResponseSchema, SetListResponseSchema } from '../schemas/responses.ts';
 

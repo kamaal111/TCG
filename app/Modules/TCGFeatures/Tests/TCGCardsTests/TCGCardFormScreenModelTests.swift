@@ -9,6 +9,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGDomain
 import TCGUtils
 import Testing
 

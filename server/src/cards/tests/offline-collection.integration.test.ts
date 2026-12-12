@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { createTestCard, ownershipPayload, validCardPayload } from './utils.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
-import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/domain/kinds.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardTag } from '../../db/schema/cards.ts';

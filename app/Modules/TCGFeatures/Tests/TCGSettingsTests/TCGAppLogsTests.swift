@@ -139,7 +139,11 @@ struct TCGAppLogsTests {
     }
 
     @Test(arguments: [
-        "OfflineCollection", "RequestDiagnosticsMiddleware", "TCGCards", "TCGCollections", "TCGSearch",
+        "OfflineCollection",
+        "RequestDiagnosticsMiddleware",
+        "TCGCards",
+        "TCGCollections",
+        "TCGSearch",
         "URLSessionCardImageLoader",
     ])
     func `Release excludes unreviewed messages from instrumented sources`(source: String) {

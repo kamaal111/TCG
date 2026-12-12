@@ -1,8 +1,8 @@
+import { decodeCursor, encodeCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { sortCursorFields } from '../../schemas/search-sort.ts';
-import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 const CursorSchema = z.strictObject({
   ...sortCursorFields,

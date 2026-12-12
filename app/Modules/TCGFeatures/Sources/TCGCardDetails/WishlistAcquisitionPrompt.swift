@@ -1,6 +1,6 @@
 import SwiftUI
 import TCGClient
-import TCGWishlist
+import TCGWishlistCore
 
 package struct WishlistAcquisitionPrompt: ViewModifier {
     @Environment(\.tcgWishlist) private var wishlist

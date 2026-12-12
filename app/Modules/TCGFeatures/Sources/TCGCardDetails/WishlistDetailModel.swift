@@ -1,6 +1,6 @@
 import Observation
 import TCGClient
-import TCGWishlist
+import TCGWishlistCore
 
 @MainActor
 @Observable

@@ -1,6 +1,7 @@
 import Foundation
 import KamaalExtensions
 import Observation
+import TCGCardsCore
 import TCGClient
 
 struct CardsImportCompletion: Equatable {

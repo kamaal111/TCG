@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 
 public enum WishlistError: LocalizedError, Equatable, Sendable {
     case unauthorized

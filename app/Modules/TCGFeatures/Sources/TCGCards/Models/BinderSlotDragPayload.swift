@@ -1,6 +1,7 @@
 import CoreTransferable
 import Foundation
 import TCGClient
+import TCGCollectionsCore
 import UniformTypeIdentifiers
 
 struct BinderSlotDragPayload: Codable, Hashable, Sendable, Transferable {

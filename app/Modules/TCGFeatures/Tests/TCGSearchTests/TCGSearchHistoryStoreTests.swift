@@ -1,4 +1,5 @@
 import Foundation
+import TCGSearchCore
 import Testing
 
 @testable import TCGClient
@@ -96,7 +97,11 @@ struct TCGSearchHistoryStoreTests {
         #expect(
             store.suggestions(for: " pik ", game: .pokemon, mode: .card)
                 .map(\.query) == [
-                    "Pikachu 6", "Pikachu 5", "Pikachu 4", "Pikachu 3", "Pikachu 2",
+                    "Pikachu 6",
+                    "Pikachu 5",
+                    "Pikachu 4",
+                    "Pikachu 3",
+                    "Pikachu 2",
                 ]
         )
         #expect(store.suggestions(for: "  ", game: .pokemon, mode: .card).isEmpty)

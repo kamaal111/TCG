@@ -11,120 +11,46 @@
         }
       }
     },
-    "%lld owned" : {
-
-    },
-    "30-day change" : {
-
-    },
-    "7-day change" : {
-
-    },
-    "Add %@ to collection" : {
-
-    },
-    "Add to Wishlist" : {
-
-    },
-    "Added to Wishlist" : {
-
-    },
-    "Artwork unavailable" : {
-
-    },
-    "Cancel" : {
-
-    },
-    "Card details" : {
-
-    },
-    "Card number" : {
-
-    },
-    "Choose a variant" : {
-
-    },
-    "Condition" : {
-
-    },
-    "Done" : {
-
-    },
-    "English name" : {
-
-    },
-    "Estimated" : {
-
-    },
-    "Estimated price" : {
-
-    },
-    "Explore variant artwork" : {
-
-    },
-    "Game" : {
-
-    },
-    "Graded prices" : {
-
-    },
-    "Illustrator" : {
-
-    },
-    "Keep on Wishlist" : {
-
-    },
-    "Keep this card on your wishlist?" : {
-
-    },
-    "Last fetched" : {
-
-    },
-    "Low" : {
-
-    },
-    "Lowest Near Mint" : {
-
-    },
-    "Lowest available price" : {
-
-    },
-    "Market" : {
-
-    },
-    "No price" : {
-
-    },
-    "Per copy" : {
-
-    },
-    "Population" : {
-
-    },
-    "Pricing" : {
-
-    },
-    "Pricing date" : {
-
-    },
-    "Rarity" : {
-
-    },
-    "Remove from Wishlist" : {
-
-    },
-    "Removed from Wishlist" : {
-
-    },
-    "Retry" : {
-
-    },
-    "Standard" : {
-
-    },
-    "Wishlist unavailable" : {
-
-    }
+    "%lld owned" : {},
+    "30-day change" : {},
+    "7-day change" : {},
+    "Add %@ to collection" : {},
+    "Add to Wishlist" : {},
+    "Added to Wishlist" : {},
+    "Artwork unavailable" : {},
+    "Cancel" : {},
+    "Card details" : {},
+    "Card number" : {},
+    "Choose a variant" : {},
+    "Condition" : {},
+    "Done" : {},
+    "English name" : {},
+    "Estimated" : {},
+    "Estimated price" : {},
+    "Explore variant artwork" : {},
+    "Game" : {},
+    "Graded prices" : {},
+    "Illustrator" : {},
+    "Keep on Wishlist" : {},
+    "Keep this card on your wishlist?" : {},
+    "Last fetched" : {},
+    "Low" : {},
+    "Lowest Near Mint" : {},
+    "Lowest available price" : {},
+    "Market" : {},
+    "No price" : {},
+    "Per copy" : {},
+    "Population" : {},
+    "Pricing" : {},
+    "Pricing date" : {},
+    "Rarity" : {},
+    "Remove from Wishlist" : {},
+    "Removed from Wishlist" : {},
+    "Retry" : {},
+    "Standard" : {},
+    "Wishlist unavailable" : {},
+    "Search again for current prices" : {},
+    "View set checklist" : {}
   },
   "version" : "1.0"
 }

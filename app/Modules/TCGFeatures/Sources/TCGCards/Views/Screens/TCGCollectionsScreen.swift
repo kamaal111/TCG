@@ -1,7 +1,9 @@
 import KamaalExtensions
 import SwiftUI
+import TCGCardDetails
 import TCGClient
-import TCGWishlist
+import TCGCollectionsCore
+import TCGWishlistCore
 
 public struct TCGCollectionsScreen<Wishlist: View>: View {
     @Environment(\.tcgCollections) private var collections

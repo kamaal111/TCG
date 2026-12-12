@@ -15,7 +15,7 @@ import { OwnedCardDetailsSchema } from '../../cards/schemas/responses.ts';
 import { ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
 import { WishlistCardSchema } from '../../wishlist/schemas/responses.ts';
 import { COLLECTION_BACKUP_VERSION, MAX_COLLECTION_NAME_LENGTH } from '../constants.ts';
-import { COLLECTION_KIND_RULES } from '../kinds.ts';
+import { COLLECTION_KIND_RULES } from '../domain/kinds.ts';
 
 export const CollectionSummarySchema = z
   .object({

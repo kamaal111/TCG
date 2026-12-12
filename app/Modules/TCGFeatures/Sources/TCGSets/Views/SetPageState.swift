@@ -4,6 +4,7 @@ import SwiftUI
 import TCGCache
 import TCGClient
 import TCGDesignSystem
+import TCGListCore
 
 struct SetPageState<Entry: Identifiable & Sendable> {
     typealias Read<Page: Sendable> = Result<
@@ -11,14 +12,14 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     >
 
     private var pages = Self.emptyPages()
-    private var requestID: UUID?
+    private var request = ListRequest()
     private var pageScope: UUID?
     private(set) var firstPageID: UUID?
     private(set) var failed = false
     private var retryFromStart = false
 
     var entries: [Entry] { pages.rows }
-    var isLoading: Bool { requestID != nil }
+    var isLoading: Bool { request.isLoading }
     var hasLoaded: Bool { pages.pagination.pageCount > 0 }
     var showsInitialLoading: Bool { !hasLoaded && (!failed || isLoading) }
     var canLoadMore: Bool { failed || pages.pagination.nextCursor != nil }
@@ -51,12 +52,10 @@ struct SetPageState<Entry: Identifiable & Sendable> {
     }
 
     mutating func begin() -> UUID {
-        let id = UUID()
-        requestID = id
-        return id
+        request.begin()
     }
 
-    func isCurrent(_ id: UUID) -> Bool { requestID == id }
+    func isCurrent(_ id: UUID) -> Bool { request.isCurrent(id) }
 
     @MainActor
     func read<Page: Sendable>(
@@ -82,9 +81,7 @@ struct SetPageState<Entry: Identifiable & Sendable> {
         result: Read<Page>,
         replacing: Bool
     ) -> SetPageOutcome {
-        guard requestID == id else { return .discarded }
-        requestID = nil
-        guard !Task.isCancelled else { return .discarded }
+        guard request.finish(id) else { return .discarded }
         switch result {
         case .success(nil): return .discarded
         case .success(let loaded?):

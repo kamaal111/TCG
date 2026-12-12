@@ -11,24 +11,6 @@
         }
       }
     },
-    "%lld sets" : {
-
-    },
-    "All" : {
-
-    },
-    "All games" : {
-
-    },
-    "All languages" : {
-
-    },
-    "All matches" : {
-
-    },
-    "All sets" : {
-
-    },
     "Cached card images" : {
 
     },
@@ -47,15 +29,6 @@
     "Close" : {
 
     },
-    "Collector number" : {
-
-    },
-    "Collector number: Highest first" : {
-
-    },
-    "Collector number: Lowest first" : {
-
-    },
     "Couldn't load more cards" : {
 
     },
@@ -63,9 +36,6 @@
 
     },
     "Couldn’t read cached card images" : {
-
-    },
-    "Default" : {
 
     },
     "Delete all cached images" : {
@@ -83,9 +53,6 @@
     "Done" : {
 
     },
-    "English" : {
-
-    },
     "Error: %@" : {
 
     },
@@ -95,61 +62,16 @@
     "Explore image" : {
 
     },
-    "Filters" : {
-
-    },
-    "Game" : {
-
-    },
-    "Highest first" : {
-
-    },
     "How to search" : {
 
     },
-    "Illustrator" : {
-
-    },
-    "Illustrator (Pokémon only)" : {
-
-    },
-    "Illustrators" : {
-
-    },
     "Image could not be loaded." : {
-
-    },
-    "Japanese" : {
-
-    },
-    "Languages" : {
-
-    },
-    "Languages (Pokémon only)" : {
-
-    },
-    "Last updated: Newest first" : {
-
-    },
-    "Last updated: Oldest first" : {
 
     },
     "Loading image…" : {
 
     },
     "Loading more cards…" : {
-
-    },
-    "Lowest first" : {
-
-    },
-    "Missing" : {
-
-    },
-    "Name: A–Z" : {
-
-    },
-    "Name: Z–A" : {
 
     },
     "No cached card images" : {
@@ -167,43 +89,19 @@
     "OK" : {
 
     },
-    "Owned" : {
-
-    },
-    "Ownership" : {
-
-    },
-    "Price: High to low" : {
-
-    },
-    "Price: Low to high" : {
-
-    },
-    "Rarity" : {
-
-    },
     "Reset" : {
 
     },
     "Retry" : {
 
     },
-    "Search by" : {
-
-    },
     "Search cards" : {
-
-    },
-    "Set name" : {
 
     },
     "Settings" : {
 
     },
     "Sort & Filter" : {
-
-    },
-    "Sort by" : {
 
     },
     "Try again" : {

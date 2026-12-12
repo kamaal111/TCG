@@ -2,6 +2,10 @@
 
 [Back to README](../README.md)
 
+## Implementing a feature
+
+Start with the [feature playbook](architecture/feature-playbook.md). It links production examples for the [Swift modules](architecture/swift.md), [server layers](architecture/server.md), [screen patterns](architecture/design-system.md) and [specialized interactions](architecture/exceptions.md).
+
 ## Repository map
 
 | Path                                  | Responsibility                                                                     |
@@ -59,7 +63,7 @@ or construct the shared app directly from application contracts.
 Request middleware establishes the request ID, compression policy, security
 headers, logging, and context before routing. `context.ts` supplies dependencies
 and request-scoped repositories/services. Routes declare Zod-backed OpenAPI
-contracts; handlers coordinate domain work, repositories own database access,
+contracts; handlers delegate multi-step work to application operations, repository adapters own database access,
 and the exception handler formats failures. The logging middleware records request
 outcomes. See [logging](../server/docs/logging.md) for event ownership.
 

@@ -1,6 +1,7 @@
 import Foundation
 import TCGCache
 import TCGClient
+import TCGDomain
 import TCGListSupport
 
 @MainActor

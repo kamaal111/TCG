@@ -6,12 +6,12 @@ import Observation
 import SwiftUI
 import TCGCache
 import TCGClient
+import TCGCollectionsCore
 import TCGUtils
 
 @MainActor
 @Observable
 public final class TCGCollections {
-    private static let maximumCachedPages = 24
 
     private(set) var collections: [CardCollectionSummary] = []
     private(set) var destination: CollectionDestination = .allCards
@@ -33,8 +33,7 @@ public final class TCGCollections {
     private let pageReads = InFlightRequests<
         CollectionSnapshotCache.Scope, Result<BinderPageCards, CollectionsError>
     >()
-    private var pageDetails: [CollectionSnapshotCache.Scope: BinderPageCards] = [:]
-    private var recentPages: [CollectionSnapshotCache.Scope] = []
+    private var pageDetails = BinderPageCache<CollectionSnapshotCache.Scope>()
     private var layouts: [UUID: CardBinderCollection] = [:]
     private(set) var binderRefreshID = UUID()
     private(set) var binderForegroundID = UUID()
@@ -176,7 +175,6 @@ public final class TCGCollections {
         layoutReads.clear()
         pageReads.clear()
         pageDetails.removeAll()
-        recentPages.removeAll()
     }
 
     func reload(using cards: TCGCards, force: Bool, loadsList: Bool) async {
@@ -614,12 +612,7 @@ public final class TCGCollections {
         let byID = Dictionary(cached.map { ($0.card.id, $0) }, uniquingKeysWith: { first, _ in first })
         let merged = page.cards.map { cards.keepingPrice(for: $0, cached: byID[$0.card.id]) }
         cards.snapshot.saveRead(merged, for: scope, checkedAt: checkedAt, list: nil)
-        pageDetails[scope] = page
-        recentPages.removeAll { $0 == scope }
-        recentPages.append(scope)
-        if recentPages.count > Self.maximumCachedPages {
-            pageDetails.removeValue(forKey: recentPages.removeFirst())
-        }
+        pageDetails.store(page, for: scope)
     }
 
     func export(ids: [UUID]?) async -> Result<CollectionBackup, CollectionsError> {

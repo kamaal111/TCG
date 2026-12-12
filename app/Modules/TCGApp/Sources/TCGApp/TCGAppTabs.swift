@@ -1,13 +1,16 @@
 import KamaalAuth
 import SwiftUI
+import TCGCardDetails
 import TCGCards
 import TCGClient
 import TCGDesignSystem
 import TCGListSupport
 import TCGPreferences
 import TCGSearch
+import TCGSearchCore
 import TCGSets
 import TCGWishlist
+import TCGWishlistCore
 
 struct TCGAppTabs: View {
     let auth: KamaalAuth

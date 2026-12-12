@@ -1,23 +1,34 @@
+import type { ExceptionContext } from '@tcg/http/exceptions';
 import { CONTENTFUL_STATUS_CODES, CONTENTLESS_STATUS_CODES } from '@tcg/http/status';
 
 import { CardImageBusy, CardImageNotFound, CardImageStorageUnavailable } from './exceptions.ts';
-import { imagesLogger } from './logging.ts';
+import type { imagesLogger } from './logging.ts';
 import {
   CARD_IMAGE_MATERAILIZATION_STATUSES,
   CARD_IMAGE_MATERIALIZATION_TRIGGERS,
   type MaterializedImage,
 } from './materializer.ts';
+import type { CardImageMaterializer } from './materializer.ts';
 import type { CardImageRepository, CardImageRow } from './repository.ts';
-import { ONE_YEAR_IN_SECONDS } from '../constants/time.ts';
-import type { HonoContext } from '../context.ts';
 import { CARD_IMAGE_STATUSES } from './types.ts';
+import { ONE_YEAR_IN_SECONDS } from '../constants/time.ts';
 import { OBJECT_STORAGE_ERROR_REASONS, type ObjectStorageClient } from '../storage/client.ts';
 
-export class CardImageService {
-  private readonly c: HonoContext;
+export interface CardImageServiceDependencies {
+  exception: ExceptionContext;
+  cardImageMaterializer: Pick<CardImageMaterializer, 'materialize'>;
+  cardImageRepository: CardImageRepository;
+  storageClient: ObjectStorageClient;
+  imagesLogger: ReturnType<typeof imagesLogger>;
+  ifNoneMatch?: string;
+  foregroundWaitMs: number;
+}
 
-  constructor(c: HonoContext) {
-    this.c = c;
+export class CardImageService {
+  private readonly dependencies: CardImageServiceDependencies;
+
+  constructor(c: CardImageServiceDependencies) {
+    this.dependencies = c;
   }
 
   async get(imageKey: string): Promise<Response> {
@@ -25,7 +36,7 @@ export class CardImageService {
     const row = await this.repository.getByImageKey(imageKey);
 
     if (row == null) {
-      throw new CardImageNotFound(this.c);
+      throw new CardImageNotFound(this.dependencies.exception);
     }
 
     if (row.status === CARD_IMAGE_STATUSES.READY) {
@@ -51,30 +62,30 @@ export class CardImageService {
     );
 
     const result = await withTimeout(
-      this.c.get('cardImageMaterializer').materialize(imageKey, {
+      this.dependencies.cardImageMaterializer.materialize(imageKey, {
         logger: this.logger,
         trigger: CARD_IMAGE_MATERIALIZATION_TRIGGERS.PROXY,
       }),
-      this.c.get('config').CARD_IMAGE_FOREGROUND_WAIT_MS,
+      this.dependencies.foregroundWaitMs,
     );
 
     if (result == null || result.status === CARD_IMAGE_MATERAILIZATION_STATUSES.BUSY) {
       this.logCompleted(imageKey, result == null ? 'timeout' : 'joined', startedAt, 'CARD_IMAGE_BUSY');
-      throw new CardImageBusy(this.c, 'Card image is being prepared');
+      throw new CardImageBusy(this.dependencies.exception, 'Card image is being prepared');
     }
 
     if (result.status === CARD_IMAGE_MATERAILIZATION_STATUSES.NOT_FOUND) {
-      throw new CardImageNotFound(this.c);
+      throw new CardImageNotFound(this.dependencies.exception);
     }
 
     if (result.status === CARD_IMAGE_MATERAILIZATION_STATUSES.FAILED) {
       this.logCompleted(imageKey, 'cold', startedAt, 'CARD_IMAGE_ORIGIN_UNAVAILABLE');
 
       if (!result.isRetryable) {
-        throw new CardImageNotFound(this.c);
+        throw new CardImageNotFound(this.dependencies.exception);
       }
 
-      throw new CardImageBusy(this.c, 'Card image is temporarily unavailable');
+      throw new CardImageBusy(this.dependencies.exception, 'Card image is temporarily unavailable');
     }
 
     this.logCompleted(imageKey, 'cold', startedAt);
@@ -83,21 +94,21 @@ export class CardImageService {
   }
 
   private get repository(): CardImageRepository {
-    return this.c.get('cardImageRepository');
+    return this.dependencies.cardImageRepository;
   }
 
   private get storage(): ObjectStorageClient {
-    return this.c.get('storageClient');
+    return this.dependencies.storageClient;
   }
 
   private get logger() {
-    return imagesLogger(this.c);
+    return this.dependencies.imagesLogger;
   }
 
   private async readStored(row: CardImageRow): Promise<Response | undefined> {
     const etag = `"${row.checksum}"`;
 
-    if (this.c.req.header('If-None-Match') === etag) {
+    if (this.dependencies.ifNoneMatch === etag) {
       return new Response(null, { status: CONTENTLESS_STATUS_CODES.NOT_MODIFIED, headers: this.headers(row, true) });
     }
 
@@ -114,7 +125,7 @@ export class CardImageService {
       return undefined;
     }
 
-    throw new CardImageStorageUnavailable(this.c);
+    throw new CardImageStorageUnavailable(this.dependencies.exception);
   }
 
   private imageResponse(image: MaterializedImage): Response {

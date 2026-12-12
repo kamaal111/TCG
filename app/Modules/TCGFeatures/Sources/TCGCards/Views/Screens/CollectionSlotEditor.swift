@@ -1,7 +1,8 @@
 import SwiftUI
+import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
-import TCGWishlist
+import TCGWishlistCore
 
 struct CollectionSlotEditor: View {
     private enum Metrics {
@@ -27,49 +28,44 @@ struct CollectionSlotEditor: View {
     @State private var pickerSaved = false
 
     var body: some View {
-        NavigationStack {
-            Form {
-                TextField(text: $label) { Text("Slot label", bundle: .module) }
-                Button {
-                    Task { await save(.keep) }
-                } label: {
-                    Text("Save label", bundle: .module)
-                }
-                .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines).count > BinderSlot.maximumLabelLength)
-                Button {
-                    picker = .owned
-                } label: {
-                    CollectionSlotCardPicker.Source.owned.title
-                }
-                if wishlist != nil {
-                    Button {
-                        picker = .wishlist
-                    } label: {
-                        CollectionSlotCardPicker.Source.wishlist.title
-                    }
-                }
-                if selection.slot?.cardID != nil || selection.slot?.wishlistPrintingKey != nil {
-                    Button(role: .destructive) {
-                        Task { await save(.clear) }
-                    } label: {
-                        Text("Clear card from slot", bundle: .module)
-                    }
-                }
-                if let failure { TCGInlineError(failure) }
+        Form {
+            TextField(text: $label) { Text("Slot label", bundle: .module) }
+            Button {
+                Task { await save(.keep) }
+            } label: {
+                Text("Save label", bundle: .module)
             }
-            .formStyle(.grouped)
-            .disabled(isSaving)
-            .navigationTitle(Text("Edit slot contents", bundle: .module))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", bundle: .module)
-                    }
+            .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines).count > BinderSlot.maximumLabelLength)
+            Button {
+                picker = .owned
+            } label: {
+                CollectionSlotCardPicker.Source.owned.title
+            }
+            if wishlist != nil {
+                Button {
+                    picker = .wishlist
+                } label: {
+                    CollectionSlotCardPicker.Source.wishlist.title
                 }
             }
+            if selection.slot?.cardID != nil || selection.slot?.wishlistPrintingKey != nil {
+                Button(role: .destructive) {
+                    Task { await save(.clear) }
+                } label: {
+                    Text("Clear card from slot", bundle: .module)
+                }
+            }
+            if let failure { TCGInlineError(failure) }
         }
+        .formStyle(.grouped)
+        .disabled(isSaving)
+        .tcgSheet(
+            Text("Edit slot contents", bundle: .module),
+            closeLabel: Text("Cancel", bundle: .module),
+            closeDisabled: isSaving,
+            onClose: nil
+        )
+        .interactiveDismissDisabled(isSaving)
         .frame(minWidth: Metrics.minimumSheetSize.width, minHeight: Metrics.minimumSheetSize.height)
         .onAppear { label = selection.slot?.label ?? "" }
         .sheet(item: $picker, onDismiss: finishPicker) { kind in

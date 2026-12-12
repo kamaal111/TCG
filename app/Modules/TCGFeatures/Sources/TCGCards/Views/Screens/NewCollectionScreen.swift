@@ -1,6 +1,7 @@
 import KamaalExtensions
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 import TCGDesignSystem
 
 struct NewCollectionScreen: View {
@@ -56,18 +57,13 @@ struct NewCollectionScreen: View {
             closeDisabled: isCreating,
             onClose: nil
         ) {
-            Button {
+            TCGSheetSubmitButton(
+                title: Text("Create collection", bundle: .module),
+                isSubmitting: isCreating,
+                canSubmit: canCreate
+            ) {
                 Task { await createCollection() }
-            } label: {
-                if isCreating {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text("Create collection", bundle: .module)
-                }
             }
-            .disabled(!canCreate)
-            .help(Text("Create collection", bundle: .module))
-            .keyboardShortcut(.defaultAction)
         }
         .interactiveDismissDisabled(isCreating)
         .frame(minWidth: Metrics.minimumWidth, minHeight: Metrics.minimumHeight)

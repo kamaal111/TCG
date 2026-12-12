@@ -147,7 +147,8 @@ struct TCGCollectionsClientTests {
                         wishlistPrintingKey: nil
                     ),
                 ]
-            ), .init(id: ClientTestIDs.fourth, slots: []),
+            ),
+            .init(id: ClientTestIDs.fourth, slots: []),
         ]
         let transport = CollectionTransport(status: .ok, response: try JSONEncoder().encode(collection))
         let saved = try await makeClient(transport).save(collection).get()
@@ -202,7 +203,8 @@ struct TCGCollectionsClientTests {
     }
 
     @Test(arguments: [
-        (HTTPResponse.Status.conflict, CollectionsError.conflict), (.notFound, .notFound),
+        (HTTPResponse.Status.conflict, CollectionsError.conflict),
+        (.notFound, .notFound),
         (.unauthorized, .unauthorized),
     ])
     func `Preserves domain failures when saving an unfiled placement`(failure: (HTTPResponse.Status, CollectionsError))
@@ -236,9 +238,13 @@ struct TCGCollectionsClientTests {
     }
 
     @Test(arguments: [
-        (HTTPResponse.Status.unauthorized, CollectionsError.unauthorized), (.notFound, .notFound),
-        (.conflict, .conflict), (.internalServerError, .unavailable),
-        (.contentTooLarge, .requestTooLarge), (.requestTimeout, .timedOut), (.tooManyRequests, .busy),
+        (HTTPResponse.Status.unauthorized, CollectionsError.unauthorized),
+        (.notFound, .notFound),
+        (.conflict, .conflict),
+        (.internalServerError, .unavailable),
+        (.contentTooLarge, .requestTooLarge),
+        (.requestTimeout, .timedOut),
+        (.tooManyRequests, .busy),
     ])
     func `Maps documented collection failures`(failure: (HTTPResponse.Status, CollectionsError)) async throws {
         let transport = CollectionTransport(

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 
+import { matchesCardNumber, parseCardNumberAlias } from '@tcg/card-search';
 import { z } from 'zod';
 
-import { matchesCardNumber, parseCardNumberAlias } from './query.ts';
 import { CARD_GAME_MAP } from '../card-pricing/types.ts';
 
 const fixture = new URL(

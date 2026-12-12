@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 
-import type { BackupWriter } from './backup-stream.ts';
 import type { SlotSchema } from './schemas/fields.ts';
 import type { CreateCollectionSchema, SaveLayout, SaveSlot, UpdateCollectionSchema } from './schemas/payloads.ts';
 import type {
@@ -31,4 +30,9 @@ export interface CollectionRepository {
   exportTo(writer: BackupWriter, ids?: string[]): Promise<void>;
   preview(backup: CollectionBackup): Promise<z.infer<typeof BackupPreviewSchema>>;
   import(backup: CollectionBackup): Promise<z.infer<typeof ImportBackupResponseSchema>>;
+}
+
+export interface BackupWriter {
+  ready(): void;
+  write(text: string): Promise<void>;
 }

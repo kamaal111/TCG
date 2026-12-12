@@ -1,5 +1,7 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
+import TCGDesignSystem
 
 struct DisplayLayoutEditor: View {
     private enum Metrics {
@@ -13,29 +15,25 @@ struct DisplayLayoutEditor: View {
     @State var draft: DisplayLayoutDraft
 
     var body: some View {
-        NavigationStack {
-            Form {
-                DisplayLayoutControls(draft: $draft)
-            }
-            .navigationTitle(Text("Edit layout", bundle: .module))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", bundle: .module)
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        Task { await save() }
-                    } label: {
-                        Text("Save", bundle: .module)
-                    }
-                    .disabled(!draft.fits || collections.isWorking)
-                }
+        Form {
+            DisplayLayoutControls(draft: $draft)
+        }
+        .formStyle(.grouped)
+        .tcgSheet(
+            Text("Edit layout", bundle: .module),
+            closeLabel: Text("Cancel", bundle: .module),
+            closeDisabled: collections.isWorking,
+            onClose: nil
+        ) {
+            TCGSheetSubmitButton(
+                title: Text("Save", bundle: .module),
+                isSubmitting: collections.isWorking,
+                canSubmit: draft.fits
+            ) {
+                Task { await save() }
             }
         }
+        .interactiveDismissDisabled(collections.isWorking)
         .frame(minWidth: Metrics.minimumSheetSize.width, minHeight: Metrics.minimumSheetSize.height)
     }
 

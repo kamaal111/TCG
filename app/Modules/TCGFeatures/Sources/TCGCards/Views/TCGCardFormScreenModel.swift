@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import TCGCardsCore
 import TCGClient
 
 @MainActor

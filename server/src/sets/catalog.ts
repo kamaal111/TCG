@@ -1,9 +1,9 @@
+import { normalizeCollectorNumber } from '@tcg/card-search/identifiers';
 import { ScrydexExpansionRecordSchema } from '@tcg/scrydex';
 import { z } from 'zod';
 
-import { isAllowedCardImageOrigin } from '../card-images/origin-url.ts';
+import { isAllowedCardImageOrigin } from '../card-images/domain/origin-url.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
-import { normalizeCollectorNumber } from '../card-pricing/utils/identifiers.ts';
 import { IllustratorNameSchema } from '../card-pricing/utils/illustrator.ts';
 import { normalizeCardNumber } from '../card-pricing/utils/query.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';

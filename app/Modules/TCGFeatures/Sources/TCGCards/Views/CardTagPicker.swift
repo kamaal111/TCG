@@ -1,8 +1,10 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGDomain
+import TCGListCore
 
-package struct CardTagPicker: View {
+public struct CardTagPicker: View {
     private static let queryDebounce: Duration = .milliseconds(250)
 
     @Environment(TCGCards.self) private var cards
@@ -44,7 +46,7 @@ package struct CardTagPicker: View {
         _needsFreshPage = State(initialValue: needsFreshPage)
     }
 
-    package init() {
+    public init() {
         title = Text("Tags", bundle: .module)
         allowsClearing = false
         selectedID = nil
@@ -67,7 +69,7 @@ package struct CardTagPicker: View {
     private var request: Search { .init(query: query, revision: revision) }
     private var isManaging: Bool { onSelect == nil }
 
-    package var body: some View {
+    public var body: some View {
         List {
             if allowsClearing {
                 Button {
@@ -325,16 +327,13 @@ private struct CardTagEditor: View {
             closeDisabled: isSaving,
             onClose: nil
         ) {
-            Button {
+            TCGSheetSubmitButton(
+                title: isEditing ? Text("Save", bundle: .module) : Text("Add Tag", bundle: .module),
+                isSubmitting: isSaving,
+                canSubmit: canSubmit
+            ) {
                 Task { await submit() }
-            } label: {
-                if isSaving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    isEditing ? Text("Save", bundle: .module) : Text("Add Tag", bundle: .module)
-                }
             }
-            .disabled(!canSubmit)
         }
     }
 

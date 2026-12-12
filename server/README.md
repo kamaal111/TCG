@@ -27,6 +27,10 @@ migrations and checks daily exchange-rate collection before running in watch mod
 Use `just stop-services` when finished
 with the sidecars. `GET /health/ping` is a public liveness endpoint.
 
+## Feature architecture
+
+Follow the [server guide](../docs/architecture/server.md) for request composition, workspace packages and service boundaries. The [feature playbook](../docs/architecture/feature-playbook.md) links corresponding app and API examples.
+
 ## Verification
 
 ```sh

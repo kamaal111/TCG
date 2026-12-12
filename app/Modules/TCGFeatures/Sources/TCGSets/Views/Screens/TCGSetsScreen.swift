@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 import TCGListSupport
 import TCGModels
 import TCGSearchHelp

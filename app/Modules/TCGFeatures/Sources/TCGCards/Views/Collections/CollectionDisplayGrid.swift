@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 
 struct CollectionDisplayGrid: View {
     private enum Metrics {

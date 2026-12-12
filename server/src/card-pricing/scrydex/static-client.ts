@@ -1,4 +1,6 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
+import { matchesCardNumber, parseCardSearchQuery } from '@tcg/card-search';
+import { pokemonSetAndNumber } from '@tcg/card-search/identifiers';
 import {
   SCRYDEX_PRICE_TYPE_MAP,
   SCRYDEX_RAW_CONDITION_MAP,
@@ -7,7 +9,6 @@ import {
 } from '@tcg/scrydex';
 import { ok } from 'neverthrow';
 
-import { matchesCardNumber, parseCardSearchQuery } from '../../card-search/query.ts';
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
 import type { PricingClientResult, PricingSearchResult, StaticPricingClient } from '../client.ts';
 import { normalizeCardLanguages } from '../languages.ts';
@@ -20,7 +21,6 @@ import {
   PRICING_SOURCES,
 } from '../types.ts';
 import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
-import { pokemonSetAndNumber } from '../utils/identifiers.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
 import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 

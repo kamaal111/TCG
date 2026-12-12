@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCardsCore
 
 struct CSVImportRowReviewView: View {
     let row: CSVImportRow

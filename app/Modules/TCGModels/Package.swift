@@ -11,13 +11,15 @@ let package = Package(
         .library(name: "TCGModels", targets: ["TCGModels"])
     ],
     dependencies: [
-        .package(path: "../TCGClient")
+        .package(path: "../TCGDomain"),
+        .package(path: "../TCGClient"),
     ],
     targets: [
         .target(
             name: "TCGModels",
             dependencies: [
-                "TCGClient"
+                "TCGDomain",
+                "TCGClient",
             ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),

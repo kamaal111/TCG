@@ -1,5 +1,7 @@
 import Foundation
+import TCGCardsCore
 import TCGClient
+import TCGDomain
 import Testing
 
 @testable import TCGCards

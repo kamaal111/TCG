@@ -137,9 +137,6 @@
     "Add to collection" : {
 
     },
-    "Add your first card to start your collection." : {
-
-    },
     "All cards" : {
 
     },
@@ -150,9 +147,6 @@
 
     },
     "Automatic purchase estimate" : {
-
-    },
-    "Average near-mint market price changed %@ since purchase" : {
 
     },
     "Back" : {
@@ -312,9 +306,6 @@
     "Correct the values below. Card fields must match across purchases with the same card ID." : {
 
     },
-    "Couldn't load more cards" : {
-
-    },
     "Couldn’t load cards" : {
 
     },
@@ -435,40 +426,10 @@
     "Empty page" : {
 
     },
-    "Enter a UUID card ID, such as 550e8400-e29b-41d4-a716-446655440000. Use the same ID for every purchase of this card." : {
-
-    },
-    "Enter a UUID purchase ID, or leave it blank to generate one." : {
-
-    },
-    "Enter a nonnegative price using a decimal point and at most six decimal places, such as 2.50." : {
-
-    },
     "Enter a nonnegative purchase price with at most six decimal places." : {
 
     },
-    "Enter a real date as YYYY-MM-DD with a purchase price, or leave this field blank." : {
-
-    },
     "Enter a six-digit hex color." : {
-
-    },
-    "Enter a supported currency code, such as EUR, USD or JPY, or leave it blank when the price is blank." : {
-
-    },
-    "Enter a value between 1 and %lld characters." : {
-
-    },
-    "Enter a whole number from 1 to 999." : {
-
-    },
-    "Enter an ISO 8601 timestamp, such as 2026-07-20T10:30:00Z, or leave it blank." : {
-
-    },
-    "Enter mint, near_mint, excellent, good, played, or damaged." : {
-
-    },
-    "Enter one_piece or pokemon." : {
 
     },
     "Estimated total" : {
@@ -568,19 +529,10 @@
     "Load More" : {
 
     },
-    "Load more" : {
-
-    },
-    "Load more cards" : {
-
-    },
     "Loading cards…" : {
 
     },
     "Loading collection…" : {
-
-    },
-    "Loading more cards…" : {
 
     },
     "Loading the latest prices…" : {
@@ -590,9 +542,6 @@
 
     },
     "Missing" : {
-
-    },
-    "Missing columns: %@. Download the CSV template and copy your data into its columns." : {
 
     },
     "Move slot" : {
@@ -626,9 +575,6 @@
 
     },
     "No catalog printing matches these rows. Correct the card fields or exclude the rows." : {
-
-    },
-    "No matching cards" : {
 
     },
     "No pages" : {
@@ -689,9 +635,6 @@
     "Place cards in this slot" : {
 
     },
-    "Please correct the highlighted fields." : {
-
-    },
     "Preview" : {
 
     },
@@ -708,9 +651,6 @@
 
     },
     "Printing: %@" : {
-
-    },
-    "Provide both purchase_price and currency, or leave both blank." : {
 
     },
     "Purchase defaults use today's average near-mint market price." : {
@@ -782,16 +722,6 @@
     },
     "Review, edit, or remove cards before importing. Your collection won’t change until you confirm." : {
 
-    },
-    "Row %lld has %lld columns; the header has %lld. Check for missing cells or extra commas. Put text containing commas inside double quotes." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Row %1$lld has %2$lld columns; the header has %3$lld. Check for missing cells or extra commas. Put text containing commas inside double quotes."
-          }
-        }
-      }
     },
     "Row %lld · %@ · quantity: %@" : {
       "localizations" : {
@@ -870,12 +800,6 @@
     "Set name" : {
 
     },
-    "Shorten the notes to 2000 characters or fewer." : {
-
-    },
-    "Shorten the set name to 200 characters or fewer." : {
-
-    },
     "Sign in again to edit this tag." : {
 
     },
@@ -885,9 +809,6 @@
     "Slot label" : {
 
     },
-    "Some column names appear more than once. Keep one of each column, using the CSV template as a guide." : {
-
-    },
     "Tag" : {
 
     },
@@ -895,12 +816,6 @@
 
     },
     "Tags" : {
-
-    },
-    "The CSV file could not be saved. Try exporting again." : {
-
-    },
-    "The CSV structure breaks at row %lld. Close quoted fields and double any quotes inside them, or save the file again as CSV from your spreadsheet app." : {
 
     },
     "The backup couldn’t be opened. Choose a complete collection backup and try again." : {
@@ -915,34 +830,16 @@
     "The previous printing is unavailable. Choose a printing to continue." : {
 
     },
-    "The server is unavailable. Please try again." : {
-
-    },
-    "These purchases exceed 999 copies in one condition. Reduce the quantities or exclude this purchase." : {
-
-    },
     "This CSV has no cards. Add your cards to the template, then choose the file again." : {
 
     },
     "This backup version is not supported." : {
 
     },
-    "This card is no longer in your collection." : {
-
-    },
     "This collection’s cards haven’t been saved on this device." : {
 
     },
-    "This differs from another purchase of the same card. Make the card fields match, or give it a different card ID." : {
-
-    },
-    "This file could not be read as UTF-8 text. Save it as a UTF-8 CSV and choose the file again." : {
-
-    },
     "This import exceeds 8 MB. Remove cards or split the CSV into smaller files." : {
-
-    },
-    "This purchase ID is repeated. Remove the duplicate row or use a different purchase ID." : {
 
     },
     "This tag is no longer available." : {
@@ -958,9 +855,6 @@
 
     },
     "Try Again" : {
-
-    },
-    "Try again" : {
 
     },
     "Unchanged cards skipped: %lld" : {

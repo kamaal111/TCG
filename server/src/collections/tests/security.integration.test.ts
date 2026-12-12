@@ -9,7 +9,7 @@ import { validCardPayload, createTestCard } from '../../cards/tests/utils.ts';
 import type { HonoEnvironment } from '../../context.ts';
 import { binderPage, card, cardCollection, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
-import { COLLECTION_KIND_MAP } from '../kinds.ts';
+import { COLLECTION_KIND_MAP } from '../domain/kinds.ts';
 import { BackupSchema, CollectionsSchema } from '../schemas/responses.ts';
 
 const EMPTY_BACKUP = { version: 1, collections: [], cards: [] };

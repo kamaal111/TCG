@@ -4,7 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 import { migrationFixture, repositoryMigrationFixture } from './migration-fixture.ts';
-import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/domain/kinds.ts';
 import { createTestDatabase } from '../../tests/utils.ts';
 import { migrateDatabase } from '../migrate.ts';
 import { readMigrationCatalog, squashMigrations } from '../migration-files.ts';

@@ -1,6 +1,7 @@
 import KamaalExtensions
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 import TCGDesignSystem
 
 struct TCGBinderScreen: View {

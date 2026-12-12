@@ -7,7 +7,7 @@ import { createCardRequest, validCardPayload, createTestCard, ownershipPayload }
 import { StaticScrydexClient } from '../../card-pricing/scrydex/static-client.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { todayUTC } from '../../card-pricing/utils/query.ts';
-import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/domain/kinds.ts';
 import { CollectionSchema } from '../../collections/schemas/responses.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardCollection, cardMetadata } from '../../db/schema/cards.ts';
@@ -16,7 +16,7 @@ import { seedExchangeRate } from '../../forex/tests/utils.ts';
 import { expectErrorResponse, expectValidationIssueForField, setPreferredCurrency } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../routes/list-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../http/routes/list-cards.ts';
 import { CardsListResponseSchema } from '../schemas/responses.ts';
 
 describe('List cards integration', () => {

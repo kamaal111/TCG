@@ -1,13 +1,14 @@
-import { CARD_GAME_MAP, type CardGame } from './types.ts';
-import { parseCardSearchQuery } from '../card-search/query.ts';
-import type { GetRecordValues } from '../utils/type-utils.ts';
+import { parseCardSearchQuery } from '@tcg/card-search';
 import {
   normalizeCollectorNumber,
   ONE_PIECE_PRINTED_NUMBER,
   POKEMON_COLLECTOR_NUMBER,
   pokemonPrintedNumber,
   pokemonSetAndNumber,
-} from './utils/identifiers.ts';
+} from '@tcg/card-search/identifiers';
+
+import { CARD_GAME_MAP, type CardGame } from './types.ts';
+import type { GetRecordValues } from '../utils/type-utils.ts';
 import { normalizeCardNumber } from './utils/query.ts';
 
 export function catalogTerms(value: string): string[] {

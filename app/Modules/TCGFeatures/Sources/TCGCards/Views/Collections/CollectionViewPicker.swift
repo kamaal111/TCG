@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 
 struct CollectionViewPicker: View {
     let collection: CardBinderCollection

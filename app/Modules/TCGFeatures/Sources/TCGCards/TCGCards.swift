@@ -10,8 +10,10 @@ import KamaalExtensions
 import KamaalLogger
 import Observation
 import TCGCache
+import TCGCardsCore
 import TCGClient
-import TCGDesignSystem
+import TCGDomain
+import TCGListCore
 import TCGListSupport
 import TCGPreferences
 import TCGUtils
@@ -23,7 +25,8 @@ public final class TCGCards {
     private(set) var availableIllustrators: Set<String> = []
     private(set) var availableRarities: Set<String> = []
     private(set) var availableSetNames: Set<String> = []
-    private(set) var isLoadingNextPage = false
+    private var pageRequest = ListRequest()
+    var isLoadingNextPage: Bool { pageRequest.isLoading }
     private(set) var nextPageError: TCGCardsOperationError?
     private(set) var displayRefreshError: TCGCardsOperationError?
 
@@ -52,12 +55,11 @@ public final class TCGCards {
     private let logger: KamaalLogger
     private var downloadedCards: [CardWithPrice]?
     private var downloadedSelection: CardCollectionSummary?
-    private var downloadedTags: [CardTag] = []
-    private var tagPages: [TagPageKey: (page: CardTagsPage, checkedAt: Date)] = [:]
-    private var editedTags: [UUID: CardTag] = [:]
+    private let tags: CardTagStore
+    private let mutations: CardMutationOperations
     var selectedCollectionSummary: CardCollectionSummary? { downloadedSelection ?? selectedCollection?.summary }
     var isReadOnly: Bool { downloadedCards != nil }
-    private var collectionState = CollectionState()
+    private var collectionState = CardListStore(generation: 0)
     private var displayIdentity: TCGPreferences.DisplayIdentity?
 
     var isLoading: Bool { collectionState.status == .loading }
@@ -73,6 +75,8 @@ public final class TCGCards {
 
     init(client: TCGClient, snapshot: CollectionSnapshotCache, now: @escaping () -> Date, logger: KamaalLogger) {
         self.client = client
+        mutations = CardMutationOperations(client: client.cards)
+        tags = CardTagStore(client: client.cards, now: now)
         self.logger = logger
         self.snapshot = snapshot
         self.now = now
@@ -121,12 +125,11 @@ public final class TCGCards {
         pricing.clear()
         listReads.clear()
         detailReads.clear()
-        tagPages.removeAll()
-        editedTags.removeAll()
+        tags.resetAccount()
         offlineSeed = []
         deletedCardIDs = []
         clearCollectionSelection()
-        collectionState = CollectionState(generation: collectionState.generation)
+        collectionState = CardListStore(generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
         availableRarities = []
@@ -296,7 +299,7 @@ public final class TCGCards {
         for entry in cards {
             for tag in entry.card.tags { tags[tag.id] = tag }
         }
-        downloadedTags = tags.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        self.tags.useDownloadedTags(Array(tags.values))
         invalidateDisplayPrices()
         setCards(cards)
     }
@@ -348,7 +351,7 @@ public final class TCGCards {
     public func resetDisplayPrices() {
         displayIdentity = nil
         invalidateDisplayPrices()
-        collectionState = CollectionState(generation: collectionState.generation)
+        collectionState = CardListStore(generation: collectionState.generation)
         availableSetNames = []
         availableIllustrators = []
         availableRarities = []
@@ -371,7 +374,7 @@ public final class TCGCards {
         collectionState.visitedCursors = []
         collectionState.serverSearchMatchIDs = []
         cards = []
-        isLoadingNextPage = false
+        pageRequest.cancel()
         nextPageError = nil
         displayRefreshError = nil
     }
@@ -392,7 +395,7 @@ public final class TCGCards {
         guard collectionState.nextCursor != nil else { return .success(()) }
 
         let generation = collectionState.generation
-        isLoadingNextPage = true
+        let requestID = pageRequest.begin()
         nextPageError = nil
 
         let pages = CardCollectionPages(
@@ -408,7 +411,7 @@ public final class TCGCards {
 
         guard generation == collectionState.generation else { return .success(()) }
 
-        isLoadingNextPage = false
+        guard pageRequest.finish(requestID) else { return .success(()) }
 
         switch result {
         case .failure(let error):
@@ -434,7 +437,7 @@ public final class TCGCards {
             availableIllustrators = []
             availableRarities = []
         }
-        collectionState = CollectionState(
+        collectionState = CardListStore(
             collectionID: selectedCollection?.id,
             filters: filters,
             generation: collectionState.generation + 1,
@@ -444,7 +447,7 @@ public final class TCGCards {
         let generation = collectionState.generation
         let fields: [LogField] = [.init("attempt_id", UUID().uuidString, privacy: .public)]
         logger.info("collection.load.started", fields: fields)
-        isLoadingNextPage = false
+        pageRequest.cancel()
         nextPageError = nil
         let cachedPage = snapshot.page(for: scope)
         if let cachedPage { restoreSearchMatches(from: cachedPage) }
@@ -609,49 +612,16 @@ public final class TCGCards {
     }
 
     func listTags(query: String, cursor: String?, force: Bool) async -> Result<CardTagsPage, ListCardTagsError> {
-        if isReadOnly {
-            let entries =
-                query.isEmpty
-                ? downloadedTags
-                : downloadedTags.filter {
-                    $0.name.localizedStandardContains(query)
-                }
-            return .success(.init(entries: entries, nextCursor: nil))
-        }
-
-        let key = TagPageKey(query: query, cursor: cursor)
-        if !force, let cached = tagPages[key], CacheFreshness.isFresh(cached.checkedAt, at: now(), lifetime: 30) {
-            return .success(cached.page)
-        }
-
-        let generation = accountGeneration
-        let result = await client.cards.listTags(query: query.isEmpty ? nil : query, cursor: cursor)
-        guard generation == accountGeneration, !Task.isCancelled else { return .failure(.unavailable) }
-        if case .success(let page) = result {
-            if tagPages.count >= 16, let oldest = tagPages.min(by: { $0.value.checkedAt < $1.value.checkedAt }) {
-                tagPages.removeValue(forKey: oldest.key)
-            }
-            tagPages[key] = (page, now())
-        }
-        return result
+        await tags.listTags(query: query, cursor: cursor, force: force)
     }
 
-    private struct TagPageKey: Hashable {
-        let query: String
-        let cursor: String?
-    }
-
-    func currentTag(_ tag: CardTag) -> CardTag {
-        editedTags[tag.id] ?? tag
-    }
+    func currentTag(_ tag: CardTag) -> CardTag { tags.currentTag(tag) }
 
     func updateTag(id: UUID, with values: NewCardTag) async -> Result<CardTag, UpdateCardTagError> {
-        guard !isReadOnly else { return .failure(.unavailable) }
         let session = accountSession
-        let result = await client.cards.updateTag(id: id, with: values)
+        let result = await tags.updateTag(id: id, with: values)
         guard session == accountSession else { return .failure(.unauthorized) }
         if case .success(let tag) = result {
-            editedTags[id] = tag
             setCards(cards.map { $0.replacingTag(tag) })
             offlineSeed = offlineSeed.map { $0.replacingTag(tag) }
             snapshot.replaceTag(tag)
@@ -724,9 +694,8 @@ public final class TCGCards {
     func addCard(_ payload: CreateCardPayload) async -> Result<Void, TCGCardsOperationError> {
         let identity = displayIdentity
         let account = self.account
-        let result = await client.cards.create(with: payload)
+        let result = await mutations.create(payload)
             .map { card in if self.account == account, displayIdentity == identity { insertCard(card) } }
-            .mapError(mapCreateError)
         logMutation(.create, result: result)
         if case .success = result, self.account == account {
             invalidateCollectionReads()
@@ -759,7 +728,7 @@ public final class TCGCards {
 
     func saveCardTags(id: UUID, selections: [CardTagSelection]) async -> Result<CardWithPrice, TCGCardsOperationError> {
         let account = self.account
-        let result = await client.cards.replaceTags(id: id, selections: selections).mapError(mapUpdateError)
+        let result = await mutations.replaceTags(id: id, selections: selections)
         logMutation(.tags, result: result)
         if case .success(let details) = result, self.account == account {
             setCards(
@@ -800,7 +769,7 @@ public final class TCGCards {
     ) async -> Result<CardWithPrice, TCGCardsOperationError> {
         let identity = displayIdentity
         let account = self.account
-        let result = await client.cards.update(id: id, with: payload)
+        let result = await mutations.update(id: id, payload: payload)
             .map { card in
                 if self.account == account, displayIdentity == identity {
                     replaceCard(card, id: id)
@@ -808,7 +777,6 @@ public final class TCGCards {
                 }
                 return card
             }
-            .mapError(mapUpdateError)
         logMutation(operation, result: result)
         if case .success = result, self.account == account {
             if refreshInBackground {
@@ -991,7 +959,8 @@ public final class TCGCards {
         clearVisiblePricing()
         listReads.clear()
         detailReads.clear()
-        tagPages.removeAll()
+        pageRequest.cancel()
+        tags.invalidateReads()
     }
 
     func refresh(force: Bool) async {
@@ -1012,45 +981,11 @@ public final class TCGCards {
     }
 
     private func setCards(_ cards: [CardWithPrice]) {
-        let filters = collectionState.filters
-        self.cards = cards.filter { entry in
-            guard !deletedCardIDs.contains(entry.card.id) else { return false }
-            if let tagID = filters.tagID, !entry.card.tags.contains(where: { $0.id == tagID }) {
-                return false
-            }
-
-            if let selectedCollection {
-                let collectionID = selectedCollection.isUnfiled ? nil : selectedCollection.id
-                guard entry.card.collectionID == collectionID else { return false }
-            }
-
-            if let game = filters.game {
-                guard entry.card.game == game else { return false }
-            }
-
-            if let query = filters.query?.trimmingByWhitespacesAndNewLines,
-                !query.isEmpty,
-                !collectionState.serverSearchMatchIDs.contains(entry.card.id),
-                !entry.matchesSearch(query)
-            {
-                return false
-            }
-
-            guard filters.languages.isEmpty || filters.languages.contains(entry.card.language ?? "") else {
-                return false
-            }
-
-            let matchesSet = filters.setNames.isEmpty || filters.setNames.contains(entry.card.setName)
-            let matchesRarity = filters.rarity?.matches(entry.card.rarity ?? entry.price?.price?.rarity) ?? true
-            guard matchesSet, matchesRarity else { return false }
-
-            guard !filters.illustrators.isEmpty else { return true }
-            guard entry.card.game == .pokemon else { return false }
-
-            return filters.illustrators.contains {
-                $0.caseInsensitiveCompare(entry.card.illustrator ?? "") == .orderedSame
-            }
-        }
+        self.cards = collectionState.visibleRows(
+            cards,
+            deletedCardIDs: deletedCardIDs,
+            selectedCollection: selectedCollection
+        )
     }
 
     private func restoreSearchMatches(from page: CollectionSnapshotCache.Page) {
@@ -1072,48 +1007,8 @@ public final class TCGCards {
         setCards(cards.map { $0.card.id == id ? card : $0 })
     }
 
-    private struct CollectionState {
-        var collectionID: UUID?
-        var filters = CardListFilters.unfiltered
-        var serverSearchMatchIDs: Set<UUID> = []
-        var generation = 0
-        var status: Status = .idle
-        var nextCursor: String?
-        var visitedCursors: Set<String> = []
-        var pageCount = 0
-
-        enum Status {
-            case idle
-            case loading
-            case loaded
-        }
-    }
-
     private struct CollectionRequest {
         let filters: CardListFilters
         let pageCount: Int
-    }
-
-    private func mapCreateError(_ error: CreateCardErrors) -> TCGCardsOperationError {
-        switch error {
-        case .badRequest(let issues): .validation(mapIssues(issues))
-        case .unauthorized, .unavailable, .unknown: .serverUnavailable
-        }
-    }
-
-    private func mapUpdateError(_ error: UpdateCardErrors) -> TCGCardsOperationError {
-        switch error {
-        case .badRequest(let issues): .validation(mapIssues(issues))
-        case .notFound: .notFound
-        case .unauthorized, .unavailable, .unknown: .serverUnavailable
-        }
-    }
-
-    private func mapIssues(_ issues: [TCGClientValidationIssue]) -> [TCGCardsValidationIssue] {
-        issues.compactMap { issue in
-            guard let path = issue.path.first else { return nil }
-            guard let field = TCGCardsValidationField(rawValue: path) else { return nil }
-            return .init(field: field, message: issue.message)
-        }
     }
 }

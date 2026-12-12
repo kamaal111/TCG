@@ -10,8 +10,9 @@ import TCGClient
 import TCGDesignSystem
 import TCGListSupport
 import TCGModels
+import TCGSearchCore
 import TCGSearchHelp
-import TCGWishlist
+import TCGWishlistCore
 
 public struct TCGSearchScreen<AddForm: View>: View {
     @Environment(TCGSearch.self) private var search

@@ -5,9 +5,9 @@ import { and, eq } from 'drizzle-orm';
 import { err } from 'neverthrow';
 import { Client } from 'pg';
 
-import { imageKeyForOriginURL } from '../../card-images/keys.ts';
-import { IMPORT_CARDS_ROUTE_PATH } from '../../cards/routes/import-cards.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
+import { imageKeyForOriginURL } from '../../card-images/domain/keys.ts';
+import { IMPORT_CARDS_ROUTE_PATH } from '../../cards/http/routes/import-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../../cards/http/routes/list-cards.ts';
 import { createTestCard, requestOwnedPrices } from '../../cards/tests/utils.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
 import { cardImage } from '../../db/schema/card-images.ts';
@@ -18,7 +18,7 @@ import { expectErrorResponse, expectValidationIssueForField, sessionHeaders } fr
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
 import { PRICING_CLIENT_ERROR_REASONS, type StaticPricingClient } from '../client.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../http/routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
 import { StaticScrydexClient } from '../scrydex/static-client.ts';
 import { searchPageKey } from '../utils/pagination.ts';

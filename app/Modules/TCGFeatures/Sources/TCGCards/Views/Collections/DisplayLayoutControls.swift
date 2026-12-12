@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 
 struct DisplayLayoutControls: View {
     private enum Metrics {

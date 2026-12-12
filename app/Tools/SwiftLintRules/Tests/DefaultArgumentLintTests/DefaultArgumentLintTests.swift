@@ -12,7 +12,7 @@ struct DefaultArgumentLintTests {
         "func outer() { func load(limit: Int = 10) {} }",
         "#if os(Windows)\nfunc load(limit: Int = 10) {}\n#endif",
     ])
-    func rejectsDefaultArguments(source: String) {
+    func `Rejects default arguments`(source: String) {
         let diagnostics = SwiftLintCommand.diagnostics(
             in: source,
             file: "Example.swift",
@@ -22,7 +22,7 @@ struct DefaultArgumentLintTests {
         #expect(diagnostics.count == 1)
     }
 
-    @Test func reportsTheLocationOfEachDefault() {
+    @Test func `Reports the location of each default`() {
         let source = """
             func load(
                 limit: Int = 10,
@@ -38,7 +38,7 @@ struct DefaultArgumentLintTests {
         )
     }
 
-    @Test func acceptsRequiredOptionalsAndStoredPropertyInitializers() {
+    @Test func `Accepts required optionals and stored property initializers`() {
         let source = """
             struct Loader {
                 var limit = 10

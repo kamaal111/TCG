@@ -11,7 +11,7 @@ import { CollectionKindSchema, LayoutSchema, RevisionSchema, SlotSchema } from '
 import { BackupSchema } from './responses.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { MAX_COLLECTION_NAME_LENGTH } from '../constants.ts';
-import { COLLECTION_KIND_RULES } from '../kinds.ts';
+import { COLLECTION_KIND_RULES } from '../domain/kinds.ts';
 import type { CollectionPolicy } from '../types.ts';
 
 const CollectionNameSchema = z.object({ name: z.string().trim().nonempty().max(MAX_COLLECTION_NAME_LENGTH) });

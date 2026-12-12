@@ -11,7 +11,7 @@ import { PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { CARD_CONDITIONS, MAX_COPIES_PER_CONDITION } from '../../cards/types.ts';
 import { UuidSchema } from '../../schemas/common.ts';
 import { MAX_BINDER_DIMENSION, MAX_COLLECTION_SLOT_LABEL_LENGTH, UNALLOCATED_SLOT_QUANTITY } from '../constants.ts';
-import { COLLECTION_KIND_MAP, displaySlotColumnLimit } from '../kinds.ts';
+import { COLLECTION_KIND_MAP, displaySlotColumnLimit } from '../domain/kinds.ts';
 
 const DimensionSchema = z.number().int().positive().max(MAX_BINDER_DIMENSION);
 

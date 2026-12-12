@@ -2,7 +2,7 @@ import { expectAuthSuccessResponse, sessionHeaders } from './auth.ts';
 import { integrationTest } from './fixtures.ts';
 import { SIGN_IN_ROUTE_PATH, SESSION_ROUTE_PATH } from '../auth/constants.ts';
 import { SessionResponseSchema } from '../auth/schemas/responses.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../card-pricing/routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../card-pricing/http/routes/search-pricing.ts';
 import { StaticScrydexClient } from '../card-pricing/scrydex/static-client.ts';
 
 integrationTest('keeps account creation lazy until the user factory is called', async ({ app, db, createUser }) => {

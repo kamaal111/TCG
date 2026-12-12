@@ -1,28 +1,40 @@
+import type { ExceptionContext } from '@tcg/http/exceptions';
 import { err, ok, type Result } from 'neverthrow';
 
+import type { ForexClient } from './client.ts';
 import { ForexCollector, type ForexCollectionResult } from './collector.ts';
-import { DISPLAY_TIME_ZONE_HEADER, resolveDisplayLocale, resolveDisplayTimeZone } from './display-locale.ts';
+import type { Currency } from './currencies.ts';
+import { resolveDisplayLocale, resolveDisplayTimeZone } from './display-locale.ts';
 import { createDisplayFormatter, type ForexDisplayContext } from './display.ts';
 import type { ForexError } from './errors.ts';
 import { ExchangeRatesReadFailed, ExchangeRatesUnavailable, type ForexException } from './exceptions.ts';
-import type { HonoContext } from '../context.ts';
+import type { ForexRepository } from './repository.ts';
 import type { ForexSnapshot } from './schemas/responses.ts';
 
+export interface ForexServiceDependencies {
+  exception: ExceptionContext;
+  forexRepository: ForexRepository;
+  forexClient: ForexClient;
+  displayPreferences: () => { currency: Currency; language?: string; timeZone?: string };
+}
+
 export class ForexService {
-  private readonly c: HonoContext;
+  private readonly dependencies: ForexServiceDependencies;
   private readonly collector: ForexCollector;
 
-  constructor(c: HonoContext) {
-    this.c = c;
-    this.collector = new ForexCollector(this.repository, c.get('forexClient'));
+  constructor(c: ForexServiceDependencies) {
+    this.dependencies = c;
+    this.collector = new ForexCollector(this.repository, c.forexClient);
   }
 
   private get repository() {
-    return this.c.get('forexRepository');
+    return this.dependencies.forexRepository;
   }
 
   async findLatestSnapshot(): Promise<Result<ForexSnapshot | undefined, ForexException>> {
-    return (await this.repository.latestSnapshot()).mapErr(error => new ExchangeRatesReadFailed(this.c, error));
+    return (await this.repository.latestSnapshot()).mapErr(
+      error => new ExchangeRatesReadFailed(this.dependencies.exception, error),
+    );
   }
 
   async displayContext(): Promise<Result<ForexDisplayContext, ForexException>> {
@@ -34,11 +46,9 @@ export class ForexService {
   }
 
   private requestDisplayContext(snapshot: ForexSnapshot | undefined): ForexDisplayContext {
-    const currency = this.c.get('preferredCurrency');
-    const locale = resolveDisplayLocale(this.c.req.header('Accept-Language'));
-    const timeZone = resolveDisplayTimeZone(this.c.req.header(DISPLAY_TIME_ZONE_HEADER));
-    this.c.header('Vary', 'Accept-Language', { append: true });
-    this.c.header('Vary', DISPLAY_TIME_ZONE_HEADER, { append: true });
+    const { currency, language, timeZone: zone } = this.dependencies.displayPreferences();
+    const locale = resolveDisplayLocale(language);
+    const timeZone = resolveDisplayTimeZone(zone);
 
     return { currency, format: createDisplayFormatter(locale, timeZone), snapshot };
   }
@@ -53,7 +63,7 @@ export class ForexService {
     const snapshot = result.value;
 
     if (snapshot == null) {
-      return err(new ExchangeRatesUnavailable(this.c));
+      return err(new ExchangeRatesUnavailable(this.dependencies.exception));
     }
 
     return ok(snapshot);

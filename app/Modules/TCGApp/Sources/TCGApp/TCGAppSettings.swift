@@ -70,20 +70,23 @@ struct TCGAppSettings: View {
             if auth.isLoggedIn {
                 TCGSettingsScreen(
                     showsSignOut: true,
-                    tagManagementCards: cards,
-                    onExport: { await cards.exportCards() },
-                    onDownloadTemplate: { cards.downloadCardsTemplate() },
+                    artwork: CardArtworkCacheSettings(),
+                    offline: OfflineCollectionSettings(download: offline),
+                    onSignOut: { offline.remove() },
+                    collectionTransfer: collections == nil ? nil : CollectionTransferControls(),
+                    tagDestination: { CardTagPicker().tcgCards(cards) },
+                    onExport: { await cards.exportCards().mapError { $0 as any Error } },
+                    onDownloadTemplate: { cards.downloadCardsTemplate().mapError { $0 as any Error } },
                     onImport: { importFile = .init(url: $0) }
                 )
-                .offlineCollectionSettings {
-                    OfflineCollectionSettings(download: offline)
-                } onSignOut: {
-                    offline.remove()
-                }
             } else {
-                TCGSettingsScreen(
+                TCGSettingsScreen<CardArtworkCacheSettings, EmptyView, EmptyView, EmptyView>(
                     showsSignOut: false,
-                    tagManagementCards: nil,
+                    artwork: CardArtworkCacheSettings(),
+                    offline: nil,
+                    onSignOut: nil,
+                    collectionTransfer: nil,
+                    tagDestination: nil,
                     onExport: nil,
                     onDownloadTemplate: nil,
                     onImport: nil
@@ -94,9 +97,6 @@ struct TCGAppSettings: View {
         .environment(\.tcgPreferences, auth.isLoggedIn ? preferences : nil)
         .onChange(of: auth.isLoggedIn) { _, loggedIn in
             if !loggedIn { importFile = nil }
-        }
-        .cardArtworkCacheSettings {
-            CardArtworkCacheSettings()
         }
         .sheet(item: $importFile) { file in
             TCGCardsImportReviewScreen(url: file.url, preferences: preferences).tcgCards(cards)

@@ -3,6 +3,7 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGCardsCore
 import TCGUtils
 
 @testable import TCGCards

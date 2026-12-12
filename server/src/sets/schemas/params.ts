@@ -1,3 +1,4 @@
+import { base64UrlCursorPattern, paginationCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { CardLanguagesQuerySchema, validateCardLanguageFilter } from '../../card-pricing/languages.ts';
@@ -6,7 +7,6 @@ import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { IllustratorFilterSchema } from '../../schemas/illustrator-filter.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
 import { searchSortSchema, SEARCH_SORT_MAP, SORT_DIRECTION_MAP } from '../../schemas/search-sort.ts';
-import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { SET_CHECKLIST_FILTER_MAP } from '../constants.ts';
 import { SetListSectionSchema, SetListSortSchema } from '../list-options.ts';
 import { decodeSetCursor } from '../utils/pagination.ts';

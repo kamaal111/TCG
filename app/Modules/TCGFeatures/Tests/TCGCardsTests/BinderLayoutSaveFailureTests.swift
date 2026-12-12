@@ -2,6 +2,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGCollectionsCore
 import TCGUtils
 import Testing
 

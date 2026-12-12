@@ -1,7 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
-import TCGWishlist
+import TCGWishlistCore
 
 package struct PricedCardDetailView<Header: View, PriceFallback: View, AddForm: View>: View {
     @Environment(\.dismiss) private var dismiss

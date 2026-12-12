@@ -1,5 +1,7 @@
 import KamaalExtensions
+import TCGCardsCore
 import TCGClient
+import TCGDomain
 
 enum CSVImportValidationFeedback {
     private enum CollectionField: String {

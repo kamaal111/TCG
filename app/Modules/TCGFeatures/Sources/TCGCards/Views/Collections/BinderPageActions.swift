@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCollectionsCore
 
 struct BinderPageActions: View {
     let addPage: () -> Void

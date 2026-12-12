@@ -157,11 +157,20 @@ fails, retry the collection refresh without importing again.
 
 ## Packages and state
 
+See the [Swift ownership guide](../docs/architecture/swift.md) for target boundaries, [screen patterns](../docs/architecture/design-system.md) for shared interactions and [the feature playbook](../docs/architecture/feature-playbook.md) for production examples.
+
 | Package / target | Responsibility |
 | --- | --- |
 | `TCGApp` | `TCGScene`, navigation, shared feature objects, and KamaalAuth injection |
+| `TCGDomain` and `TCGContracts` | Shared values and transport-independent capabilities |
+| `TCGListCore` | Request identity, list sessions and cursor reads |
+| `TCGFeatureUI` | Card-specific sorting and filtering controls |
+| `TCGOfflineStorage` | SQLite storage, image files and offline access grants |
+| `TCGCardsCore` and `TCGCollectionsCore` | Card operations, validation, CSV processing, collection preferences and binder rules |
+| `TCGWishlist` and `TCGWishlistCore` | Wishlist screens, account snapshots and mutations |
+| `TCGSearchCore` | Search results, request lifecycle and history |
 | `TCGFeatures` / `TCGCards` | Collection state, validation, card forms, and collection screens |
-| `TCGFeatures` / `TCGSearch` | Search state, scheduling, and priced-card rows |
+| `TCGFeatures` / `TCGSearch` | Search presentation, scheduling, and priced-card rows |
 | `TCGFeatures` / `TCGSettings` | Sign out and version display |
 | `TCGFeatures` / `TCGSnapshotTesting` | Shared screen snapshot assertions for tests |
 | `TCGClient` | Auth integration, typed collection/pricing clients, models, payloads, errors, and preview clients |

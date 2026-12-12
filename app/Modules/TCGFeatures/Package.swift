@@ -8,6 +8,10 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
+        .library(name: "TCGSearchCore", targets: ["TCGSearchCore"]),
+        .library(name: "TCGWishlist", targets: ["TCGWishlist"]),
+        .library(name: "TCGCardDetails", targets: ["TCGCardDetails"]),
+
         .library(name: "TCGSnapshotTesting", targets: ["TCGSnapshotTesting"]),
         .library(name: "TCGPreferences", targets: ["TCGPreferences"]),
         .library(name: "TCGCards", targets: ["TCGCards"]),
@@ -15,9 +19,12 @@ let package = Package(
         .library(name: "TCGSearch", targets: ["TCGSearch"]),
         .library(name: "TCGSets", targets: ["TCGSets"]),
         .library(name: "TCGSettings", targets: ["TCGSettings"]),
-        .library(name: "TCGWishlist", targets: ["TCGWishlist"]),
+        .library(name: "TCGWishlistCore", targets: ["TCGWishlistCore"]),
     ],
     dependencies: [
+        .package(path: "../TCGContracts"),
+        .package(path: "../TCGDomain"),
+        .package(path: "../TCGListCore"),
         .package(url: "https://github.com/gonzalezreal/textual", .upToNextMinor(from: "0.5.0")),
         .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
         .package(url: "https://github.com/apple/swift-http-types", .upToNextMajor(from: "1.8.0")),
@@ -34,7 +41,8 @@ let package = Package(
         .target(
             name: "TCGListSupport",
             dependencies: [
-                "TCGClient", .product(name: "KamaalExtensions", package: "KamaalSwift"),
+                "TCGClient",
+                .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "TCGCache", package: "TCGCache"),
             ]
         ),
@@ -42,8 +50,10 @@ let package = Package(
             name: "TCGPreferences",
             dependencies: [
                 "TCGUtils",
-                "TCGClient", .product(name: "KamaalAuth", package: "kamaal-auth"),
-                .product(name: "KamaalLogger", package: "KamaalSwift"), .product(name: "TCGCache", package: "TCGCache"),
+                "TCGClient",
+                .product(name: "KamaalAuth", package: "kamaal-auth"),
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
+                .product(name: "TCGCache", package: "TCGCache"),
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
@@ -51,8 +61,12 @@ let package = Package(
         .target(
             name: "TCGCardDetails",
             dependencies: [
-                .product(name: "KamaalUI", package: "KamaalSwift"), "TCGClient", "TCGDesignSystem", "TCGPreferences",
-                "TCGWishlist",
+                "TCGSearchCore",
+                .product(name: "KamaalUI", package: "KamaalSwift"),
+                "TCGClient",
+                "TCGDesignSystem",
+                "TCGPreferences",
+                "TCGWishlistCore",
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [
@@ -61,9 +75,33 @@ let package = Package(
             ]
         ),
         .target(
+            name: "TCGCollectionsCore",
+            dependencies: ["TCGClient", .product(name: "KamaalExtensions", package: "KamaalSwift")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
+            name: "TCGCardsCore",
+            dependencies: [
+                "TCGUtils",
+                "TCGDomain",
+                "TCGContracts",
+                "TCGCache",
+                "TCGListCore",
+                "TCGClient",
+                .product(name: "KamaalExtensions", package: "KamaalSwift"),
+            ],
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
             name: "TCGCards",
             dependencies: [
-                "TCGWishlist",
+                "TCGDomain",
+                "TCGCardsCore",
+                "TCGCollectionsCore",
+                .product(name: "TCGFeatureUI", package: "TCGDesignSystem"),
+                "TCGListCore",
+                "TCGWishlistCore",
                 "TCGSearchHelp",
                 "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
@@ -116,6 +154,9 @@ let package = Package(
         .target(
             name: "TCGSearch",
             dependencies: [
+                "TCGSearchCore",
+                .product(name: "TCGFeatureUI", package: "TCGDesignSystem"),
+                "TCGListCore",
                 "TCGSearchHelp",
                 "TCGUtils",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
@@ -127,7 +168,7 @@ let package = Package(
                 "TCGCardDetails",
                 "TCGClient",
                 "TCGModels",
-                "TCGWishlist",
+                "TCGWishlistCore",
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: [
@@ -138,9 +179,16 @@ let package = Package(
         .target(
             name: "TCGSets",
             dependencies: [
+                .product(name: "TCGFeatureUI", package: "TCGDesignSystem"),
+                "TCGListCore",
+                "TCGDomain",
                 "TCGSearchHelp",
                 "TCGUtils",
-                "TCGCardDetails", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGModels",
+                "TCGCardDetails",
+                "TCGClient",
+                "TCGDesignSystem",
+                "TCGListSupport",
+                "TCGModels",
                 .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],
@@ -153,8 +201,43 @@ let package = Package(
         .target(
             name: "TCGWishlist",
             dependencies: [
+                "TCGWishlistCore",
+                "TCGCardDetails",
+                "TCGSearchHelp",
+                "TCGListSupport",
+                "TCGListCore",
+                "TCGClient",
+                "TCGModels",
+                "TCGPreferences",
+                "TCGDesignSystem",
+                .product(name: "TCGFeatureUI", package: "TCGDesignSystem"),
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
+                .product(name: "KamaalUI", package: "KamaalSwift"),
+                .product(name: "KamaalExtensions", package: "KamaalSwift"),
+            ],
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
+            name: "TCGSearchCore",
+            dependencies: [
+                "TCGListCore",
                 "TCGUtils",
-                "TCGClient", "TCGDesignSystem", "TCGListSupport",
+                "TCGClient",
+                "TCGPreferences",
+                .product(name: "KamaalLogger", package: "KamaalSwift"),
+                .product(name: "KamaalExtensions", package: "KamaalSwift"),
+            ],
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
+            name: "TCGWishlistCore",
+            dependencies: [
+                "TCGListCore",
+                "TCGUtils",
+                "TCGClient",
+                "TCGListSupport",
                 .product(name: "TCGCache", package: "TCGCache"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],
@@ -166,12 +249,12 @@ let package = Package(
         .target(
             name: "TCGSettings",
             dependencies: [
+                "TCGClient",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
-                "TCGCards",
                 "TCGDesignSystem",
                 "TCGUtils",
                 .product(name: "TCGCache", package: "TCGCache"),
@@ -196,7 +279,9 @@ let package = Package(
         .testTarget(
             name: "TCGPreferencesTests",
             dependencies: [
-                "TCGPreferences", "TCGClient", .product(name: "HTTPTypes", package: "swift-http-types"),
+                "TCGPreferences",
+                "TCGClient",
+                .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
@@ -206,6 +291,10 @@ let package = Package(
         .testTarget(
             name: "TCGCardsTests",
             dependencies: [
+                "TCGCardsCore",
+                "TCGCollectionsCore",
+                "TCGDomain",
+                "TCGListCore",
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
@@ -227,6 +316,8 @@ let package = Package(
         .testTarget(
             name: "TCGSearchTests",
             dependencies: [
+                "TCGWishlist",
+                "TCGSearchCore",
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 "TCGPreferences",
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
@@ -238,7 +329,7 @@ let package = Package(
                 "TCGListSupport",
                 "TCGSnapshotTesting",
                 .product(name: "TCGTestUtils", package: "TCGUtils"),
-                "TCGWishlist",
+                "TCGWishlistCore",
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
@@ -252,7 +343,12 @@ let package = Package(
         .testTarget(
             name: "TCGSetsTests",
             dependencies: [
-                "TCGSets", "TCGClient", "TCGDesignSystem", "TCGListSupport", "TCGSnapshotTesting",
+                "TCGDomain",
+                "TCGSets",
+                "TCGClient",
+                "TCGDesignSystem",
+                "TCGListSupport",
+                "TCGSnapshotTesting",
                 .product(name: "TCGTestUtils", package: "TCGUtils"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
             ],

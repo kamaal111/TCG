@@ -10,8 +10,8 @@ import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
 import { MAX_CARD_IMPORT_COUNT } from '../constants.ts';
-import { EXPORT_CARDS_ROUTE_PATH } from '../routes/export-cards.ts';
-import { IMPORT_CARDS_ROUTE_PATH } from '../routes/import-cards.ts';
+import { EXPORT_CARDS_ROUTE_PATH } from '../http/routes/export-cards.ts';
+import { IMPORT_CARDS_ROUTE_PATH } from '../http/routes/import-cards.ts';
 import { ExportCardsResponseSchema, ImportCardsResponseSchema } from '../schemas/responses.ts';
 
 const backupCard = {

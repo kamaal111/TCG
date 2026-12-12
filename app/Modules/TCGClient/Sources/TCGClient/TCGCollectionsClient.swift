@@ -1,6 +1,7 @@
 import Foundation
 import KamaalLogger
 import OpenAPIRuntime
+import TCGDomain
 import TCGUtils
 
 public enum CollectionsError: LocalizedError, Equatable, Sendable {

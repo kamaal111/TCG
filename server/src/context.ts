@@ -8,6 +8,7 @@ import type { RequestIdVariables } from 'hono/request-id';
 import type { Auth } from './auth/client.ts';
 import { getSession, type ApplicationAuthModule } from './auth/module.ts';
 import type { UserPreferencesRepository } from './auth/repository.ts';
+import { imagesLogger } from './card-images/logging.ts';
 import type { CardImageMaterializer } from './card-images/materializer.ts';
 import type { CardImageOriginClient } from './card-images/origin-client.ts';
 import type { CardImageRepository } from './card-images/repository.ts';
@@ -15,14 +16,19 @@ import type { CardImageScheduler } from './card-images/scheduler.ts';
 import { CardImageService } from './card-images/service.ts';
 import type { CardCatalog } from './card-pricing/catalog.ts';
 import type { PricingClient } from './card-pricing/client.ts';
+import { pricingLogger } from './card-pricing/logging.ts';
 import type { CardPricingRepository } from './card-pricing/repository.ts';
 import { CardPricingService } from './card-pricing/service.ts';
+import { CardMutations } from './cards/application/mutations.ts';
+import type { OfflineRead } from './cards/application/offline-collection.ts';
 import { cardsLogger } from './cards/logging.ts';
 import type { CardRepository } from './cards/repository.ts';
+import type { CardPresentation } from './cards/utils/cards.ts';
 import type { CollectionRepository } from './collections/repository.ts';
 import type { ApplicationConfig } from './config.ts';
 import type { ForexClient } from './forex/client.ts';
 import type { Currency } from './forex/currencies.ts';
+import { DISPLAY_TIME_ZONE_HEADER } from './forex/display-locale.ts';
 import type { ForexRepository } from './forex/repository.ts';
 import { ForexService } from './forex/service.ts';
 import type { Persistence } from './persistence/contracts.ts';
@@ -55,6 +61,9 @@ interface RepositoryVariables {
 }
 
 interface ServiceVariables {
+  cardPresentation: CardPresentation;
+  offlineRead: OfflineRead;
+  cardMutations: CardMutations;
   forexService: ForexService;
   cardPricingService: CardPricingService;
   cardImageService: CardImageService;
@@ -124,10 +133,74 @@ export function injectRequestContext({
     c.set('wishlistRepository', repositories.wishlistRepository);
     c.set('forexRepository', persistence.forexRepository);
     c.set('cardImageRepository', persistence.cardImageRepository);
-    c.set('forexService', new ForexService(c));
-    c.set('cardPricingService', new CardPricingService(c));
-    c.set('cardImageService', new CardImageService(c));
-    c.set('setsService', new SetsService(c));
+    const exception = { get: () => c.get('requestId') };
+
+    const forexService = new ForexService({
+      exception,
+      forexClient,
+      forexRepository: persistence.forexRepository,
+      displayPreferences: () => {
+        c.header('Vary', 'Accept-Language', { append: true });
+        c.header('Vary', DISPLAY_TIME_ZONE_HEADER, { append: true });
+
+        return {
+          currency: c.get('preferredCurrency'),
+          language: c.req.header('Accept-Language'),
+          timeZone: c.req.header(DISPLAY_TIME_ZONE_HEADER),
+        };
+      },
+    });
+
+    const cardPricingService = new CardPricingService({
+      exception,
+      cardCatalog,
+      pricingClient,
+      cardImageWarmer,
+      config,
+      cardPricingRepository: repositories.cardPricingRepository,
+      pricingCoordinator: persistence.pricingCoordinator,
+      cardImageRepository: persistence.cardImageRepository,
+      get pricingLogger() {
+        return pricingLogger(c);
+      },
+      get imagesLogger() {
+        return imagesLogger(c);
+      },
+    });
+
+    const presentation = { cardCatalog, forexService, baseURL: config.PUBLIC_BASE_URL };
+    c.set('cardPresentation', { ...presentation, cardRepository: repositories.cardRepository });
+    c.set('offlineRead', { ...presentation, offlineCollectionRepository: repositories.offlineCollectionRepository });
+    c.set('cardMutations', new CardMutations(repositories.cardRepository, cardPricingService, forexService));
+    c.set('forexService', forexService);
+    c.set('cardPricingService', cardPricingService);
+    c.set(
+      'cardImageService',
+      new CardImageService({
+        exception,
+        cardImageMaterializer,
+        storageClient,
+        cardImageRepository: persistence.cardImageRepository,
+        get imagesLogger() {
+          return imagesLogger(c);
+        },
+        ifNoneMatch: c.req.header('If-None-Match'),
+        foregroundWaitMs: config.CARD_IMAGE_FOREGROUND_WAIT_MS,
+      }),
+    );
+    c.set(
+      'setsService',
+      new SetsService({
+        exception,
+        cardCatalog,
+        cardPricingService,
+        forexService,
+        pricingClient,
+        cardPricingRepository: repositories.cardPricingRepository,
+        cardRepository: repositories.cardRepository,
+        wishlistRepository: repositories.wishlistRepository,
+      }),
+    );
     await next();
   };
 }

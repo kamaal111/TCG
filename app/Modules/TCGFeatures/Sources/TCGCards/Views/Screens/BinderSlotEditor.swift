@@ -21,7 +21,7 @@ struct BinderSlotEditor: View {
             case .collectionCards, .unfiledCards:
                 picker
             case .contents:
-                if model.isLoading { ProgressView() } else { contents }
+                if model.isLoading { TCGCollectionLoadingView() } else { contents }
             }
         }
         .safeAreaInset(edge: .bottom) {

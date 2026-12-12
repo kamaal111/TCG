@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 import TCGSearchHelp
 
 struct SetChecklistScreen<AddForm: View>: View {

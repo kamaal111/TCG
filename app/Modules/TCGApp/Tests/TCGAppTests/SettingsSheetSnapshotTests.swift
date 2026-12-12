@@ -1,4 +1,5 @@
 #if os(iOS)
+    import TCGOfflineStorage
     import KamaalAuth
     import SwiftUI
     import TCGPreferences

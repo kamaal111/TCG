@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 
 struct CatalogSetRow: View {
     let summary: CatalogSetSummary

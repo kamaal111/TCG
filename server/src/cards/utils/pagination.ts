@@ -1,8 +1,8 @@
+import { decodeCursor, encodeCursor } from '@tcg/pagination';
 import z from 'zod';
 
 import { UuidSchema } from '../../schemas/common.ts';
 import { sortCursorFields } from '../../schemas/search-sort.ts';
-import { decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 type CursorValue = z.infer<typeof CursorValueSchema>;
 

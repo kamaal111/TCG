@@ -1,5 +1,5 @@
 import type { CollectionWishlistPreview } from './types.ts';
-import { proxyURLForOriginURL } from '../card-images/keys.ts';
+import { proxyURLForOriginURL } from '../card-images/domain/keys.ts';
 
 export function serializeCollectionWishlistPreview(row: CollectionWishlistPreview, baseURL: string) {
   return {

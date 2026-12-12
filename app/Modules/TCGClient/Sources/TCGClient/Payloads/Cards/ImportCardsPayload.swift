@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 
 public struct ImportCardsPayload: Codable, Equatable, Sendable {
     public static let maximumBodyBytes = 8 * 1024 * 1024

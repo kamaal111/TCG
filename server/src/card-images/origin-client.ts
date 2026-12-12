@@ -1,9 +1,9 @@
 import { PayloadTooLarge, RequestTimeout } from '@tcg/http/exceptions';
 import { err, ok, type Result } from 'neverthrow';
 
-import { isAllowedCardImageOrigin } from './origin-url.ts';
 import { DEFAULT_IMAGE_POLICY } from '../config.ts';
 import { readBoundedBody } from '../request-body.ts';
+import { isAllowedCardImageOrigin } from './domain/origin-url.ts';
 
 const ALLOWED_CONTENT_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
 

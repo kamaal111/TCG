@@ -7,8 +7,11 @@
 
 import Foundation
 import Observation
+import TCGCardsCore
 import TCGClient
 import TCGDesignSystem
+import TCGDomain
+import TCGListCore
 import TCGModels
 
 @MainActor

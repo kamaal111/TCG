@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 
 enum CollectionMapper {
     static func makeSummary(

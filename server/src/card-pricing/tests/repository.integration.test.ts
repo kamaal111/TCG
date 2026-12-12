@@ -11,6 +11,7 @@ import type { Database } from '../../db/index.ts';
 import env from '../../env.ts';
 import { createPostgresPersistence } from '../../persistence/postgres/index.ts';
 import { integrationTest as baseIntegrationTest } from '../../tests/fixtures.ts';
+import { PricingOperation } from '../application/operation.ts';
 import {
   PricingLockTimeout,
   PricingLockUnavailable,
@@ -18,7 +19,7 @@ import {
   PricingOperationFailed,
   type PricingLockError,
 } from '../exceptions.ts';
-import { PricingOperation } from '../operation.ts';
+import { pricingLogger } from '../logging.ts';
 import { todayUTC } from '../utils/query.ts';
 
 function createRepository(db: Database, requestId: string) {
@@ -37,7 +38,14 @@ function createRepository(db: Database, requestId: string) {
     }),
   );
 
-  return { c, repository: new PricingOperation(c) };
+  return {
+    c,
+    repository: new PricingOperation({
+      exception: c,
+      pricingLogger: pricingLogger(c),
+      pricingCoordinator: c.get('persistence').pricingCoordinator,
+    }),
+  };
 }
 
 function pricingLock() {

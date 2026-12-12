@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 
 import { createTestScrydexClient } from './utils.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../../cards/http/routes/list-cards.ts';
 import { OwnedCardPricesSchema } from '../../cards/schemas/responses.ts';
 import {
   createCardRequest,

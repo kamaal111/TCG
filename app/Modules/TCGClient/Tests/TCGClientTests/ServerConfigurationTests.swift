@@ -32,9 +32,16 @@ struct ServerConfigurationTests {
     }
 
     @Test(arguments: [
-        "", "https://", "$(TCG_API_SCHEME)://$(TCG_API_HOST)", "http://api.example.com",
-        "https://user:password@api.example.com", "https://api.example.com/api", "https://api.example.com?token=value",
-        "https://api.example.com#fragment", "https://api..example.com", " https://api.example.com",
+        "",
+        "https://",
+        "$(TCG_API_SCHEME)://$(TCG_API_HOST)",
+        "http://api.example.com",
+        "https://user:password@api.example.com",
+        "https://api.example.com/api",
+        "https://api.example.com?token=value",
+        "https://api.example.com#fragment",
+        "https://api..example.com",
+        " https://api.example.com",
     ])
     func `Invalid remote configuration never falls back to localhost`(value: String) {
         #expect(throws: ServerConfiguration.Failure.invalidURL) {

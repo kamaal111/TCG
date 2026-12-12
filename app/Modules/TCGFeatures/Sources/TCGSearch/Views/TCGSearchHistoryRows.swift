@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGSearchCore
 
 struct TCGSearchHistoryRows: View {
     let entries: [TCGSearchHistoryEntry]

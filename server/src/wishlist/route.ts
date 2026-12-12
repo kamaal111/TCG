@@ -3,9 +3,9 @@ import { openAPIRouterFactory } from '@tcg/http/open-api';
 
 import type { HonoEnvironment } from '../context.ts';
 import { allowedModes } from '../modes.ts';
-import listWishlistRoute from './routes/list-wishlist.ts';
-import removeWishlistPrintingRoute from './routes/remove-wishlist-printing.ts';
-import saveWishlistPrintingRoute from './routes/save-wishlist-printing.ts';
+import listWishlistRoute from './http/routes/list-wishlist.ts';
+import removeWishlistPrintingRoute from './http/routes/remove-wishlist-printing.ts';
+import saveWishlistPrintingRoute from './http/routes/save-wishlist-printing.ts';
 
 const wishlistRoute = openAPIRouterFactory<HonoEnvironment>();
 

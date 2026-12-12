@@ -4,7 +4,7 @@ import { err, ok } from 'neverthrow';
 import { z } from 'zod';
 
 import { PRICING_CLIENT_ERROR_REASONS } from '../../card-pricing/client.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../../card-pricing/routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../../card-pricing/http/routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { pricedCardMetadata, serializePricedCard } from '../../card-pricing/utils/pricing.ts';

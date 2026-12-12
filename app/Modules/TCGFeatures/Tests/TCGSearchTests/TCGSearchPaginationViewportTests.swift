@@ -3,14 +3,17 @@ import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
 import SwiftUI
+import TCGCardDetails
+import TCGSearchCore
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils
-import TCGWishlist
+import TCGWishlistCore
 import Testing
 
 @testable import TCGClient
 @testable import TCGSearch
+@testable import TCGWishlist
 
 @MainActor
 @Suite(.serialized, .tags(.snapshotIOSOnly))

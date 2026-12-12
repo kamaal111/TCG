@@ -1,7 +1,7 @@
 import { seedExchangeRate } from './utils.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../../card-pricing/routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../../card-pricing/http/routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../../card-pricing/schemas/responses.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../../cards/http/routes/list-cards.ts';
 import { CardWithPriceSchema } from '../../cards/schemas/responses.ts';
 import { createCardRequest, validCardPayload } from '../../cards/tests/utils.ts';
 import { sessionHeaders, setPreferredCurrency } from '../../tests/auth.ts';

@@ -5,8 +5,8 @@ import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 
 import { COLLECTION_BATCH_SIZE } from './collection-batches.ts';
 import { UNALLOCATED_SLOT_QUANTITY } from '../../collections/constants.ts';
+import { CARD_HOME_COLLECTION_KINDS } from '../../collections/domain/kinds.ts';
 import { CollectionNotFound } from '../../collections/exceptions.ts';
-import { CARD_HOME_COLLECTION_KINDS } from '../../collections/kinds.ts';
 import type { Database } from '../../db/index.ts';
 import { binderPage, collectionSlot, cardCollection, card } from '../../db/schema/cards.ts';
 import type { AuthenticatedIdentity } from '../contracts.ts';

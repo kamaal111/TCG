@@ -1,4 +1,5 @@
 import Foundation
+import TCGCardsCore
 import TCGClient
 
 public enum CardsExportError: LocalizedError, Equatable {

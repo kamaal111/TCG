@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TCGDomain
 
 enum TCGClientValidationErrorParser {
     static func parseIssues(from payload: some Encodable) -> [TCGClientValidationIssue] {

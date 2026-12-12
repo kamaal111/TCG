@@ -7,7 +7,7 @@ import { integrationTest } from './fixtures.ts';
 import { createTestCollection, readCollection, saveLayout } from './utils.ts';
 import { createTestCard, validCardPayload } from '../../cards/tests/utils.ts';
 import { card, cardPurchaseBatch } from '../../db/schema/cards.ts';
-import { COLLECTION_KIND_MAP } from '../kinds.ts';
+import { COLLECTION_KIND_MAP } from '../domain/kinds.ts';
 import { CollectionsSchema, CollectionSummarySchema } from '../schemas/responses.ts';
 
 integrationTest(

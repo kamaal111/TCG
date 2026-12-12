@@ -545,8 +545,16 @@ typecheck-scripts:
 lint: lint-js lint-app
 
 # Check Swift syntax rules
-lint-app:
+[parallel]
+lint-app: _lint-app-architecture _lint-app-kqc _lint-app-rules
+
+_lint-app-architecture:
+    node scripts/check-swift-architecture.ts
+
+_lint-app-kqc:
     {{ PNX }} kqc swift-lint app
+
+_lint-app-rules:
     bash scripts/run-swift-lint-rules.sh "{{ SWIFT_LINT_PACKAGE }}" app
 
 # Test the custom Swift lint rules
