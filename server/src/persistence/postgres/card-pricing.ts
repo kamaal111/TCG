@@ -17,8 +17,8 @@ import {
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import { cachedMarketAmount } from './search-sort.ts';
+import { printingIds } from '../../card-pricing/printing-ids.ts';
 import type { CardPricingRepository } from '../../card-pricing/repository.ts';
-import { legacyVariantSeparator } from '../../card-pricing/scrydex/printing-id.ts';
 import type {
   CardGame,
   PricingSource,
@@ -26,7 +26,6 @@ import type {
   CardPriceSearchRow,
   CardPriceUpsertValues,
 } from '../../card-pricing/types.ts';
-import { readEnglishSearchAlias } from '../../card-pricing/utils/english-search-alias.ts';
 import { cachedIllustrator } from '../../card-pricing/utils/illustrator.ts';
 import { normalizeCardNumber, normalizeName } from '../../card-pricing/utils/query.ts';
 import type { OwnedCard } from '../../cards/types.ts';
@@ -115,7 +114,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
     game: CardGame,
     printing: { name: string; setName: string; cardNumber: string },
   ): Promise<string | undefined> {
-    const separator = legacyVariantSeparator(pricingSource);
+    const separator = printingIds(pricingSource).variantSeparator;
 
     const matches = await this.db
       .selectDistinct({ pricingCardId: cardPrice.pricingCardId })
@@ -221,7 +220,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
       for (const value of values) {
         const illustrator = cachedIllustrator({ prices: value.card.pricing, raw: value.raw });
 
-        const alias = readEnglishSearchAlias({ ...value, prices: value.card.pricing });
+        const alias = value.card.pricing.englishSearchAlias;
         const rarity = RarityLabelSchema.safeParse(value.card.pricing.rarity).data;
 
         if (illustrator == null && alias == null && rarity == null) {

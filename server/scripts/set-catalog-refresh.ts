@@ -13,11 +13,11 @@ import { setCatalogRequest, type CatalogArchive } from './catalog-archive.ts';
 import { catalogPages } from './catalog-pages.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/scrydex/catalog-metadata.ts';
+import { scrydexEnglishName } from '../src/card-pricing/scrydex/english-search-alias.ts';
 import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
 import { findScrydexVariant } from '../src/card-pricing/scrydex/normalize.ts';
 import { splitScrydexPricingId } from '../src/card-pricing/scrydex/printing-id.ts';
-import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
-import { readEnglishSearchAlias } from '../src/card-pricing/utils/english-search-alias.ts';
+import { CARD_GAME_MAP, type CardGame } from '../src/card-pricing/types.ts';
 import { IllustratorNameSchema } from '../src/card-pricing/utils/illustrator.ts';
 import {
   SetExpansionSchema,
@@ -111,7 +111,7 @@ function frontImage(images: ScrydexRawCard['images']) {
 }
 
 export function catalogSetExpansion(game: CardGame, raw: ScrydexExpansionRecord): SetExpansion {
-  const alias = readEnglishSearchAlias({ game, pricingSource: PRICING_SOURCES.SCRYDEX_REAL, raw });
+  const alias = scrydexEnglishName(game, raw);
 
   return SetExpansionSchema.parse({
     game,
@@ -182,7 +182,7 @@ export async function fetchSetInventory(client: ScrydexClient, budget: number, a
             continue;
           }
 
-          const rows = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, raw, expansionIndex);
+          const rows = catalogPrintings(game, raw, expansionIndex);
 
           if (rows.length === 0) {
             throw new InternalServerError(undefined, {

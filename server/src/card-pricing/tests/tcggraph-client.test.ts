@@ -37,6 +37,28 @@ const luffy = {
 };
 
 describe('TCGGraph pricing', () => {
+  it('keeps the printed name and exposes the English name for search', async () => {
+    const game = CARD_GAME_MAP.POKEMON;
+
+    const card = {
+      ...luffy,
+      game: TCGGRAPH_GAMES[game],
+      id: 'sv5m_ja-72',
+      name: 'Shiftry',
+      printedName: 'ダーテング',
+      language: 'ja',
+      collectorNumber: '72',
+      set: { code: 'sv5m', name: 'Cyber Judge', language: 'ja' },
+    };
+
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: card }));
+    const client = new TCGGraphPricingClient(new TCGGraphClient({ apiKey: 'fixture-key', transport }));
+    expect(expectResultValue(await client.getCardById(game, card.id))?.card).toMatchObject({
+      name: card.printedName,
+      pricing: { englishSearchAlias: card.name },
+    });
+  });
+
   it('fetches the exact variant and maps its prices and image', async () => {
     const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: luffy }));
 
@@ -80,7 +102,7 @@ integrationTest(
       .update(card)
       .set({
         game: CARD_GAME_MAP.ONE_PIECE,
-        pricingCardId: 'legacy-printing',
+        pricingCardId: 'scrydex-printing',
         pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
       })
       .where(eq(card.id, saved.id));
@@ -117,7 +139,7 @@ integrationTest(
           {
             game: CARD_GAME_MAP.ONE_PIECE,
             source: PRICING_SOURCES.SCRYDEX_REAL,
-            sourceId: 'legacy-printing',
+            sourceId: 'scrydex-printing',
             pricingId: id,
           },
         ],
@@ -148,7 +170,7 @@ integrationTest(
     });
     expect(await db.query.card.findFirst({ where: { id: saved.id } })).toMatchObject({
       pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
-      pricingCardId: 'legacy-printing',
+      pricingCardId: 'scrydex-printing',
     });
 
     await db.update(card).set({ pricingCardId: 'unverified-printing' }).where(eq(card.id, saved.id));

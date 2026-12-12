@@ -21,6 +21,13 @@ export function catalogTerms(value: string): string[] {
   return normalized.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
 }
 
+export function catalogNames(name: string, englishSearchAlias?: string) {
+  const names = englishSearchAlias != null && englishSearchAlias !== name ? [name, englishSearchAlias] : [name];
+  const terms = names.map(catalogTerms);
+
+  return { names: terms.map(tokens => tokens.join(' ')), nameTokens: [...new Set(terms.flat())] };
+}
+
 export const CATALOG_IDENTIFIER_FIELD_MAP = {
   PROVIDER: 'provider',
   PRINTED: 'printed',

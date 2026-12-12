@@ -1,10 +1,11 @@
+import { printingIds } from './printing-ids.ts';
 import type { CardPriceRow } from './repository.ts';
-import { legacyParentPricingId, recoverLegacyPrice } from './scrydex/persisted-price.ts';
+import { recoverScrydexPricing } from './scrydex/persisted-price.ts';
 
 export function parentPricingId(row: CardPriceRow) {
-  return row.prices.parentPricingId ?? legacyParentPricingId(row.pricingSource, row.pricingCardId);
+  return row.prices.parentPricingId ?? printingIds(row.pricingSource).parentPricingId(row.pricingCardId);
 }
 
 export function recoverStoredPricing(row: CardPriceRow) {
-  return row.prices.conditionPrices == null || row.prices.gradedPrices == null ? recoverLegacyPrice(row) : undefined;
+  return row.prices.conditionPrices == null || row.prices.gradedPrices == null ? recoverScrydexPricing(row) : undefined;
 }

@@ -665,18 +665,18 @@ integrationTest(
     expect(await search('Shiftry')).toEqual([]);
     expect((await search('ダーテング'))[0]).not.toHaveProperty('english_search_alias');
     await db.insert(cardPrice).values([
-      { ...printing, pricedOn: '2026-11-17', raw: { translation: { en: { name: 'Shiftry' } } } },
+      { ...printing, pricedOn: '2026-11-17', prices: { ...printing.prices, englishSearchAlias: 'Shiftry' } },
       {
         ...printing,
         pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
         pricedOn: '2026-11-19',
-        raw: { translation: { en: { name: 'Wrong alias' } } },
+        prices: { ...printing.prices, englishSearchAlias: 'Wrong alias' },
       },
       {
         ...printing,
         pricingCardId: other.pricingCardId,
         pricedOn: '2026-11-19',
-        raw: { translation: { en: { name: 'Shiftry' } } },
+        prices: { ...printing.prices, englishSearchAlias: 'Shiftry' },
       },
     ]);
 

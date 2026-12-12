@@ -8,6 +8,7 @@ import {
 } from '@tcg/scrydex';
 import z from 'zod';
 
+import { scrydexEnglishName } from './english-search-alias.ts';
 import { frontCardImage } from './images.ts';
 import { CARD_CONDITION_MAP } from '../../cards/types.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
@@ -194,6 +195,11 @@ function normalizePrinting(
   const image = imageURL(variant?.images) ?? (useCardImage ? imageURL(raw.images) : undefined);
   const rarity = stringValue(raw.rarity);
   const pricing: NormalizedPricingCard['pricing'] = {};
+  const englishName = scrydexEnglishName(game, raw);
+
+  if (englishName != null) {
+    pricing.englishSearchAlias = englishName;
+  }
 
   if (variantKey != null) {
     pricing.parentPricingId = parsed.data.id;

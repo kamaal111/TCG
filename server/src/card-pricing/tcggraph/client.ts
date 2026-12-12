@@ -52,7 +52,15 @@ export function tcgGraphNumber(card: TCGGraphCard): string {
     : card.collectorNumber;
 }
 
+export function tcgGraphNames(card: TCGGraphCard) {
+  return {
+    name: card.printedName || card.name,
+    englishSearchAlias: card.printedName ? card.name : undefined,
+  };
+}
+
 function normalize(card: TCGGraphCard): PricingCardRecord {
+  const { name, englishSearchAlias } = tcgGraphNames(card);
   const sources = MARKETPLACES_BY_LANGUAGE.get(card.language) ?? DEFAULT_MARKETPLACES;
 
   const quotes = card.prices.filter(quote => quote.market != null || quote.low != null);
@@ -74,7 +82,7 @@ function normalize(card: TCGGraphCard): PricingCardRecord {
     raw: card,
     card: {
       id: card.id,
-      name: card.printedName || card.name,
+      name,
       cardNumber: tcgGraphNumber(card),
       pricing: {
         setName: card.set.name,
@@ -82,7 +90,7 @@ function normalize(card: TCGGraphCard): PricingCardRecord {
         variantName: card.gameData?.variant ?? undefined,
         rarity: card.rarity ?? undefined,
         illustrator: card.artist ?? undefined,
-        englishSearchAlias: card.printedName ? card.name : undefined,
+        englishSearchAlias,
         market:
           quote != null && quoteCurrency != null
             ? {

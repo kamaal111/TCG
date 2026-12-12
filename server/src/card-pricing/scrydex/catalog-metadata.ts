@@ -4,11 +4,11 @@ import type { ScrydexRawCard } from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { RarityLabelSchema } from '../../schemas/rarity-filter.ts';
-import { catalogTerms } from '../catalog-query.ts';
+import { catalogNames, catalogTerms } from '../catalog-query.ts';
 import type { CatalogPrinting } from '../catalog.ts';
 import { findScrydexVariant, normalizeScrydexSearch } from './normalize.ts';
-import { CARD_GAME_MAP, type CardGame, type PricingSource } from '../types.ts';
-import { readEnglishSearchAlias } from '../utils/english-search-alias.ts';
+import { CARD_GAME_MAP, type CardGame } from '../types.ts';
+import { scrydexEnglishName } from './english-search-alias.ts';
 import { normalizeCardNumber } from '../utils/query.ts';
 
 const TextSchema = z.string().trim().nonempty();
@@ -52,14 +52,10 @@ export function catalogExpansions(raw: readonly ScrydexRawCard[]): Map<string, E
 
 export function catalogPrintings(
   game: CardGame,
-  source: PricingSource,
   raw: ScrydexRawCard,
   expansions: ReadonlyMap<string, Expansion>,
 ): CatalogPrinting[] {
   const metadata = CardSchema.parse(raw);
-  const translatedName = readEnglishSearchAlias({ game, pricingSource: source, raw });
-  const names = [metadata.name, ...(translatedName != null ? [translatedName] : [])];
-  const nameTokens = [...new Set(names.flatMap(catalogTerms))];
 
   const { records } = normalizeScrydexSearch(game, [raw], {
     providerResultCount: 1,
@@ -67,6 +63,7 @@ export function catalogPrintings(
     rejectedCount: 0,
   });
 
+  const searchNames = catalogNames(metadata.name, records[0]?.card.pricing.englishSearchAlias);
   const baseExpansion = metadata.expansion;
 
   const catalogBase =
@@ -84,7 +81,7 @@ export function catalogPrintings(
     for (const code of setKeys) {
       const expansion = expansions.get(code.toLowerCase()) ?? (code === catalogBase?.id ? catalogBase : undefined);
       const setName = expansion?.name ?? (code.length > 0 ? code : undefined);
-      const setAlias = readEnglishSearchAlias({ game, pricingSource: source, raw: expansion });
+      const setAlias = scrydexEnglishName(game, expansion);
 
       const setIds = [...new Set(compactMap([code, expansion?.id, expansion?.code], id => id?.toLowerCase()))];
 
@@ -92,14 +89,13 @@ export function catalogPrintings(
       const setKey = expansion?.id.toLowerCase() ?? code.toLowerCase();
 
       sets.set(setKey, {
+        ...searchNames,
         game,
         rarity: RarityLabelSchema.safeParse(raw.rarity).data,
         illustratorTokens: card.pricing.illustrator != null ? catalogTerms(card.pricing.illustrator) : undefined,
         providerId: metadata.id,
         pricingId: card.id,
         language: metadata.language_code.toLowerCase(),
-        names: names.map(name => catalogTerms(name).join(' ')),
-        nameTokens,
         setTokens,
         setIds,
         setKey,
