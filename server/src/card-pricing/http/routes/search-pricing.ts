@@ -1,10 +1,8 @@
 import { createRoute, defineOpenAPIRoute } from '@kamaalio/hono-standard-openapi';
 import { ErrorResponseSchema, ValidationErrorResponseSchema } from '@tcg/http/error-schemas';
-import { InvalidValidation } from '@tcg/http/exceptions';
 import { MIME_TYPES } from '@tcg/http/mime';
 import { serializePage } from '@tcg/http/pagination';
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
-import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
 import { requireSessionMiddleware } from '../../../auth/module.ts';
 import { CARD_GAMES } from '../../../cards/types.ts';
@@ -18,14 +16,7 @@ import { normalizeCardLanguages } from '../../languages.ts';
 import { PRICING_EVENT_MAP, pricingLogger } from '../../logging.ts';
 import { pricingSearchOptions, PricingSearchQuerySchema } from '../../schemas/params.ts';
 import { PricingSearchResponseSchema } from '../../schemas/responses.ts';
-import { PRICING_SEARCH_MODE_MAP, PRICING_SOURCES } from '../../types.ts';
-import {
-  ALL_GAMES_SEARCH_CURSOR_VERSION,
-  CATALOG_SEARCH_CURSOR_VERSION,
-  encodeAllGamesSearchCursor,
-  encodeCatalogSearchCursor,
-  encodeNextSearchCursor,
-} from '../../utils/pagination.ts';
+import { PRICING_SEARCH_MODE_MAP } from '../../types.ts';
 import { searchScopeKey } from '../../utils/query.ts';
 
 const routeConfig = createRoute({
@@ -66,73 +57,15 @@ const searchPricingRoute = defineOpenAPIRoute<HonoEnvironment, typeof routeConfi
     const { cursor, game, query, search_by } = input;
     const options = pricingSearchOptions(input);
     const service = c.get('cardPricingService');
+
+    const client = c.get('pricingClient');
+
     const key = searchScopeKey(game, query, options);
 
-    const catalogSearch = c.get('pricingClient').source === PRICING_SOURCES.SCRYDEX_REAL;
-
-    const results = async () => {
-      if (game == null) {
-        if (
-          cursor != null &&
-          (cursor.version !== ALL_GAMES_SEARCH_CURSOR_VERSION ||
-            (cursor.generation != null) !== catalogSearch ||
-            (cursor.pokemon == null && cursor.one_piece == null) ||
-            (!catalogSearch &&
-              [cursor.pokemon, cursor.one_piece].some(
-                offset => offset != null && offset % SCRYDEX_SEARCH_PAGE_SIZE !== 0,
-              )))
-        ) {
-          throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
-        }
-
-        const offsets =
-          cursor == null
-            ? { pokemon: 0, one_piece: 0 }
-            : { pokemon: cursor.pokemon ?? null, one_piece: cursor.one_piece ?? null };
-
-        const result = catalogSearch
-          ? await service.searchAllGamesCatalogAndPrice(query, options, offsets, cursor?.generation)
-          : await service.searchAllGamesStaticAndPrice(query, options, offsets);
-
-        return {
-          matches: result.matches,
-          rangeMatches: result.rangeMatches,
-          nextCursor: encodeAllGamesSearchCursor(key, result.offsets, result.generation),
-        };
-      }
-
-      if (
-        cursor != null &&
-        (cursor.version === ALL_GAMES_SEARCH_CURSOR_VERSION ||
-          (cursor.version === CATALOG_SEARCH_CURSOR_VERSION) !== catalogSearch)
-      ) {
-        throw new InvalidValidation(c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
-      }
-
-      const offset = cursor?.offset ?? 0;
-
-      if (catalogSearch) {
-        const generation = cursor?.version === CATALOG_SEARCH_CURSOR_VERSION ? cursor.generation : undefined;
-        const result = await service.searchCatalogAndPrice(game, query, options, offset, generation);
-
-        return {
-          matches: result.matches,
-          rangeMatches: result.rangeMatches,
-          nextCursor:
-            result.nextOffset != null ? encodeCatalogSearchCursor(key, result.generation, result.nextOffset) : null,
-        };
-      }
-
-      const result = await service.searchStaticAndPrice(game, query, options, offset);
-
-      return {
-        matches: result.matches,
-        rangeMatches: result.matches,
-        nextCursor: result.hasMore ? encodeNextSearchCursor(key, offset) : null,
-      };
-    };
-
-    const [result, display] = await Promise.all([results(), c.get('forexService').displayContext()]);
+    const [result, display] = await Promise.all([
+      client.search.page(service, { game, query, options, cursor, key, exception: c }),
+      c.get('forexService').displayContext(),
+    ]);
 
     if (display.isErr()) {
       throw display.error;

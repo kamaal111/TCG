@@ -22,8 +22,8 @@ import type {
   PricingCardRecord,
 } from '../types.ts';
 import { CARD_GAME_MAP, QUOTED_CONDITIONS } from '../types.ts';
+import { scrydexPricingId } from './printing-id.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
-import { scrydexPricingId } from '../utils/variant-identity.ts';
 
 const RequiredCardSchema = z.object({
   id: z.coerce.string().nonempty(),
@@ -194,6 +194,10 @@ function normalizePrinting(
   const image = imageURL(variant?.images) ?? (useCardImage ? imageURL(raw.images) : undefined);
   const rarity = stringValue(raw.rarity);
   const pricing: NormalizedPricingCard['pricing'] = {};
+
+  if (variantKey != null) {
+    pricing.parentPricingId = parsed.data.id;
+  }
 
   const illustrator = IllustratorNameSchema.safeParse(
     game === CARD_GAME_MAP.POKEMON ? raw.artist : (variant?.artist ?? (variantKey == null ? raw.artist : undefined)),

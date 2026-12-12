@@ -2,7 +2,8 @@ import { sha256Hex } from '@tcg/crypto/sha256';
 
 import { proxyURLForOriginURL } from '../../card-images/domain/keys.ts';
 import type { CardCatalog } from '../../card-pricing/catalog.ts';
-import { printingLanguageKey, resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
+import { resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
+import { savedPrintingKey } from '../../card-pricing/printing-reference.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import { displayPricedCard, displayPurchase, type ForexDisplayContext } from '../../forex/display.ts';
 import type { ForexService } from '../../forex/service.ts';
@@ -43,7 +44,7 @@ export async function serializeOwnedCardDetails(dependencies: CardPresentation, 
   const languages = resolvePrintingLanguages(dependencies.cardCatalog, cards);
 
   return cards.map(card => {
-    const language = languages.get(printingLanguageKey(card) ?? '');
+    const language = languages.get(savedPrintingKey(card) ?? '');
 
     return {
       ...serializeCardFields(card, display.isOk() ? display.value : undefined),

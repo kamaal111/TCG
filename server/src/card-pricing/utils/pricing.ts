@@ -1,5 +1,3 @@
-import { ScrydexRawCardSchema } from '@tcg/scrydex';
-
 import { resolveConditionValues } from './conditions.ts';
 import { readEnglishSearchAlias } from './english-search-alias.ts';
 import { cachedIllustrator } from './illustrator.ts';
@@ -15,18 +13,11 @@ import {
   type PricedCardResponse,
   PricedCardSchema,
 } from '../schemas/responses.ts';
-import { normalizeScrydexLookup } from '../scrydex/normalize.ts';
-import {
-  type CardGame,
-  isScrydexPricingSource,
-  type NormalizedConditionPrice,
-  type NormalizedPricing,
-} from '../types.ts';
-import { splitScrydexPricingId } from './variant-identity.ts';
+import { recoverStoredPricing } from '../stored-pricing.ts';
+import type { CardGame, NormalizedConditionPrice, NormalizedPricing } from '../types.ts';
 
 export function serializePricedCard(game: CardGame, row: CardPriceRow, baseURL: string): PricedCardResponse {
-  const recovered =
-    row.prices.conditionPrices == null || row.prices.gradedPrices == null ? recoverScrydexPricing(row) : undefined;
+  const recovered = recoverStoredPricing(row);
 
   const quotes = cachedConditionPrices(row.prices, recovered);
   const gradedPrices = row.prices.gradedPrices ?? recovered?.gradedPrices;
@@ -96,23 +87,6 @@ function cachedConditionPrices(
   const prices = recovered?.conditionPrices ?? [];
 
   return prices.some(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT) ? prices : [...legacy, ...prices];
-}
-
-function recoverScrydexPricing(row: CardPriceRow): NormalizedPricing | undefined {
-  if (!isScrydexPricingSource(row.pricingSource)) {
-    return undefined;
-  }
-
-  const raw = ScrydexRawCardSchema.safeParse(row.raw);
-
-  if (!raw.success) {
-    return undefined;
-  }
-
-  const { providerId, variantName } = splitScrydexPricingId(row.pricingCardId);
-  const recovered = normalizeScrydexLookup(row.game, raw.data, variantName)?.card;
-
-  return recovered?.id === row.pricingCardId && String(raw.data.id) === providerId ? recovered.pricing : undefined;
 }
 
 export function pricedCardMetadata(row: CardPriceRow) {

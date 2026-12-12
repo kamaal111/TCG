@@ -14,6 +14,7 @@ COPY packages/pagination/package.json ./packages/pagination/package.json
 COPY packages/card-search/package.json ./packages/card-search/package.json
 COPY packages/http/package.json ./packages/http/package.json
 COPY packages/scrydex/package.json ./packages/scrydex/package.json
+COPY packages/tcggraph/package.json ./packages/tcggraph/package.json
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
 FROM node:${NODE_VERSION}-trixie-slim AS node-binary
@@ -48,8 +49,11 @@ COPY --from=dependencies /app/packages/card-search/node_modules ./packages/card-
 COPY packages/card-search/src ./packages/card-search/src
 COPY packages/http/src ./packages/http/src
 COPY --from=dependencies /app/packages/scrydex/node_modules ./packages/scrydex/node_modules
+COPY --from=dependencies /app/packages/tcggraph/node_modules ./packages/tcggraph/node_modules
 COPY packages/scrydex/package.json ./packages/scrydex/package.json
+COPY packages/tcggraph/package.json ./packages/tcggraph/package.json
 COPY packages/scrydex/src ./packages/scrydex/src
+COPY packages/tcggraph/src ./packages/tcggraph/src
 COPY package.json ./
 COPY config/card-search-rules.json config/card-languages.json ./config/
 COPY server/src ./server/src

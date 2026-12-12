@@ -3,34 +3,36 @@ import assert from 'node:assert/strict';
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { sha256Hex } from '@tcg/crypto/sha256';
 import { InvalidValidation } from '@tcg/http/exceptions';
-import { SCRYDEX_FIRST_PAGE, SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
 import { PricingOperation, type PricingOperationDependencies } from './application/operation.ts';
 import { buildCatalogQuery, catalogTerms } from './catalog-query.ts';
 import type { CardCatalog } from './catalog.ts';
 import {
   PRICING_PROVIDER_OPERATION_MAP,
-  type LivePricingClient,
+  type CatalogPriceLookup,
+  type SyntheticCardLookup,
   type PricingClient,
   type PricingClientError,
   type PricingProviderOperation,
   type PricingSearchResult,
 } from './client.ts';
+import { SYNTHETIC_SEARCH_FIRST_PAGE, SYNTHETIC_SEARCH_PAGE_SIZE } from './constants.ts';
 import { PRICING_LOCK_KEY_TYPE_MAP } from './coordinator.ts';
 import { CardPriceException, PricingCatalogUnavailable, PricingProviderUnavailable } from './exceptions.ts';
 import { normalizeCardLanguages } from './languages.ts';
 import { PRICING_CACHE_STATUS_MAP, PRICING_EVENT_MAP, type PricingLogFields } from './logging.ts';
+import { catalogPrintingId } from './printing-reference.ts';
 import type { CardPriceRow, CardPricingRepository } from './repository.ts';
 import {
   OWNED_CARD_PRICE_STATUSES,
   type OwnedCardPriceResponse,
   type PricedCardResponse,
 } from './schemas/responses.ts';
-import { StaticScrydexClient } from './scrydex/static-client.ts';
+import { parentPricingId } from './stored-pricing.ts';
 import {
   CARD_GAME_MAP,
   PRICING_SEARCH_MODE_MAP,
-  PRICING_SOURCES,
+  isLivePricingSource,
   type CardGame,
   type PricingCardRecord,
   type PricingSearchOptions,
@@ -40,7 +42,7 @@ import { CATALOG_PAGE_SIZE, type GameSearchOffsets, searchPageKey } from './util
 import { serializeOwnedCardPrice, serializePricedCard } from './utils/pricing.ts';
 import { printingKey } from './utils/printing-key.ts';
 import { buildSearchQuery, normalizeCardNumber, normalizeName, queryKey, todayUTC } from './utils/query.ts';
-import { splitScrydexPricingId, variantGroupKey } from './utils/variant-identity.ts';
+import { variantGroupKey } from './utils/variant-identity.ts';
 import { imageKeyForOriginURL, storageKeyForImageKey } from '../card-images/domain/keys.ts';
 import { isAllowedCardImageOrigin } from '../card-images/domain/origin-url.ts';
 import type { imagesLogger } from '../card-images/logging.ts';
@@ -115,14 +117,12 @@ export class CardPricingService {
    * @returns The normalized query and priced matches.
    */
   async searchStaticAndPrice(
+    client: SyntheticCardLookup,
     game: CardGame,
     query: string,
     options: PricingSearchOptions,
     offset: number,
   ): Promise<{ normalizedQuery: string; matches: PricedCardResponse[]; hasMore: boolean }> {
-    const client = this.client;
-    assert(client.source === PRICING_SOURCES.SCRYDEX_STATIC, 'Synthetic search requires the static pricing client');
-
     const normalizedQuery = normalizeName(query);
     const selectedLanguages = normalizeCardLanguages(game, options.languages);
     const normalizedQueryKey = searchPageKey(queryKey(game, normalizedQuery, options), offset);
@@ -155,7 +155,7 @@ export class CardPricingService {
           game,
           normalizedQuery,
           { ...options, languages: selectedLanguages },
-          offset / SCRYDEX_SEARCH_PAGE_SIZE + SCRYDEX_FIRST_PAGE,
+          offset / SYNTHETIC_SEARCH_PAGE_SIZE + SYNTHETIC_SEARCH_FIRST_PAGE,
         );
 
         if (searchResult.isErr()) {
@@ -205,21 +205,18 @@ export class CardPricingService {
   }
 
   availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] | undefined {
-    if (this.client instanceof StaticScrydexClient) {
-      return this.client.availableRarities(game, languages);
-    }
-
-    return this.dependencies.cardCatalog?.availableRarities(game, languages);
+    return this.client.search.availableRarities(this.dependencies.cardCatalog, game, languages);
   }
 
   async searchCatalogAndPrice(
+    client: CatalogPriceLookup,
     game: CardGame,
     query: string,
     options: PricingSearchOptions,
     offset: number,
     requestedGeneration: string | undefined,
   ) {
-    const { catalog, client } = this.requireSearchCatalog(
+    const catalog = this.requireSearchCatalog(
       game === CARD_GAME_MAP.POKEMON && options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD,
       requestedGeneration,
     );
@@ -236,15 +233,13 @@ export class CardPricingService {
   }
 
   async searchAllGamesCatalogAndPrice(
+    client: CatalogPriceLookup,
     query: string,
     options: PricingSearchOptions,
     offsets: GameSearchOffsets,
     requestedGeneration?: string,
   ) {
-    const { catalog, client } = this.requireSearchCatalog(
-      options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD,
-      requestedGeneration,
-    );
+    const catalog = this.requireSearchCatalog(options.searchBy !== PRICING_SEARCH_MODE_MAP.CARD, requestedGeneration);
 
     const { POKEMON, ONE_PIECE } = CARD_GAME_MAP;
     const pokemon = this.catalogPage(catalog, POKEMON, query, options, offsets.pokemon);
@@ -280,12 +275,19 @@ export class CardPricingService {
     };
   }
 
-  async searchAllGamesStaticAndPrice(query: string, options: PricingSearchOptions, offsets: GameSearchOffsets) {
+  async searchAllGamesStaticAndPrice(
+    client: SyntheticCardLookup,
+    query: string,
+    options: PricingSearchOptions,
+    offsets: GameSearchOffsets,
+  ) {
     const { POKEMON, ONE_PIECE } = CARD_GAME_MAP;
 
     const [pokemon, onePiece] = await Promise.all([
-      offsets.pokemon != null ? this.searchStaticAndPrice(POKEMON, query, options, offsets.pokemon) : undefined,
-      offsets.one_piece != null ? this.searchStaticAndPrice(ONE_PIECE, query, options, offsets.one_piece) : undefined,
+      offsets.pokemon != null ? this.searchStaticAndPrice(client, POKEMON, query, options, offsets.pokemon) : undefined,
+      offsets.one_piece != null
+        ? this.searchStaticAndPrice(client, ONE_PIECE, query, options, offsets.one_piece)
+        : undefined,
     ]);
 
     const matches = interleaveMatches(pokemon?.matches ?? [], onePiece?.matches ?? []);
@@ -295,21 +297,16 @@ export class CardPricingService {
       rangeMatches: matches,
       generation: undefined,
       offsets: {
-        pokemon: pokemon?.hasMore ? (offsets.pokemon ?? 0) + SCRYDEX_SEARCH_PAGE_SIZE : null,
-        one_piece: onePiece?.hasMore ? (offsets.one_piece ?? 0) + SCRYDEX_SEARCH_PAGE_SIZE : null,
+        pokemon: pokemon?.hasMore ? (offsets.pokemon ?? 0) + SYNTHETIC_SEARCH_PAGE_SIZE : null,
+        one_piece: onePiece?.hasMore ? (offsets.one_piece ?? 0) + SYNTHETIC_SEARCH_PAGE_SIZE : null,
       },
     };
   }
 
   private requireSearchCatalog(needsIllustrators: boolean, requestedGeneration: string | undefined) {
     const catalog = this.dependencies.cardCatalog;
-    const client = this.client;
 
-    if (
-      catalog == null ||
-      client.source !== PRICING_SOURCES.SCRYDEX_REAL ||
-      (needsIllustrators && !catalog.supportsIllustratorSearch)
-    ) {
+    if (catalog == null || (needsIllustrators && !catalog.supportsIllustratorSearch)) {
       throw new PricingCatalogUnavailable(this.dependencies.exception);
     }
 
@@ -319,7 +316,7 @@ export class CardPricingService {
       ]);
     }
 
-    return { catalog, client };
+    return catalog;
   }
 
   private catalogPage(
@@ -345,7 +342,7 @@ export class CardPricingService {
 
   private async priceCatalogPrintings(
     catalog: CardCatalog,
-    client: LivePricingClient,
+    client: CatalogPriceLookup,
     game: CardGame,
     printings: ReturnType<CardCatalog['search']>['printings'],
   ) {
@@ -517,7 +514,7 @@ export class CardPricingService {
     );
 
     const pending = misses.values();
-    const searches = new Map<string, ReturnType<CardPricingService['searchStaticAndPrice']>>();
+    const priceUnlinked = this.client.search.createWishlistLookup(this, pricedOn);
 
     const worker = async () => {
       for (const { card, pricingIdentity } of pending) {
@@ -526,34 +523,13 @@ export class CardPricingService {
 
           if (pricingIdentity?.pricingSource === this.client.source) {
             price = await this.fetchPrintingById(card.game, pricingIdentity.pricingCardId, pricedOn);
-          } else if (pricingIdentity == null && this.client.source === PRICING_SOURCES.SCRYDEX_REAL) {
-            const pricingId = this.dependencies.cardCatalog
-              ?.printingCandidates(card.game, card.card_number)
-              .find(({ pricingId }) => {
-                return (
-                  printingKey({
-                    game: card.game,
-                    pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
-                    pricingCardId: pricingId,
-                  }) === card.printing_key
-                );
-              })?.pricingId;
+          } else if (pricingIdentity != null) {
+            const id = catalogPrintingId(this.dependencies.cardCatalog, { ...pricingIdentity, game: card.game });
 
-            if (pricingId != null) {
-              price = await this.fetchPrintingById(card.game, pricingId, pricedOn);
-            }
-          } else if (pricingIdentity == null) {
-            const query = buildSearchQuery(card.name, card.card_number);
-            const options = { languages: [], searchBy: PRICING_SEARCH_MODE_MAP.CARD } as const;
-            const key = queryKey(card.game, query, options);
-            let search = searches.get(key);
-
-            if (search == null) {
-              search = this.searchStaticAndPrice(card.game, query, options, 0);
-              searches.set(key, search);
-            }
-
-            price = (await search).matches.find(match => match.printing_key === card.printing_key);
+            const resolved = id != null ? await this.fetchPrintingById(card.game, id, pricedOn) : undefined;
+            price = resolved != null ? { ...resolved, printing_key: card.printing_key } : undefined;
+          } else {
+            price = await priceUnlinked(card);
           }
 
           if (price?.printing_key === card.printing_key) {
@@ -570,6 +546,22 @@ export class CardPricingService {
     await Promise.all(Array.from({ length: Math.min(PRICING_LOOKUP_CONCURRENCY, misses.size) }, worker));
 
     return prices;
+  }
+
+  async priceUnlinkedCatalogWishlistCard(card: WishlistEntry['card'], pricedOn: string) {
+    const pricingId = this.dependencies.cardCatalog
+      ?.printingCandidates(card.game, card.card_number)
+      .find(({ pricingId }) => {
+        return (
+          printingKey({
+            game: card.game,
+            pricingSource: this.client.source,
+            pricingCardId: pricingId,
+          }) === card.printing_key
+        );
+      })?.pricingId;
+
+    return pricingId != null ? this.fetchPrintingById(card.game, pricingId, pricedOn) : undefined;
   }
 
   async catalogPrintings(ids: readonly string[]): Promise<ReadonlyMap<string, CatalogPrinting>> {
@@ -600,6 +592,18 @@ export class CardPricingService {
       return this.priceOwnedCardById({ ...card, pricingCardId });
     }
 
+    if (pricingCardId != null && card.pricingSource != null) {
+      const alias = catalogPrintingId(this.dependencies.cardCatalog, card);
+
+      if (alias != null) {
+        return this.priceOwnedCardById({ ...card, pricingCardId: alias });
+      }
+
+      if (isLivePricingSource(card.pricingSource)) {
+        return { card_id: card.id, status: OWNED_CARD_PRICE_STATUSES.NO_MATCH };
+      }
+    }
+
     const cachedIdentity = await this.repository.findCachedPrinting(this.client.source, card.game, card);
 
     if (cachedIdentity != null) {
@@ -608,10 +612,10 @@ export class CardPricingService {
       return this.priceOwnedCardById({ ...card, pricingCardId: cachedIdentity });
     }
 
-    if (this.client.source === PRICING_SOURCES.SCRYDEX_STATIC) {
-      return await this.priceUnlinkedStaticCard(card);
-    }
+    return this.client.search.priceUnlinkedOwnedCard(this, card);
+  }
 
+  async priceUnlinkedCatalogCard(card: CardWithPurchases): Promise<OwnedCardPriceResponse> {
     const catalog = this.dependencies.cardCatalog;
 
     if (catalog == null) {
@@ -644,10 +648,11 @@ export class CardPricingService {
     return await this.priceOwnedCardById({ ...card, pricingCardId: pricingId });
   }
 
-  private async priceUnlinkedStaticCard(card: CardWithPurchases): Promise<OwnedCardPriceResponse> {
+  async priceUnlinkedStaticCard(client: SyntheticCardLookup, card: CardWithPurchases): Promise<OwnedCardPriceResponse> {
     const query = buildSearchQuery(card.name, card.cardNumber);
 
     const search = await this.searchStaticAndPrice(
+      client,
       card.game,
       query,
       { languages: [], searchBy: PRICING_SEARCH_MODE_MAP.CARD },
@@ -674,7 +679,7 @@ export class CardPricingService {
     const eligibleMatches = compactMap(candidates, candidate => {
       const row = rowsById.get(candidate.id);
 
-      if (row == null || splitScrydexPricingId(row.pricingCardId).variantName != null) {
+      if (row == null || parentPricingId(row) != null) {
         return undefined;
       }
 
@@ -840,7 +845,9 @@ export class CardPricingService {
 
   private searchCardSerializer(game: CardGame, rows: readonly CardPriceRow[]) {
     const pricingIds = compactMap(rows, row => {
-      return row.pricingSource === PRICING_SOURCES.SCRYDEX_REAL ? row.pricingCardId : undefined;
+      return isLivePricingSource(row.pricingSource) && row.pricingSource === this.client.source
+        ? row.pricingCardId
+        : undefined;
     });
 
     const memberships = this.dependencies.cardCatalog?.setMemberships(game, pricingIds);
@@ -849,14 +856,17 @@ export class CardPricingService {
     return (row: CardPriceRow): PricedCardResponse => {
       const card = {
         ...serializePricedCard(game, row, baseURL),
-        variant_group_key: variantGroupKey(game, row.pricingCardId, row.cardNumber),
+        variant_group_key: variantGroupKey(game, parentPricingId(row) ?? row.pricingCardId, row.cardNumber),
       };
 
       if (memberships == null) {
         return card;
       }
 
-      const sets = row.pricingSource === PRICING_SOURCES.SCRYDEX_REAL ? memberships.get(row.pricingCardId) : undefined;
+      const sets =
+        isLivePricingSource(row.pricingSource) && row.pricingSource === this.client.source
+          ? memberships.get(row.pricingCardId)
+          : undefined;
 
       return { ...card, catalog_sets: sets ?? [] };
     };
@@ -955,7 +965,7 @@ export class CardPricingService {
         event: PRICING_EVENT_MAP.PROVIDER_REQUEST_COMPLETED,
         outcome: 'failure',
         error_code: 'PRICING_PROVIDER_UNAVAILABLE',
-        provider: 'scrydex',
+        provider: this.client.provider,
         provider_operation: operation,
         pricing_source: this.client.source,
         provider_error_reason: error.reason,
@@ -966,7 +976,7 @@ export class CardPricingService {
         game,
         card_id: cardId,
       },
-      'Scrydex pricing request failed.',
+      'Pricing provider request failed.',
     );
     throw new PricingProviderUnavailable(this.dependencies.exception);
   }
@@ -983,7 +993,7 @@ export class CardPricingService {
       {
         event: PRICING_EVENT_MAP.PROVIDER_REQUEST_COMPLETED,
         outcome: 'success',
-        provider: 'scrydex',
+        provider: this.client.provider,
         provider_operation: operation,
         pricing_source: this.client.source,
         game,
@@ -995,7 +1005,7 @@ export class CardPricingService {
         priced_count: searchResult?.records.filter(record => record.card.pricing.market != null).length,
         duration_ms: Math.round(performance.now() - startedAt),
       },
-      'Completed a Scrydex pricing request.',
+      'Completed a pricing provider request.',
     );
   }
 

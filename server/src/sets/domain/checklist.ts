@@ -1,11 +1,16 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { matchesCardNumber, type CardNumberAlias } from '@tcg/card-search';
 
-import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../../card-pricing/types.ts';
+import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
-import { splitScrydexPricingId } from '../../card-pricing/utils/variant-identity.ts';
 import type { SetOwnershipCard } from '../../cards/types.ts';
-import { compareSets, setCollectorNumber, type SetExpansion, type SetInventory, type SetPrinting } from '../catalog.ts';
+import {
+  compareSets,
+  setCollectorNumber,
+  type SetExpansion,
+  type SetInventory,
+  type CatalogSetPrinting,
+} from '../catalog.ts';
 
 const byNumber = new Intl.Collator('en', { numeric: true });
 export const normalizeSetSearch = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -13,17 +18,17 @@ export const normalizeSetSearch = (value: string) => value.normalize('NFKC').tri
 export interface Slot {
   setId: string;
   number: string;
-  printings: readonly SetPrinting[];
+  printings: readonly CatalogSetPrinting[];
 }
 
 export interface ChecklistRow {
   slot: Slot;
-  printing: SetPrinting | undefined;
+  printing: CatalogSetPrinting | undefined;
 }
 
 interface ChecklistPrinting {
   slot: Slot;
-  printing: SetPrinting;
+  printing: CatalogSetPrinting;
 }
 
 interface Checklist {
@@ -36,9 +41,9 @@ function setAliases(set: SetExpansion) {
   return [set.id, set.name, set.code ?? '', ...set.aliases].values().filter(Boolean).map(normalizeSetSearch).toArray();
 }
 
-const inventories = new WeakMap<SetInventory, SetChecklists>();
+const inventories = new WeakMap<SetInventory<CatalogSetPrinting>, SetChecklists>();
 
-export function setChecklists(inventory: SetInventory) {
+export function setChecklists(inventory: SetInventory<CatalogSetPrinting>) {
   const cached = inventories.get(inventory);
 
   if (cached != null) {
@@ -54,12 +59,11 @@ export function setChecklists(inventory: SetInventory) {
 class SetChecklists {
   readonly ordered: readonly Checklist[];
   readonly byId: ReadonlyMap<string, Checklist>;
-  private readonly byPricingId = new Map<string, ChecklistPrinting[]>();
-  private readonly pokemonSlotsByProviderId = new Map<string, Set<Slot>>();
+  private readonly slotsByAlias = new Map<string, Set<Slot>>();
   private readonly byAliasAndNumber = new Map<string, Set<Slot>>();
-  private readonly byPrintingKey = new Map<string, readonly ChecklistPrinting[]>();
+  private readonly byPrintingKey = new Map<string, ChecklistPrinting[]>();
 
-  constructor({ expansions, printings }: SetInventory) {
+  constructor({ expansions, printings }: SetInventory<CatalogSetPrinting>) {
     const byExpansion = Map.groupBy(printings, printing => printing.setId);
     this.ordered = expansions.toSorted(compareSets).map(expansion => {
       const aliases = setAliases(expansion);
@@ -77,19 +81,21 @@ class SetChecklists {
 
       for (const slot of slots) {
         for (const printing of slot.printings) {
-          const matches = this.byPricingId.get(printing.pricingId) ?? [];
+          const key = setPrintingKey(printing);
+          const matches = this.byPrintingKey.get(key) ?? [];
           matches.push({ slot, printing });
-          this.byPricingId.set(printing.pricingId, matches);
-          this.byPrintingKey.set(setPrintingKey(printing), matches);
+          this.byPrintingKey.set(key, matches);
 
-          if (printing.game === CARD_GAME_MAP.POKEMON) {
-            const { providerId, variantName } = splitScrydexPricingId(printing.pricingId);
+          if (printing.slotAlias != null) {
+            const aliasKey = printingKey({
+              game: printing.game,
+              pricingSource: printing.pricingSource,
+              pricingCardId: printing.slotAlias,
+            });
 
-            if (variantName != null) {
-              const providerSlots = this.pokemonSlotsByProviderId.get(providerId) ?? new Set<Slot>();
-              providerSlots.add(slot);
-              this.pokemonSlotsByProviderId.set(providerId, providerSlots);
-            }
+            const slots = this.slotsByAlias.get(aliasKey) ?? new Set<Slot>();
+            slots.add(slot);
+            this.slotsByAlias.set(aliasKey, slots);
           }
         }
 
@@ -108,21 +114,21 @@ class SetChecklists {
 
   ownership(game: CardGame, cards: readonly SetOwnershipCard[]) {
     const slots = new Set<Slot>();
-    const printings = new Set<SetPrinting>();
+    const printings = new Set<CatalogSetPrinting>();
 
     for (const card of cards) {
       if (card.pricingCardId != null) {
-        if (card.pricingSource === PRICING_SOURCES.SCRYDEX_REAL) {
-          const matches = this.byPricingId.get(card.pricingCardId);
+        if (card.pricingSource != null) {
+          const key = printingKey({ game, pricingSource: card.pricingSource, pricingCardId: card.pricingCardId });
+          const matches = this.byPrintingKey.get(key);
 
           for (const { slot, printing } of matches ?? []) {
             slots.add(slot);
             printings.add(printing);
           }
 
-          if (matches == null && game === CARD_GAME_MAP.POKEMON) {
-            // A legacy bare ID can identify a collector slot without identifying a finish.
-            for (const slot of this.pokemonSlotsByProviderId.get(card.pricingCardId) ?? []) {
+          if (matches == null) {
+            for (const slot of this.slotsByAlias.get(key) ?? []) {
               slots.add(slot);
             }
           }
@@ -159,10 +165,10 @@ class SetChecklists {
   }
 }
 
-export function setPrintingKey({ game, pricingId }: SetPrinting) {
+export function setPrintingKey({ game, pricingId, pricingSource }: CatalogSetPrinting) {
   return printingKey({
     game,
-    pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+    pricingSource,
     pricingCardId: pricingId,
   });
 }
@@ -175,7 +181,7 @@ export function matchesSet(expansion: SetExpansion, query: string) {
 
 export function matchesChecklistCard(
   slot: Slot,
-  printing: SetPrinting,
+  printing: CatalogSetPrinting,
   search: string,
   alias: CardNumberAlias | undefined,
 ) {

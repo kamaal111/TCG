@@ -1,8 +1,8 @@
 import { sha256Hex } from '@tcg/crypto/sha256';
 import { base64UrlCursorPattern, decodeCursor, encodeCursor } from '@tcg/pagination';
-import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 import { z } from 'zod';
 
+import { SYNTHETIC_SEARCH_PAGE_SIZE } from '../constants.ts';
 import { CARD_GAME_MAP } from '../types.ts';
 
 const SEARCH_PAGINATION_VERSION = 1;
@@ -13,7 +13,7 @@ const MAX_SEARCH_CURSOR_LENGTH = 256;
 
 const SearchCursorSchema = z.object({
   version: z.literal(SEARCH_PAGINATION_VERSION),
-  offset: z.int().positive().multipleOf(SCRYDEX_SEARCH_PAGE_SIZE),
+  offset: z.int().positive().multipleOf(SYNTHETIC_SEARCH_PAGE_SIZE),
   identity: z.hash('sha256'),
 });
 
@@ -60,7 +60,7 @@ export function searchCursorIdentity(key: string): string {
 export function encodeNextSearchCursor(key: string, offset: number): string {
   const cursor: SearchCursor = {
     version: SEARCH_PAGINATION_VERSION,
-    offset: offset + SCRYDEX_SEARCH_PAGE_SIZE,
+    offset: offset + SYNTHETIC_SEARCH_PAGE_SIZE,
     identity: searchCursorIdentity(key),
   };
 

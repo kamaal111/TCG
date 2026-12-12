@@ -363,3 +363,40 @@ for iOS, then rerun CI after committing reviewed references.
   and commit it alongside the endpoint/client change.
 - **iOS destination is unavailable:** run `just app-destinations` and configure
   `TCG_APP_IOS_TEST_DESTINATION` to match an installed simulator.
+
+### Opt in to TCGGraph
+
+The existing server environment continues to select Scrydex. To try the
+TCGGraph catalog and pricing for Pokémon and One Piece in staging. Its HTTP
+transport and response schemas live in the `@tcg/tcggraph` workspace package.
+
+1. Set `TCGGRAPH_API_KEY` in your shell and run
+   `just build-tcggraph-catalog /tmp/tcggraph.sqlite`. The output path must be
+   new. The build uses the existing game language list and spends API credits.
+2. Mount that artifact read-only in the server container. Set
+   `CARD_DATA_PROVIDER=tcggraph` and set `TCGGRAPH_CATALOG_PATH` to its path
+   inside the container. Supply `TCGGRAPH_API_KEY` through the server's secret
+   environment. TCGGraph mode can start without Scrydex credentials.
+3. For existing collections, pass a reviewed JSON file as the second build
+   argument. Each entry contains `game` (`pokemon` or `one_piece`),
+   `scrydexId`, and `tcgGraphId`. Include only one-to-one matches for the
+   same physical printing and language. Unmapped saved Scrydex entries retain
+   their identity and have no fresh TCGGraph quote.
+4. Verify search, set browsing, saved-card pricing, and a bucket-backed image
+   for both games in staging. Confirm publisher artwork permissions before
+   enabling production image serving. Pokémon population counts are absent
+   in TCGGraph mode.
+
+To roll back, restore the previous Scrydex environment and catalog. The switch
+does not rewrite saved Scrydex printing IDs.
+
+To integrate another live provider, implement `PricingClient` and
+`CatalogPriceLookup` in its adapter and use `CatalogPricingSearch` for
+search. Register its client factory and catalog location in
+`server/src/runtime/node/card-data-providers.ts`. Declare the persisted
+pricing source and validate its environment settings. The adapter maps
+provider responses to normalized quotes. Build
+its SQLite artifact with the shared catalog writer and provider metadata.
+Verified aliases in the artifact can point from any saved source to the new
+provider's exact printing. Image origins require an explicit HTTPS allowlist
+entry.

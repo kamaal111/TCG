@@ -1,9 +1,8 @@
 import { normalizeCollectorNumber } from '@tcg/card-search/identifiers';
-import { ScrydexExpansionRecordSchema } from '@tcg/scrydex';
 import { z } from 'zod';
 
 import { isAllowedCardImageOrigin } from '../card-images/domain/origin-url.ts';
-import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
+import { CARD_GAME_MAP, type PricingSource, type CardGame } from '../card-pricing/types.ts';
 import { IllustratorNameSchema } from '../card-pricing/utils/illustrator.ts';
 import { normalizeCardNumber } from '../card-pricing/utils/query.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
@@ -24,13 +23,14 @@ export const SetExpansionSchema = z.object({
   releaseDate: z.string().nullish(),
   logo: ImageURLSchema.nullish(),
   symbol: ImageURLSchema.nullish(),
-  providerRecord: ScrydexExpansionRecordSchema.optional(),
+  providerRecord: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const SetPrintingSchema = z.object({
   game: GameSchema,
   setId: z.string().nonempty(),
   pricingId: z.string().nonempty(),
+  variantName: z.string().nonempty().nullish(),
   number: z.string().nonempty(),
   name: z.string().nonempty(),
   printedNumber: z.string().nonempty(),
@@ -43,6 +43,12 @@ export type SetExpansion = z.infer<typeof SetExpansionSchema>;
 
 export type SetPrinting = z.infer<typeof SetPrintingSchema>;
 
+export interface CatalogSetPrinting extends SetPrinting {
+  readonly pricingSource: PricingSource;
+  readonly variantGroupId: string;
+  readonly slotAlias?: string;
+}
+
 type SetOrderFields = Pick<SetExpansion, 'id' | 'name' | 'releaseDate'>;
 
 export function compareSets(a: SetOrderFields, b: SetOrderFields) {
@@ -51,9 +57,9 @@ export function compareSets(a: SetOrderFields, b: SetOrderFields) {
   );
 }
 
-export interface SetInventory {
+export interface SetInventory<Printing extends SetPrinting = SetPrinting> {
   expansions: readonly SetExpansion[];
-  printings: readonly SetPrinting[];
+  printings: readonly Printing[];
 }
 
 export function setCollectorNumber(game: CardGame, value: string) {

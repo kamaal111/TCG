@@ -3,13 +3,13 @@ import { normalizeCollectorNumber } from '@tcg/card-search/identifiers';
 import type { ScrydexRawCard } from '@tcg/scrydex';
 import { z } from 'zod';
 
-import { catalogTerms } from './catalog-query.ts';
-import type { CatalogPrinting } from './catalog.ts';
-import { findScrydexVariant, normalizeScrydexSearch } from './scrydex/normalize.ts';
-import { CARD_GAME_MAP, type CardGame, type PricingSource } from './types.ts';
-import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
-import { readEnglishSearchAlias } from './utils/english-search-alias.ts';
-import { normalizeCardNumber } from './utils/query.ts';
+import { RarityLabelSchema } from '../../schemas/rarity-filter.ts';
+import { catalogTerms } from '../catalog-query.ts';
+import type { CatalogPrinting } from '../catalog.ts';
+import { findScrydexVariant, normalizeScrydexSearch } from './normalize.ts';
+import { CARD_GAME_MAP, type CardGame, type PricingSource } from '../types.ts';
+import { readEnglishSearchAlias } from '../utils/english-search-alias.ts';
+import { normalizeCardNumber } from '../utils/query.ts';
 
 const TextSchema = z.string().trim().nonempty();
 const OptionalTextSchema = TextSchema.optional().catch(undefined);

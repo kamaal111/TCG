@@ -7,8 +7,13 @@ export { CARD_GAME_MAP, type CardGame } from '../cards/types.ts';
 
 export type { Currency } from '../forex/currencies.ts';
 
-export const PRICING_SOURCES = {
+const LIVE_PRICING_SOURCES = {
   SCRYDEX_REAL: 'scrydex_real',
+  TCGGRAPH: 'tcggraph',
+} as const;
+
+export const PRICING_SOURCES = {
+  ...LIVE_PRICING_SOURCES,
   SCRYDEX_STATIC: 'scrydex_static',
   TCGGO_LEGACY: 'tcggo_legacy',
   TCGGO_REAL: 'tcggo_real',
@@ -17,10 +22,10 @@ export const PRICING_SOURCES = {
 
 export type PricingSource = GetRecordValues<typeof PRICING_SOURCES>;
 
-export const SCRYDEX_PRICING_SOURCES = [PRICING_SOURCES.SCRYDEX_REAL, PRICING_SOURCES.SCRYDEX_STATIC] as const;
+export type LivePricingSource = GetRecordValues<typeof LIVE_PRICING_SOURCES>;
 
-export function isScrydexPricingSource(source: string | null): source is (typeof SCRYDEX_PRICING_SOURCES)[number] {
-  return SCRYDEX_PRICING_SOURCES.some(scrydexSource => scrydexSource === source);
+export function isLivePricingSource(source: string): source is LivePricingSource {
+  return Object.values(LIVE_PRICING_SOURCES).some(value => value === source);
 }
 
 export interface PriceMovement {
@@ -77,6 +82,8 @@ export interface NormalizedGradedPrice {
 
 export interface NormalizedPricing {
   illustrator?: string;
+  englishSearchAlias?: string;
+  parentPricingId?: string;
   variantName?: string;
   setName?: string;
   market?: NormalizedConditionPrice & { condition: typeof CARD_CONDITION_MAP.NEAR_MINT };

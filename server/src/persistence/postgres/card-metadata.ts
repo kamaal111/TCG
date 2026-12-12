@@ -6,6 +6,7 @@ import {
   jsonPath,
   jsonPathText,
   jsonType,
+  jsonText,
   now,
   nullIf,
   regexpReplaceAll,
@@ -13,7 +14,8 @@ import {
 } from 'drizzle-extensions/postgres';
 import { and, desc, eq, inArray, isNotNull, isNull, type SQLWrapper } from 'drizzle-orm';
 
-import { CARD_GAME_MAP, isScrydexPricingSource, SCRYDEX_PRICING_SOURCES } from '../../card-pricing/types.ts';
+import { SCRYDEX_PRICING_SOURCES } from '../../card-pricing/scrydex/printing-id.ts';
+import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import type { CardWithPurchases } from '../../cards/types.ts';
 import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
@@ -24,10 +26,14 @@ type PrintingIdentity = Record<'pricingSource' | 'game' | 'pricingCardId', SQLWr
 
 const translationPath = ['translation', 'en', 'name'] as const;
 
-const cachedEnglishName = caseWhen<string | null>(
+const legacyEnglishName = caseWhen<string | null>(
   [
     {
-      when: eq(jsonType(jsonPath(cardPrice.raw, translationPath)), 'string'),
+      when:
+        and(
+          inArray(cardPrice.pricingSource, SCRYDEX_PRICING_SOURCES),
+          eq(jsonType(jsonPath(cardPrice.raw, translationPath)), 'string'),
+        ) ?? false,
       result: nullIf<string>(
         regexpReplaceAll(jsonPathText(cardPrice.raw, translationPath), '^[[:space:]]+|[[:space:]]+$', ''),
         '',
@@ -35,6 +41,11 @@ const cachedEnglishName = caseWhen<string | null>(
     },
   ],
   null,
+);
+
+const cachedEnglishName = coalesce<string | null>(
+  nullIf<string>(jsonText(cardPrice.prices, 'englishSearchAlias'), ''),
+  legacyEnglishName,
 );
 
 export class PostgresCardMetadataRepository {
@@ -57,7 +68,6 @@ export class PostgresCardMetadataRepository {
       .where(
         and(
           eq(printing.game, CARD_GAME_MAP.POKEMON),
-          inArray(printing.pricingSource, SCRYDEX_PRICING_SOURCES),
           eq(cardPrice.pricingSource, printing.pricingSource),
           eq(cardPrice.game, printing.game),
           eq(cardPrice.pricingCardId, printing.pricingCardId),
@@ -72,7 +82,7 @@ export class PostgresCardMetadataRepository {
     const candidateIds = compactMap(cards, ({ id, game, englishSearchAlias, pricingSource, pricingCardId }) => {
       return game === CARD_GAME_MAP.POKEMON &&
         englishSearchAlias == null &&
-        isScrydexPricingSource(pricingSource) &&
+        pricingSource != null &&
         pricingCardId != null
         ? id
         : undefined;

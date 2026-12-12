@@ -38,7 +38,7 @@ export interface CardRepository {
       languageFilter?: PrintingLanguageFilter;
       collection_id?: string;
       query?: string;
-      catalogMatches?: Readonly<{ pricingIds: readonly string[]; qualifier: string }>;
+      catalogMatches?: Readonly<{ idsBySource: ReadonlyMap<string, readonly string[]>; qualifier: string }>;
       tag_id?: string;
       include_filter_options?: boolean;
       backfillEnglishAliases?: boolean;

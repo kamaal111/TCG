@@ -14,11 +14,11 @@ import {
   trim,
   upper,
 } from 'drizzle-extensions/postgres';
-import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import { cachedMarketAmount } from './search-sort.ts';
-import { SCRYDEX_VARIANT_SEPARATOR } from '../../card-pricing/constants.ts';
 import type { CardPricingRepository } from '../../card-pricing/repository.ts';
+import { legacyVariantSeparator } from '../../card-pricing/scrydex/printing-id.ts';
 import type {
   CardGame,
   PricingSource,
@@ -115,6 +115,8 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
     game: CardGame,
     printing: { name: string; setName: string; cardNumber: string },
   ): Promise<string | undefined> {
+    const separator = legacyVariantSeparator(pricingSource);
+
     const matches = await this.db
       .selectDistinct({ pricingCardId: cardPrice.pricingCardId })
       .from(cardPrice)
@@ -122,7 +124,8 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
         and(
           eq(cardPrice.pricingSource, pricingSource),
           eq(cardPrice.game, game),
-          eq(stringPosition(cardPrice.pricingCardId, SCRYDEX_VARIANT_SEPARATOR), 0),
+          isNull(jsonText(cardPrice.prices, 'parentPricingId')),
+          separator != null ? eq(stringPosition(cardPrice.pricingCardId, separator), 0) : undefined,
           eq(
             upper(trim(regexpReplaceAll(cardPrice.cardNumber, '[[:space:]]+', ' '))),
             normalizeCardNumber(printing.cardNumber),
@@ -218,7 +221,7 @@ export class PostgresCardPricingRepository implements CardPricingRepository {
       for (const value of values) {
         const illustrator = cachedIllustrator({ prices: value.card.pricing, raw: value.raw });
 
-        const alias = readEnglishSearchAlias(value);
+        const alias = readEnglishSearchAlias({ ...value, prices: value.card.pricing });
         const rarity = RarityLabelSchema.safeParse(value.card.pricing.rarity).data;
 
         if (illustrator == null && alias == null && rarity == null) {

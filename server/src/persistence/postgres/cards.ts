@@ -53,13 +53,10 @@ import {
   searchOrder,
   validateCardListSortCursor,
 } from './search-sort.ts';
-import {
-  printingLanguageKey,
-  resolvePrintingLanguages,
-  type PrintingLanguageFilter,
-} from '../../card-pricing/printing-languages.ts';
+import { resolvePrintingLanguages, type PrintingLanguageFilter } from '../../card-pricing/printing-languages.ts';
+import { savedPrintingKey } from '../../card-pricing/printing-reference.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
-import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
+import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
 import { marketPurchaseAmount } from '../../cards/domain/purchase-price.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
@@ -116,7 +113,7 @@ async function ownedLanguagePredicate(
   const languages = resolvePrintingLanguages(languageFilter.catalog, candidates);
 
   const ids = compactMap(candidates, candidate => {
-    const language = languages.get(printingLanguageKey(candidate) ?? '');
+    const language = languages.get(savedPrintingKey(candidate) ?? '');
 
     return language != null && languageFilter.codes.includes(language) ? candidate.id : undefined;
   });
@@ -277,12 +274,20 @@ export class PostgresCardRepository implements CardRepository {
     const match = options.catalogMatches;
     const name = match?.qualifier ? literalSubstringPattern(match.qualifier) : undefined;
 
+    const catalogIds =
+      match != null
+        ? compactMap([...match.idsBySource], ([source, ids]) => {
+            return ids.length > 0
+              ? and(eq(card.pricingSource, source), anyOf(card.pricingCardId, ids, 'text'))
+              : undefined;
+          })
+        : [];
+
     const catalogMatch =
-      match != null && match.pricingIds.length > 0
+      catalogIds.length > 0
         ? and(
             eq(card.game, CARD_GAME_MAP.POKEMON),
-            eq(card.pricingSource, PRICING_SOURCES.SCRYDEX_REAL),
-            anyOf(card.pricingCardId, match.pricingIds, 'text'),
+            or(...catalogIds),
             name != null ? or(ilike(columns.name, name), ilike(columns.englishSearchAlias, name)) : undefined,
           )
         : undefined;
