@@ -1,0 +1,90 @@
+server/src/card-pricing/scrydex/persisted-price.ts
+  s_ce0a3d057d9656::t_609eb9179f7fe0 4
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 6,9
+  s_ce0a3d057d9656::t_a1dee85887b08b 8
+server/src/persistence/postgres/card-metadata.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 14
+  s_ce0a3d057d9656::t_c12ba9365e567c 2
+server/src/card-pricing/scrydex/printing-id.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 2,4-7
+  s_ce0a3d057d9656::t_609eb9179f7fe0 1,22-42
+  s_ce0a3d057d9656::t_7bc1b1441b4dec 9
+server/src/persistence/postgres/card-pricing.ts
+  s_ce0a3d057d9656::t_609eb9179f7fe0 20,117
+  s_ce0a3d057d9656::t_a1dee85887b08b 223
+server/src/persistence/sqlite/card-catalog.ts
+  s_ce0a3d057d9656::t_609eb9179f7fe0 31-32,47,49,196,205-206,217,228,241,460,465-467,516,538
+server/scripts/set-catalog-refresh.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 20,114,185
+  s_ce0a3d057d9656::t_53aa7a52891480 16
+server/src/card-pricing/stored-pricing.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 10
+  s_ce0a3d057d9656::t_609eb9179f7fe0 1,3,6
+server/scripts/card-catalog-refresh.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 23,122,192
+server/src/card-pricing/scrydex/normalize.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 11,198-202
+server/drizzle/20261212185403_normalize_search_aliases/migration.sql
+  s_ce0a3d057d9656::t_a1dee85887b08b 1-11
+server/src/sets/tests/sets.integration.test.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 52
+  s_ce0a3d057d9656::t_609eb9179f7fe0 35,37
+server/scripts/build-tcggraph-catalog.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 8
+  s_ce0a3d057d9656::t_609eb9179f7fe0 11,79
+  s_ce0a3d057d9656::t_4c753a5b5e884a 108
+server/src/card-pricing/printing-ids.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 1-2,8-11,24-26
+  s_ce0a3d057d9656::t_609eb9179f7fe0 3-7,12-23,27-30
+server/src/card-pricing/tcggraph/client.ts
+  s_ce0a3d057d9656::t_609eb9179f7fe0 55-61,63,85,93
+server/src/card-pricing/tests/catalog-search.integration.test.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 844,848
+server/src/card-pricing/scrydex/catalog-metadata.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 7,66
+  s_ce0a3d057d9656::t_a1dee85887b08b 10-11,84
+  s_ce0a3d057d9656::t_97fdc06871ad49 92
+server/src/card-pricing/scrydex/english-search-alias.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 4,10-11,13-16
+  s_ce0a3d057d9656::t_f9a373b211415f 1,12
+server/src/card-pricing/utils/pricing.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 85,88,102
+server/src/card-pricing/tests/tcggraph-client.test.ts
+  s_ce0a3d057d9656::t_a1dee85887b08b 105,142,173
+  s_ce0a3d057d9656::t_17704c913df2a1 40-61
+server/scripts/card-catalog-file.ts
+  s_ce0a3d057d9656::t_609eb9179f7fe0 35
+server/src/card-pricing/catalog-query.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 24-30
+server/drizzle/20261212185403_normalize_search_aliases/snapshot.json
+  s_ce0a3d057d9656::t_0ba14237258f23 1-9
+server/src/card-pricing/tests/pricing.integration.test.ts
+  s_ce0a3d057d9656::t_e4d9a0b4308d54 378-395
+  s_ce0a3d057d9656::t_609eb9179f7fe0 242,249,251,262,272,276
+server/src/card-pricing/tests/illustrator.integration.test.ts
+  s_ce0a3d057d9656::t_e69c6d390211d0 30-35,42,51-52
+server/src/card-pricing/tests/scrydex-static-client.test.ts
+  s_ce0a3d057d9656::t_fe3cdfd4cea5a5 7,10-25
+server/src/cards/tests/list-cards.integration.test.ts
+  s_ce0a3d057d9656::t_979c7c3d1c69cd 1-2,333-339
+server/src/cards/tests/offline-collection.integration.test.ts
+  s_ce0a3d057d9656::t_0aba80efe9b22c 100
+server/src/wishlist/tests/wishlist.integration.test.ts
+  s_ce0a3d057d9656::t_2209f5220950ba 668,673,679
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e325cfecc2a9496cc2f78b06e1759e49d8efe0a",
+  "prompts": {},
+  "sessions": {
+    "s_ce0a3d057d9656": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26add-8a7a-7692-be20-193b946c78ef",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
