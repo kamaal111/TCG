@@ -4,8 +4,25 @@ import { ScrydexRawCardSchema } from '@tcg/scrydex';
 
 import { normalizeScrydexCard } from '../scrydex/normalize.ts';
 import { StaticScrydexClient } from '../scrydex/static-client.ts';
+import { CARD_GAME_MAP } from '../types.ts';
 
 describe('StaticScrydexClient', () => {
+  it.each([
+    [' Shiftry ', 'Shiftry'],
+    ['  ', undefined],
+    [123, undefined],
+  ] as const)('normalizes Pokémon English translations from %j', (name, expected) => {
+    const raw = ScrydexRawCardSchema.parse({
+      id: 'sv5m_ja-72',
+      name: 'ダーテング',
+      number: '72',
+      translation: { en: { name } },
+    });
+
+    expect(normalizeScrydexCard(CARD_GAME_MAP.POKEMON, raw)?.card.pricing.englishSearchAlias).toBe(expected);
+    expect(normalizeScrydexCard(CARD_GAME_MAP.ONE_PIECE, raw)?.card.pricing.englishSearchAlias).toBeUndefined();
+  });
+
   it('searches known illustrators without inventing unknown matches', async () => {
     const client = new StaticScrydexClient();
     const known = await client.searchCards('pokemon', 'Akira Egawa', { searchBy: 'illustrator', languages: [] }, 1);

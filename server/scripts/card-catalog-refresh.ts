@@ -20,7 +20,7 @@ import { catalogSetExpansion, catalogSetPrinting, fetchSetProviderRecords } from
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { catalogExpansions, catalogPrintings } from '../src/card-pricing/scrydex/catalog-metadata.ts';
 import { buildScrydexIdBatches } from '../src/card-pricing/scrydex/query.ts';
-import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
+import { CARD_GAME_MAP, type CardGame } from '../src/card-pricing/types.ts';
 import { SQLiteCardCatalog, catalogPrintingTable } from '../src/persistence/sqlite/card-catalog.ts';
 import type { SetExpansion, SetPrinting } from '../src/sets/catalog.ts';
 
@@ -119,7 +119,7 @@ export async function fetchCatalogDelta({
   }
 
   const addRows = (record: ScrydexRawCard, expansions: ReturnType<typeof catalogExpansions>) => {
-    const normalized = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, record, expansions);
+    const normalized = catalogPrintings(game, record, expansions);
 
     return normalized.map(row => {
       const set = known.get(row.setKey);
@@ -189,7 +189,7 @@ export async function fetchCatalogDelta({
     const before = checklistRows.length;
 
     for (const record of records) {
-      for (const row of catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, record, setIndex)) {
+      for (const row of catalogPrintings(game, record, setIndex)) {
         if (row.setKey === key) {
           rows.push(row);
           checklistRows.push(catalogSetPrinting(record, row));

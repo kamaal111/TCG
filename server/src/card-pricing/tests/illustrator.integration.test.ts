@@ -27,14 +27,19 @@ describe('Illustrator search and owned filtering', () => {
       expect(await metadata()).toBeUndefined();
 
       await repository.upsertCardPrices([
-        { ...cacheEntry, pricedOn: '2026-01-02', raw: { translation: { en: { name: ' Shiftry ' } } } },
+        {
+          ...cacheEntry,
+          pricedOn: '2026-01-02',
+          card: { ...printing, pricing: { englishSearchAlias: 'Shiftry' } },
+          raw: {},
+        },
         { ...cacheEntry, pricedOn: '2026-01-03', raw: { artist: 'Known artist' } },
       ]);
       const populated = await metadata();
 
       expect(populated).toMatchObject({ englishSearchAlias: 'Shiftry', illustrator: 'Known artist' });
       await repository.upsertCardPrices([
-        { ...cacheEntry, pricedOn: '2026-01-04', raw: { translation: { en: { name: '   ' } } } },
+        { ...cacheEntry, pricedOn: '2026-01-04', raw: { translation: { en: { name: 'Ignored raw name' } } } },
         { ...cacheEntry, pricedOn: '2026-01-05', raw: { translation: { en: { name: 123 } } } },
         { ...cacheEntry, pricedOn: '2026-01-06', raw: {} },
       ]);
@@ -43,7 +48,8 @@ describe('Illustrator search and owned filtering', () => {
       await repository.upsertCardPrice({
         ...cacheEntry,
         pricedOn: '2026-01-07',
-        raw: { translation: { en: { name: 'Updated Shiftry' } } },
+        card: { ...printing, pricing: { englishSearchAlias: 'Updated Shiftry' } },
+        raw: {},
       });
       expect(await metadata()).toMatchObject({ englishSearchAlias: 'Updated Shiftry', illustrator: 'Known artist' });
     },

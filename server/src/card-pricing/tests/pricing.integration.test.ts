@@ -239,16 +239,16 @@ describe('Card pricing integration', () => {
   );
 
   integrationTest(
-    'omits set name from legacy cached pricing without normalized metadata',
+    'omits set name from cached pricing without normalized metadata',
     async ({ app, db, authenticatedHeaders }) => {
       const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina`;
       const first = await app.request(path, { headers: authenticatedHeaders });
       expect(first.status).toBe(200);
       const cachedRow = await db.query.cardPrice.findFirst();
       assert(cachedRow != null);
-      const { setName, ...legacyPrices } = cachedRow.prices;
+      const { setName, ...pricesWithoutSet } = cachedRow.prices;
       expect(setName).toBe('Crown Zenith');
-      await db.update(cardPrice).set({ prices: legacyPrices });
+      await db.update(cardPrice).set({ prices: pricesWithoutSet });
 
       const cached = await app.request(path, { headers: authenticatedHeaders });
       expect(cached.status).toBe(200);
@@ -259,7 +259,7 @@ describe('Card pricing integration', () => {
   );
 
   integrationTest(
-    'recovers raw and standard graded quotes for the selected variant on a legacy cache hit',
+    'recovers raw and standard graded quotes for the selected variant when cached quotes are missing',
     async ({ app, db, authenticatedHeaders, pricingClient }) => {
       const providerSearch = vi.spyOn(pricingClient, 'searchCards');
       const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina`;
@@ -269,11 +269,11 @@ describe('Card pricing integration', () => {
 
       const cached = await db.query.cardPrice.findFirst();
       assert(cached != null);
-      const { conditionPrices, gradedPrices, ...legacy } = cached.prices;
+      const { conditionPrices, gradedPrices, ...pricesWithoutQuotes } = cached.prices;
       expect(conditionPrices).toHaveLength(1);
       expect(gradedPrices).toEqual([]);
       await db.update(cardPrice).set({
-        prices: legacy,
+        prices: pricesWithoutQuotes,
         raw: {
           id: cached.pricingCardId,
           name: cached.name,
@@ -375,27 +375,24 @@ describe('Card pricing integration', () => {
     },
   );
 
-  integrationTest(
-    'registers images when serving legacy cached pricing results',
-    async ({ app, db, authenticatedHeaders }) => {
-      const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina%20VSTAR%20GG69`;
-      const first = await app.request(path, { headers: authenticatedHeaders });
-      const firstBody = PricingSearchResponseSchema.parse(await first.json());
-      const originURL = 'https://images.scrydex.com/giratina-vstar-gg69.png';
-      const imageKey = imageKeyForOriginURL(originURL);
+  integrationTest('registers images when serving cached pricing results', async ({ app, db, authenticatedHeaders }) => {
+    const path = `${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=Giratina%20VSTAR%20GG69`;
+    const first = await app.request(path, { headers: authenticatedHeaders });
+    const firstBody = PricingSearchResponseSchema.parse(await first.json());
+    const originURL = 'https://images.scrydex.com/giratina-vstar-gg69.png';
+    const imageKey = imageKeyForOriginURL(originURL);
 
-      await db.delete(cardImage);
+    await db.delete(cardImage);
 
-      const second = await app.request(path, { headers: authenticatedHeaders });
-      expect(second.status).toBe(CONTENTFUL_STATUS_CODES.OK);
-      expect(PricingSearchResponseSchema.parse(await second.json()).entries).toEqual(firstBody.entries);
-      expect(await db.query.cardImage.findFirst({ where: { imageKey } })).toMatchObject({
-        imageKey,
-        originUrl: originURL,
-        status: 'pending',
-      });
-    },
-  );
+    const second = await app.request(path, { headers: authenticatedHeaders });
+    expect(second.status).toBe(CONTENTFUL_STATUS_CODES.OK);
+    expect(PricingSearchResponseSchema.parse(await second.json()).entries).toEqual(firstBody.entries);
+    expect(await db.query.cardImage.findFirst({ where: { imageKey } })).toMatchObject({
+      imageKey,
+      originUrl: originURL,
+      status: 'pending',
+    });
+  });
 
   integrationTest('returns no-results and rejects invalid search queries', async ({ app, authenticatedHeaders }) => {
     const noResults = await app.request(`${SEARCH_PRICING_ROUTE_PATH}?search_by=card&game=pokemon&query=no%20results`, {

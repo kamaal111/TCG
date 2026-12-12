@@ -32,7 +32,7 @@ async function upgradeCatalogSchema(db: sqlite.DatabaseSync): Promise<void> {
     return;
   }
 
-  if (version === 0 || version === CARD_CATALOG_SCHEMA_VERSION.LEGACY) {
+  if (version === 0 || version === CARD_CATALOG_SCHEMA_VERSION.SEARCH_ONLY) {
     db.exec(await fs.readFile(new URL('../src/persistence/sqlite/set-catalog.sql', import.meta.url), 'utf8'));
   } else if (version !== CARD_CATALOG_SCHEMA_VERSION.CHECKLIST) {
     throw new InternalServerError(undefined, { diagnosticMessage: 'Unsupported SQLite card catalog schema' });

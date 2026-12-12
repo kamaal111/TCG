@@ -1,5 +1,4 @@
 import { resolveConditionValues } from './conditions.ts';
-import { readEnglishSearchAlias } from './english-search-alias.ts';
 import { cachedIllustrator } from './illustrator.ts';
 import { printingKey } from './printing-key.ts';
 import { proxyURLForOriginURL } from '../../card-images/domain/keys.ts';
@@ -83,10 +82,10 @@ function cachedConditionPrices(
     return pricing.conditionPrices;
   }
 
-  const legacy = pricing.market != null ? [pricing.market] : [];
+  const marketQuotes = pricing.market != null ? [pricing.market] : [];
   const prices = recovered?.conditionPrices ?? [];
 
-  return prices.some(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT) ? prices : [...legacy, ...prices];
+  return prices.some(price => price.condition === CARD_CONDITION_MAP.NEAR_MINT) ? prices : [...marketQuotes, ...prices];
 }
 
 export function pricedCardMetadata(row: CardPriceRow) {
@@ -100,7 +99,7 @@ export function pricedCardMetadata(row: CardPriceRow) {
     rarity: row.prices.rarity,
     variant_name: row.prices.variantName,
     illustrator: cachedIllustrator(row),
-    english_search_alias: readEnglishSearchAlias(row),
+    english_search_alias: row.prices.englishSearchAlias,
     priced_on: `${row.pricedOn}T00:00:00.000Z`,
     fetched_at: toISO8601String(row.fetchedAt),
   };

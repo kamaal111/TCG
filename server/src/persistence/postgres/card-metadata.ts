@@ -1,20 +1,7 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
-import {
-  caseWhen,
-  coalesce,
-  excluded,
-  jsonPath,
-  jsonPathText,
-  jsonType,
-  jsonText,
-  now,
-  nullIf,
-  regexpReplaceAll,
-  scalarSubquery,
-} from 'drizzle-extensions/postgres';
+import { caseWhen, coalesce, excluded, jsonText, now, nullIf, scalarSubquery } from 'drizzle-extensions/postgres';
 import { and, desc, eq, inArray, isNotNull, isNull, type SQLWrapper } from 'drizzle-orm';
 
-import { SCRYDEX_PRICING_SOURCES } from '../../card-pricing/scrydex/printing-id.ts';
 import { CARD_GAME_MAP } from '../../card-pricing/types.ts';
 import type { CardWithPurchases } from '../../cards/types.ts';
 import type { Database } from '../../db/index.ts';
@@ -24,29 +11,7 @@ import type { AuthenticatedIdentity } from '../contracts.ts';
 
 type PrintingIdentity = Record<'pricingSource' | 'game' | 'pricingCardId', SQLWrapper>;
 
-const translationPath = ['translation', 'en', 'name'] as const;
-
-const legacyEnglishName = caseWhen<string | null>(
-  [
-    {
-      when:
-        and(
-          inArray(cardPrice.pricingSource, SCRYDEX_PRICING_SOURCES),
-          eq(jsonType(jsonPath(cardPrice.raw, translationPath)), 'string'),
-        ) ?? false,
-      result: nullIf<string>(
-        regexpReplaceAll(jsonPathText(cardPrice.raw, translationPath), '^[[:space:]]+|[[:space:]]+$', ''),
-        '',
-      ),
-    },
-  ],
-  null,
-);
-
-const cachedEnglishName = coalesce<string | null>(
-  nullIf<string>(jsonText(cardPrice.prices, 'englishSearchAlias'), ''),
-  legacyEnglishName,
-);
+const cachedEnglishName = nullIf<string>(jsonText(cardPrice.prices, 'englishSearchAlias'), '');
 
 export class PostgresCardMetadataRepository {
   private readonly db: Database;

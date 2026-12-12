@@ -5,10 +5,10 @@ import { TCGGraphClient } from '@tcg/tcggraph';
 import { z } from 'zod';
 
 import { writeCatalog } from './card-catalog-file.ts';
-import { catalogTerms } from '../src/card-pricing/catalog-query.ts';
+import { catalogNames, catalogTerms } from '../src/card-pricing/catalog-query.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
 import { supportedCardLanguages } from '../src/card-pricing/languages.ts';
-import { TCGGRAPH_GAMES, tcgGraphImage, tcgGraphNumber } from '../src/card-pricing/tcggraph/client.ts';
+import { TCGGRAPH_GAMES, tcgGraphImage, tcgGraphNames, tcgGraphNumber } from '../src/card-pricing/tcggraph/client.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { setCollectorNumber, type SetExpansion, type SetPrinting } from '../src/sets/catalog.ts';
 
@@ -76,7 +76,7 @@ for (const game of Object.values(CARD_GAME_MAP)) {
     for await (const card of listCards(client, game, language)) {
       const { id, set } = card;
       const setId = `${set.code.toLowerCase()}_${language}`;
-      const name = card.printedName || card.name;
+      const { name, englishSearchAlias } = tcgGraphNames(card);
       const printedNumber = tcgGraphNumber(card);
       const number = setCollectorNumber(game, printedNumber);
       const rarity = card.rarity || undefined;
@@ -105,14 +105,13 @@ for (const game of Object.values(CARD_GAME_MAP)) {
         variantName: card.gameData?.variant,
       });
       catalog.push({
+        ...catalogNames(name, englishSearchAlias),
         game,
         pricingId: id,
         providerId: id,
         language,
         setKey: setId,
         setName: set.name,
-        names: [name, card.name].map(value => catalogTerms(value).join(' ')),
-        nameTokens: [...new Set([name, card.name].flatMap(catalogTerms))],
         setTokens: catalogTerms(`${set.name} ${set.code}`),
         setIds: [setId, set.code.toLowerCase()],
         primarySet: true,

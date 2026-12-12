@@ -32,9 +32,9 @@ integrationTest(
 );
 
 integrationTest(
-  'counts a legacy Pokémon provider ID as an owned collector slot without choosing a finish',
+  'counts a finish-independent Pokémon provider ID as an owned collector slot without choosing a finish',
   async ({ createApp, db, user, authenticatedHeaders }) => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-legacy-pokemon-printing-'));
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-pokemon-base-printing-'));
     const file = path.join(directory, 'catalog.sqlite');
     const game = 'pokemon';
     const expansion = { id: 'xy2_ja', name: 'Wild Blaze' };
@@ -49,11 +49,10 @@ integrationTest(
     };
 
     try {
-      const rows = catalogPrintings(game, PRICING_SOURCES.SCRYDEX_REAL, raw, new Map());
+      const rows = catalogPrintings(game, raw, new Map());
 
       const onePieceRows = catalogPrintings(
         'one_piece',
-        PRICING_SOURCES.SCRYDEX_REAL,
         { id: 'OP01-016', name: 'Nami', number: '16', language_code: 'EN' },
         new Map(),
       );
@@ -118,7 +117,6 @@ integrationTest(
       const searchPrintings = [
         ...catalogPrintings(
           'pokemon',
-          PRICING_SOURCES.SCRYDEX_REAL,
           {
             id: 'base1-1',
             name: 'Bulbasaur',
@@ -130,7 +128,6 @@ integrationTest(
         ),
         ...catalogPrintings(
           'one_piece',
-          PRICING_SOURCES.SCRYDEX_REAL,
           {
             id: 'OP01-016',
             name: 'Nami',
@@ -230,7 +227,6 @@ integrationTest(
       const searchPrintings = [
         ...catalogPrintings(
           'pokemon',
-          PRICING_SOURCES.SCRYDEX_REAL,
           {
             id: 'me2pt5-1',
             name: 'Oddish',
@@ -242,7 +238,6 @@ integrationTest(
         ),
         ...catalogPrintings(
           'one_piece',
-          PRICING_SOURCES.SCRYDEX_REAL,
           {
             id: 'OP01-016',
             name: 'Nami',
@@ -704,7 +699,6 @@ integrationTest(
       const searchPrintings = [
         ...catalogPrintings(
           game,
-          source,
           {
             id: number,
             name: base.name,
@@ -716,7 +710,6 @@ integrationTest(
         ),
         ...catalogPrintings(
           'pokemon',
-          source,
           {
             id: 'base1-1',
             name: 'Alakazam',

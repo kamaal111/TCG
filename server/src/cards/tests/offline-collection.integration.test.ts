@@ -97,7 +97,7 @@ describe('Offline collection integration', () => {
 
       await db
         .update(cardPrice)
-        .set({ raw: { translation: { en: { name: 'Shiftry' } } } })
+        .set({ prices: { englishSearchAlias: 'Shiftry' } })
         .where(eq(cardPrice.id, price.id));
       const headers = new Headers(authenticatedHeaders);
 

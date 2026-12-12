@@ -841,11 +841,11 @@ async function openCatalog(
   const sets = catalogExpansions([VSTAR, VS, MAGMA, WILD_FORCE, SET_151, SWORD_SHIELD_PROMOS, ROMANCE, HEROINES]);
 
   const pokemon = cards.flatMap(card => {
-    return catalogPrintings(CARD_GAME_MAP.POKEMON, PRICING_SOURCES.SCRYDEX_REAL, card, sets);
+    return catalogPrintings(CARD_GAME_MAP.POKEMON, card, sets);
   });
 
   const onePiece = (onePieceCards ?? [NAMI]).flatMap(card => {
-    return catalogPrintings(CARD_GAME_MAP.ONE_PIECE, PRICING_SOURCES.SCRYDEX_REAL, card, sets);
+    return catalogPrintings(CARD_GAME_MAP.ONE_PIECE, card, sets);
   });
 
   await writeCatalog(file, [...pokemon, ...onePiece], undefined, inventory);

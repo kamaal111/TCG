@@ -1,16 +1,12 @@
-import { PRICING_SOURCES } from '../types.ts';
+import type { PrintingIds } from '../printing-ids.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES, type PricingSource } from '../types.ts';
+
+export const SCRYDEX_PRICING_SOURCES: readonly PricingSource[] = [
+  PRICING_SOURCES.SCRYDEX_REAL,
+  PRICING_SOURCES.SCRYDEX_STATIC,
+];
 
 const SCRYDEX_VARIANT_SEPARATOR = '|variant|';
-
-export const SCRYDEX_PRICING_SOURCES = [PRICING_SOURCES.SCRYDEX_REAL, PRICING_SOURCES.SCRYDEX_STATIC] as const;
-
-export function legacyVariantSeparator(source: string): string | undefined {
-  return isScrydexPricingSource(source) ? SCRYDEX_VARIANT_SEPARATOR : undefined;
-}
-
-export function isScrydexPricingSource(source: string | null): source is (typeof SCRYDEX_PRICING_SOURCES)[number] {
-  return SCRYDEX_PRICING_SOURCES.some(candidate => candidate === source);
-}
 
 export function scrydexPricingId(providerId: string, variantKey: string | undefined): string {
   return variantKey == null ? providerId : `${providerId}${SCRYDEX_VARIANT_SEPARATOR}${variantKey}`;
@@ -23,3 +19,24 @@ export function splitScrydexPricingId(id: string): { providerId: string; variant
     ? { providerId: id }
     : { providerId: id.slice(0, separator), variantName: id.slice(separator + SCRYDEX_VARIANT_SEPARATOR.length) };
 }
+
+export const SCRYDEX_PRINTING_IDS: PrintingIds = {
+  variantSeparator: SCRYDEX_VARIANT_SEPARATOR,
+  parentPricingId(pricingId) {
+    const { providerId, variantName } = splitScrydexPricingId(pricingId);
+
+    return variantName != null ? providerId : undefined;
+  },
+  providerCardId(pricingId: string): string {
+    return splitScrydexPricingId(pricingId).providerId;
+  },
+  setPrintingVariant(game, pricingId: string) {
+    const { providerId, variantName } = splitScrydexPricingId(pricingId);
+
+    return {
+      variantGroupId: providerId,
+      variantName,
+      slotAlias: game === CARD_GAME_MAP.POKEMON && variantName != null ? providerId : undefined,
+    };
+  },
+};

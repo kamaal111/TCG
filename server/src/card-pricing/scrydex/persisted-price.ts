@@ -1,12 +1,12 @@
 import { ScrydexRawCardSchema } from '@tcg/scrydex';
 
 import type { CardPriceRow } from '../repository.ts';
-import type { NormalizedPricing, PricingSource } from '../types.ts';
+import type { NormalizedPricing } from '../types.ts';
 import { normalizeScrydexLookup } from './normalize.ts';
-import { isScrydexPricingSource, splitScrydexPricingId } from './printing-id.ts';
+import { SCRYDEX_PRICING_SOURCES, splitScrydexPricingId } from './printing-id.ts';
 
-export function recoverLegacyPrice(row: CardPriceRow): NormalizedPricing | undefined {
-  if (!isScrydexPricingSource(row.pricingSource)) {
+export function recoverScrydexPricing(row: CardPriceRow): NormalizedPricing | undefined {
+  if (!SCRYDEX_PRICING_SOURCES.includes(row.pricingSource)) {
     return undefined;
   }
 
@@ -20,14 +20,4 @@ export function recoverLegacyPrice(row: CardPriceRow): NormalizedPricing | undef
   const recovered = normalizeScrydexLookup(row.game, raw.data, variantName)?.card;
 
   return recovered?.id === row.pricingCardId && String(raw.data.id) === providerId ? recovered.pricing : undefined;
-}
-
-export function legacyParentPricingId(source: PricingSource, pricingId: string): string | undefined {
-  if (!isScrydexPricingSource(source)) {
-    return undefined;
-  }
-
-  const identity = splitScrydexPricingId(pricingId);
-
-  return identity.variantName != null ? identity.providerId : undefined;
 }

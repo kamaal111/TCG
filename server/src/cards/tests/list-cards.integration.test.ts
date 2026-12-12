@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+
 import { CONTENTFUL_STATUS_CODES } from '@tcg/http/status';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -328,6 +330,13 @@ describe('List cards integration', () => {
           raw: { translation: { en: { name: 'Psyduck' } } },
         },
       ]);
+
+      const migration = new URL(
+        '../../../drizzle/20261212185403_normalize_search_aliases/migration.sql',
+        import.meta.url,
+      );
+
+      await db.$client.query(await fs.readFile(migration, 'utf8'));
       await db
         .insert(cardMetadata)
         .values({ ...identity, pricingCardId: shiftry.pricingCardId, illustrator: 'Known artist' });
