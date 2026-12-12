@@ -11,14 +11,14 @@ import { z } from 'zod';
 
 import { setCatalogRequest, type CatalogArchive } from './catalog-archive.ts';
 import { catalogPages } from './catalog-pages.ts';
-import { catalogExpansions, catalogPrintings } from '../src/card-pricing/catalog-metadata.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
+import { catalogExpansions, catalogPrintings } from '../src/card-pricing/scrydex/catalog-metadata.ts';
 import { frontCardImage } from '../src/card-pricing/scrydex/images.ts';
 import { findScrydexVariant } from '../src/card-pricing/scrydex/normalize.ts';
+import { splitScrydexPricingId } from '../src/card-pricing/scrydex/printing-id.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES, type CardGame } from '../src/card-pricing/types.ts';
 import { readEnglishSearchAlias } from '../src/card-pricing/utils/english-search-alias.ts';
 import { IllustratorNameSchema } from '../src/card-pricing/utils/illustrator.ts';
-import { splitScrydexPricingId } from '../src/card-pricing/utils/variant-identity.ts';
 import {
   SetExpansionSchema,
   SetPrintingSchema,

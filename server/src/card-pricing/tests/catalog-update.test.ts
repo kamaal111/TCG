@@ -16,9 +16,12 @@ import {
   seedCatalogExpansions,
 } from '../../../scripts/set-catalog-refresh.ts';
 import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
+import { setChecklists } from '../../sets/domain/checklist.ts';
 import { buildCatalogQuery } from '../catalog-query.ts';
 import type { CatalogPrinting } from '../catalog.ts';
-import { CARD_GAME_MAP } from '../types.ts';
+import { resolvePrintingLanguages } from '../printing-languages.ts';
+import { savedPrintingKey } from '../printing-reference.ts';
+import { CARD_GAME_MAP, PRICING_SOURCES } from '../types.ts';
 
 const printing = {
   game: CARD_GAME_MAP.ONE_PIECE,
@@ -698,4 +701,84 @@ it('records a failed provider attempt against the archive cap without saving the
     'Catalog archive request budget exhausted',
   );
   expect(failed).toHaveBeenCalledOnce();
+});
+
+it('opens an opt-in TCGGraph snapshot with card search and exact aliases', async () => {
+  const { parent, output } = await makeFiles();
+
+  const nami = {
+    ...printing,
+    pricingId: 'op_op01_016',
+    providerId: 'op_op01_016',
+    language: 'en',
+    names: ['nami'],
+    nameTokens: ['nami'],
+  };
+
+  const pokemon = { ...printing, game: CARD_GAME_MAP.POKEMON, pricingId: 'pkm_base1_1' };
+
+  const inventory = {
+    ...setInventory,
+    printings: setInventory.printings.map(entry => {
+      return entry.game === nami.game
+        ? { ...entry, pricingId: nami.pricingId, name: 'Nami', variantName: 'Parallel' }
+        : { ...entry, pricingId: pokemon.pricingId };
+    }),
+  };
+
+  await writeCatalog(output, [nami, pokemon], undefined, inventory, undefined, {
+    source: PRICING_SOURCES.TCGGRAPH,
+    aliases: [
+      {
+        game: nami.game,
+        source: PRICING_SOURCES.SCRYDEX_REAL,
+        sourceId: 'verified-nami',
+        pricingId: nami.pricingId,
+      },
+      { game: nami.game, source: 'another_provider', sourceId: 'alternate-nami', pricingId: nami.pricingId },
+    ],
+  });
+
+  using catalog = new SQLiteCardCatalog(output, PRICING_SOURCES.TCGGRAPH);
+  expect(catalog.resolvePrintingAlias(nami.game, PRICING_SOURCES.SCRYDEX_REAL, 'verified-nami')).toBe(nami.pricingId);
+  expect(catalog.resolvePrintingAlias(nami.game, PRICING_SOURCES.SCRYDEX_REAL, 'OP01-016')).toBeUndefined();
+  expect(catalog.resolvePrintingAlias(nami.game, 'another_provider', 'alternate-nami')).toBe(nami.pricingId);
+  expect(catalog.resolvePrintingAlias(nami.game, PRICING_SOURCES.SCRYDEX_REAL, 'alternate-nami')).toBeUndefined();
+  const activeInventory = catalog.setInventory(nami.game);
+  assert(activeInventory != null);
+
+  expect(activeInventory.printings[0]).toMatchObject({
+    pricingSource: PRICING_SOURCES.TCGGRAPH,
+    variantName: 'Parallel',
+  });
+  const checklists = setChecklists(activeInventory);
+  const known = { game: nami.game, pricingSource: PRICING_SOURCES.TCGGRAPH, pricingCardId: nami.pricingId };
+  const old = { ...known, pricingSource: PRICING_SOURCES.SCRYDEX_REAL, pricingCardId: 'verified-nami' };
+  const displayFields = { setName: 'Romance Dawn', cardNumber: 'OP01-016' };
+
+  expect(checklists.ownership(nami.game, [{ ...displayFields, ...known }]).printings.size).toBe(1);
+  expect(
+    checklists.ownership(nami.game, [
+      {
+        ...displayFields,
+        ...known,
+        pricingSource: PRICING_SOURCES.SCRYDEX_REAL,
+      },
+    ]).printings.size,
+  ).toBe(0);
+  expect(catalog.savedPrintingIds(nami.game, [nami.pricingId]).get(old.pricingSource)).toEqual([old.pricingCardId]);
+  expect(resolvePrintingLanguages(catalog, [known, old]).get(savedPrintingKey(old) ?? '')).toBe('en');
+  expect(
+    catalog
+      .search({
+        game: nami.game,
+        query: buildCatalogQuery(nami.game, 'Nami'),
+        languages: ['en'],
+        offset: 0,
+        searchBy: 'card',
+      })
+      .printings.map(row => row.pricingId),
+  ).toEqual([nami.pricingId]);
+  expect(() => new SQLiteCardCatalog(output)).toThrow(/Could not verify SQLite card catalog/);
+  expect(() => new SQLiteCardCatalog(parent, PRICING_SOURCES.TCGGRAPH)).toThrow(/Could not verify SQLite card catalog/);
 });

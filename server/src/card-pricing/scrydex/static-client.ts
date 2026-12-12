@@ -1,16 +1,14 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
 import { matchesCardNumber, parseCardSearchQuery } from '@tcg/card-search';
 import { pokemonSetAndNumber } from '@tcg/card-search/identifiers';
-import {
-  SCRYDEX_PRICE_TYPE_MAP,
-  SCRYDEX_RAW_CONDITION_MAP,
-  SCRYDEX_SEARCH_PAGE_SIZE,
-  type ScrydexRawCard,
-} from '@tcg/scrydex';
+import { SCRYDEX_PRICE_TYPE_MAP, SCRYDEX_RAW_CONDITION_MAP, type ScrydexRawCard } from '@tcg/scrydex';
 import { ok } from 'neverthrow';
 
+import { CARD_DATA_PROVIDER_MAP } from '../../config.ts';
 import { rarityChoices, RarityLabelSchema } from '../../schemas/rarity-filter.ts';
-import type { PricingClientResult, PricingSearchResult, StaticPricingClient } from '../client.ts';
+import { SyntheticPricingSearch } from '../application/synthetic-pricing-search.ts';
+import type { PricingClientResult, PricingSearchResult, PricingClient, SyntheticCardLookup } from '../client.ts';
+import { SYNTHETIC_SEARCH_PAGE_SIZE } from '../constants.ts';
 import { normalizeCardLanguages } from '../languages.ts';
 import {
   CARD_GAME_MAP,
@@ -21,8 +19,8 @@ import {
   PRICING_SOURCES,
 } from '../types.ts';
 import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
+import { splitScrydexPricingId } from './printing-id.ts';
 import { IllustratorNameSchema } from '../utils/illustrator.ts';
-import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
 const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
   [CARD_GAME_MAP.POKEMON]: [
@@ -152,7 +150,9 @@ const CANNED_CARDS: Record<CardGame, ScrydexRawCard[]> = {
   ],
 };
 
-export class StaticScrydexClient implements StaticPricingClient {
+export class StaticScrydexClient implements PricingClient, SyntheticCardLookup {
+  readonly provider = CARD_DATA_PROVIDER_MAP.SCRYDEX;
+  readonly search = new SyntheticPricingSearch(this);
   readonly source = PRICING_SOURCES.SCRYDEX_STATIC;
 
   availableRarities(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[] {
@@ -233,8 +233,8 @@ export class StaticScrydexClient implements StaticPricingClient {
       return matchesLanguage(card, selected) && (rarities.size === 0 || (rarity != null && rarities.has(rarity)));
     });
 
-    const end = page * SCRYDEX_SEARCH_PAGE_SIZE;
-    const pageCards = filtered.slice(end - SCRYDEX_SEARCH_PAGE_SIZE, end);
+    const end = page * SYNTHETIC_SEARCH_PAGE_SIZE;
+    const pageCards = filtered.slice(end - SYNTHETIC_SEARCH_PAGE_SIZE, end);
 
     return ok(
       normalizeScrydexSearch(game, pageCards, {

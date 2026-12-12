@@ -35,10 +35,16 @@ export default defineConfig({
   jsPlugins: ['@tcg/oxlint-plugin'],
   rules: {
     'tcg/no-default-parameters': 'error',
+    'no-restricted-properties': [
+      'error',
+      { property: '_unsafeUnwrap', message: 'Check isOk() before reading the result value.' },
+      { property: '_unsafeUnwrapErr', message: 'Check isErr() before reading the result error.' },
+    ],
     'no-restricted-imports': [importSeverity, { ...sharedImportRestrictions, paths: [vitestGlobalImports] }],
     'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['integrationTest'] }],
   },
   overrides: [
+    { files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'], rules: { 'tcg/one-exported-class': 'error' } },
     {
       files: ['server/src/persistence/**/*.ts'],
       excludeFiles: ['server/src/persistence/**/tests/**', 'server/src/persistence/**/*.test.ts'],

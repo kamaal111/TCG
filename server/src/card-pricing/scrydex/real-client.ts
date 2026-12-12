@@ -2,20 +2,25 @@ import { SCRYDEX_FIRST_PAGE, ScrydexClient, type ScrydexClientOptions, type Scry
 import { err, ok } from 'neverthrow';
 import { z } from 'zod';
 
+import { CARD_DATA_PROVIDER_MAP } from '../../config.ts';
+import { CatalogPricingSearch } from '../application/catalog-pricing-search.ts';
 import {
-  type LivePricingClient,
+  type CatalogPriceLookup,
+  type PricingClient,
   type PricingClientResult,
   PRICING_CLIENT_ERROR_REASONS,
   type PricingSearchResult,
 } from '../client.ts';
 import { type CardGame, type PricingCardRecord, PRICING_SOURCES } from '../types.ts';
 import { normalizeScrydexLookup, normalizeScrydexSearch } from './normalize.ts';
+import { splitScrydexPricingId } from './printing-id.ts';
 import { buildScrydexIdBatches } from './query.ts';
-import { splitScrydexPricingId } from '../utils/variant-identity.ts';
 
 const CATALOG_BATCH_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-export class RealScrydexClient implements LivePricingClient {
+export class RealScrydexClient implements PricingClient, CatalogPriceLookup {
+  readonly provider = CARD_DATA_PROVIDER_MAP.SCRYDEX;
+  readonly search = new CatalogPricingSearch(this);
   readonly source = PRICING_SOURCES.SCRYDEX_REAL;
   private readonly client: ScrydexClient;
 

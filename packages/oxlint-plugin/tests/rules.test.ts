@@ -82,3 +82,18 @@ tester.run('prefer-compact-map', plugin.rules['prefer-compact-map'], {
     },
   ],
 });
+
+tester.run('one-exported-class', plugin.rules['one-exported-class'], {
+  valid: [
+    'class Helper {} export class PublicClass {}',
+    'class Helper {} class PublicClass {} export { PublicClass as default };',
+    'export class A {} export { A as Alias };',
+    "export { One } from './one.ts'; export { Two } from './two.ts';",
+  ],
+  invalid: [
+    { code: 'export class A {} export abstract class B {}', errors: [{ messageId: 'extraClass' }] },
+    { code: 'export default class {} export class B {}', errors: [{ messageId: 'extraClass' }] },
+    { code: 'class A {} class B {} export { A, B as Other };', errors: [{ messageId: 'extraClass' }] },
+    { code: 'const A = class {}; class B {} export { A }; export default B;', errors: [{ messageId: 'extraClass' }] },
+  ],
+});

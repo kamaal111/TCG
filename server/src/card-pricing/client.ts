@@ -1,6 +1,7 @@
 import type { Result } from 'neverthrow';
 
-import type { CardGame, PricingCardRecord, PricingSearchOptions, PRICING_SOURCES } from './types.ts';
+import type { PricingSearch } from './application/search.ts';
+import type { CardGame, PricingCardRecord, PricingSearchOptions, PricingSource } from './types.ts';
 import type { GetRecordValues } from '../utils/type-utils.ts';
 
 export const PRICING_PROVIDER_OPERATION_MAP = {
@@ -37,12 +38,15 @@ export interface PricingSearchResult {
 
 export type PricingClientResult<T> = Result<T, PricingClientError>;
 
-interface CardPriceLookups {
+export interface PricingClient {
+  readonly provider: string;
+  readonly source: PricingSource;
+  readonly search: PricingSearch;
   getCardById(game: CardGame, id: string): Promise<PricingClientResult<PricingCardRecord | null>>;
 }
 
-export interface StaticPricingClient extends CardPriceLookups {
-  readonly source: typeof PRICING_SOURCES.SCRYDEX_STATIC;
+export interface SyntheticCardLookup {
+  availableRarities?(game: CardGame, languages: PricingSearchOptions['languages']): readonly string[];
   searchCards(
     game: CardGame,
     query: string,
@@ -51,9 +55,7 @@ export interface StaticPricingClient extends CardPriceLookups {
   ): Promise<PricingClientResult<PricingSearchResult>>;
 }
 
-export interface LivePricingClient extends CardPriceLookups {
-  readonly source: typeof PRICING_SOURCES.SCRYDEX_REAL;
+export interface CatalogPriceLookup {
+  readonly source: PricingSource;
   priceCatalogCards(game: CardGame, providerIds: readonly string[]): Promise<PricingClientResult<PricingSearchResult>>;
 }
-
-export type PricingClient = StaticPricingClient | LivePricingClient;

@@ -21,9 +21,9 @@ import type { SetInventory } from '../../sets/catalog.ts';
 import { expectErrorResponse, expectValidationIssueForField, sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { WishlistPageSchema } from '../../wishlist/schemas/responses.ts';
-import { catalogExpansions, catalogPrintings } from '../catalog-metadata.ts';
 import { SEARCH_PRICING_ROUTE_PATH } from '../http/routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
+import { catalogExpansions, catalogPrintings } from '../scrydex/catalog-metadata.ts';
 import {
   CARD_GAME_MAP,
   PRICING_SEARCH_MODE_MAP,

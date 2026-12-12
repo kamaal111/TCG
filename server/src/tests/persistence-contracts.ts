@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 
+import { expectResultValue, expectResultError } from './result.ts';
 import type { UserPreferencesRepository } from '../auth/repository.ts';
 import type { CardImageRepository } from '../card-images/repository.ts';
 import type { PricingCoordinator } from '../card-pricing/coordinator.ts';
@@ -149,20 +150,20 @@ export function definePersistenceContracts(name: string, createFixture: () => Pr
       expect((await contract.storage.put('cards/test.png', new Uint8Array([1, 2, 3]), 'image/png', 'abc')).isOk()).toBe(
         true,
       );
-      const loaded = (await contract.storage.get('cards/test.png'))._unsafeUnwrap();
+      const loaded = expectResultValue(await contract.storage.get('cards/test.png'));
       expect(loaded).toEqual({
         body: new Uint8Array([1, 2, 3]),
         contentLength: 3,
         contentType: 'image/png',
         checksum: 'abc',
       });
-      expect((await contract.storage.head('cards/test.png'))._unsafeUnwrap()).toEqual({
+      expect(expectResultValue(await contract.storage.head('cards/test.png'))).toEqual({
         contentLength: 3,
         contentType: 'image/png',
         checksum: 'abc',
       });
       expect((await contract.storage.delete('cards/test.png')).isOk()).toBe(true);
-      expect((await contract.storage.get('cards/test.png'))._unsafeUnwrapErr().reason).toBe('not_found');
+      expect(expectResultError(await contract.storage.get('cards/test.png')).reason).toBe('not_found');
     });
 
     integrationTest('serializes identical pricing keys and releases after failure', async ({ contract }) => {
@@ -184,34 +185,34 @@ export function definePersistenceContracts(name: string, createFixture: () => Pr
         contract.coordinator.runExclusive(identity, operation),
       ]);
 
-      expect(results.map(result => result._unsafeUnwrap())).toEqual(['cached', 'cached']);
+      expect(results.map(result => expectResultValue(result))).toEqual(['cached', 'cached']);
       expect(maximum).toBe(1);
 
       const failed = await contract.coordinator.runExclusive(identity, async () => {
         throw new Error('provider failed');
       });
 
-      expect(failed._unsafeUnwrapErr().reason).toBe('operation_failed');
-      expect((await contract.coordinator.runExclusive(identity, operation))._unsafeUnwrap()).toBe('cached');
+      expect(expectResultError(failed).reason).toBe('operation_failed');
+      expect(expectResultValue(await contract.coordinator.runExclusive(identity, operation))).toBe('cached');
     });
 
     integrationTest(
       'persists forex independently of HTTP context without replacing a published snapshot',
       async ({ contract }) => {
         const first = { base: 'EUR', date: '2026-10-16', rates: { EUR: 1, USD: 1.25, JPY: 150 } } as const;
-        expect((await contract.forex.latestSnapshot())._unsafeUnwrap()).toBeUndefined();
-        expect((await contract.forex.storeSnapshot(first, new Date('2026-10-16T17:00:00Z')))._unsafeUnwrap()).toBe(
+        expect(expectResultValue(await contract.forex.latestSnapshot())).toBeUndefined();
+        expect(expectResultValue(await contract.forex.storeSnapshot(first, new Date('2026-10-16T17:00:00Z')))).toBe(
           true,
         );
         expect(
-          (
+          expectResultValue(
             await contract.forex.storeSnapshot(
               { ...first, rates: { EUR: 1, USD: 2, JPY: 150 } },
               new Date('2026-10-17T17:00:00Z'),
-            )
-          )._unsafeUnwrap(),
+            ),
+          ),
         ).toBe(false);
-        expect((await contract.forex.latestSnapshot())._unsafeUnwrap()).toEqual(first);
+        expect(expectResultValue(await contract.forex.latestSnapshot())).toEqual(first);
       },
     );
   });

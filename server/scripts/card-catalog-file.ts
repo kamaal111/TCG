@@ -7,7 +7,7 @@ import { InternalServerError } from '@tcg/http/exceptions';
 
 import type { SetProviderRecords } from './set-catalog-refresh.ts';
 import type { CatalogPrinting } from '../src/card-pricing/catalog.ts';
-import { CARD_GAME_MAP } from '../src/card-pricing/types.ts';
+import { CARD_GAME_MAP, type LivePricingSource } from '../src/card-pricing/types.ts';
 import { CARD_CATALOG_SCHEMA_VERSION, SQLiteCardCatalog } from '../src/persistence/sqlite/card-catalog.ts';
 import { SetExpansionSchema, type SetInventory } from '../src/sets/catalog.ts';
 
@@ -70,6 +70,10 @@ export async function writeCatalog(
   parent?: string,
   sets?: SetInventory | { providerRecords: SetProviderRecords } | { scopedInventory: SetInventory },
   cachedMetadata?: readonly Pick<CatalogPrinting, 'game' | 'pricingId' | 'rarity' | 'illustratorTokens'>[],
+  provider?: {
+    source: LivePricingSource;
+    aliases: readonly { game: CatalogPrinting['game']; source: string; sourceId: string; pricingId: string }[];
+  },
 ): Promise<number> {
   const temporary = await fs.mkdtemp(path.join(path.dirname(file), '.catalog-'));
   const target = path.join(temporary, 'catalog.sqlite');
@@ -156,6 +160,14 @@ export async function writeCatalog(
         );
       }
 
+      db.exec(`CREATE TABLE IF NOT EXISTS set_printing_variant (
+        game TEXT NOT NULL, pricing_id TEXT NOT NULL, variant_name TEXT NOT NULL,
+        PRIMARY KEY (game, pricing_id)
+      ) WITHOUT ROWID`);
+
+      const upsertVariant = db.prepare(`INSERT INTO set_printing_variant VALUES (?, ?, ?)
+        ON CONFLICT (game, pricing_id) DO UPDATE SET variant_name = excluded.variant_name`);
+
       const insertPrinting = db.prepare('INSERT INTO set_printing VALUES (?, ?, ?, ?, ?, ?, ?)');
 
       const upsertIllustrator = db.prepare(`
@@ -173,8 +185,13 @@ export async function writeCatalog(
         image,
         rarity,
         illustrator,
+        variantName,
       } of inventory.printings) {
         insertPrinting.run(game, setId, pricingId, number, name, printedNumber, image ?? null);
+
+        if (variantName != null) {
+          upsertVariant.run(game, pricingId, variantName);
+        }
 
         if (rarity != null) {
           upsertRarity.run(game, pricingId, rarity);
@@ -265,11 +282,34 @@ export async function writeCatalog(
       }
     }
 
+    if (provider != null) {
+      db.exec(`CREATE TABLE catalog_provider (source TEXT NOT NULL PRIMARY KEY) WITHOUT ROWID;
+        CREATE TABLE printing_alias (
+          game TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL, pricing_id TEXT NOT NULL,
+          PRIMARY KEY (game, source, source_id), UNIQUE (game, source, pricing_id)
+        ) WITHOUT ROWID`);
+      db.prepare('INSERT INTO catalog_provider VALUES (?)').run(provider.source);
+
+      const insertAlias = db.prepare('INSERT INTO printing_alias VALUES (?, ?, ?, ?)');
+      const hasPrinting = db.prepare('SELECT 1 FROM printing WHERE game = ? AND pricing_id = ?');
+
+      for (const { game, source, sourceId, pricingId } of provider.aliases) {
+        if (hasPrinting.get(game, pricingId) == null) {
+          throw new InternalServerError(undefined, {
+            diagnosticMessage: 'Printing alias target is missing from catalog',
+          });
+        }
+
+        insertAlias.run(game, source, sourceId, pricingId);
+      }
+    }
+
     db.exec("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild'); DELETE FROM catalog_version;");
     db.prepare('INSERT INTO catalog_version VALUES (?)').run(crypto.randomUUID());
     db.exec("INSERT INTO catalog_fts(catalog_fts, rank) VALUES ('integrity-check', 1); COMMIT;");
 
-    using _catalog = new SQLiteCardCatalog(target);
+    using _catalog = new SQLiteCardCatalog(target, provider?.source);
+
     await fs.chmod(target, 0o600);
     await fs.link(target, file);
 

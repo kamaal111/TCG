@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 import type { buildCatalogQuery, CatalogIdentifier } from './catalog-query.ts';
 import type { CardLanguage } from './languages.ts';
-import { CARD_GAME_MAP, type CardGame, type PricingSearchOptions } from './types.ts';
+import { CARD_GAME_MAP, type CardGame, type LivePricingSource, type PricingSearchOptions } from './types.ts';
 import { RarityLabelSchema } from '../schemas/rarity-filter.ts';
-import type { SetExpansion, SetInventory } from '../sets/catalog.ts';
+import type { CatalogSetPrinting, SetExpansion, SetInventory } from '../sets/catalog.ts';
 
 export const CatalogPrintingSchema = z.object({
   game: z.enum(CARD_GAME_MAP),
@@ -45,13 +45,16 @@ export interface CatalogSearch {
 
 export interface CardCatalog {
   readonly version: string;
+  readonly source?: LivePricingSource;
+  resolvePrintingAlias?(game: CardGame, source: string, id: string): string | undefined;
   readonly supportsIllustratorSearch: boolean;
   availableRarities(game: CardGame, languages: readonly CardLanguage[]): readonly string[];
+  savedPrintingIds?(game: CardGame, ids: readonly string[]): ReadonlyMap<string, readonly string[]>;
   setMemberships(
     game: CardGame,
     pricingIds: readonly string[],
   ): ReadonlyMap<string, Pick<SetExpansion, 'id' | 'name'>[]> | undefined;
-  setInventory(game: CardGame): SetInventory | undefined;
+  setInventory(game: CardGame): SetInventory<CatalogSetPrinting> | undefined;
   printingLanguages?(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, string>;
   variantPrintings(game: CardGame, pricingIds: readonly string[]): Pick<CatalogPrinting, 'pricingId' | 'providerId'>[];
   searchIdentifiers(game: CardGame, pricingIds: readonly string[]): ReadonlyMap<string, CatalogSearchIdentifier[]>;

@@ -7,7 +7,7 @@ import { encodeCursor } from '@tcg/pagination';
 
 import { writeCatalog } from '../../../scripts/card-catalog-file.ts';
 import { catalogSetPrinting } from '../../../scripts/set-catalog-refresh.ts';
-import { catalogPrintings } from '../../card-pricing/catalog-metadata.ts';
+import { catalogPrintings } from '../../card-pricing/scrydex/catalog-metadata.ts';
 import { PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { printingKey } from '../../card-pricing/utils/printing-key.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';

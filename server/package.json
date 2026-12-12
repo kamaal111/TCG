@@ -24,6 +24,7 @@
     "@tcg/http": "workspace:*",
     "@tcg/pagination": "workspace:*",
     "@tcg/scrydex": "workspace:*",
+    "@tcg/tcggraph": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-extensions": "workspace:*",
     "drizzle-orm": "catalog:",

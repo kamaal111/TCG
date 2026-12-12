@@ -28,12 +28,19 @@ import {
   type CatalogSearchIdentifier,
 } from '../../card-pricing/catalog.ts';
 import type { CardLanguage } from '../../card-pricing/languages.ts';
+import { SCRYDEX_LEGACY_CATALOG } from '../../card-pricing/scrydex/catalog-compatibility.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, type CardGame } from '../../card-pricing/types.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
 import { normalizeCardNumber } from '../../card-pricing/utils/query.ts';
-import { splitScrydexPricingId, VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
+import { VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';
 import { rarityChoices } from '../../schemas/rarity-filter.ts';
-import { compareSets, SetExpansionSchema, SetPrintingSchema, type SetInventory } from '../../sets/catalog.ts';
+import {
+  compareSets,
+  SetExpansionSchema,
+  SetPrintingSchema,
+  type CatalogSetPrinting,
+  type SetInventory,
+} from '../../sets/catalog.ts';
 
 export const CARD_CATALOG_PATH = url.fileURLToPath(new URL('../../../catalog.sqlite', import.meta.url));
 
@@ -71,6 +78,21 @@ const printingIllustratorTable = sqliteTable('printing_illustrator', {
   pricingId: text('pricing_id').notNull(),
   illustrator: text().notNull(),
 });
+
+const printingAliasTable = sqliteTable('printing_alias', {
+  game: text('game').notNull(),
+  source: text('source').notNull(),
+  sourceId: text('source_id').notNull(),
+  pricingId: text('pricing_id').notNull(),
+});
+
+const setPrintingVariantTable = sqliteTable('set_printing_variant', {
+  game: text('game').notNull(),
+  pricingId: text('pricing_id').notNull(),
+  variantName: text('variant_name').notNull(),
+});
+
+const catalogProviderTable = sqliteTable('catalog_provider', { source: text('source').notNull() });
 
 const catalogVersionTable = sqliteTable('catalog_version', { id: text().primaryKey() });
 const catalogFtsTable = sqliteTable('catalog_fts', { rowId: integer('rowid').notNull() });
@@ -168,12 +190,19 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
   private readonly hasSetSchema: boolean;
   private readonly hasProviderRecords: boolean;
   private readonly hasRarity: boolean;
+  private readonly hasPrintingAliases: boolean;
+  private readonly hasSetPrintingVariants: boolean;
+  private readonly legacyCatalog: typeof SCRYDEX_LEGACY_CATALOG | undefined;
   private readonly hasIllustrator: boolean;
   private readonly raritiesByScope = new Map<string, readonly string[]>();
-  private readonly setInventories = new Map<CardGame, SetInventory>();
+  private readonly setInventories = new Map<CardGame, SetInventory<CatalogSetPrinting>>();
   private readonly db: ReturnType<typeof drizzle>;
 
-  constructor(path: string) {
+  readonly source: NonNullable<CardCatalog['source']>;
+
+  constructor(path: string, source?: NonNullable<CardCatalog['source']>) {
+    this.source = source ?? SCRYDEX_LEGACY_CATALOG.source;
+    this.legacyCatalog = this.source === SCRYDEX_LEGACY_CATALOG.source ? SCRYDEX_LEGACY_CATALOG : undefined;
     this.db = drizzle({ connection: { path, readOnly: true } });
 
     try {
@@ -192,7 +221,20 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       }
 
       this.db.select().from(catalogFtsTable).where(ftsMatch(catalogFtsTable, 'catalog')).limit(1).get();
+
+      const catalogSource = this.hasCatalogTable(getTableName(catalogProviderTable))
+        ? this.db.select().from(catalogProviderTable).get()?.source
+        : SCRYDEX_LEGACY_CATALOG.source;
+
+      if (catalogSource !== this.source) {
+        throw new InternalServerError(undefined, {
+          diagnosticMessage: 'Card catalog provider does not match server provider',
+        });
+      }
+
       this.version = version;
+      this.hasPrintingAliases = this.hasCatalogTable(getTableName(printingAliasTable));
+      this.hasSetPrintingVariants = this.hasCatalogTable(getTableName(setPrintingVariantTable));
       this.supportsIllustratorSearch =
         this.hasCatalogTable('catalog_illustrator_complete') && this.hasCatalogTable(getTableName(illustratorFtsTable));
       this.hasSetSchema = schema !== CARD_CATALOG_SCHEMA_VERSION.LEGACY;
@@ -216,6 +258,46 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
   [Symbol.dispose](): void {
     this.db.$client.close();
+  }
+
+  resolvePrintingAlias(game: CardGame, source: string, id: string): string | undefined {
+    if (!this.hasPrintingAliases) {
+      return undefined;
+    }
+
+    return this.db
+      .select({ id: printingAliasTable.pricingId })
+      .from(printingAliasTable)
+      .where(
+        and(
+          eq(printingAliasTable.game, game),
+          eq(printingAliasTable.source, source),
+          eq(printingAliasTable.sourceId, id),
+        ),
+      )
+      .get()?.id;
+  }
+
+  savedPrintingIds(game: CardGame, ids: readonly string[]) {
+    const bySource = new Map<string, string[]>([[this.source, [...ids]]]);
+
+    if (this.hasPrintingAliases) {
+      for (let offset = 0; offset < ids.length; offset += IDENTIFIER_BATCH_SIZE) {
+        const batch = ids.slice(offset, offset + IDENTIFIER_BATCH_SIZE);
+
+        const aliases = this.db
+          .select()
+          .from(printingAliasTable)
+          .where(and(eq(printingAliasTable.game, game), inArray(printingAliasTable.pricingId, batch)))
+          .all();
+
+        for (const [source, rows] of Map.groupBy(aliases, alias => alias.source)) {
+          bySource.set(source, [...(bySource.get(source) ?? []), ...rows.map(row => row.sourceId)]);
+        }
+      }
+    }
+
+    return bySource;
   }
 
   private hasCatalogTable(name: string): boolean {
@@ -298,7 +380,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       });
   }
 
-  setInventory(game: CardGame): SetInventory | undefined {
+  setInventory(game: CardGame): SetInventory<CatalogSetPrinting> | undefined {
     if (!this.hasSetSchema) {
       return undefined;
     }
@@ -327,7 +409,11 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
     const baseColumns = getColumns(setPrintingTable);
 
-    const columns: typeof baseColumns & { rarity?: SQL<string | null>; illustrator?: SQL<string | null> } = {
+    const columns: typeof baseColumns & {
+      rarity?: SQL<string | null>;
+      illustrator?: SQL<string | null>;
+      variantName?: SQL<string | null>;
+    } = {
       ...baseColumns,
     };
 
@@ -349,12 +435,37 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
       columns.illustrator = scalarSubquery<string | null>(illustrator);
     }
 
+    if (this.hasSetPrintingVariants) {
+      const variant = this.db
+        .select({ name: setPrintingVariantTable.variantName })
+        .from(setPrintingVariantTable)
+        .where(
+          and(
+            eq(setPrintingVariantTable.game, setPrintingTable.game),
+            eq(setPrintingVariantTable.pricingId, setPrintingTable.pricingId),
+          ),
+        );
+
+      columns.variantName = scalarSubquery<string | null>(variant);
+    }
+
     const printings = this.db
       .select(columns)
       .from(setPrintingTable)
       .where(eq(setPrintingTable.game, game))
       .all()
-      .map(row => SetPrintingSchema.parse(row));
+      .map(row => {
+        const printing = SetPrintingSchema.parse(row);
+        const legacyVariant = this.legacyCatalog?.setPrintingVariant(game, printing.pricingId);
+
+        return {
+          ...printing,
+          pricingSource: this.source,
+          variantGroupId: legacyVariant?.variantGroupId ?? printing.pricingId,
+          variantName: printing.variantName ?? legacyVariant?.variantName,
+          slotAlias: legacyVariant?.slotAlias,
+        };
+      });
 
     const inventory = { expansions, printings };
     this.setInventories.set(game, inventory);
@@ -401,7 +512,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
 
     for (let start = 0; start < ids.length; start += 500) {
       const batch = ids.slice(start, start + 500);
-      const providers = [...new Set(batch.map(id => splitScrydexPricingId(id).providerId))];
+      const providers = [...new Set(batch.map(id => this.legacyCatalog?.providerCardId(id) ?? id))];
 
       const rows = this.db
         .select(selection)
@@ -423,7 +534,7 @@ export class SQLiteCardCatalog implements CardCatalog, Disposable {
     const result = new Map<string, string>();
 
     for (const id of ids) {
-      const codes = byProvider.get(splitScrydexPricingId(id).providerId);
+      const codes = byProvider.get(this.legacyCatalog?.providerCardId(id) ?? id);
       const language = exact.get(id) ?? (codes?.size === 1 ? [...codes][0] : undefined);
 
       if (language) {

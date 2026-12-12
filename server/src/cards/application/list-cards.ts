@@ -1,4 +1,4 @@
-import { collectionCatalogQuery } from '../../card-pricing/catalog-query.ts';
+import { collectionCatalogQuery, type CatalogIdentifier } from '../../card-pricing/catalog-query.ts';
 import type { CardCatalog } from '../../card-pricing/catalog.ts';
 import { cardLanguageFilter } from '../../card-pricing/languages.ts';
 import { printingLanguageFilter } from '../../card-pricing/printing-languages.ts';
@@ -19,9 +19,9 @@ export function listCards(
   const catalogQuery = pokemon && pagination.query != null ? collectionCatalogQuery(pagination.query) : undefined;
 
   const catalogMatches =
-    catalogQuery != null && catalog != null
+    catalogQuery != null && catalog?.source != null
       ? {
-          pricingIds: catalog.matchingPricingIds(CARD_GAME_MAP.POKEMON, catalogQuery.identifiers),
+          idsBySource: catalogMatchIds(catalog, catalog.source, catalogQuery.identifiers),
           qualifier: catalogQuery.qualifier,
         }
       : undefined;
@@ -37,4 +37,11 @@ export function listCards(
     languageFilter: printingLanguageFilter(catalog, cardLanguageFilter(game, languages)),
     backfillEnglishAliases: true,
   });
+}
+
+function catalogMatchIds(catalog: CardCatalog, source: string, identifiers: readonly CatalogIdentifier[]) {
+  const game = CARD_GAME_MAP.POKEMON;
+  const ids = catalog.matchingPricingIds(game, identifiers);
+
+  return catalog.savedPrintingIds?.(game, ids) ?? new Map([[source, ids]]);
 }

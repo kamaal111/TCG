@@ -6,7 +6,7 @@ import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
 import type { ExceptionContext } from '@tcg/http/exceptions';
 import { serializePage } from '@tcg/http/pagination';
 
-import type { SetExpansion, SetPrinting } from './catalog.ts';
+import type { SetExpansion, CatalogSetPrinting } from './catalog.ts';
 import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import {
   matchesChecklistCard,
@@ -22,10 +22,10 @@ import type { CardCatalog } from '../card-pricing/catalog.ts';
 import type { PricingClient } from '../card-pricing/client.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { cardLanguageFilter } from '../card-pricing/languages.ts';
+import { catalogPrintingId } from '../card-pricing/printing-reference.ts';
 import type { CardPricingRepository } from '../card-pricing/repository.ts';
 import type { CardPricingService } from '../card-pricing/service.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
-import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
 import type { CardRepository } from '../cards/repository.ts';
 import { decimalMicroUnits } from '../forex/domain/conversion.ts';
 import type { ForexService } from '../forex/service.ts';
@@ -233,7 +233,7 @@ export class SetsService {
 
     const slots = usesCatalogOrder ? ordering.orderSlots(checklist.slots, descending) : checklist.slots;
 
-    const matchesPrinting = (slot: Slot, printing: SetPrinting) => {
+    const matchesPrinting = (slot: Slot, printing: CatalogSetPrinting) => {
       return (
         (selectedRarities.size === 0 || (printing.rarity != null && selectedRarities.has(printing.rarity))) &&
         (selectedIllustrators.size === 0 ||
@@ -246,7 +246,7 @@ export class SetsService {
       ? slots.flatMap(slot => slot.printings.map(printing => ({ slot, printing })))
       : slots.map(slot => ({ slot, printing: slot.printings.find(printing => matchesPrinting(slot, printing)) }));
 
-    const isOwned = (slot: Slot, printing: SetPrinting) => {
+    const isOwned = (slot: Slot, printing: CatalogSetPrinting) => {
       return individual ? owned.printings.has(printing) : owned.slots.has(slot);
     };
 
@@ -377,25 +377,35 @@ export class SetsService {
   }
 
   private async ownership(game: CardGame, checklists: ReturnType<typeof setChecklists>) {
-    return checklists.ownership(game, await this.dependencies.cardRepository.listSetOwnership(game));
+    const cards = await this.dependencies.cardRepository.listSetOwnership(game);
+    const catalog = this.dependencies.cardCatalog;
+
+    return checklists.ownership(
+      game,
+      cards.map(card => {
+        const id = catalogPrintingId(catalog, { ...card, game });
+
+        return catalog?.source != null && id != null
+          ? { ...card, pricingSource: catalog.source, pricingCardId: id }
+          : card;
+      }),
+    );
   }
 }
 
-function variantLabel(slot: Slot, printing: SetPrinting) {
+function variantLabel(slot: Slot, printing: CatalogSetPrinting) {
   if (slot.printings.length < 2) {
     return {};
   }
 
-  const { providerId, variantName } = splitScrydexPricingId(printing.pricingId);
+  const { variantGroupId, variantName } = printing;
 
   if (variantName != null) {
     return { variant_name: variantName };
   }
 
   const hasNamedSibling = slot.printings.some(candidate => {
-    const sibling = splitScrydexPricingId(candidate.pricingId);
-
-    return sibling.providerId === providerId && sibling.variantName != null;
+    return candidate.variantGroupId === variantGroupId && candidate.variantName != null;
   });
 
   return hasNamedSibling ? { variant_name: 'standard' } : { variant_index: slot.printings.indexOf(printing) + 1 };

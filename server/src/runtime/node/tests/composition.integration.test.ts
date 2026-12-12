@@ -6,6 +6,7 @@ import { processImagesLogger } from '../../../card-images/logging.ts';
 import { CardImageProcessor } from '../../../card-images/warmer.ts';
 import { ApplicationConfigSchema } from '../../../config.ts';
 import { integrationTest } from '../../../tests/fixtures.ts';
+import { expectResultValue } from '../../../tests/result.ts';
 import { createTestUser } from '../../../tests/utils.ts';
 import { createNodeApplication } from '../app.ts';
 
@@ -127,6 +128,6 @@ integrationTest('processes queued image work without installing a polling schedu
     attemptCount: 0,
     contentLength: 3,
   });
-  expect((await storageClient.get('cards/processor.png'))._unsafeUnwrap().body).toEqual(new Uint8Array([1, 2, 3]));
+  expect(expectResultValue(await storageClient.get('cards/processor.png')).body).toEqual(new Uint8Array([1, 2, 3]));
   await composed.dispose();
 });

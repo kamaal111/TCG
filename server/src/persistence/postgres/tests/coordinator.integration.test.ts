@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 
 import { appRelations } from '../../../db/schema/index.ts';
 import { integrationTest } from '../../../tests/fixtures.ts';
+import { expectResultValue, expectResultError } from '../../../tests/result.ts';
 import { PostgresPricingCoordinator } from '../coordinator.ts';
 
 integrationTest(
@@ -26,7 +27,7 @@ integrationTest(
         }),
       );
 
-      expect(results.map(result => result._unsafeUnwrap())).toEqual([42, 42, 42, 42, 42, 42]);
+      expect(results.map(result => expectResultValue(result))).toEqual([42, 42, 42, 42, 42, 42]);
       expect(pool.waitingCount).toBe(0);
     } finally {
       await coordinator.close();
@@ -63,11 +64,11 @@ integrationTest(
       await started.promise;
       const result = await coordinator.runExclusive(identity, operation);
 
-      expect(result._unsafeUnwrapErr().reason).toBe('timeout');
+      expect(expectResultError(result).reason).toBe('timeout');
       expect(operation).not.toHaveBeenCalled();
       gate.resolve(undefined);
-      expect((await Promise.all(holders)).map(result => result._unsafeUnwrap())).toEqual(['released', 'released']);
-      expect((await coordinator.runExclusive(identity, async () => 'recovered'))._unsafeUnwrap()).toBe('recovered');
+      expect((await Promise.all(holders)).map(result => expectResultValue(result))).toEqual(['released', 'released']);
+      expect(expectResultValue(await coordinator.runExclusive(identity, async () => 'recovered'))).toBe('recovered');
     } finally {
       gate.resolve(undefined);
       await Promise.all(holders);
@@ -80,10 +81,10 @@ integrationTest('closing the lock pool leaves an injected application database u
   const coordinator = new PostgresPricingCoordinator(db, 1000);
   const identity = { game: 'pokemon', key: 'pricing:close', keyType: 'card', pricedOn: '2026-11-08' } as const;
 
-  expect((await coordinator.runExclusive(identity, async () => 'priced'))._unsafeUnwrap()).toBe('priced');
+  expect(expectResultValue(await coordinator.runExclusive(identity, async () => 'priced'))).toBe('priced');
   await coordinator.close();
   const result = await coordinator.runExclusive(identity, async () => 'unexpected');
 
-  expect(result._unsafeUnwrapErr().reason).toBe('unavailable');
+  expect(expectResultError(result).reason).toBe('unavailable');
   expect((await db.$client.query('select 42 as value')).rows).toEqual([{ value: 42 }]);
 });

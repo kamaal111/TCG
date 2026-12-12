@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 
 import { BETTER_AUTH_BASE_PATH, SIGN_IN_ROUTE_PATH, SIGN_UP_ROUTE_PATH } from '../auth/constants.ts';
 import { createApplicationAuthModule } from '../auth/module.ts';
-import { createApplicationConfig, DEFAULT_APPLICATION_CONFIG, EnvSchema } from '../config.ts';
+import { CARD_DATA_PROVIDER_MAP, createApplicationConfig, DEFAULT_APPLICATION_CONFIG, EnvSchema } from '../config.ts';
 import { ONE_MINUTE_IN_MS } from '../constants/time.ts';
 import type { HonoEnvironment } from '../context.ts';
 import { createRequestSecurity } from '../request-security.ts';
@@ -115,4 +115,32 @@ it('treats DEBUG=false as disabled and refuses debug mode in production', () => 
 
   expect(EnvSchema.parse({ ...production, DEBUG: 'false' }).DEBUG).toBe(false);
   expect(EnvSchema.safeParse({ ...production, DEBUG: 'true' }).success).toBe(false);
+});
+
+it('uses the existing Scrydex environment by default and validates opt-in TCGGraph settings', () => {
+  const production = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://localhost/test',
+    BETTER_AUTH_URL: 'https://api.example.com',
+    SCRYDEX_CLIENT: 'real',
+    DEBUG: 'false',
+  };
+
+  expect(
+    EnvSchema.parse({
+      ...production,
+      SCRYDEX_API_KEY: 'test-only',
+      SCRYDEX_TEAM_ID: 'test-only',
+    }).CARD_DATA_PROVIDER,
+  ).toBe(CARD_DATA_PROVIDER_MAP.SCRYDEX);
+
+  const optIn = { ...production, CARD_DATA_PROVIDER: CARD_DATA_PROVIDER_MAP.TCGGRAPH };
+  expect(EnvSchema.safeParse(optIn).success).toBe(false);
+  expect(
+    EnvSchema.parse({
+      ...optIn,
+      TCGGRAPH_API_KEY: 'test-only',
+      TCGGRAPH_CATALOG_PATH: 'fixture.sqlite',
+    }).CARD_DATA_PROVIDER,
+  ).toBe(CARD_DATA_PROVIDER_MAP.TCGGRAPH);
 });

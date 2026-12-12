@@ -1,34 +1,5 @@
-import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
-import type { ExceptionContext } from '@tcg/http/exceptions';
+export { CardImageNotFound } from './exceptions/card-image-not-found.ts';
 
-import { RETRY_AFTER_SECONDS } from '../constants/time.ts';
+export { CardImageStorageUnavailable } from './exceptions/card-image-storage-unavailable.ts';
 
-function retryHeaders() {
-  return new Headers({ 'Retry-After': String(RETRY_AFTER_SECONDS) });
-}
-
-export class CardImageNotFound extends NotFound {
-  constructor(c: ExceptionContext) {
-    super(c, { message: 'Card image not found', code: 'CARD_IMAGE_NOT_FOUND' });
-  }
-}
-
-export class CardImageStorageUnavailable extends ServiceUnavailable {
-  constructor(c: ExceptionContext) {
-    super(c, {
-      message: 'Card image storage is unavailable',
-      code: 'CARD_IMAGE_STORAGE_UNAVAILABLE',
-      headers: retryHeaders(),
-    });
-  }
-}
-
-export class CardImageBusy extends ServiceUnavailable {
-  constructor(c: ExceptionContext, message: string) {
-    super(c, {
-      message,
-      code: 'CARD_IMAGE_BUSY',
-      headers: retryHeaders(),
-    });
-  }
-}
+export { CardImageBusy } from './exceptions/card-image-busy.ts';

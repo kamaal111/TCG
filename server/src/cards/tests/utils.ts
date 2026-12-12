@@ -12,6 +12,7 @@ import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { cardMetadata } from '../../db/schema/cards.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
+import { expectResultValue } from '../../tests/result.ts';
 import { CREATE_CARD_ROUTE_PATH } from '../http/routes/create-card.ts';
 import { CardCoreFieldsSchema } from '../schemas/fields.ts';
 import type { UpdateCard } from '../schemas/payloads.ts';
@@ -59,7 +60,7 @@ export async function seedCatalogPrinting(
 ) {
   const query = buildSearchQuery(name, card_number);
   const options = { languages: [], searchBy: 'card' } as const;
-  const matches = (await new StaticScrydexClient().searchCards(game, query, options, 1))._unsafeUnwrap().records;
+  const matches = expectResultValue(await new StaticScrydexClient().searchCards(game, query, options, 1)).records;
   const match = matches.find(({ card }) => card.name === name && card.cardNumber === card_number);
   const exact = match?.card.pricing.setName === set_name ? match : undefined;
 

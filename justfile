@@ -184,6 +184,11 @@ update-card-catalog request-limit="25": prepare-server
 rebuild-card-catalog archive request-limit="0": prepare-server
     node --env-file-if-exists="$HOME/.config/tcg/infrastructure.env" scripts/rebuild-card-catalog.ts "$@"
 
+# Build an opt-in TCGGraph catalog from the live API
+[positional-arguments]
+build-tcggraph-catalog output verified-aliases="": prepare-server
+    node server/scripts/build-tcggraph-catalog.ts "$@"
+
 # Install the macOS daily currency job using an explicit environment file
 [positional-arguments]
 install-currency-schedule env-file:

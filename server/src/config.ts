@@ -6,6 +6,11 @@ import { BYTES_PER_MB } from './constants/size.ts';
 import { ONE_HOUR_IN_MS, ONE_MINUTE_IN_MS, ONE_SECOND_IN_MS } from './constants/time.ts';
 import { CurrencySchema } from './forex/currencies.ts';
 
+export const CARD_DATA_PROVIDER_MAP = {
+  SCRYDEX: 'scrydex',
+  TCGGRAPH: 'tcggraph',
+} as const;
+
 const LOG_LEVELS = {
   FATAL: 'fatal',
   ERROR: 'error',
@@ -58,6 +63,7 @@ export const DEFAULT_APPLICATION_CONFIG = {
   BETTER_AUTH_SESSION_UPDATE_AGE_DAYS: 1,
   BETTER_AUTH_SESSION_EXPIRY_DAYS: 30,
   JWT_EXPIRY_HOURS: 2,
+  CARD_DATA_PROVIDER: CARD_DATA_PROVIDER_MAP.SCRYDEX,
   SCRYDEX_CLIENT: PRICING_CLIENT_MODES.STATIC,
   SCRYDEX_BASE_URL: 'https://api.scrydex.com',
   SCRYDEX_REQUEST_TIMEOUT_MS: 8 * ONE_SECOND_IN_MS,
@@ -139,6 +145,11 @@ const BaseEnvSchema = z.object({
     .int()
     .positive()
     .default(DEFAULT_IMPORT_POLICY.CARD_IMPORT_PURCHASE_BATCH_SIZE),
+  CARD_DATA_PROVIDER: z
+    .enum(Object.values(CARD_DATA_PROVIDER_MAP))
+    .default(DEFAULT_APPLICATION_CONFIG.CARD_DATA_PROVIDER),
+  TCGGRAPH_API_KEY: z.string().nonempty().optional(),
+  TCGGRAPH_CATALOG_PATH: z.string().nonempty().optional(),
   SCRYDEX_CLIENT: z.enum(Object.values(PRICING_CLIENT_MODES)).default(DEFAULT_APPLICATION_CONFIG.SCRYDEX_CLIENT),
   SCRYDEX_API_KEY: z.string().nonempty().optional(),
   SCRYDEX_TEAM_ID: z.string().nonempty().optional(),
@@ -217,9 +228,31 @@ export const ForexCollectorEnvSchema = LoggingEnvSchema.extend(
   BaseEnvSchema.pick({ DATABASE_URL: true, DATABASE_CONNECTION_TIMEOUT_MS: true }).shape,
 );
 
+const PROVIDER_REQUIRED_SETTINGS = {
+  [CARD_DATA_PROVIDER_MAP.SCRYDEX]: [],
+  [CARD_DATA_PROVIDER_MAP.TCGGRAPH]: ['TCGGRAPH_API_KEY', 'TCGGRAPH_CATALOG_PATH'],
+} as const satisfies Record<
+  z.infer<typeof BaseEnvSchema>['CARD_DATA_PROVIDER'],
+  readonly (keyof z.infer<typeof BaseEnvSchema>)[]
+>;
+
 export const EnvSchema = BaseEnvSchema.superRefine((value, context) => {
   if (value.NODE_ENV === 'production' && value.DEBUG) {
     context.addIssue({ code: 'custom', path: ['DEBUG'], message: 'Production requires DEBUG=false.' });
+  }
+
+  for (const key of PROVIDER_REQUIRED_SETTINGS[value.CARD_DATA_PROVIDER]) {
+    if (value[key] == null) {
+      context.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `${key} is required in ${value.CARD_DATA_PROVIDER} mode`,
+      });
+    }
+  }
+
+  if (value.CARD_DATA_PROVIDER !== CARD_DATA_PROVIDER_MAP.SCRYDEX) {
+    return;
   }
 
   if (value.NODE_ENV === 'production' && value.SCRYDEX_CLIENT !== PRICING_CLIENT_MODES.REAL) {

@@ -1,19 +1,13 @@
-import { z } from 'zod';
-
-import { CARD_GAME_MAP, type CardGame, isScrydexPricingSource, type PricingSource } from '../types.ts';
-
-const EnglishSearchAliasResponseSchema = z.object({
-  translation: z.object({ en: z.object({ name: z.string().trim().nonempty() }) }),
-});
+import { legacyEnglishSearchAlias } from '../scrydex/english-search-alias.ts';
+import type { CardGame, PricingSource } from '../types.ts';
 
 export function readEnglishSearchAlias({
   game,
   pricingSource,
   raw,
-}: Readonly<{ game: CardGame; pricingSource: PricingSource; raw: unknown }>): string | undefined {
-  if (game !== CARD_GAME_MAP.POKEMON || !isScrydexPricingSource(pricingSource)) {
-    return undefined;
-  }
-
-  return EnglishSearchAliasResponseSchema.safeParse(raw).data?.translation.en.name;
+  prices,
+}: Readonly<{ game: CardGame; pricingSource: PricingSource; raw: unknown; prices?: { englishSearchAlias?: string } }>):
+  | string
+  | undefined {
+  return prices?.englishSearchAlias ?? legacyEnglishSearchAlias({ game, source: pricingSource, raw });
 }

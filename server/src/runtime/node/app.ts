@@ -5,21 +5,20 @@ import { serverLogger } from '@tcg/http/server-logging';
 import type { Hono } from 'hono';
 import { showRoutes } from 'hono/dev';
 
+import { cardDataProvider } from './card-data-providers.ts';
 import { initializeNodeLogging } from './logging.ts';
 import { CardImageWarmer } from './warmer.ts';
 import { createApp } from '../../app.ts';
 import { CardImageMaterializer } from '../../card-images/materializer.ts';
 import { HttpCardImageOriginClient } from '../../card-images/origin-client.ts';
-import { createPricingClient } from '../../card-pricing/scrydex/factory.ts';
-import { PRICING_SOURCES } from '../../card-pricing/types.ts';
-import { PRICING_CLIENT_MODES } from '../../constants/common.ts';
+import { isLivePricingSource } from '../../card-pricing/types.ts';
 import type { HonoEnvironment, InjectedContext } from '../../context.ts';
 import { createDatabase, type Database } from '../../db/index.ts';
 import env, { applicationConfig } from '../../env.ts';
 import { EcbForexClient } from '../../forex/client.ts';
 import { createAuth } from '../../persistence/postgres/auth-client.ts';
 import { createPostgresPersistence } from '../../persistence/postgres/index.ts';
-import { CARD_CATALOG_PATH, SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
+import { SQLiteCardCatalog } from '../../persistence/sqlite/card-catalog.ts';
 import { createConfiguredObjectStorage } from '../../storage/config.ts';
 
 type AppOverrides = Partial<Omit<InjectedContext, 'persistence' | 'auth' | 'cardImageWarmer'>> & {
@@ -110,14 +109,14 @@ export function createNodeApplication(overrides: AppOverrides) {
   const auth = createAuth(db, config, env.BETTER_AUTH_SECRET);
   const persistence = createPostgresPersistence(db, config.PRICING_LOCK_TIMEOUT_MS, config);
   const forexClient = overrides.forexClient ?? new EcbForexClient({});
-  const pricingClient = overrides.pricingClient ?? createPricingClient(config);
+
+  const provider = cardDataProvider(config);
+  const pricingClient = overrides.pricingClient ?? provider.createClient(config);
+  const catalogPath = provider.catalogPath(config);
 
   const ownedCardCatalog =
-    overrides.cardCatalog == null &&
-    !config.IS_TEST &&
-    config.SCRYDEX_CLIENT === PRICING_CLIENT_MODES.REAL &&
-    pricingClient.source === PRICING_SOURCES.SCRYDEX_REAL
-      ? new SQLiteCardCatalog(CARD_CATALOG_PATH)
+    overrides.cardCatalog == null && !config.IS_TEST && catalogPath != null && isLivePricingSource(pricingClient.source)
+      ? new SQLiteCardCatalog(catalogPath, pricingClient.source)
       : undefined;
 
   const cardCatalog = overrides.cardCatalog ?? ownedCardCatalog;
