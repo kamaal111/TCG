@@ -1,6 +1,8 @@
 import { sha256Hex } from '@tcg/crypto/sha256';
 import z from 'zod';
 
+import { previewMigrations, type MigrationPreview } from './migration-preview.ts';
+import { PlannedStepSchema } from '../../server/src/db/migration-plan.ts';
 import { InfraFailure } from '../infra/errors.ts';
 import { ReleaseRepositorySchema } from '../release-metadata.ts';
 
@@ -14,6 +16,7 @@ export const ArtifactsSchema = z.object({ runtime: digest, migration: digest });
 export const HostSchema = z.object({
   protocol: z.literal(1),
   busy: z.boolean(),
+  migrationPreview: z.boolean().optional(),
   hostname: z.union([z.literal(''), z.hostname()]),
   repository: ReleaseRepositorySchema,
   runtime: digest.nullable(),
@@ -30,7 +33,9 @@ export function fingerprint(values: readonly string[]): string {
   return sha256Hex(JSON.stringify(values));
 }
 
-interface MigrationStatus {
+export interface MigrationStatus {
+  preview?: MigrationPreview;
+  sql?: string;
   status: 'ready' | 'pending';
   pending: number;
 }
@@ -52,7 +57,12 @@ function parseMigrationStatus(output: string): MigrationStatus {
   }
 
   const parsed = z
-    .object({ protocol: z.literal(1), status: z.enum(['ready', 'pending']), pending: z.number().int().nonnegative() })
+    .object({
+      protocol: z.literal(1),
+      status: z.enum(['ready', 'pending']),
+      pending: z.number().int().nonnegative(),
+      preview: z.object({ fingerprint: z.string(), steps: z.array(PlannedStepSchema).nonempty() }).optional(),
+    })
     .safeParse(JSON.parse(output));
 
   if (!parsed.success || (parsed.data.status === 'ready') !== (parsed.data.pending === 0)) {
@@ -62,7 +72,19 @@ function parseMigrationStatus(output: string): MigrationStatus {
     );
   }
 
-  return parsed.data;
+  const { preview, ...status } = parsed.data;
+
+  if (!preview) {
+    return status;
+  }
+
+  const details = previewMigrations(preview.steps);
+
+  if (preview.steps.length !== status.pending || preview.fingerprint !== details.preview.fingerprint) {
+    throw new InfraFailure('Invalid migration preview.', 1);
+  }
+
+  return { ...status, ...details };
 }
 
 const ChangeSchema = z.object({ actions: z.array(z.string()) });

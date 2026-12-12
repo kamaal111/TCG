@@ -1,6 +1,7 @@
 import z from 'zod';
 
 import { CommitAreaSchema, HostSchema, ShaSchema } from '../../scripts/release/contracts.ts';
+import { MigrationPreviewSchema } from '../../scripts/release/migration-preview.ts';
 
 const StageSchema = z
   .enum(['build', 'migrations', 'deploy', 'verify', 'checks', 'archive', 'upload'])
@@ -38,6 +39,7 @@ const ApprovalSchema = z.object({
       running: ShaSchema.nullable(),
       sha: ShaSchema,
       fingerprint: z.string(),
+      preview: MigrationPreviewSchema.optional(),
       pendingMigrations: z.number().int().nonnegative().optional(),
     })
     .nullish(),

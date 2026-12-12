@@ -1,3 +1,4 @@
+import { sha256Hex } from '@tcg/crypto/sha256';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 import { z } from 'zod';
 
@@ -102,4 +103,26 @@ export function resolveHistory(catalog: MigrationCatalog, history: z.infer<typeo
   });
 
   return { applied, resolvedHistory };
+}
+
+export function pendingMigrations(catalog: MigrationCatalog, history: z.infer<typeof HistorySchema>) {
+  // A newer schema can already satisfy an older release.
+  const identities = new Set(history.map(row => `${row.hash}:${row.created_at}`));
+
+  if (catalog.active.every(migration => identities.has(`${migration.hash}:${migration.timestamp}`))) {
+    return [];
+  }
+
+  return planMigrations(catalog, resolveHistory(catalog, history).applied);
+}
+
+export const PlannedStepSchema = z.object({
+  name: z.string().regex(/^\d{14}_[a-zA-Z0-9_-]+$/),
+  folderMillis: z.number().int().min(0).max(8640000000000000),
+  hash: z.string().regex(/^[a-f0-9]{64}$/),
+  sql: z.array(z.string()),
+});
+
+export function migrationFingerprint(steps: readonly z.infer<typeof PlannedStepSchema>[]) {
+  return sha256Hex(JSON.stringify(steps.map(step => [step.name, step.folderMillis, step.hash, step.sql])));
 }

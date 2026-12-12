@@ -20,10 +20,15 @@ trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
 
+approved_plan=""
 if [[ "${1:-}" == release-checked && $# == 6 ]]; then
     python3 "$status_tool" "$6"
     set -- release "$2" "$3" "$4" "$5"
-elif [[ "${1:-}" == migrate-checked && $# == 3 ]]; then
+elif [[ "${1:-}" == migrate-checked && ( $# == 3 || $# == 4 ) ]]; then
+    if [[ $# == 4 ]]; then
+        [[ "$4" =~ ^[a-f0-9]{64}$ ]] || fail 'Invalid migration fingerprint.'
+        approved_plan="$4"
+    fi
     python3 "$status_tool" "$3"
     set -- migrate "$2"
 fi
@@ -54,7 +59,13 @@ validate_migration_image() {
     [[ "$1" == "$repository-migrations@"* && "${1#*@}" =~ ^${digest_pattern}$ ]] || fail 'Migration must be an allowed immutable GHCR digest.'
 }
 
-if [[ ( "${1:-}" == migrate || "${1:-}" == migration-status ) && $# == 2 ]]; then
+if [[ "${1:-}" == migration-history && $# == 1 ]]; then
+    [[ -f release.env ]] || fail 'A deployed migration image is required.'
+    compose run --rm --no-deps tools node scripts/check-migrations.ts --json --history
+    exit 0
+fi
+
+if [[ ( "${1:-}" == migrate || "${1:-}" == migration-preview || "${1:-}" == migration-status ) && $# == 2 ]]; then
     migration="$2"
     validate_migration_image "$migration"
     docker pull "$migration" >&2
@@ -63,13 +74,18 @@ if [[ ( "${1:-}" == migrate || "${1:-}" == migration-status ) && $# == 2 ]]; the
     temporary="$(mktemp -d "$directory/.migration.XXXXXX")"
     # Only the tools service runs; both variables satisfy Compose interpolation.
     printf 'TCG_RUNTIME_IMAGE=%s\nTCG_MIGRATION_IMAGE=%s\n' "$migration" "$migration" > "$temporary/release.env"
+    if [[ "$1" == migration-preview ]]; then
+        docker compose --env-file host.env --env-file "$temporary/release.env" \
+            run --rm --no-deps tools node scripts/check-migrations.ts --json --preview
+        exit 0
+    fi
     if [[ "$1" == migration-status ]]; then
         docker compose --env-file host.env --env-file "$temporary/release.env" \
             run --rm --no-deps tools node scripts/check-migrations.ts --json
         exit 0
     fi
     docker compose --env-file host.env --env-file "$temporary/release.env" \
-        run --rm --no-deps tools node scripts/migrate.ts
+        run --rm --no-deps tools node scripts/migrate.ts ${approved_plan:+"$approved_plan"}
     docker compose --env-file host.env --env-file "$temporary/release.env" \
         run --rm --no-deps tools node scripts/check-migrations.ts
     echo 'Explicit database migration completed.'

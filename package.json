@@ -32,6 +32,7 @@
     "js-yaml": "catalog:",
     "neverthrow": "catalog:",
     "pg": "catalog:",
+    "pgsql-ast-parser": "catalog:",
     "pino": "catalog:",
     "zod": "catalog:"
   },

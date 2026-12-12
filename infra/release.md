@@ -18,7 +18,7 @@ The CLI guides you through the release:
    Reapplying server settings requires approval when saved settings, server
    setup files or the applied server inventory change.
 3. Run server checks, build the Linux images, and upload them to GHCR.
-4. Check the database. If migrations are pending, ask before applying them.
+4. Review pending migrations and choose whether to apply them.
 5. Deploy the app, then verify the live release, database and storage.
 
 Wait for **Release checks passed.** A configured API hostname automatically selects
@@ -75,6 +75,32 @@ run migrations. Failed infrastructure applies always require a fresh plan.
 
 Detailed output stays in a private log under `$HOME/.config/tcg/releases`.
 A stopped release keeps its published images available for retry.
+
+## Preview database changes
+
+Run `just preview-migrations` to compare freshly fetched `origin/main` with
+the server's live migration history. Supply a merged revision to inspect a
+particular release. The command accepts the same `--config-dir` option as
+`just release-server`. It builds and publishes no images and makes no database
+changes. Use `just preview-migrations --sql` for full SQL on standard output.
+Treat redirected SQL as private.
+
+The standalone preview uses the selected commit's Drizzle files. During a
+release, review the plan again because the database may have changed. The CLI
+and Devportal show ordered steps from the candidate image. **Review SQL**
+opens the CLI pager. Press **q** to return, then explicitly apply or cancel.
+If the pager is unavailable the CLI prints the SQL. Devportal receives only
+the summary. A change to the reviewed plan requires fresh approval.
+
+Warnings identify possible locks, data changes and destructive operations.
+They do not estimate affected rows or runtime. Inspect SQL marked for manual
+review. A migration history update records a squashed migration without
+replaying the SQL it replaces.
+
+For rollout, accept the deployment script update during server setup.
+Older hosts and images retain count-only approval with a warning. Standalone
+preview becomes available once a migration image supporting history inspection
+has been deployed. No production database credentials are needed on the client.
 
 Before approving migrations, back up the production database and confirm the
 running app supports the new schema. Migrations are never automatically reversed.

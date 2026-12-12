@@ -5,6 +5,7 @@ import util from 'node:util';
 import { z } from 'zod';
 
 import { migrationFixture } from './migration-fixture.ts';
+import { migrateDatabase } from '../migrate.ts';
 import { squashMigrations } from '../migration-files.ts';
 
 const execute = util.promisify(childProcess.execFile);
@@ -79,4 +80,28 @@ test('unreachable database errors fail without printing the private connection U
     stdout: '',
     stderr: 'Migration readiness check failed. Verify database connectivity and migration history before retrying.\n',
   });
+});
+
+test('preview and history are read-only and only the approved plan may execute', async t => {
+  const fixture = await migrationFixture(t);
+  const database = await fixture.database(0);
+
+  // The fixture initializes an empty ledger even with zero migrations.
+  await database.db.$client.query('DROP TABLE drizzle.__drizzle_migrations');
+
+  const inspect = async (flag: string) => {
+    return JSON.parse((await check(fixture.root, database.connectionString, ['--json', flag])).stdout);
+  };
+
+  const { preview } = await inspect('--preview');
+  expect(preview.steps.map((step: { name: string }) => step.name)).toEqual(fixture.names);
+  expect(await inspect('--history')).toEqual({ protocol: 1, history: [] });
+  const options = { folder: fixture.folder, connectionString: database.connectionString };
+  await expect(migrateDatabase({ ...options, expectedPlan: 'a'.repeat(64) })).rejects.toThrow('changed after approval');
+  expect((await database.db.$client.query("SELECT to_regclass('drizzle.__drizzle_migrations') AS name")).rows).toEqual([
+    { name: null },
+  ]);
+  await migrateDatabase({ ...options, expectedPlan: preview.fingerprint });
+  expect((await inspect('--history')).history).toHaveLength(4);
+  expect(await inspect('--preview')).toEqual({ protocol: 1, status: 'ready', pending: 0 });
 });

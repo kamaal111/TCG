@@ -9,7 +9,7 @@ try {
     console.error('DATABASE_URL is required. Run just migrate from the repository root.');
     process.exitCode = 1;
   } else {
-    await migrateDatabase({ folder: path.resolve('drizzle'), connectionString });
+    await migrateDatabase({ folder: path.resolve('drizzle'), connectionString, expectedPlan: process.argv[2] });
     console.log('Database migrations completed.');
   }
 } catch (error) {

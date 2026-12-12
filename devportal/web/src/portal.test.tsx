@@ -155,13 +155,43 @@ test.each([true, false])('recovers a pending approval and submits decision %s', 
         ...release,
         state: 'approval',
         stage: 'migrations',
-        approval: { id: approvalId, kind: 'migrations', message: 'Apply 1 migration?' },
+        approval: {
+          id: approvalId,
+          kind: 'migrations',
+          message: 'Apply 1 migration?',
+          review: approved
+            ? {
+                target: 'production',
+                running: null,
+                sha,
+                fingerprint,
+                pendingMigrations: 1,
+                preview: {
+                  fingerprint,
+                  steps: [
+                    {
+                      name: '20261212185403_normalize_search_aliases',
+                      timestamp: 1797101643000,
+                      hash: fingerprint,
+                      kind: 'sql',
+                      operations: [{ operation: 'UPDATE', table: 'card_price' }],
+                      warnings: ['Modifies existing data'],
+                    },
+                  ],
+                },
+              }
+            : null,
+        },
       }),
     )
     .mockResolvedValueOnce(Response.json({ ...release, stage: 'migrations' }));
 
   render(<Portal />);
   expect(await screen.findByText('Apply 1 migration?')).toBeDefined();
+
+  expect(screen.getByText(approved ? 'UPDATE card_price' : /preview unavailable/)).toBeDefined();
+  expect(screen.queryByText(/Modifies existing data/) !== null).toBe(approved);
+
   fireEvent.click(screen.getByRole('button', { name: approved ? 'Approve' : 'Decline' }));
   await waitFor(() => expect(screen.queryByText('Apply 1 migration?')).toBeNull());
   expect(fetch.mock.calls[2]?.[0]).toBe(`/v1/releases/${id}/approvals/${approvalId}`);

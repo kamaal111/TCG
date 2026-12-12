@@ -223,3 +223,42 @@ test('an unavailable comparison stops before building or changing the host', asy
   expect(options.artifacts).not.toHaveBeenCalled();
   expect(options.deploy).not.toHaveBeenCalled();
 });
+
+test('reviewing SQL returns to the menu and cancellation prevents deployment', async () => {
+  const options = fixture();
+  const reviewSql = vi.fn<(sql: string) => void>();
+
+  const pending = {
+    status: 'pending' as const,
+    pending: 1,
+    preview: { fingerprint: installed.fingerprint, steps: [] },
+    sql: 'SELECT 1',
+  };
+
+  options.migrations.mockResolvedValue(pending);
+  options.prompts.select.mockResolvedValueOnce('review').mockResolvedValueOnce('cancel');
+  await expect(runRelease({ ...options, prompts: { ...options.prompts, reviewSql } })).rejects.toThrow(
+    'Stopped before',
+  );
+  expect(reviewSql).toHaveBeenCalledWith('SELECT 1');
+  expect(options.migrate).not.toHaveBeenCalled();
+  expect(options.deploy).not.toHaveBeenCalled();
+});
+
+test('same-count changes require fresh approval and only forward the final fingerprint', async () => {
+  const options = fixture();
+
+  const pending = {
+    status: 'pending' as const,
+    pending: 1,
+    preview: { fingerprint: installed.fingerprint, steps: [] },
+    sql: 'SELECT 1',
+  };
+
+  const changed = { ...pending, preview: { fingerprint: 'b'.repeat(64), steps: [] }, sql: 'SELECT 2' };
+  options.migrations.mockResolvedValueOnce(pending).mockResolvedValueOnce(changed).mockResolvedValueOnce(changed);
+  await runRelease({ ...options, mode: 'application' });
+  expect(options.prompts.confirm).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(options.prompts.confirm.mock.calls)).not.toContain('SELECT');
+  expect(options.migrate).toHaveBeenCalledWith(images.migration, installed.fingerprint, changed.preview.fingerprint);
+});

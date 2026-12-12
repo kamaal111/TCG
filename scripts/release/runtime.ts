@@ -58,6 +58,7 @@ interface CommandOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
   failureMessage?: string;
+  privateOutput?: boolean;
 }
 
 export interface RuntimeOptions {
@@ -107,7 +108,7 @@ export async function runReleaseRuntime({
   async function runCommand(
     program: string,
     args: string[],
-    { cwd, env, failureMessage }: CommandOptions,
+    { cwd, env, failureMessage, privateOutput }: CommandOptions,
   ): Promise<string> {
     const heartbeat = setInterval(() => console.log('Still running. This step can take several minutes.'), 30_000);
 
@@ -115,14 +116,19 @@ export async function runReleaseRuntime({
 
     try {
       const result = await execute(program, args, { cwd, env, maxBuffer: 64 * 1024 * 1024 });
-      await fs.appendFile(log, result.stdout + result.stderr);
+
+      if (!privateOutput) {
+        await fs.appendFile(log, result.stdout + result.stderr);
+      }
 
       return result.stdout.trim();
     } catch (error) {
       const result = CommandFailureSchema.safeParse(error);
 
       if (result.success) {
-        await fs.appendFile(log, result.data.stdout + result.data.stderr);
+        if (!privateOutput) {
+          await fs.appendFile(log, result.data.stdout + result.data.stderr);
+        }
 
         if (failureMessage == null && /\b(unauthorized|denied|authentication|expired)\b/i.test(result.data.stderr)) {
           prompts.note('A credential may have expired. Run just rotate-keys, then retry this release.');
@@ -272,6 +278,7 @@ export async function runReleaseRuntime({
     return runCommand('bash', [path.join(root, 'scripts/deployment-ssh.sh'), request], {
       cwd: root,
       env: environment,
+      privateOutput: request.startsWith('migration-preview ') || request.startsWith('migrate-checked '),
       failureMessage:
         request === 'check' ? `Live release verification failed. See the private release log at ${log}.` : undefined,
     });
@@ -506,10 +513,12 @@ export async function runReleaseRuntime({
           }
         }
       },
-      migrations: async image => migrationStatus(await remote(`migration-status ${image}`)),
-      migrate: async (image, reviewed) => {
+      migrations: async (image, preview) => {
+        return migrationStatus(await remote(`${preview ? 'migration-preview' : 'migration-status'} ${image}`));
+      },
+      migrate: async (image, reviewed, plan) => {
         prompts.note('Applying the approved database migrations.', '4. Migrations');
-        await remote(`migrate-checked ${image} ${reviewed}`);
+        await remote(`migrate-checked ${image} ${reviewed}${plan ? ' ' + plan : ''}`);
       },
       deploy: async (images, current) => {
         prompts.note('Deploying and checking application health.', '5. Deploy');

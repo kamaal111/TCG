@@ -1,17 +1,8 @@
-import childProcess from 'node:child_process';
-import os from 'node:os';
-import path from 'node:path';
-import url from 'node:url';
 import util from 'node:util';
 
-import { gitFetch, gitRevision } from './git.ts';
-import { homePath } from './infra/config.ts';
 import { InfraFailure } from './infra/errors.ts';
-import { commitSummary, selectRelease } from './release/commits.ts';
-import { releaseConnection } from './release/connection.ts';
-import { HostSchema, ShaSchema } from './release/contracts.ts';
-
-const execute = util.promisify(childProcess.execFile);
+import { commitSummary } from './release/commits.ts';
+import { inspectRelease } from './release/inspect.ts';
 
 async function main(): Promise<void> {
   let options;
@@ -37,31 +28,12 @@ async function main(): Promise<void> {
     throw new InfraFailure('Supply at most one revision and a nonempty settings directory.', 64);
   }
 
-  const root = url.fileURLToPath(new URL('../', import.meta.url));
-  const configDirectory = homePath(options.values['config-dir'] ?? path.join(os.homedir(), '.config/tcg'));
-  const { environment, settings } = await releaseConnection(root, configDirectory, process.env);
-
-  const command = async (program: string, args: string[]): Promise<string> => {
-    const result = await execute(program, args, { cwd: root, env: environment, maxBuffer: 64 * 1024 * 1024 });
-
-    return result.stdout.trim();
-  };
-
-  await gitFetch(command, {});
-  const main = ShaSchema.parse(await gitRevision(command, 'origin/main'));
-  const selected = await selectRelease(command, options.positionals[0] ?? 'origin/main', main);
-
-  const host = HostSchema.parse(
-    JSON.parse(await command('bash', [path.join(root, 'scripts/deployment-ssh.sh'), 'status'])),
+  const { target, command, host, selected } = await inspectRelease(
+    options.values['config-dir'],
+    options.positionals[0],
   );
 
-  if (host.repository !== settings.TCG_IMAGE_REPOSITORY) {
-    throw new InfraFailure('The host registry differs from release.env. Check setup before continuing.', 1);
-  }
-
-  console.log(
-    `Target: ${host.hostname || 'private server'}\nRunning: ${host.revision ?? 'no release'}\nRelease: ${selected}`,
-  );
+  console.log(target);
   console.log(await commitSummary(command, host.revision, selected));
 }
 

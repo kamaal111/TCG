@@ -43,6 +43,7 @@ try:
     hostname = next((line.split("=", 1)[1] for line in read("host.env").decode().splitlines() if line.startswith("API_HOSTNAME=")), "")
     status = {
         "protocol": 1,
+        "migrationPreview": True,
         "busy": (root / ".deployment-lock").exists(),
         "hostname": hostname,
         "repository": read("registry-repository").decode().strip(),

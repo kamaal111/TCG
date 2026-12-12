@@ -44,6 +44,10 @@ just test-server-image  # build and smoke test the image; needs a Docker daemon
 The image starts the HTTP server on port 8080. Supply `DATABASE_URL`, `BETTER_AUTH_URL`,
 `BETTER_AUTH_SECRET`, and the object storage credentials at runtime; see `.env.example` for
 the remaining settings. The image does not run migrations on startup.
+Use `just preview-migrations` to compare merged migrations with live history
+without deploying. Add `--sql` to see the full SQL. See the
+[release guide](../infra/release.md#preview-database-changes) for rollout requirements.
+
 For remote releases, `just release-server` checks migration readiness and asks for
 approval before applying pending migrations. For manual deployments, use
 `just migrate` separately before deploying a version that needs new migrations.
