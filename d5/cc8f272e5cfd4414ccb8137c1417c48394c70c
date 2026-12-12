@@ -1,0 +1,97 @@
+server/src/config.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 144-145,229-234,236
+  s_ce0a3d057d9656::t_0aaeca519980f3 235
+  s_ce0a3d057d9656::t_d8b7da70a44583 61,143
+  s_ce0a3d057d9656::t_b1009cdfa03086 237-238
+server/src/runtime/node/app.ts
+  s_ce0a3d057d9656::t_0aaeca519980f3 113
+  s_ce0a3d057d9656::t_6e91157a74937f 14,114-118,121-122,125
+  s_ce0a3d057d9656::t_6080c74fa66421 123-124
+server/src/card-pricing/service.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 310,543,550
+  s_ce0a3d057d9656::t_0aaeca519980f3 540-542,622
+  s_ce0a3d057d9656::t_d8b7da70a44583 340-343
+  s_ce0a3d057d9656::t_23370ed1ae82d5 532-537,539,617-621,623-631,872-874,890-893
+  s_ce0a3d057d9656::t_3acbf897eb732b 538
+server/src/card-pricing/types.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 11
+server/scripts/card-catalog-file.ts
+  s_ce0a3d057d9656::t_0aaeca519980f3 276,283,296
+  s_ce0a3d057d9656::t_23370ed1ae82d5 10,73,269-275,277-279,281-282,284-287,292-293,295
+  s_ce0a3d057d9656::t_6c619ad9b31946 280,294
+server/src/card-pricing/utils/english-search-alias.ts
+  s_ce0a3d057d9656::t_0aaeca519980f3 16
+  s_ce0a3d057d9656::t_02056296be9bf2 3,14-15,17-19
+server/src/card-pricing/tests/tcggraph-client.test.ts
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 14-80
+  s_ce0a3d057d9656::t_e9d1f5127e677c 1-13,81-131,133-144
+  s_ce0a3d057d9656::t_a58e849ea8c523 132
+server/src/card-pricing/catalog.ts
+  s_ce0a3d057d9656::t_23370ed1ae82d5 48-49
+server/src/card-pricing/schemas/params.ts
+  s_ce0a3d057d9656::t_66a0172641172f 48,50-56,58-60,62,64-65,67-75,77-78,81-84,86-88,90
+  s_ce0a3d057d9656::t_4ce3b16c9d5740 46-47,91-94
+server/src/sets/service.ts
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 27
+  s_ce0a3d057d9656::t_0aaeca519980f3 382-391
+  s_ce0a3d057d9656::t_71e0c002fbd6ec 380-381,392-394
+server/src/tests/request-security.test.ts
+  s_ce0a3d057d9656::t_bcb6584a4f2a78 119-146
+server/src/card-pricing/client.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 55
+justfile
+  s_ce0a3d057d9656::t_d8b7da70a44583 187-191
+server/scripts/build-tcggraph-catalog.ts
+  s_ce0a3d057d9656::t_23370ed1ae82d5 1-13,15-23,25-32,34-42,44-45,47-52,54-64,66-72,74-75,77-79,83-117,119-134,136-141
+  s_ce0a3d057d9656::t_66a0172641172f 80-82
+  s_ce0a3d057d9656::t_0aaeca519980f3 43,65,73,135
+  s_ce0a3d057d9656::t_dd9693015f8580 14,24,33,46,53,76,118
+server/src/sets/domain/checklist.ts
+  s_ce0a3d057d9656::t_d8b7da70a44583 115-117,125-129,168,171
+  s_ce0a3d057d9656::t_303bae96440c32 118
+server/src/persistence/sqlite/card-catalog.ts
+  s_ce0a3d057d9656::t_23370ed1ae82d5 31,182-183,204,206-207,209-211,238-242
+  s_ce0a3d057d9656::t_d8b7da70a44583 388
+  s_ce0a3d057d9656::t_0aaeca519980f3 205
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 75-80,184-185,243-249,386-387,390-391
+  s_ce0a3d057d9656::t_ee8357a02ecd17 208,389
+server/src/card-pricing/utils/query.ts
+  s_ce0a3d057d9656::t_66a0172641172f 34-37,56-70
+server/src/card-pricing/tcggraph/client.ts
+  s_ce0a3d057d9656::t_858654f3a40f87 63,65
+  s_ce0a3d057d9656::t_e4d3d5719f4e59 1,45-46,48-49,68-70,85-86,89,91-92,94-95,97,99-102
+  s_ce0a3d057d9656::t_0aaeca519980f3 18,61,67,129,138,160,166,172,178,181
+  s_ce0a3d057d9656::t_6e91157a74937f 2-17,19-31,33-44,47,50-53,55-60,62,71-84,87-88,90,93,96,98,103-110,113,119-123,125-128,130,132-137,139-159,161-165,167-171,173-177,179-180,182-195,197-203,205-207
+  s_ce0a3d057d9656::t_89dbaf49949243 111-112,114-118,131
+  s_ce0a3d057d9656::t_afa97043ab64a1 64
+  s_ce0a3d057d9656::t_b9c037b659c7d2 32,54,66,124,196,204
+server/src/card-pricing/tests/catalog-update.test.ts
+  s_ce0a3d057d9656::t_bcb6584a4f2a78 702-718,724-744,747
+  s_ce0a3d057d9656::t_858654f3a40f87 719-720,722-723,745-746
+  s_ce0a3d057d9656::t_89dbaf49949243 721
+server/src/card-images/domain/origin-url.ts
+  s_ce0a3d057d9656::t_6e91157a74937f 7
+server/src/sets/catalog.ts
+  s_ce0a3d057d9656::t_d8b7da70a44583 34
+server/src/card-pricing/http/routes/search-pricing.ts
+  s_ce0a3d057d9656::t_66a0172641172f 28,73-78,80,164-169
+  s_ce0a3d057d9656::t_4ce3b16c9d5740 19,21,40,71-72,79,81
+docs/development.md
+  s_ce0a3d057d9656::t_6634923f68231c 366-390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5cc8f272e5cfd4414ccb8137c1417c48394c70c",
+  "prompts": {},
+  "sessions": {
+    "s_ce0a3d057d9656": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26add-8a7a-7692-be20-193b946c78ef",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
