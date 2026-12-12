@@ -23,23 +23,24 @@ struct CollectionExportScreen: View {
                 .foregroundStyle(.secondary)
             Text("Large backups may require increased server limits to import.", bundle: .module)
                 .foregroundStyle(.secondary)
-            if isWorking { ProgressView() }
             if let error { TCGInlineError(error) }
         }
         .formStyle(.grouped)
         .tcgSheet(
             Text("Export collections", bundle: .module),
             closeLabel: Text("Cancel", bundle: .module),
-            closeDisabled: false,
+            closeDisabled: isWorking,
             onClose: nil
         ) {
-            Button {
+            TCGSheetSubmitButton(
+                title: Text("Export", bundle: .module),
+                isSubmitting: isWorking,
+                canSubmit: !selection.isEmpty
+            ) {
                 Task { await export() }
-            } label: {
-                Text("Export", bundle: .module)
             }
-            .disabled(selection.isEmpty || isWorking)
         }
+        .interactiveDismissDisabled(isWorking)
         .onAppear { selection = Set(collections.collections.map(\.id)) }
         .fileExporter(
             isPresented: $isSaving,

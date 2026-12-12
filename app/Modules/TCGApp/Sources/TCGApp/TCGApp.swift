@@ -10,11 +10,13 @@ import SwiftUI
 import TCGCards
 import TCGClient
 import TCGDesignSystem
+import TCGOfflineStorage
 import TCGPreferences
 import TCGSearch
+import TCGSearchCore
 import TCGSets
 import TCGUtils
-import TCGWishlist
+import TCGWishlistCore
 
 public struct TCGScene: Scene {
     @State private var auth: KamaalAuth

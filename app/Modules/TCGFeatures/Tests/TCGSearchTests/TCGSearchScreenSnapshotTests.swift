@@ -9,16 +9,18 @@ import SwiftUI
 import TCGDesignSystem
 import TCGListSupport
 import TCGPreferences
+import TCGSearchCore
 import TCGSearchHelp
 import TCGSnapshotTesting
 import TCGTestUtils
 import TCGUtils
-import TCGWishlist
+import TCGWishlistCore
 import Testing
 
 @testable import TCGCardDetails
 @testable import TCGClient
 @testable import TCGSearch
+@testable import TCGWishlist
 
 #if os(iOS)
     import UIKit

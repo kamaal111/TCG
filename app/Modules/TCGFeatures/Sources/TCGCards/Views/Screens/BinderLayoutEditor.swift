@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 import TCGDesignSystem
 
 struct BinderLayoutEditor: View {

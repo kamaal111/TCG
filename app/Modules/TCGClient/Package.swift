@@ -11,6 +11,8 @@ let package = Package(
         .library(name: "TCGClient", targets: ["TCGClient"])
     ],
     dependencies: [
+        .package(path: "../TCGContracts"),
+        .package(path: "../TCGDomain"),
         .package(url: "https://github.com/apple/swift-openapi-generator", .upToNextMajor(from: "1.14.4")),
         .package(url: "https://github.com/apple/swift-http-types", .upToNextMajor(from: "1.8.0")),
         .package(url: "https://github.com/apple/swift-openapi-runtime", .upToNextMajor(from: "1.13.4")),
@@ -23,6 +25,8 @@ let package = Package(
         .target(
             name: "TCGClient",
             dependencies: [
+                "TCGContracts",
+                "TCGDomain",
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
@@ -48,6 +52,7 @@ let package = Package(
         .testTarget(
             name: "TCGClientTests",
             dependencies: [
+                "TCGDomain",
                 "TCGClient",
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),

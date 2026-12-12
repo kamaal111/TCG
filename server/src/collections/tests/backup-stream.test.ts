@@ -1,4 +1,4 @@
-import { collectionBackupStream } from '../backup-stream.ts';
+import { collectionBackupStream } from '../application/backup-stream.ts';
 import { COLLECTION_BUFFER_BYTES } from '../constants.ts';
 import { CollectionOperationTimeout } from '../exceptions.ts';
 

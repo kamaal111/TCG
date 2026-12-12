@@ -1,8 +1,8 @@
 import { sha256Hex } from '@tcg/crypto/sha256';
+import { base64UrlCursorPattern, decodeCursor, encodeCursor } from '@tcg/pagination';
 import { SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 import { z } from 'zod';
 
-import { base64UrlCursorPattern, decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 import { CARD_GAME_MAP } from '../types.ts';
 
 const SEARCH_PAGINATION_VERSION = 1;

@@ -4,6 +4,8 @@ import Observation
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGDomain
+import TCGListCore
 
 @MainActor
 @Observable

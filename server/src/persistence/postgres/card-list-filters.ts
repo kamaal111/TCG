@@ -1,4 +1,5 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
+import { CARD_NUMBER_MARKER, parseCardNumberAlias } from '@tcg/card-search';
 import {
   lower,
   normalizeNFKC,
@@ -11,7 +12,6 @@ import { and, eq, ilike, inArray, isNotNull, ne, or, type SQL, type SQLWrapper }
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import { CARD_GAME_MAP, type CardGame } from '../../card-pricing/types.ts';
-import { CARD_NUMBER_MARKER, parseCardNumberAlias } from '../../card-search/query.ts';
 import type { CardListChoices } from '../../cards/list-page.ts';
 import type { cardListOptionFilters } from '../../cards/schemas/list-filters.ts';
 import { illustratorMatchKey } from '../../schemas/illustrator-filter.ts';

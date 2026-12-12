@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import type { setChecklists } from './checklist.ts';
 import { SET_LIST_SECTION_MAP } from './constants.ts';
+import type { setChecklists } from './domain/checklist.ts';
 import { listSortRegistry } from '../schemas/list-options.ts';
 import { orderBySortKey, searchSortSchema } from '../schemas/search-sort.ts';
 

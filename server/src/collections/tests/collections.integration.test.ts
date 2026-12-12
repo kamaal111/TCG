@@ -6,7 +6,7 @@ import { createCardRequest, validCardPayload, createTestCard, ownershipPayload }
 import { sessionHeaders } from '../../tests/auth.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
 import { createTestRequestId } from '../../tests/logs.ts';
-import { COLLECTION_KIND_MAP } from '../kinds.ts';
+import { COLLECTION_KIND_MAP } from '../domain/kinds.ts';
 import { BackupSchema, CollectionSchema, CollectionsSchema, CollectionSummarySchema } from '../schemas/responses.ts';
 
 integrationTest(

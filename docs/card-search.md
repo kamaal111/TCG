@@ -2,7 +2,7 @@
 
 Edit [the shared JSON](../config/card-search-rules.json) to change card number
 patterns, marked-rule order, shorthand formatting, or Pokémon promo aliases.
-The [server](../server/src/card-search/card-search-rules.json) and
+The [server](../packages/card-search/src/card-search-rules.json) and
 [SwiftPM build tool](../app/Modules/TCGClient/Sources/EmbedCardSearchRules/card-search-rules.json)
 each use a relative symlink to that file.
 
@@ -27,19 +27,19 @@ editing an existing pattern.
 ## Change how a query works
 
 - When adding a config field or rule kind, update the
-  [server schema](../server/src/card-search/rules.ts) and, for shared fields, the
+  [server schema](../packages/card-search/src/rules.ts) and, for shared fields, the
   [Swift generator](../app/Modules/TCGClient/Sources/EmbedCardSearchRules/EmbedCardSearchRules.swift).
   SwiftPM embeds the input in the host tool through `.embedInCode`. The
   [build plugin](../app/Modules/TCGClient/Plugins/CardSearchRulesPlugin/CardSearchRulesPlugin.swift)
   runs the tool before compiling TCGClient, so invalid Swift regex literals or
   capture types fail the build.
 - When changing parsing or normalization, trace the
-  [server parser](../server/src/card-search/query.ts) and the
+  [server parser](../packages/card-search/src/index.ts) and the
   [Swift parser](../app/Modules/TCGClient/Sources/TCGClient/Search/CardNumberSearch.swift).
   When changing which owned cards match a set code or promo alias, trace
   [server catalog query construction](../server/src/card-pricing/catalog-query.ts)
   and Swift's `matchesCatalog`. Swift matches against the identifiers supplied
-  by [offline Collection sync](../server/src/cards/utils/offline-collection.ts).
+  by [offline Collection sync](../server/src/cards/application/offline-collection.ts).
 
 ## Verify the change
 

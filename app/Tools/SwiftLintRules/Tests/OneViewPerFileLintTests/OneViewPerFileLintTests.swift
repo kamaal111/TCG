@@ -11,11 +11,11 @@ struct OneViewPerFileLintTests {
         ("/workspace/app/Modules/TCGFeatures/Tests/FeatureTests/Fixtures.swift", false),
         ("/workspace/app/Tools/SwiftLintRules/Sources/Lint.swift", false),
     ])
-    func scopesViewRuleToAppSources(path: String, expected: Bool) {
+    func `Limits the view rule to app sources`(path: String, expected: Bool) {
         #expect(SwiftLintCommand.Scope.productionAppSources.includes(URL(filePath: path)) == expected)
     }
 
-    @Test func rejectsMultipleNonPrivateViews() {
+    @Test func `Rejects multiple nonprivate views`() {
         let source = """
             struct First: View {}
             package struct Second: SwiftUI.View {}
@@ -29,7 +29,7 @@ struct OneViewPerFileLintTests {
         #expect(diagnostics.first?.contains("[one_view_per_file]") == true)
     }
 
-    @Test func permitsPrivateAndNestedViews() {
+    @Test func `Permits private and nested views`() {
         let source = """
             struct First: View {
                 struct Nested: View {}

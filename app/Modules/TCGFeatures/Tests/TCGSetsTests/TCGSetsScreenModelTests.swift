@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import TCGDomain
 import TCGUtils
 import Testing
 
@@ -238,7 +239,10 @@ struct TCGSetsScreenModelTests {
         await model.search(collector)
         #expect(
             await client.checklistSorts == [
-                .priceDescending, .nameAscending, .nameAscending, .collectorNumberDescending,
+                .priceDescending,
+                .nameAscending,
+                .nameAscending,
+                .collectorNumberDescending,
             ]
         )
     }
@@ -358,8 +362,12 @@ struct TCGSetsScreenModelTests {
         let logs = await holder.logs
         #expect(
             logs.map(\.message) == [
-                "sets.page.started", "sets.page.applied", "sets.page.started", "sets.page.started",
-                "sets.page.applied", "sets.page.cancelled",
+                "sets.page.started",
+                "sets.page.applied",
+                "sets.page.started",
+                "sets.page.started",
+                "sets.page.applied",
+                "sets.page.cancelled",
             ]
         )
         let applied = try #require(logs.last { $0.message == "sets.page.applied" })

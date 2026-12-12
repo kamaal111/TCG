@@ -1,5 +1,6 @@
 import KamaalUI
 import SwiftUI
+import TCGCardsCore
 import TCGClient
 import TCGDesignSystem
 import TCGPreferences

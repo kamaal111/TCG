@@ -9,6 +9,9 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY server/package.json ./server/package.json
 COPY packages/crypto/package.json ./packages/crypto/package.json
 COPY packages/drizzle-extensions/package.json ./packages/drizzle-extensions/package.json
+COPY packages/domain/package.json ./packages/domain/package.json
+COPY packages/pagination/package.json ./packages/pagination/package.json
+COPY packages/card-search/package.json ./packages/card-search/package.json
 COPY packages/http/package.json ./packages/http/package.json
 COPY packages/scrydex/package.json ./packages/scrydex/package.json
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
@@ -31,10 +34,18 @@ COPY --from=dependencies /app/server/node_modules ./server/node_modules
 COPY --from=dependencies /app/packages/http/node_modules ./packages/http/node_modules
 COPY packages/crypto/package.json ./packages/crypto/package.json
 COPY packages/drizzle-extensions/package.json ./packages/drizzle-extensions/package.json
+COPY packages/domain/package.json ./packages/domain/package.json
+COPY packages/pagination/package.json ./packages/pagination/package.json
+COPY packages/card-search/package.json ./packages/card-search/package.json
 COPY packages/http/package.json ./packages/http/package.json
 COPY packages/crypto/src ./packages/crypto/src
 COPY --from=dependencies /app/packages/drizzle-extensions/node_modules ./packages/drizzle-extensions/node_modules
 COPY packages/drizzle-extensions/src ./packages/drizzle-extensions/src
+COPY packages/domain/src ./packages/domain/src
+COPY --from=dependencies /app/packages/pagination/node_modules ./packages/pagination/node_modules
+COPY packages/pagination/src ./packages/pagination/src
+COPY --from=dependencies /app/packages/card-search/node_modules ./packages/card-search/node_modules
+COPY packages/card-search/src ./packages/card-search/src
 COPY packages/http/src ./packages/http/src
 COPY --from=dependencies /app/packages/scrydex/node_modules ./packages/scrydex/node_modules
 COPY packages/scrydex/package.json ./packages/scrydex/package.json

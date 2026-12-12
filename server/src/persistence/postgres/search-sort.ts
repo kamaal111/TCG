@@ -22,8 +22,8 @@ import type { CardListColumns } from './card-list-filters.ts';
 import type { CardListOptionSortField } from '../../cards/schemas/list-filters.ts';
 import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
-import { exchangeRateUnits } from '../../forex/conversion.ts';
 import type { ForexDisplayContext } from '../../forex/display.ts';
+import { exchangeRateUnits } from '../../forex/domain/conversion.ts';
 import { listSortRegistry } from '../../schemas/list-options.ts';
 import { isDescendingSort, validateSortCursor } from '../../schemas/search-sort.ts';
 

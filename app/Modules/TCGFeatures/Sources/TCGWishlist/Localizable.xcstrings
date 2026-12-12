@@ -1,0 +1,11 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Couldn't load wishlist" : {},
+    "Loading wishlist…" : {},
+    "Tap the heart in a search result’s details to save the card." : {},
+    "Wishlist" : {},
+    "Your wishlist is empty" : {}
+  },
+  "version" : "1.0"
+}

@@ -1,5 +1,5 @@
-import { convertMoney } from './conversion.ts';
 import type { Currency } from './currencies.ts';
+import { convertMoney } from './domain/conversion.ts';
 import type { ForexSnapshot } from './schemas/responses.ts';
 import type { ConditionPriceResponse, PricedCardResponse } from '../card-pricing/schemas/responses.ts';
 

@@ -21,10 +21,14 @@ import {
   type Transaction,
 } from './collection-transactions.ts';
 import { importMatches } from '../../cards/policies.ts';
-import type { BackupWriter } from '../../collections/backup-stream.ts';
 import { SINGLE_DISPLAY_PAGE_COUNT } from '../../collections/constants.ts';
+import {
+  COLLECTION_KIND_RULES,
+  collectionSlotColumnLimit,
+  isOwnedSlotQuantityValid,
+} from '../../collections/domain/kinds.ts';
 import { BinderPageNotFound, CollectionNotFound, LayoutConflict } from '../../collections/exceptions.ts';
-import { COLLECTION_KIND_RULES, collectionSlotColumnLimit, isOwnedSlotQuantityValid } from '../../collections/kinds.ts';
+import type { BackupWriter } from '../../collections/repository.ts';
 import type { CollectionRepository } from '../../collections/repository.ts';
 import type {
   CreateCollectionSchema,

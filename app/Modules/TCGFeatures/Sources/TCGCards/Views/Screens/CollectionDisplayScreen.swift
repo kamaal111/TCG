@@ -36,7 +36,7 @@ struct CollectionDisplayScreen: View {
                     selection = $0
                 }
             } else if failure == nil {
-                ProgressView()
+                TCGCollectionLoadingView()
             }
         }
         .padding()

@@ -3,6 +3,7 @@ import SwiftUI
 import TCGCards
 import TCGDesignSystem
 import TCGImageLoading
+import TCGOfflineStorage
 
 struct OfflineCollectionBrowser: View {
     let download: OfflineCollection

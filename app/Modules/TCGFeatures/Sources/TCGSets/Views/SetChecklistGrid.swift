@@ -2,6 +2,7 @@ import SwiftUI
 import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 
 struct SetChecklistGrid: View {
     @Environment(\.dynamicTypeSize) private var typeSize

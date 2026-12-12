@@ -8,10 +8,13 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
+        .library(name: "TCGFeatureUI", targets: ["TCGFeatureUI"]),
         .library(name: "TCGDesignSystem", targets: ["TCGDesignSystem"]),
         .library(name: "TCGScrollTesting", targets: ["TCGScrollTesting"]),
     ],
     dependencies: [
+        .package(path: "../TCGDomain"),
+        .package(path: "../TCGListCore"),
         .package(url: "https://github.com/Kamaalio/KamaalSwift", .upToNextMajor(from: "4.1.0")),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", .upToNextMajor(from: "1.19.7")),
         .package(path: "../TCGModels"),
@@ -21,13 +24,19 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "TCGFeatureUI",
+            dependencies: ["TCGDesignSystem", "TCGModels", "TCGClient", "TCGDomain"],
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
             name: "TCGDesignSystem",
             dependencies: [
+                "TCGListCore",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalPopUp", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
-                "TCGModels",
-                "TCGClient",
+
                 "TCGImageLoading",
             ],
             resources: [.process("Localizable.xcstrings")],
@@ -46,6 +55,7 @@ let package = Package(
         .testTarget(
             name: "TCGDesignSystemTests",
             dependencies: [
+                "TCGListCore",
                 "TCGDesignSystem",
                 "TCGScrollTesting",
                 .product(name: "TCGTestUtils", package: "TCGUtils"),

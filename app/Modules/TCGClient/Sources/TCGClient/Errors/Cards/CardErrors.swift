@@ -6,6 +6,7 @@
 //
 
 import OpenAPIRuntime
+import TCGDomain
 
 public enum ListCardsErrors: Error, Equatable {
     case unauthorized
@@ -85,18 +86,5 @@ public enum OwnedCardReadError: Error, Equatable, Sendable {
     case notFound
     case unauthorized
     case badRequest([TCGClientValidationIssue])
-    case unavailable
-}
-
-public enum ListCardTagsError: Error, Equatable, Sendable {
-    case badRequest([TCGClientValidationIssue])
-    case unauthorized
-    case unavailable
-}
-
-public enum UpdateCardTagError: Error, Equatable, Sendable {
-    case badRequest([TCGClientValidationIssue])
-    case unauthorized
-    case notFound
     case unavailable
 }

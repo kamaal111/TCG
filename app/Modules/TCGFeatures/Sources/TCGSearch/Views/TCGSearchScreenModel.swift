@@ -10,7 +10,9 @@ import SwiftUI
 import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
+import TCGListCore
 import TCGListSupport
+import TCGSearchCore
 
 @MainActor
 @Observable

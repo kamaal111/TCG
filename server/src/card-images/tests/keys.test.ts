@@ -1,4 +1,4 @@
-import { imageKeyForOriginURL, proxyURLForOriginURL, storageKeyForImageKey } from '../keys.ts';
+import { imageKeyForOriginURL, proxyURLForOriginURL, storageKeyForImageKey } from '../domain/keys.ts';
 
 describe('card image keys', () => {
   test('uses a stable sha256 key and sharded storage path', () => {

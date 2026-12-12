@@ -5,6 +5,7 @@ import { compactMap } from '@kamaalio/kamaal/arrays';
 import { omit } from '@kamaalio/kamaal/objects';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import type { CardImportProgress } from '@tcg/http/progress';
+import { cursorPage } from '@tcg/pagination';
 import {
   anyOf,
   caseOn,
@@ -60,6 +61,7 @@ import {
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
 import { CARD_GAME_MAP, PRICING_SOURCES } from '../../card-pricing/types.ts';
 import { conditionValue } from '../../card-pricing/utils/conditions.ts';
+import { marketPurchaseAmount } from '../../cards/domain/purchase-price.ts';
 import { CardNotFound, InvalidCatalogPrinting } from '../../cards/exceptions.ts';
 import {
   pricingLinkFields,
@@ -76,7 +78,6 @@ import type { DeleteCardsResponse, ImportCardsResponse } from '../../cards/schem
 import type { CardTag, CardTagSelection, NewCardTag } from '../../cards/schemas/tags.ts';
 import type { CardWithPurchases, CardCollection, CatalogPrinting, ConditionQuantity } from '../../cards/types.ts';
 import { CardCursorTimestampSchema, encodeCardCursor } from '../../cards/utils/pagination.ts';
-import { marketPurchaseAmount } from '../../cards/utils/purchase-price.ts';
 import { purchaseQuantities } from '../../cards/utils/quantities.ts';
 import { DEFAULT_COLLECTION_POLICY, DEFAULT_IMPORT_POLICY, type ApplicationConfig } from '../../config.ts';
 import type { Database } from '../../db/index.ts';
@@ -84,7 +85,6 @@ import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card, cardMetadata, cardConditionQuantity, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { searchSortScope, validateSortCursor } from '../../schemas/search-sort.ts';
-import { cursorPage } from '../../utils/pagination.ts';
 import { literalSubstringPattern } from '../../utils/search.ts';
 import type { AuthenticatedIdentity, RepositoryDiagnostics } from '../contracts.ts';
 

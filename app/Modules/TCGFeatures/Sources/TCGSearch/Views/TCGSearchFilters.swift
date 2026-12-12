@@ -1,6 +1,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 import TCGModels
 
 struct TCGSearchFilters: View {

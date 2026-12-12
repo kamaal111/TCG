@@ -1,3 +1,4 @@
+import { base64UrlCursorPattern, paginationCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { DEFAULT_CARD_PAGE_SIZE, MAX_CARD_PAGE_SIZE } from '../constants.ts';
@@ -9,7 +10,6 @@ import {
   validateCardListFilters,
 } from './list-filters.ts';
 import { UuidSchema } from '../../schemas/common.ts';
-import { base64UrlCursorPattern, paginationCursor } from '../../utils/pagination.ts';
 import { decodeCardCursor } from '../utils/pagination.ts';
 
 export const CardIdParamsSchema = z.object({
@@ -60,3 +60,5 @@ export const CardsListQuerySchema = CardsPaginationQuerySchema.extend({
 }).superRefine(validateCardListFilters);
 
 export type CardGame = z.infer<typeof CardsListQuerySchema>['game'];
+
+export type CardsListQuery = z.infer<typeof CardsListQuerySchema>;

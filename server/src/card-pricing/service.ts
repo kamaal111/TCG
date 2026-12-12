@@ -5,6 +5,7 @@ import { sha256Hex } from '@tcg/crypto/sha256';
 import { InvalidValidation } from '@tcg/http/exceptions';
 import { SCRYDEX_FIRST_PAGE, SCRYDEX_SEARCH_PAGE_SIZE } from '@tcg/scrydex';
 
+import { PricingOperation, type PricingOperationDependencies } from './application/operation.ts';
 import { buildCatalogQuery, catalogTerms } from './catalog-query.ts';
 import type { CardCatalog } from './catalog.ts';
 import {
@@ -18,14 +19,14 @@ import {
 import { PRICING_LOCK_KEY_TYPE_MAP } from './coordinator.ts';
 import { CardPriceException, PricingCatalogUnavailable, PricingProviderUnavailable } from './exceptions.ts';
 import { normalizeCardLanguages } from './languages.ts';
-import { PRICING_CACHE_STATUS_MAP, PRICING_EVENT_MAP, type PricingLogFields, pricingLogger } from './logging.ts';
-import { PricingOperation } from './operation.ts';
+import { PRICING_CACHE_STATUS_MAP, PRICING_EVENT_MAP, type PricingLogFields } from './logging.ts';
 import type { CardPriceRow, CardPricingRepository } from './repository.ts';
 import {
   OWNED_CARD_PRICE_STATUSES,
   type OwnedCardPriceResponse,
   type PricedCardResponse,
 } from './schemas/responses.ts';
+import { StaticScrydexClient } from './scrydex/static-client.ts';
 import {
   CARD_GAME_MAP,
   PRICING_SEARCH_MODE_MAP,
@@ -34,21 +35,21 @@ import {
   type PricingCardRecord,
   type PricingSearchOptions,
 } from './types.ts';
-import { imageKeyForOriginURL, storageKeyForImageKey } from '../card-images/keys.ts';
-import { imagesLogger } from '../card-images/logging.ts';
-import { isAllowedCardImageOrigin } from '../card-images/origin-url.ts';
-import type { CardImageRow } from '../card-images/repository.ts';
-import type { CardWithPurchases } from '../cards/repository.ts';
-import type { CatalogPrinting } from '../cards/types.ts';
-import type { HonoContext } from '../context.ts';
-import { isNonEmpty, type NonEmptyArray } from '../utils/type-utils.ts';
-import { StaticScrydexClient } from './scrydex/static-client.ts';
 import { cachedIllustrator } from './utils/illustrator.ts';
 import { CATALOG_PAGE_SIZE, type GameSearchOffsets, searchPageKey } from './utils/pagination.ts';
 import { serializeOwnedCardPrice, serializePricedCard } from './utils/pricing.ts';
 import { printingKey } from './utils/printing-key.ts';
 import { buildSearchQuery, normalizeCardNumber, normalizeName, queryKey, todayUTC } from './utils/query.ts';
 import { splitScrydexPricingId, variantGroupKey } from './utils/variant-identity.ts';
+import { imageKeyForOriginURL, storageKeyForImageKey } from '../card-images/domain/keys.ts';
+import { isAllowedCardImageOrigin } from '../card-images/domain/origin-url.ts';
+import type { imagesLogger } from '../card-images/logging.ts';
+import type { CardImageRow, CardImageRepository } from '../card-images/repository.ts';
+import type { CardImageScheduler } from '../card-images/scheduler.ts';
+import type { CardWithPurchases } from '../cards/repository.ts';
+import type { CatalogPrinting } from '../cards/types.ts';
+import type { ApplicationConfig } from '../config.ts';
+import { isNonEmpty, type NonEmptyArray } from '../utils/type-utils.ts';
 import type { WishlistEntry } from '../wishlist/repository.ts';
 
 const PRICING_LOOKUP_CONCURRENCY = 4;
@@ -75,25 +76,35 @@ function interleaveMatches(
   return matches;
 }
 
+export interface CardPricingServiceDependencies extends PricingOperationDependencies {
+  cardCatalog?: CardCatalog;
+  cardPricingRepository: CardPricingRepository;
+  pricingClient: PricingClient;
+  imagesLogger: ReturnType<typeof imagesLogger>;
+  cardImageRepository: Pick<CardImageRepository, 'registerMany'>;
+  cardImageWarmer: Pick<CardImageScheduler, 'notifyRegistered'>;
+  config: Pick<ApplicationConfig, 'PUBLIC_BASE_URL' | 'CARD_IMAGE_WORKER_ENABLED' | 'CARD_IMAGE_WARM_ON_REGISTER'>;
+}
+
 export class CardPricingService {
-  private readonly c: HonoContext;
+  private readonly dependencies: CardPricingServiceDependencies;
   private readonly operation: PricingOperation;
 
-  constructor(c: HonoContext) {
-    this.c = c;
+  constructor(c: CardPricingServiceDependencies) {
+    this.dependencies = c;
     this.operation = new PricingOperation(c);
   }
 
   private get repository(): CardPricingRepository {
-    return this.c.get('cardPricingRepository');
+    return this.dependencies.cardPricingRepository;
   }
 
   private get client(): PricingClient {
-    return this.c.get('pricingClient');
+    return this.dependencies.pricingClient;
   }
 
   private get logger() {
-    return pricingLogger(this.c);
+    return this.dependencies.pricingLogger;
   }
 
   /**
@@ -198,7 +209,7 @@ export class CardPricingService {
       return this.client.availableRarities(game, languages);
     }
 
-    return this.c.get('cardCatalog')?.availableRarities(game, languages);
+    return this.dependencies.cardCatalog?.availableRarities(game, languages);
   }
 
   async searchCatalogAndPrice(
@@ -291,7 +302,7 @@ export class CardPricingService {
   }
 
   private requireSearchCatalog(needsIllustrators: boolean, requestedGeneration: string | undefined) {
-    const catalog = this.c.get('cardCatalog');
+    const catalog = this.dependencies.cardCatalog;
     const client = this.client;
 
     if (
@@ -299,11 +310,13 @@ export class CardPricingService {
       client.source !== PRICING_SOURCES.SCRYDEX_REAL ||
       (needsIllustrators && !catalog.supportsIllustratorSearch)
     ) {
-      throw new PricingCatalogUnavailable(this.c);
+      throw new PricingCatalogUnavailable(this.dependencies.exception);
     }
 
     if (requestedGeneration != null && requestedGeneration !== catalog.version) {
-      throw new InvalidValidation(this.c, [{ path: ['cursor'], message: 'Search cursor has expired. Search again.' }]);
+      throw new InvalidValidation(this.dependencies.exception, [
+        { path: ['cursor'], message: 'Search cursor has expired. Search again.' },
+      ]);
     }
 
     return { catalog, client };
@@ -487,7 +500,7 @@ export class CardPricingService {
     const prices = new Map(
       cached
         .flat()
-        .map(row => [printingKey(row), serializePricedCard(row.game, row, this.c.get('config').PUBLIC_BASE_URL)]),
+        .map(row => [printingKey(row), serializePricedCard(row.game, row, this.dependencies.config.PUBLIC_BASE_URL)]),
     );
 
     if (cachedOnly) {
@@ -514,8 +527,7 @@ export class CardPricingService {
           if (pricingIdentity?.pricingSource === this.client.source) {
             price = await this.fetchPrintingById(card.game, pricingIdentity.pricingCardId, pricedOn);
           } else if (pricingIdentity == null && this.client.source === PRICING_SOURCES.SCRYDEX_REAL) {
-            const pricingId = this.c
-              .get('cardCatalog')
+            const pricingId = this.dependencies.cardCatalog
               ?.printingCandidates(card.game, card.card_number)
               .find(({ pricingId }) => {
                 return (
@@ -600,10 +612,10 @@ export class CardPricingService {
       return await this.priceUnlinkedStaticCard(card);
     }
 
-    const catalog = this.c.get('cardCatalog');
+    const catalog = this.dependencies.cardCatalog;
 
     if (catalog == null) {
-      throw new PricingCatalogUnavailable(this.c);
+      throw new PricingCatalogUnavailable(this.dependencies.exception);
     }
 
     const name = catalogTerms(card.name).join(' ');
@@ -702,7 +714,7 @@ export class CardPricingService {
 
       return serializeOwnedCardPrice(
         card.id,
-        serializePricedCard(card.game, cached, this.c.get('config').PUBLIC_BASE_URL),
+        serializePricedCard(card.game, cached, this.dependencies.config.PUBLIC_BASE_URL),
       );
     }
 
@@ -741,7 +753,7 @@ export class CardPricingService {
             this.logCache(PRICING_EVENT_MAP.OWNED_CACHE, PRICING_CACHE_STATUS_MAP.HIT, 1, ownedCardId);
           }
 
-          return serializePricedCard(game, populated, this.c.get('config').PUBLIC_BASE_URL);
+          return serializePricedCard(game, populated, this.dependencies.config.PUBLIC_BASE_URL);
         }
 
         const providerStartedAt = performance.now();
@@ -785,7 +797,7 @@ export class CardPricingService {
           this.logCache(PRICING_EVENT_MAP.OWNED_CACHE, PRICING_CACHE_STATUS_MAP.SET, 1, ownedCardId);
         }
 
-        return serializePricedCard(game, row, this.c.get('config').PUBLIC_BASE_URL);
+        return serializePricedCard(game, row, this.dependencies.config.PUBLIC_BASE_URL);
       },
     );
 
@@ -831,8 +843,8 @@ export class CardPricingService {
       return row.pricingSource === PRICING_SOURCES.SCRYDEX_REAL ? row.pricingCardId : undefined;
     });
 
-    const memberships = this.c.get('cardCatalog')?.setMemberships(game, pricingIds);
-    const baseURL = this.c.get('config').PUBLIC_BASE_URL;
+    const memberships = this.dependencies.cardCatalog?.setMemberships(game, pricingIds);
+    const baseURL = this.dependencies.config.PUBLIC_BASE_URL;
 
     return (row: CardPriceRow): PricedCardResponse => {
       const card = {
@@ -906,9 +918,9 @@ export class CardPricingService {
     let registered: CardImageRow[] | undefined = undefined;
 
     try {
-      registered = await this.c.get('cardImageRepository').registerMany(originsToRegister);
+      registered = await this.dependencies.cardImageRepository.registerMany(originsToRegister);
     } catch (err) {
-      imagesLogger(this.c).error(
+      this.dependencies.imagesLogger.error(
         { event: 'images.register', outcome: 'failure', error_code: 'CARD_IMAGE_REGISTER_FAILED', err },
         'Failed to register card images without failing pricing.',
       );
@@ -916,7 +928,7 @@ export class CardPricingService {
       return;
     }
 
-    imagesLogger(this.c).info(
+    this.dependencies.imagesLogger.info(
       {
         event: 'images.register',
         outcome: 'success',
@@ -926,8 +938,8 @@ export class CardPricingService {
       'Registered card images for proxy delivery.',
     );
 
-    if (this.c.get('config').CARD_IMAGE_WORKER_ENABLED && this.c.get('config').CARD_IMAGE_WARM_ON_REGISTER) {
-      this.c.get('cardImageWarmer').notifyRegistered(registered.length);
+    if (this.dependencies.config.CARD_IMAGE_WORKER_ENABLED && this.dependencies.config.CARD_IMAGE_WARM_ON_REGISTER) {
+      this.dependencies.cardImageWarmer.notifyRegistered(registered.length);
     }
   }
 
@@ -956,7 +968,7 @@ export class CardPricingService {
       },
       'Scrydex pricing request failed.',
     );
-    throw new PricingProviderUnavailable(this.c);
+    throw new PricingProviderUnavailable(this.dependencies.exception);
   }
 
   private logProviderSuccess(

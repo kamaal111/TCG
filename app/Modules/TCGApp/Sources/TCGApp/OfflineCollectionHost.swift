@@ -6,6 +6,7 @@ import Network
 import SwiftUI
 import TCGCards
 import TCGClient
+import TCGOfflineStorage
 import TCGUtils
 
 enum OfflineCollectionRoute: Equatable {

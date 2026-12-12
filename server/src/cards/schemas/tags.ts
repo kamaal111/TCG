@@ -1,9 +1,9 @@
+import { paginatedResponseSchema } from '@tcg/http/pagination';
+import { base64UrlCursorPattern, decodeCursor, paginationCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { CARD_TAG_EXAMPLE, NEW_CARD_TAG_EXAMPLE } from './examples.ts';
 import { UuidSchema } from '../../schemas/common.ts';
-import { paginatedResponseSchema } from '../../schemas/pagination.ts';
-import { base64UrlCursorPattern, decodeCursor, paginationCursor } from '../../utils/pagination.ts';
 import { DEFAULT_CARD_PAGE_SIZE, MAX_CARD_PAGE_SIZE, MAX_CARD_TAGS } from '../constants.ts';
 
 const MAX_TAG_NAME_LENGTH = 60;

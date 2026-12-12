@@ -3,9 +3,9 @@ import { openAPIRouterFactory } from '@tcg/http/open-api';
 
 import type { HonoEnvironment } from '../context.ts';
 import { allowedModes } from '../modes.ts';
-import getSetCardDetailRoute from './routes/get-set-card-detail.ts';
-import getSetChecklistRoute from './routes/get-set-checklist.ts';
-import listSetsRoute from './routes/list-sets.ts';
+import getSetCardDetailRoute from './http/routes/get-set-card-detail.ts';
+import getSetChecklistRoute from './http/routes/get-set-checklist.ts';
+import listSetsRoute from './http/routes/list-sets.ts';
 
 const setsRoute = openAPIRouterFactory<HonoEnvironment>();
 

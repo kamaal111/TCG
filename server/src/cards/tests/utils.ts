@@ -12,7 +12,7 @@ import type { Database } from '../../db/index.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { cardMetadata } from '../../db/schema/cards.ts';
 import { sessionHeaders } from '../../tests/auth.ts';
-import { CREATE_CARD_ROUTE_PATH } from '../routes/create-card.ts';
+import { CREATE_CARD_ROUTE_PATH } from '../http/routes/create-card.ts';
 import { CardCoreFieldsSchema } from '../schemas/fields.ts';
 import type { UpdateCard } from '../schemas/payloads.ts';
 import { CardWithPriceSchema } from '../schemas/responses.ts';

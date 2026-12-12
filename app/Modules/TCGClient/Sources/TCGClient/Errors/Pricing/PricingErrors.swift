@@ -4,6 +4,7 @@
 //
 
 import OpenAPIRuntime
+import TCGDomain
 
 public enum SearchPricingErrors: Error, Equatable {
     case unauthorized

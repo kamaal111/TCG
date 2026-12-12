@@ -1,3 +1,4 @@
+import { paginatedResponseSchema } from '@tcg/http/pagination';
 import { z } from 'zod';
 
 import { MAX_CARD_NOTES_LENGTH } from '../constants.ts';
@@ -7,7 +8,6 @@ import { CardTagSchema } from './tags.ts';
 import { OWNED_CARD_PRICE_STATUSES, OwnedCardPriceSchema } from '../../card-pricing/schemas/responses.ts';
 import { CurrencySchema } from '../../forex/currencies.ts';
 import { ApiCommonDatetime, ApiCountSchema, UuidSchema } from '../../schemas/common.ts';
-import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { cardListPageSchema } from '../list-page.ts';
 
 const OWNED_CARD_PRICE_EXAMPLE = {

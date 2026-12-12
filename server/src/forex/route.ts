@@ -3,7 +3,7 @@ import { openAPIRouterFactory } from '@tcg/http/open-api';
 
 import type { HonoEnvironment } from '../context.ts';
 import { allowedModes } from '../modes.ts';
-import latestSnapshotRoute from './routes/latest-snapshot.ts';
+import latestSnapshotRoute from './http/routes/latest-snapshot.ts';
 
 const forexRoute = openAPIRouterFactory<HonoEnvironment>();
 

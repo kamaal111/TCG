@@ -8,6 +8,7 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 import TCGModels
 import TCGPreferences
 import TCGSearchHelp

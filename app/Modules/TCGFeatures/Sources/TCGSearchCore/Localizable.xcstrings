@@ -1,0 +1,8 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Enter at least two characters to search." : {},
+    "The server is unavailable. Please try again." : {}
+  },
+  "version" : "1.0"
+}

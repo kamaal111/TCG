@@ -1,12 +1,14 @@
 import { sha256Hex } from '@tcg/crypto/sha256';
 
-import { ownedValuation, purchasePriceChangePercent } from './purchase-price.ts';
-import { proxyURLForOriginURL } from '../../card-images/keys.ts';
+import { proxyURLForOriginURL } from '../../card-images/domain/keys.ts';
+import type { CardCatalog } from '../../card-pricing/catalog.ts';
 import { printingLanguageKey, resolvePrintingLanguages } from '../../card-pricing/printing-languages.ts';
 import type { OwnedCardPriceResponse } from '../../card-pricing/schemas/responses.ts';
-import type { HonoContext } from '../../context.ts';
 import { displayPricedCard, displayPurchase, type ForexDisplayContext } from '../../forex/display.ts';
+import type { ForexService } from '../../forex/service.ts';
 import { toISO8601String } from '../../utils/strings.ts';
+import { ownedValuation, purchasePriceChangePercent } from '../domain/purchase-price.ts';
+import type { CardRepository } from '../repository.ts';
 import type { CardWithPurchases } from '../repository.ts';
 import type { CardResponse, CardWithPriceResponse, OwnedCardPriceUpdate } from '../schemas/responses.ts';
 import type { PurchaseBatch } from '../types.ts';
@@ -15,23 +17,30 @@ export function serializeCard(card: CardWithPurchases): CardResponse {
   return serializeCardFields(card);
 }
 
-export async function serializeOwnedCardDetails(c: HonoContext, cards: CardWithPurchases[]) {
+export interface CardPresentation {
+  cardRepository: Pick<CardRepository, 'getArtworkOrigins'>;
+  forexService: Pick<ForexService, 'displayContext'>;
+  cardCatalog?: CardCatalog;
+  baseURL: string;
+}
+
+export async function serializeOwnedCardDetails(dependencies: CardPresentation, cards: CardWithPurchases[]) {
   if (cards.length === 0) {
     return [];
   }
 
   const [cached, display] = await Promise.all([
-    c.get('cardRepository').getArtworkOrigins(cards.map(card => card.id)),
-    c.get('forexService').displayContext(),
+    dependencies.cardRepository.getArtworkOrigins(cards.map(card => card.id)),
+    dependencies.forexService.displayContext(),
   ]);
 
-  const baseURL = c.get('config').PUBLIC_BASE_URL;
+  const baseURL = dependencies.baseURL;
 
   const artwork = new Map(
     cached.map(({ id, origin }) => [id, origin != null ? proxyURLForOriginURL(origin, baseURL) : undefined]),
   );
 
-  const languages = resolvePrintingLanguages(c.get('cardCatalog'), cards);
+  const languages = resolvePrintingLanguages(dependencies.cardCatalog, cards);
 
   return cards.map(card => {
     const language = languages.get(printingLanguageKey(card) ?? '');

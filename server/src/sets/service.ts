@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
 
 import { compactMap } from '@kamaalio/kamaal/arrays';
+import { parseCardNumberAlias } from '@tcg/card-search';
 import { NotFound, ServiceUnavailable } from '@tcg/http/exceptions';
+import type { ExceptionContext } from '@tcg/http/exceptions';
+import { serializePage } from '@tcg/http/pagination';
 
 import type { SetExpansion, SetPrinting } from './catalog.ts';
+import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
 import {
   matchesChecklistCard,
   matchesSet,
@@ -12,20 +16,21 @@ import {
   setPrintingKey,
   type ChecklistRow,
   type Slot,
-} from './checklist.ts';
-import { SET_CHECKLIST_FILTER_MAP, SET_LIST_SECTION_MAP } from './constants.ts';
+} from './domain/checklist.ts';
 import { setListSectionMatches, setListSorts, type SetListContext } from './list-options.ts';
+import type { CardCatalog } from '../card-pricing/catalog.ts';
+import type { PricingClient } from '../card-pricing/client.ts';
 import { displayPricingResults } from '../card-pricing/display-results.ts';
 import { cardLanguageFilter } from '../card-pricing/languages.ts';
+import type { CardPricingRepository } from '../card-pricing/repository.ts';
+import type { CardPricingService } from '../card-pricing/service.ts';
 import { CARD_GAME_MAP, type CardGame } from '../card-pricing/types.ts';
 import { splitScrydexPricingId } from '../card-pricing/utils/variant-identity.ts';
-import { parseCardNumberAlias } from '../card-search/query.ts';
-import type { HonoContext } from '../context.ts';
-import { decimalMicroUnits } from '../forex/conversion.ts';
+import type { CardRepository } from '../cards/repository.ts';
+import { decimalMicroUnits } from '../forex/domain/conversion.ts';
+import type { ForexService } from '../forex/service.ts';
 import { illustratorMatchKey } from '../schemas/illustrator-filter.ts';
-import { serializePage } from '../schemas/pagination.ts';
 import { rarityChoices, rarityCursorScope } from '../schemas/rarity-filter.ts';
-import type { ChecklistQuery, SetCardDetailQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
 import {
   compareNameSortKeys,
   comparePriceSortKeys,
@@ -39,10 +44,12 @@ import {
   SORT_FIELD_MAP,
   type SearchSort,
 } from '../schemas/search-sort.ts';
+import type { WishlistRepository } from '../wishlist/repository.ts';
+import type { ChecklistQuery, SetCardDetailQuery, SetCardPath, SetListQuery, SetPath } from './schemas/params.ts';
 import { setPage } from './utils/pagination.ts';
 
 interface ChecklistOrderInput {
-  c: HonoContext;
+  c: SetsServiceDependencies;
   game: CardGame;
   descending: boolean;
   rows: readonly ChecklistRow[];
@@ -75,11 +82,9 @@ const checklistOrderByField = {
         return rows;
       }
 
-      const display = await priceSortDisplay(c);
+      const display = await priceSortDisplay(c.forexService);
 
-      const quotes = await c
-        .get('cardPricingRepository')
-        .cachedSortPrices(c.get('pricingClient').source, game, [...ids], display);
+      const quotes = await c.cardPricingRepository.cachedSortPrices(c.pricingClient.source, game, [...ids], display);
 
       return orderBySortKey(
         rows,
@@ -95,11 +100,22 @@ const checklistOrderByField = {
   },
 } satisfies Record<ReturnType<typeof searchSortField>, ChecklistOrder>;
 
-export class SetsService {
-  private readonly c: HonoContext;
+export interface SetsServiceDependencies {
+  exception: ExceptionContext;
+  cardPricingService: Pick<CardPricingService, 'priceSetPrinting'>;
+  cardPricingRepository: Pick<CardPricingRepository, 'cachedSortPrices'>;
+  cardCatalog?: CardCatalog;
+  pricingClient: Pick<PricingClient, 'source'>;
+  cardRepository: Pick<CardRepository, 'listSetOwnership'>;
+  wishlistRepository: Pick<WishlistRepository, 'savedPrintingKeys'>;
+  forexService: Pick<ForexService, 'displayContext'>;
+}
 
-  constructor(c: HonoContext) {
-    this.c = c;
+export class SetsService {
+  private readonly dependencies: SetsServiceDependencies;
+
+  constructor(c: SetsServiceDependencies) {
+    this.dependencies = c;
   }
 
   async list({ game, query: requestedQuery, section: requestedSection, cursor, view, sort, languages }: SetListQuery) {
@@ -154,7 +170,7 @@ export class SetsService {
     }
 
     const { entries, nextCursor } = setPage(
-      this.c,
+      this.dependencies.exception,
       JSON.stringify(scope),
       cursor,
       ordered ?? checklists.ordered,
@@ -177,7 +193,7 @@ export class SetsService {
     const checklist = checklists.byId.get(set_id.toLowerCase());
 
     if (checklist == null) {
-      throw new NotFound(this.c);
+      throw new NotFound(this.dependencies.exception);
     }
 
     const owned = await this.ownership(game, checklists);
@@ -248,7 +264,7 @@ export class SetsService {
 
     const ordered = usesCatalogOrder
       ? rows
-      : await ordering.orderRows({ c: this.c, game, descending, rows: rows.filter(matches) });
+      : await ordering.orderRows({ c: this.dependencies, game, descending, rows: rows.filter(matches) });
 
     if (!usesCatalogOrder) {
       // The cursor indexes the ordered matches. Refresh if a quote or ownership change moves an entry.
@@ -257,7 +273,7 @@ export class SetsService {
     }
 
     const { entries, nextCursor } = setPage(
-      this.c,
+      this.dependencies.exception,
       JSON.stringify(scopeParts),
       cursor,
       ordered,
@@ -315,14 +331,14 @@ export class SetsService {
       key == null ? slot?.printings : slot?.printings.filter(printing => setPrintingKey(printing) === key);
 
     if (selected == null || selected.length === 0) {
-      throw new NotFound(this.c);
+      throw new NotFound(this.dependencies.exception);
     }
 
-    const pricing = this.c.get('cardPricingService');
+    const pricing = this.dependencies.cardPricingService;
 
     const [prices, display] = await Promise.all([
       Promise.all(selected.map(printing => pricing.priceSetPrinting(game, printing.pricingId))),
-      this.c.get('forexService').displayContext(),
+      this.dependencies.forexService.displayContext(),
     ]);
 
     if (display.isErr()) {
@@ -330,7 +346,7 @@ export class SetsService {
     }
 
     const printings = await displayPricingResults(
-      this.c,
+      this.dependencies.wishlistRepository,
       compactMap(prices, price => {
         if (price == null) {
           return undefined;
@@ -347,11 +363,11 @@ export class SetsService {
   }
 
   private catalogForGame(game: CardGame) {
-    const catalog = this.c.get('cardCatalog');
+    const catalog = this.dependencies.cardCatalog;
     const inventory = catalog?.setInventory(game);
 
     if (catalog == null || inventory == null) {
-      throw new ServiceUnavailable(this.c, {
+      throw new ServiceUnavailable(this.dependencies.exception, {
         code: 'SET_CATALOG_UNAVAILABLE',
         message: 'Set catalog is unavailable',
       });
@@ -361,7 +377,7 @@ export class SetsService {
   }
 
   private async ownership(game: CardGame, checklists: ReturnType<typeof setChecklists>) {
-    return checklists.ownership(game, await this.c.get('cardRepository').listSetOwnership(game));
+    return checklists.ownership(game, await this.dependencies.cardRepository.listSetOwnership(game));
   }
 }
 

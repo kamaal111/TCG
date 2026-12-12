@@ -1,7 +1,7 @@
 import { openAPIRouterFactory } from '@tcg/http/open-api';
 
 import type { HonoEnvironment } from '../context.ts';
-import getImageRoute from './routes/get-image.ts';
+import getImageRoute from './http/routes/get-image.ts';
 
 const imagesRoute = openAPIRouterFactory<HonoEnvironment>();
 

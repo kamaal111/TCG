@@ -7,6 +7,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGDomain
 import Testing
 
 @testable import TCGClient
@@ -60,7 +61,8 @@ struct TCGPricingClientTests {
         #expect(match.isWishlisted == true)
         #expect(
             match.ownedConditionQuantities == [
-                .init(condition: .nearMint, quantity: 2), .init(condition: .excellent, quantity: 1),
+                .init(condition: .nearMint, quantity: 2),
+                .init(condition: .excellent, quantity: 1),
             ]
         )
         #expect(match.catalogSets?.map(\.id) == ["op01", "prb01"])

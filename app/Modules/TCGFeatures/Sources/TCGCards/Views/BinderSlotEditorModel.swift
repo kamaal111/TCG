@@ -1,7 +1,10 @@
 import Foundation
 import Observation
+import TCGCardsCore
 import TCGClient
+import TCGCollectionsCore
 import TCGDesignSystem
+import TCGListCore
 
 @MainActor
 @Observable

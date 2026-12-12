@@ -1,5 +1,6 @@
 import Foundation
 import TCGClient
+import TCGDomain
 
 enum CardFormTag: Hashable, Identifiable {
     static let maximumCount = 20

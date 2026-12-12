@@ -10,6 +10,9 @@ import HTTPTypes
 import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
+import TCGCardsCore
+import TCGCollectionsCore
+import TCGDomain
 import TCGModels
 import TCGPreferences
 import TCGUtils
@@ -720,7 +723,9 @@ struct TCGCardsFeatureTests {
         try await third.value.get()
         #expect(
             reopened.cards.map(\.card.id) == [
-                CardsTestIDs.firstPageCard, CardsTestIDs.secondPageCard, CardsTestIDs.loadedCard,
+                CardsTestIDs.firstPageCard,
+                CardsTestIDs.secondPageCard,
+                CardsTestIDs.loadedCard,
             ]
         )
         #expect(!reopened.hasMoreCards)

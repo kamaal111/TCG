@@ -1,3 +1,4 @@
+import TCGCollectionsCore
 import Testing
 
 @testable import TCGCards

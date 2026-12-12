@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import TCGListSupport
+import TCGSearchCore
 import TCGUtils
 import Testing
 

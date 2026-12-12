@@ -17,7 +17,7 @@ import {
   ForexWriteFailed,
 } from '../errors.ts';
 import { ExchangeRatesReadFailed } from '../exceptions.ts';
-import { LATEST_SNAPSHOT_ROUTE_PATH } from '../routes/latest-snapshot.ts';
+import { LATEST_SNAPSHOT_ROUTE_PATH } from '../http/routes/latest-snapshot.ts';
 import { ForexService } from '../service.ts';
 
 const xml = `<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cube><Cube time="2026-10-16"><Cube currency="USD" rate="1.25"/><Cube currency="JPY" rate="150"/><Cube currency="GBP" rate="0.8"/></Cube></Cube></gesmes:Envelope>`;
@@ -271,8 +271,14 @@ integrationTest('captures database read and write failures in repository results
 function createCollector(db: Database, fetchFeed: typeof fetch) {
   const c = new Context<HonoEnvironment>(new Request('http://localhost'));
   const repository = new PostgresForexRepository(db);
-  c.set('forexRepository', repository);
-  c.set('forexClient', new EcbForexClient({ fetch: fetchFeed }));
 
-  return { repository, service: new ForexService(c) };
+  return {
+    repository,
+    service: new ForexService({
+      exception: c,
+      forexRepository: repository,
+      forexClient: new EcbForexClient({ fetch: fetchFeed }),
+      displayPreferences: () => ({ currency: 'USD' }),
+    }),
+  };
 }

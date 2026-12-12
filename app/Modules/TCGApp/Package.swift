@@ -22,8 +22,14 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "TCGOfflineStorage",
+            dependencies: ["TCGCache", "TCGClient"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency"), .treatAllWarnings(as: .error)]
+        ),
+        .target(
             name: "TCGApp",
             dependencies: [
+                "TCGOfflineStorage",
                 .product(name: "KamaalExtensions", package: "KamaalSwift"),
                 .product(name: "KamaalUI", package: "KamaalSwift"),
                 .product(name: "TCGCards", package: "TCGFeatures"),
@@ -33,6 +39,9 @@ let package = Package(
                 .product(name: "TCGSets", package: "TCGFeatures"),
                 .product(name: "TCGSettings", package: "TCGFeatures"),
                 .product(name: "TCGWishlist", package: "TCGFeatures"),
+                .product(name: "TCGSearchCore", package: "TCGFeatures"),
+                .product(name: "TCGCardDetails", package: "TCGFeatures"),
+                .product(name: "TCGWishlistCore", package: "TCGFeatures"),
                 .product(name: "KamaalAuth", package: "kamaal-auth"),
                 .product(name: "KamaalLogger", package: "KamaalSwift"),
                 .product(name: "TCGCache", package: "TCGCache"),
@@ -49,6 +58,7 @@ let package = Package(
         .testTarget(
             name: "TCGAppTests",
             dependencies: [
+                "TCGOfflineStorage",
                 "TCGApp",
                 "TCGClient",
                 .product(name: "TCGCache", package: "TCGCache"),

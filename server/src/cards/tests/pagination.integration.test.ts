@@ -7,9 +7,9 @@ import { eq, sql } from 'drizzle-orm';
 import { createCardRequest, csvImportPayload, validCardPayload, requestOwnedPrices } from './utils.ts';
 import { card, cardPurchaseBatch } from '../../db/schema/cards.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { EXPORT_CARDS_ROUTE_PATH } from '../routes/export-cards.ts';
-import { IMPORT_CARDS_ROUTE_PATH } from '../routes/import-cards.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../routes/list-cards.ts';
+import { EXPORT_CARDS_ROUTE_PATH } from '../http/routes/export-cards.ts';
+import { IMPORT_CARDS_ROUTE_PATH } from '../http/routes/import-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../http/routes/list-cards.ts';
 import {
   CardSchema,
   CardsListResponseSchema,

@@ -1,7 +1,9 @@
 import SwiftUI
+import TCGCardDetails
 import TCGClient
 import TCGDesignSystem
-import TCGWishlist
+import TCGListCore
+import TCGWishlistCore
 
 struct CollectionSlotCardPicker: View {
     private enum Metrics {
@@ -35,78 +37,100 @@ struct CollectionSlotCardPicker: View {
         var id: Choice { choice }
     }
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.tcgWishlist) private var wishlist
     @Environment(TCGCards.self) private var cards
     let source: Source
     let select: (Choice) async -> Void
     @State private var query = ""
-    @State private var items: [Item] = []
-    @State private var cursor: String?
+    @State private var pages = TCGCollectionListSession<Item, Choice>(rows: [], identity: \.id)
+    @State private var request = ListRequest()
+    @State private var completedQuery: String?
     @State private var failure: String?
-    @State private var loading = false
     @State private var isSelecting = false
 
+    private var nextPage: TCGScrollPageID<String>? {
+        guard completedQuery == query, !request.isLoading, failure == nil, !isSelecting,
+            let cursor = pages.pagination.nextCursor
+        else { return nil }
+        return .init(scope: query, cursor: cursor)
+    }
+
+    private var data: TCGCollectionListData<Item, TCGScrollPageID<String>> {
+        .init(
+            session: pages,
+            pagination: .init(
+                status: .init(
+                    hasContinuation: pages.pagination.nextCursor != nil,
+                    isLoading: request.isLoading && !pages.rows.isEmpty,
+                    errorDescription: failure,
+                    failureTitle: failure != nil && pages.rows.isEmpty
+                        ? Text("Couldn’t load cards", bundle: .module) : nil
+                ),
+                nextPage: { nextPage },
+                load: { page in
+                    guard page == nextPage else { return }
+                    await load(reset: false)
+                },
+                retry: { await load(reset: completedQuery != query) }
+            )
+        )
+    }
+
     var body: some View {
-        NavigationStack {
-            List {
-                ForEach(items) { item in
-                    Button {
-                        isSelecting = true
-                        Task { await select(item.choice) }
-                    } label: {
-                        HStack {
-                            CardArtworkView(thumbnailURL: item.image)
-                                .frame(width: Metrics.thumbnailSize.width, height: Metrics.thumbnailSize.height)
-                            Text(verbatim: item.name)
-                        }
+        TCGCollectionList(
+            title: nil,
+            search: .init(query: $query, prompt: Text("Search cards", bundle: .module), overlayAboveField: EmptyView()),
+            usesGridLayout: false,
+            hidesScrollBackground: false,
+            onRefresh: nil,
+            data: data
+        ) {
+            EmptyView()
+        } content: { items in
+            TCGCollectionRows(
+                items: items,
+                loadingTitle: request.isLoading && items.isEmpty ? Text("Loading cards…", bundle: .module) : nil,
+                emptyContent: completedQuery == query && failure == nil && pages.pagination.nextCursor == nil
+                    ? TCGCollectionNoMatches() : nil
+            ) { item in
+                Button {
+                    isSelecting = true
+                    Task {
+                        await select(item.choice)
+                        isSelecting = false
                     }
-                    .buttonStyle(.plain)
-                }
-                if loading { ProgressView() }
-                if let failure { TCGInlineError(failure) }
-                if cursor != nil && !loading {
-                    Button {
-                        Task { await load(reset: false) }
-                    } label: {
-                        Text("Load more", bundle: .module)
-                    }
-                }
-                if items.isEmpty && !loading && failure == nil {
-                    Text("No matching cards", bundle: .module)
-                }
-            }
-            .disabled(isSelecting)
-            .navigationTitle(source.title)
-            .searchable(text: $query)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", bundle: .module)
+                } label: {
+                    HStack {
+                        CardArtworkView(thumbnailURL: item.image)
+                            .frame(width: Metrics.thumbnailSize.width, height: Metrics.thumbnailSize.height)
+                        Text(verbatim: item.name)
                     }
                 }
-            }
-            .task(id: query) {
-                if !query.isEmpty {
-                    do { try await Task.sleep(for: ModuleConfig.searchDebounce) } catch { return }
-                }
-                await load(reset: true)
+                .buttonStyle(.plain)
             }
         }
+        .disabled(isSelecting)
+        .tcgSheet(source.title, closeLabel: Text("Cancel", bundle: .module), closeDisabled: isSelecting, onClose: nil)
+        .interactiveDismissDisabled(isSelecting)
+        .task(id: query) { await load(reset: true) }
         .frame(minWidth: Metrics.minimumSheetSize.width, minHeight: Metrics.minimumSheetSize.height)
     }
 
     private func load(reset: Bool) async {
         let input = query
-        if reset {
-            items = []
-            cursor = nil
-        }
+        if !reset && (request.isLoading || completedQuery != input) { return }
+        let id = request.begin()
+        defer { request.finish(id) }
         failure = nil
-        loading = true
-        defer { if query == input { loading = false } }
+        if reset {
+            pages = .init(rows: [], identity: \.id)
+            completedQuery = nil
+            if !input.isEmpty {
+                do { try await Task.sleep(for: ModuleConfig.searchDebounce) } catch { return }
+            }
+        }
+        guard request.isCurrent(id), !Task.isCancelled, query == input else { return }
+        let cursor = pages.pagination.nextCursor
         let filters = CardListFilters(
             game: nil,
             setNames: [],
@@ -129,11 +153,14 @@ struct CollectionSlotCardPicker: View {
                     page.nextCursor
                 )
             case .failure(let error):
-                if query == input { failure = error.localizedDescription }
+                if request.isCurrent(id), !Task.isCancelled, query == input { failure = error.localizedDescription }
                 return
             }
         case .wishlist:
-            guard let wishlist else { return }
+            guard let wishlist else {
+                failure = WishlistError.unavailable.localizedDescription
+                return
+            }
             switch await wishlist.page(.init(filters: filters, cursor: cursor)) {
             case .success(let page):
                 result = (
@@ -142,13 +169,15 @@ struct CollectionSlotCardPicker: View {
                     }, page.nextCursor
                 )
             case .failure(let error):
-                if query == input { failure = error.localizedDescription }
+                if request.isCurrent(id), !Task.isCancelled, query == input { failure = error.localizedDescription }
                 return
             }
         }
-        guard !Task.isCancelled, query == input else { return }
-        let existing = Set(items.map(\.id))
-        items += result.items.filter { !existing.contains($0.id) }
-        cursor = result.nextCursor
+        guard request.isCurrent(id), !Task.isCancelled, query == input else { return }
+        guard pages.append(result.items, nextCursor: result.nextCursor) else {
+            failure = String(localized: "Couldn’t load cards", bundle: .module)
+            return
+        }
+        completedQuery = input
     }
 }

@@ -9,6 +9,7 @@ import KamaalAuth
 import KamaalLogger
 import OpenAPIRuntime
 import TCGPreferences
+import TCGSearchCore
 import TCGUtils
 import Testing
 

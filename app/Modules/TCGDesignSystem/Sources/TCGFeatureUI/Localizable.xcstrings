@@ -1,0 +1,112 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld sets" : {
+
+    },
+    "All" : {
+
+    },
+    "All games" : {
+
+    },
+    "All languages" : {
+
+    },
+    "All matches" : {
+
+    },
+    "All sets" : {
+
+    },
+    "Collector number: Highest first" : {
+
+    },
+    "Collector number: Lowest first" : {
+
+    },
+    "Default" : {
+
+    },
+    "English" : {
+
+    },
+    "Game" : {
+
+    },
+    "Highest first" : {
+
+    },
+    "Illustrator" : {
+
+    },
+    "Illustrator (Pokémon only)" : {
+
+    },
+    "Illustrators" : {
+
+    },
+    "Japanese" : {
+
+    },
+    "Languages" : {
+
+    },
+    "Languages (Pokémon only)" : {
+
+    },
+    "Last updated: Newest first" : {
+
+    },
+    "Last updated: Oldest first" : {
+
+    },
+    "Lowest first" : {
+
+    },
+    "Missing" : {
+
+    },
+    "Name: A–Z" : {
+
+    },
+    "Name: Z–A" : {
+
+    },
+    "Owned" : {
+
+    },
+    "Ownership" : {
+
+    },
+    "Price: High to low" : {
+
+    },
+    "Price: Low to high" : {
+
+    },
+    "Rarity" : {
+
+    },
+    "Search by" : {
+
+    },
+    "Set name" : {
+
+    },
+    "Sort by" : {
+
+    }
+  },
+  "version" : "1.3"
+}

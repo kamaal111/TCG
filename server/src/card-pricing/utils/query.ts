@@ -1,4 +1,5 @@
-import { parseCardSearchQuery } from '../../card-search/query.ts';
+import { parseCardSearchQuery } from '@tcg/card-search';
+
 import { rarityCursorScope } from '../../schemas/rarity-filter.ts';
 import { toISO8601String } from '../../utils/strings.ts';
 import { normalizeCardLanguages } from '../languages.ts';

@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 import TCGUtils
 
 enum CardMapper {

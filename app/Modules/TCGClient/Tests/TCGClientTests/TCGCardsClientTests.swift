@@ -9,6 +9,7 @@ import Foundation
 import HTTPTypes
 import KamaalAuth
 import OpenAPIRuntime
+import TCGDomain
 import Testing
 
 @testable import TCGClient
@@ -1016,7 +1017,8 @@ struct TCGCardsClientTests {
     }
 
     @Test(arguments: [
-        [], [ClientTestIDs.purchase],
+        [],
+        [ClientTestIDs.purchase],
         [
             ClientTestIDs.purchase,
             ClientTestIDs.secondPurchase,

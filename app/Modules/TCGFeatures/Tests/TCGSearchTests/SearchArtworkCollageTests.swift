@@ -1,4 +1,5 @@
 #if os(iOS)
+    import TCGSearchCore
     import SwiftUI
     import TCGDesignSystem
     import Testing

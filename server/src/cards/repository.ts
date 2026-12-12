@@ -3,7 +3,13 @@ import type { CardsPaginationQuery, CardGame } from './schemas/params.ts';
 import type { ImportCard, UpdateCard } from './schemas/payloads.ts';
 import type { DeleteCardsResponse, ImportCardsResponse } from './schemas/responses.ts';
 import type { CardTag, CardTagSelection, CardTagsQuery, NewCardTag } from './schemas/tags.ts';
-import type { CardWithPurchases, CardCollection, CatalogPrinting, ConditionQuantity } from './types.ts';
+import type {
+  SetOwnershipCard,
+  CardWithPurchases,
+  CardCollection,
+  CatalogPrinting,
+  ConditionQuantity,
+} from './types.ts';
 import type { OwnedCardPriceResponse } from '../card-pricing/schemas/responses.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
 
@@ -16,13 +22,6 @@ export type ResolvedCSVCard = Omit<
   printing: CatalogPrinting;
   sourceIndex: number;
 };
-
-export interface SetOwnershipCard {
-  pricingCardId: string | null;
-  pricingSource: string | null;
-  setName: string;
-  cardNumber: string;
-}
 
 /** Each mutation is atomic; collection pages and set choices share a snapshot. */
 export interface CardRepository {

@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import TCGCollectionsCore
 import TCGModels
 import TCGUtils
 import Testing
@@ -346,7 +347,9 @@ struct TCGCollectionsTests {
         let pageLogs = await holder.logs
         #expect(
             pageLogs.map(\.message) == [
-                "collection.page.started", "collection.page.completed", "collection.page.started",
+                "collection.page.started",
+                "collection.page.completed",
+                "collection.page.started",
                 "collection.page.completed",
             ]
         )

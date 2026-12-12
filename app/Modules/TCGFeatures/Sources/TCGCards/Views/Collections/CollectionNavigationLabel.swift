@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGClient
+import TCGCollectionsCore
 
 enum CollectionNavigationLabel: View {
     case system(SystemCollectionID)

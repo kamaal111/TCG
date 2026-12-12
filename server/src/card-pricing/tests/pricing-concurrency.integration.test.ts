@@ -9,7 +9,7 @@ import {
   OwnedCardDetailsSchema,
 } from '../../cards/schemas/responses.ts';
 import { createTestCard, requestOwnedPrices } from '../../cards/tests/utils.ts';
-import { COLLECTION_KIND_MAP } from '../../collections/kinds.ts';
+import { COLLECTION_KIND_MAP } from '../../collections/domain/kinds.ts';
 import { BinderPageCardsSchema } from '../../collections/schemas/responses.ts';
 import { createTestCollection, readCollection } from '../../collections/tests/utils.ts';
 import { cardPrice } from '../../db/schema/card-pricing.ts';

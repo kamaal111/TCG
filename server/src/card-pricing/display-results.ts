@@ -1,6 +1,6 @@
 import { compactMap } from '@kamaalio/kamaal/arrays';
 
-import type { HonoContext } from '../context.ts';
+import type { WishlistRepository } from '../wishlist/repository.ts';
 import type { PricedCardResponse } from './schemas/responses.ts';
 import type { Currency } from '../forex/currencies.ts';
 import {
@@ -11,12 +11,12 @@ import {
 } from '../forex/display.ts';
 
 export async function displayPricingResults(
-  c: HonoContext,
+  wishlist: Pick<WishlistRepository, 'savedPrintingKeys'>,
   matches: readonly PricedCardResponse[],
   display: ForexDisplayContext,
 ) {
   const keys = compactMap(matches, card => card.printing_key);
-  const savedKeys = await c.get('wishlistRepository').savedPrintingKeys(keys);
+  const savedKeys = await wishlist.savedPrintingKeys(keys);
 
   return matches.map(card => ({
     ...displayPricedCard(card, display),

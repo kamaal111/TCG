@@ -1,4 +1,5 @@
 import Foundation
+import TCGDomain
 
 public struct CreateCardPayload: Codable, Equatable, Sendable {
     public let pricedCardID: UUID

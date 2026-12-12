@@ -61,15 +61,29 @@ package enum TCGSearchHelpDocument {
             [.illustrator, .languages]
         case .cardSearch(game: .pokemon, mode: .card), .cardSearch(game: .pokemon, mode: .all):
             [
-                .cardName, .englishNames, .pokemonNumber, .nameAndNumber, .pokemonPricing,
-                .illustrator, .languages, .pricingFilters,
+                .cardName,
+                .englishNames,
+                .pokemonNumber,
+                .nameAndNumber,
+                .pokemonPricing,
+                .illustrator,
+                .languages,
+                .pricingFilters,
             ]
         case .cardSearch(game: .onePiece, mode: _):
             [.cardName, .onePieceNumber, .nameAndNumber, .onePiecePricing, .pricingFilters]
         case .cardSearch(game: nil, mode: _):
             [
-                .allGames, .cardName, .englishNames, .pokemonNumber, .onePieceNumber,
-                .nameAndNumber, .pokemonPricing, .onePiecePricing, .illustrator, .pricingFilters,
+                .allGames,
+                .cardName,
+                .englishNames,
+                .pokemonNumber,
+                .onePieceNumber,
+                .nameAndNumber,
+                .pokemonPricing,
+                .onePiecePricing,
+                .illustrator,
+                .pricingFilters,
             ]
         case .collection(let game, let downloaded):
             savedFields(for: game) + (downloaded ? [.printedNumber] : numberSections(for: game))

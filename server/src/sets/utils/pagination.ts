@@ -1,8 +1,7 @@
 import { InvalidValidation } from '@tcg/http/exceptions';
+import type { ExceptionContext } from '@tcg/http/exceptions';
+import { cursorPage, decodeCursor, encodeCursor } from '@tcg/pagination';
 import { z } from 'zod';
-
-import type { HonoContext } from '../../context.ts';
-import { cursorPage, decodeCursor, encodeCursor } from '../../utils/pagination.ts';
 
 const CursorSchema = z.strictObject({ scope: z.string(), index: z.int().nonnegative() });
 
@@ -15,7 +14,7 @@ export function decodeSetCursor(value: string) {
 const PAGE_SIZE = 30;
 
 export function setPage<Row>(
-  c: HonoContext,
+  c: ExceptionContext,
   scope: string,
   cursorValue: SetCursor | undefined,
   rows: readonly Row[],

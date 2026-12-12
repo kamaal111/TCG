@@ -1,5 +1,6 @@
 import Foundation
 import TCGCache
+import TCGOfflineStorage
 import Testing
 
 @testable import TCGApp

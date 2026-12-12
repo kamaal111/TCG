@@ -1,5 +1,6 @@
 import url from 'node:url';
 
+import { normalizeCollectorNumber } from '@tcg/card-search/identifiers';
 import { InternalServerError } from '@tcg/http/exceptions';
 import {
   caseWhen,
@@ -28,7 +29,6 @@ import {
 } from '../../card-pricing/catalog.ts';
 import type { CardLanguage } from '../../card-pricing/languages.ts';
 import { CARD_GAME_MAP, PRICING_SEARCH_MODE_MAP, type CardGame } from '../../card-pricing/types.ts';
-import { normalizeCollectorNumber } from '../../card-pricing/utils/identifiers.ts';
 import { CATALOG_PAGE_SIZE } from '../../card-pricing/utils/pagination.ts';
 import { normalizeCardNumber } from '../../card-pricing/utils/query.ts';
 import { splitScrydexPricingId, VARIANT_GROUP_FIELD } from '../../card-pricing/utils/variant-identity.ts';

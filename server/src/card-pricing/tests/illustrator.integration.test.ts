@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 
-import { LIST_CARDS_ROUTE_PATH } from '../../cards/routes/list-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../../cards/http/routes/list-cards.ts';
 import { CardsListResponseSchema } from '../../cards/schemas/responses.ts';
 import { createTestCard, validCardPayload } from '../../cards/tests/utils.ts';
 import { card, cardMetadata } from '../../db/schema/cards.ts';
 import { PostgresCardPricingRepository } from '../../persistence/postgres/card-pricing.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../http/routes/search-pricing.ts';
 import { CARD_GAME_MAP } from '../types.ts';
 
 describe('Illustrator search and owned filtering', () => {

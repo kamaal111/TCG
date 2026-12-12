@@ -3,7 +3,7 @@ import { cardPrice } from '../../db/schema/card-pricing.ts';
 import { card } from '../../db/schema/cards.ts';
 import { exchangeRate } from '../../db/schema/forex.ts';
 import { integrationTest } from '../../tests/fixtures.ts';
-import { LIST_CARDS_ROUTE_PATH } from '../routes/list-cards.ts';
+import { LIST_CARDS_ROUTE_PATH } from '../http/routes/list-cards.ts';
 import { CardSchema } from '../schemas/responses.ts';
 
 integrationTest(

@@ -1,8 +1,8 @@
+import { paginationCursor } from '@tcg/pagination';
 import { z } from 'zod';
 
 import { CARD_GAMES } from '../../cards/types.ts';
 import { RarityFilterSchema } from '../../schemas/rarity-filter.ts';
-import { paginationCursor } from '../../utils/pagination.ts';
 import {
   CardLanguagesQuerySchema,
   CardLanguageSchema,

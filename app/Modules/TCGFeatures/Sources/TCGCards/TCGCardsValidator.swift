@@ -7,6 +7,7 @@
 
 import Foundation
 import KamaalExtensions
+import TCGCardsCore
 import TCGClient
 
 enum TCGCardsValidator {

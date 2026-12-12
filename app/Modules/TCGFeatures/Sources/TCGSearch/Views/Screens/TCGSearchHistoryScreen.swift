@@ -1,7 +1,9 @@
 import SwiftUI
 import TCGClient
 import TCGDesignSystem
+import TCGFeatureUI
 import TCGModels
+import TCGSearchCore
 
 struct TCGSearchHistoryScreen: View {
     let history: TCGSearchHistoryStore

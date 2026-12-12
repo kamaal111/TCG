@@ -22,7 +22,7 @@ import { expectErrorResponse, expectValidationIssueForField, sessionHeaders } fr
 import { integrationTest } from '../../tests/fixtures.ts';
 import { WishlistPageSchema } from '../../wishlist/schemas/responses.ts';
 import { catalogExpansions, catalogPrintings } from '../catalog-metadata.ts';
-import { SEARCH_PRICING_ROUTE_PATH } from '../routes/search-pricing.ts';
+import { SEARCH_PRICING_ROUTE_PATH } from '../http/routes/search-pricing.ts';
 import { PricingSearchResponseSchema } from '../schemas/responses.ts';
 import {
   CARD_GAME_MAP,

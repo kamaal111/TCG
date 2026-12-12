@@ -1,4 +1,4 @@
-import { purchasePriceChangePercent } from '../utils/purchase-price.ts';
+import { purchasePriceChangePercent } from '../domain/purchase-price.ts';
 
 const batches: Parameters<typeof purchasePriceChangePercent>[0] = [
   { quantity: 2, purchasePrice: '2', currency: 'USD' },

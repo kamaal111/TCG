@@ -1,4 +1,5 @@
 import TCGClient
+import TCGCollectionsCore
 
 struct BinderSlotSelection: Identifiable {
     let position: BinderPosition

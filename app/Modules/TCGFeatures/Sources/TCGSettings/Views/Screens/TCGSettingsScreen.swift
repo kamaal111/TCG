@@ -5,14 +5,13 @@
 
 import KamaalAuth
 import SwiftUI
-import TCGCards
 import TCGClient
 import TCGPreferences
 import TCGUtils
 import UniformTypeIdentifiers
 
-public struct TCGSettingsScreen: View {
-    @Environment(\.tcgCollections) private var collections
+public struct TCGSettingsScreen<Artwork: View, Offline: View, Transfer: View, Tags: View>: View {
+    private let collectionTransfer: Transfer?
     @Environment(\.tcgPreferences) private var preferences
     @Environment(\.tcgPricePrivacy) private var pricePrivacy
     @Environment(KamaalAuth.self) private var auth
@@ -20,8 +19,9 @@ public struct TCGSettingsScreen: View {
         @Environment(\.dismiss) private var dismiss
     #endif
 
-    @Environment(\.cardArtworkCacheSettings) private var artworkCacheSettings
-    @Environment(\.offlineCollectionSettings) private var offlineSettings
+    private let artworkCacheSettings: Artwork?
+    private let offlineSettings: Offline?
+    private let onSignOut: (@MainActor () -> Void)?
 
     @State private var isSigningOut = false
 
@@ -32,23 +32,31 @@ public struct TCGSettingsScreen: View {
     @State private var exportFilename = "mintomo-cards"
     @State private var feedback: String?
     @State private var isShowingFeedback = false
-    private let exportAction: (@MainActor () async -> Result<URL, CardsExportError>)?
-    private let templateAction: (@MainActor () -> Result<URL, CardsExportError>)?
+    private let exportAction: (@MainActor () async -> Result<URL, any Error>)?
+    private let templateAction: (@MainActor () -> Result<URL, any Error>)?
     private let importAction: (@MainActor (URL) -> Void)?
     private let version: AppVersion
     private let showsSignOut: Bool
-    private let tagManagementCards: TCGCards?
+    private let tagDestination: (@MainActor () -> Tags)?
 
     public init(
         showsSignOut: Bool,
-        tagManagementCards: TCGCards?,
-        onExport: (@MainActor () async -> Result<URL, CardsExportError>)?,
-        onDownloadTemplate: (@MainActor () -> Result<URL, CardsExportError>)?,
+        artwork: Artwork?,
+        offline: Offline?,
+        onSignOut: (@MainActor () -> Void)?,
+        collectionTransfer: Transfer?,
+        tagDestination: (@MainActor () -> Tags)?,
+        onExport: (@MainActor () async -> Result<URL, any Error>)?,
+        onDownloadTemplate: (@MainActor () -> Result<URL, any Error>)?,
         onImport: (@MainActor (URL) -> Void)?
     ) {
         version = .main
         self.showsSignOut = showsSignOut
-        self.tagManagementCards = tagManagementCards
+        artworkCacheSettings = artwork
+        offlineSettings = offline
+        self.onSignOut = onSignOut
+        self.collectionTransfer = collectionTransfer
+        self.tagDestination = tagDestination
         exportAction = onExport
         templateAction = onDownloadTemplate
         importAction = onImport
@@ -56,14 +64,22 @@ public struct TCGSettingsScreen: View {
 
     init(
         version: AppVersion,
-        tagManagementCards: TCGCards?,
-        onExport: (@MainActor () async -> Result<URL, CardsExportError>)?,
-        onDownloadTemplate: (@MainActor () -> Result<URL, CardsExportError>)?,
+        artwork: Artwork?,
+        offline: Offline?,
+        onSignOut: (@MainActor () -> Void)?,
+        collectionTransfer: Transfer?,
+        tagDestination: (@MainActor () -> Tags)?,
+        onExport: (@MainActor () async -> Result<URL, any Error>)?,
+        onDownloadTemplate: (@MainActor () -> Result<URL, any Error>)?,
         onImport: (@MainActor (URL) -> Void)?
     ) {
         self.version = version
         showsSignOut = true
-        self.tagManagementCards = tagManagementCards
+        artworkCacheSettings = artwork
+        offlineSettings = offline
+        self.onSignOut = onSignOut
+        self.collectionTransfer = collectionTransfer
+        self.tagDestination = tagDestination
         exportAction = onExport
         templateAction = onDownloadTemplate
         importAction = onImport
@@ -74,10 +90,10 @@ public struct TCGSettingsScreen: View {
             auth: auth,
             pricePrivacy: pricePrivacy,
             artworkCache: artworkCacheSettings,
-            offlineCollection: offlineSettings?.content,
+            offlineCollection: offlineSettings,
             preferences: preferences,
-            showsCollectionTransfer: collections != nil,
-            tagManagementCards: auth.isLoggedIn ? tagManagementCards : nil,
+            collectionTransfer: collectionTransfer,
+            tagDestination: auth.isLoggedIn ? tagDestination : nil,
             cardTransfer: cardTransfer,
             versionText: version.displayText,
             sessionEnd: showsSignOut ? .init(isDisabled: isSigningOut || isWorking, action: signOut) : nil
@@ -195,7 +211,7 @@ public struct TCGSettingsScreen: View {
     private func signOut() {
         Task {
             isSigningOut = true
-            offlineSettings?.signOut()
+            onSignOut?()
             preferences?.clearSession()
             await auth.signOut()
             isSigningOut = false
@@ -203,28 +219,5 @@ public struct TCGSettingsScreen: View {
                 dismiss()
             #endif
         }
-    }
-}
-
-private struct OfflineCollectionSettingsContent {
-    let content: AnyView
-    let signOut: @MainActor () -> Void
-}
-
-extension EnvironmentValues {
-    @Entry fileprivate var cardArtworkCacheSettings: AnyView?
-    @Entry fileprivate var offlineCollectionSettings: OfflineCollectionSettingsContent?
-}
-
-extension View {
-    public func cardArtworkCacheSettings<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        environment(\.cardArtworkCacheSettings, AnyView(content()))
-    }
-
-    public func offlineCollectionSettings<Content: View>(
-        @ViewBuilder content: () -> Content,
-        onSignOut: @escaping @MainActor () -> Void
-    ) -> some View {
-        environment(\.offlineCollectionSettings, .init(content: AnyView(content()), signOut: onSignOut))
     }
 }

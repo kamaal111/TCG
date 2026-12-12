@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import type { HonoContext, HonoEnvironment } from '../context.ts';
 import type { ForexDisplayContext } from '../forex/display.ts';
+import type { ForexService } from '../forex/service.ts';
 
 export const SEARCH_SORT_MAP = {
   PRICE_ASCENDING: 'price_asc',
@@ -69,11 +70,11 @@ export async function searchSortDisplay(c: HonoContext, sort: string | undefined
     return undefined;
   }
 
-  return priceSortDisplay(c);
+  return priceSortDisplay(c.get('forexService'));
 }
 
-export async function priceSortDisplay(c: HonoContext) {
-  const result = await c.get('forexService').displayContext();
+export async function priceSortDisplay(service: Pick<ForexService, 'displayContext'>) {
+  const result = await service.displayContext();
 
   if (result.isErr()) {
     throw result.error;

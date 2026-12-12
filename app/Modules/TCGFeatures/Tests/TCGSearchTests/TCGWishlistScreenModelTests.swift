@@ -1,12 +1,14 @@
 import Foundation
 import KamaalLogger
 import TCGModels
+import TCGSearchCore
 import TCGUtils
-import TCGWishlist
+import TCGWishlistCore
 import Testing
 
 @testable import TCGClient
 @testable import TCGSearch
+@testable import TCGWishlist
 
 @MainActor
 struct TCGWishlistScreenModelTests {
@@ -15,7 +17,8 @@ struct TCGWishlistScreenModelTests {
         let gate = WishlistRequestGate()
         let client = WishlistTestClient(
             responses: [
-                Self.page(entries: [WishlistTestClient.luffy], nextCursor: "old"), Self.empty,
+                Self.page(entries: [WishlistTestClient.luffy], nextCursor: "old"),
+                Self.empty,
             ],
             firstRequestGate: gate,
             saves: []
@@ -246,7 +249,8 @@ struct TCGWishlistScreenModelTests {
 
         #expect(
             await client.requests == [
-                .init(filters: .unfiltered, cursor: nil), .init(filters: .unfiltered, cursor: "new-page-two"),
+                .init(filters: .unfiltered, cursor: nil),
+                .init(filters: .unfiltered, cursor: "new-page-two"),
             ]
         )
         #expect(reopened.entries == [WishlistTestClient.pikachu, WishlistTestClient.luffy])
@@ -450,7 +454,8 @@ struct TCGWishlistScreenModelTests {
         #expect(model.cursor == nil)
         #expect(
             await client.requests == [
-                .init(filters: .unfiltered, cursor: "page-two"), .init(filters: .unfiltered, cursor: "page-two"),
+                .init(filters: .unfiltered, cursor: "page-two"),
+                .init(filters: .unfiltered, cursor: "page-two"),
             ]
         )
     }
@@ -532,7 +537,8 @@ struct TCGWishlistScreenModelTests {
         #expect(reopened.cursor == "new-page-two")
         #expect(
             await client.requests == [
-                .init(filters: .unfiltered, cursor: "old-page-two"), .init(filters: .unfiltered, cursor: nil),
+                .init(filters: .unfiltered, cursor: "old-page-two"),
+                .init(filters: .unfiltered, cursor: nil),
             ]
         )
     }
@@ -622,7 +628,8 @@ struct TCGWishlistScreenModelTests {
         let gate = WishlistRequestGate()
         let client = WishlistTestClient(
             responses: [
-                Self.page(entries: [WishlistTestClient.luffy], nextCursor: nil), Self.empty,
+                Self.page(entries: [WishlistTestClient.luffy], nextCursor: nil),
+                Self.empty,
             ],
             firstRequestGate: gate,
             saves: []

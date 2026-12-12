@@ -35,6 +35,14 @@ public enum SwiftLintCommand {
     }
 
     public static func run(name: String, scope: Scope, inspect: (SourceFileSyntax) -> [LintDiagnostic]) {
+        runWithPath(name: name, scope: scope) { tree, _ in inspect(tree) }
+    }
+
+    public static func runWithPath(
+        name: String,
+        scope: Scope,
+        inspect: (SourceFileSyntax, String) -> [LintDiagnostic]
+    ) {
         let paths = CommandLine.arguments.dropFirst()
         guard !paths.isEmpty else {
             writeError("Usage: \(name) <file-or-directory> ...")
@@ -45,9 +53,11 @@ public enum SwiftLintCommand {
         for path in paths {
             do {
                 let files = try swiftFiles(at: URL(filePath: path)).filter(scope.includes)
-                for diagnostic in files.flatMap({ diagnostics(in: $0, inspect: inspect) }) {
-                    writeError(diagnostic)
-                    failed = true
+                for file in files {
+                    for diagnostic in diagnostics(in: file, inspect: { inspect($0, file.path) }) {
+                        writeError(diagnostic)
+                        failed = true
+                    }
                 }
             } catch {
                 writeError("\(path):1:1: error: Cannot list Swift sources: \(error.localizedDescription)")

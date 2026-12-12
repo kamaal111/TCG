@@ -1,5 +1,6 @@
 import SwiftUI
 import TCGDesignSystem
+import TCGDomain
 import TCGListSupport
 import TCGSnapshotTesting
 import TCGTestUtils

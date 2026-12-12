@@ -1,0 +1,88 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Enter a UUID card ID, such as 550e8400-e29b-41d4-a716-446655440000. Use the same ID for every purchase of this card." : {
+
+    },
+    "Enter a UUID purchase ID, or leave it blank to generate one." : {
+
+    },
+    "Enter a nonnegative price using a decimal point and at most six decimal places, such as 2.50." : {
+
+    },
+    "Enter a real date as YYYY-MM-DD with a purchase price, or leave this field blank." : {
+
+    },
+    "Enter a supported currency code, such as EUR, USD or JPY, or leave it blank when the price is blank." : {
+
+    },
+    "Enter a value between 1 and %lld characters." : {
+
+    },
+    "Enter a whole number from 1 to 999." : {
+
+    },
+    "Enter an ISO 8601 timestamp, such as 2026-07-20T10:30:00Z, or leave it blank." : {
+
+    },
+    "Enter mint, near_mint, excellent, good, played, or damaged." : {
+
+    },
+    "Enter one_piece or pokemon." : {
+
+    },
+    "Missing columns: %@. Download the CSV template and copy your data into its columns." : {
+
+    },
+    "Please correct the highlighted fields." : {
+
+    },
+    "Provide both purchase_price and currency, or leave both blank." : {
+
+    },
+    "Row %lld has %lld columns; the header has %lld. Check for missing cells or extra commas. Put text containing commas inside double quotes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Row %1$lld has %2$lld columns; the header has %3$lld. Check for missing cells or extra commas. Put text containing commas inside double quotes."
+          }
+        }
+      }
+    },
+    "Shorten the notes to 2000 characters or fewer." : {
+
+    },
+    "Shorten the set name to 200 characters or fewer." : {
+
+    },
+    "Some column names appear more than once. Keep one of each column, using the CSV template as a guide." : {
+
+    },
+    "The CSV file could not be saved. Try exporting again." : {
+
+    },
+    "The CSV structure breaks at row %lld. Close quoted fields and double any quotes inside them, or save the file again as CSV from your spreadsheet app." : {
+
+    },
+    "The server is unavailable. Please try again." : {
+
+    },
+    "These purchases exceed 999 copies in one condition. Reduce the quantities or exclude this purchase." : {
+
+    },
+    "This card is no longer in your collection." : {
+
+    },
+    "This differs from another purchase of the same card. Make the card fields match, or give it a different card ID." : {
+
+    },
+    "This file could not be read as UTF-8 text. Save it as a UTF-8 CSV and choose the file again." : {
+
+    },
+    "This purchase ID is repeated. Remove the duplicate row or use a different purchase ID." : {
+
+    }
+  },
+  "version" : "1.0"
+}

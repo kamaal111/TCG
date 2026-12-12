@@ -1,7 +1,7 @@
 import { CATALOG_PRINTING_EXAMPLE } from '../../card-pricing/schemas/examples.ts';
 import { IMPORT_CARD_EXAMPLE } from '../../cards/schemas/examples.ts';
 import { COLLECTION_BACKUP_VERSION, UNALLOCATED_SLOT_QUANTITY } from '../constants.ts';
-import { COLLECTION_KIND_MAP } from '../kinds.ts';
+import { COLLECTION_KIND_MAP } from '../domain/kinds.ts';
 
 export const BINDER_SLOT_EXAMPLE = {
   row: 1,

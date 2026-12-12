@@ -8,6 +8,7 @@
 import Foundation
 import KamaalExtensions
 import Synchronization
+import TCGDomain
 
 struct PreviewTCGCardsClient: TCGCardsClient {
     private let state: PreviewTCGCardsState

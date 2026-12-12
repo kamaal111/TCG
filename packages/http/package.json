@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./pagination": "./src/pagination.ts",
     "./status": "./src/status.ts",
     "./open-api": "./src/open-api.ts",
     "./request-logging": "./src/request-logging.ts",

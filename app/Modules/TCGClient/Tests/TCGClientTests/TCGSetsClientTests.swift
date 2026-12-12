@@ -1,6 +1,7 @@
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
+import TCGDomain
 import Testing
 
 @testable import TCGClient

@@ -18,8 +18,11 @@
     "@kamaalio/kamaal": "catalog:",
     "@kamaalio/kamaal-auth-core": "catalog:",
     "@kamaalio/kamaal-auth-hono": "catalog:",
+    "@tcg/card-search": "workspace:*",
     "@tcg/crypto": "workspace:*",
+    "@tcg/domain": "workspace:*",
     "@tcg/http": "workspace:*",
+    "@tcg/pagination": "workspace:*",
     "@tcg/scrydex": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-extensions": "workspace:*",
@@ -35,6 +38,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@ast-grep/napi": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@vitest/coverage-v8": "catalog:",

@@ -1,5 +1,12 @@
 # TCG Repository Guide
 
+## Feature architecture
+
+- Before adding a feature, read [the feature playbook](docs/architecture/feature-playbook.md). Identify the owning domain, closest production example and shared interaction to extend.
+- Use the repository-local `tcg-swift-feature` skill for app features, `tcg-shared-ui` for screens and controls, and `tcg-server-feature` for server features.
+- Follow the [Swift boundaries](docs/architecture/swift.md), [server boundaries](docs/architecture/server.md) and [screen patterns](docs/architecture/design-system.md). Document specialized behavior in [exceptions](docs/architecture/exceptions.md) with its owning declaration and rationale.
+- Keep package dependencies explicit. Add tests for the shared behavior and feature-specific variations. Run `just lint-app` for SwiftPM and SwiftSyntax rules and `just test-server` for TypeScript architecture tests.
+
 ## Project Workflow
 
 - Run `just` from the repository root before working to discover the available recipes.
@@ -8,6 +15,8 @@
 - Use `pnpm` for Node.js work and `uv run` for Python code that needs project packages.
 - Prefer root `just` recipes for project workflows; do not start the server directly or in the background. Use `just dev-server` only when explicitly asked to start it.
 - Use `just update-card-catalog` to refresh and pin the card catalog. It reuses saved pages and has a default request cap. Use `just rebuild-card-catalog ARCHIVE` for offline recovery from a full archive.
+- Keep Swift array and dictionary literals on one line or put each element on its own line. Apply this independently to nested literals.
+- Write Swift `@Test` function names as readable phrases enclosed in backticks. Keep file headers above imports.
 - Never invoke iOS `xcodebuild` tests directly. Use `just test-app-ios` or `just test-snapshots-ios`; these recipes serialize access to the shared CoreSimulator device across agents.
 - Agents must run recipes that include iOS simulator tests outside any filesystem sandbox. The simulator wrapper intentionally fails before launching CoreSimulator when the required access is unavailable.
 - For TCG Swift-client endpoint work, use the repository-local `tcg-client-endpoint` skill alongside the relevant Kamaal Super Mind skills.
@@ -17,7 +26,7 @@
 - Use domain-specific error types for neverthrow `Result` and `ResultAsync` failures; do not expose generic `Error` as their failure type. Errors returned to API users must use custom errors extending `APIException`. Keep unknown failures at capture boundaries and map them into the domain error contract.
 - All application-defined error classes must inherit from a base in `packages/http/src/exceptions.ts`; add missing status bases there. Do not extend or construct generic errors in production code. Repositories may construct shared exceptions without HTTP context; the HTTP handler adds the request ID. Keep diagnostic details in causes or diagnostic messages and use safe response messages.
 - When changing user-facing Swift text, use compiler-extractable localized APIs and the owning module's resource bundle. Sync its string catalog through Xcode or `xcstringstool`, including both platforms' strings. `just ready-app` checks catalog coverage after compilation; see `app/README.md#localization-coverage`.
-- For cursor-paginated endpoints, use `paginatedResponseSchema` and `serializePage` from `server/src/schemas/pagination.ts`. Both `entries` and `next_cursor` are required. Pass the feature's entry schema and extend the page only when the feature needs extra metadata. Use `server/src/utils/pagination.ts` for cursor encoding, decoding, and validation.
+- For cursor-paginated endpoints, use `paginatedResponseSchema` and `serializePage` from `@tcg/http/pagination`. Both `entries` and `next_cursor` are required. Pass the feature's entry schema and extend the page only when the feature needs extra metadata. Use `@tcg/pagination` for cursor encoding, decoding, and validation.
 
 ## Dev Container
 

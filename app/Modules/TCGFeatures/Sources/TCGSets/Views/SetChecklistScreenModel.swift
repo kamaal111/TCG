@@ -5,6 +5,7 @@ import SwiftUI
 import TCGCache
 import TCGClient
 import TCGDesignSystem
+import TCGListCore
 
 @MainActor
 @Observable

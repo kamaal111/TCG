@@ -1,9 +1,9 @@
+import { paginatedResponseSchema } from '@tcg/http/pagination';
 import { z } from 'zod';
 
 import { CATALOG_PRINTING_EXAMPLE } from '../../card-pricing/schemas/examples.ts';
 import { PricedCardSchema, PrintingKeySchema } from '../../card-pricing/schemas/responses.ts';
 import { IllustratorNameSchema } from '../../card-pricing/utils/illustrator.ts';
-import { paginatedResponseSchema } from '../../schemas/pagination.ts';
 import { RarityChoicesSchema } from '../../schemas/rarity-filter.ts';
 
 const ProgressCountSchema = z.int().nonnegative().meta({ maximum: undefined });

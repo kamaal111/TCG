@@ -6,6 +6,7 @@ import Observation
 import TCGCards
 import TCGClient
 import TCGImageLoading
+import TCGOfflineStorage
 import TCGUtils
 
 @MainActor

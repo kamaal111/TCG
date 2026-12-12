@@ -1,4 +1,5 @@
 import SwiftUI
+import TCGCardsCore
 
 struct CSVImportReviewContent: View {
     @Environment(TCGCards.self) private var collection

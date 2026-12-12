@@ -5,8 +5,12 @@ import TCGDesignSystem
 
 struct CardTagColor: Equatable {
     static let presets: [Self] = [
-        .init(rgb: 0xFDE68A), .init(rgb: 0xFCA5A5), .init(rgb: 0xBBF7D0),
-        .init(rgb: 0xBFDBFE), .init(rgb: 0xDDD6FE), .init(rgb: 0x172554),
+        .init(rgb: 0xFDE68A),
+        .init(rgb: 0xFCA5A5),
+        .init(rgb: 0xBBF7D0),
+        .init(rgb: 0xBFDBFE),
+        .init(rgb: 0xDDD6FE),
+        .init(rgb: 0x172554),
     ]
 
     private let rgb: UInt32

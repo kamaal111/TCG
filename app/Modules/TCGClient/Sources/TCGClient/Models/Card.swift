@@ -7,6 +7,7 @@
 
 import Foundation
 import KamaalExtensions
+import TCGDomain
 
 public enum ClientCardGame: String, Codable, Hashable, Sendable, CaseIterable {
     case onePiece = "one_piece"

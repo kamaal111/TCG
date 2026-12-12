@@ -37,10 +37,23 @@ struct TCGOfflineCollectionClientTests {
     }
 
     @Test(arguments: [
-        ("No.072", true), ("No 072", true), ("#72", true), ("№072", true), ("Ｎｏ．０７２", true),
-        ("Shiftry #072", true), ("ダーテング No.072", true), ("#072/071", true), ("072 071", true),
-        ("Pikachu #72", false), ("#172", false), ("#072/165", false), ("#072/71", false),
-        ("ProjectNo.072", false), ("#rare", false), ("No.", false), ("#OP09-072", false),
+        ("No.072", true),
+        ("No 072", true),
+        ("#72", true),
+        ("№072", true),
+        ("Ｎｏ．０７２", true),
+        ("Shiftry #072", true),
+        ("ダーテング No.072", true),
+        ("#072/071", true),
+        ("072 071", true),
+        ("Pikachu #72", false),
+        ("#172", false),
+        ("#072/165", false),
+        ("#072/71", false),
+        ("ProjectNo.072", false),
+        ("#rare", false),
+        ("No.", false),
+        ("#OP09-072", false),
     ])
     func `Searches downloaded Pokémon by number format`(query: String, matches: Bool) async throws {
         let transport = OfflineTransport(

@@ -1,5 +1,6 @@
 import Foundation
 import KamaalLogger
+import TCGDomain
 import TCGUtils
 
 public struct CatalogSetReference: Codable, Hashable, Sendable, Identifiable {

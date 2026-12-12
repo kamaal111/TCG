@@ -5,6 +5,7 @@ import SwiftUI
 import TCGCache
 import TCGCardDetails
 import TCGClient
+import TCGDomain
 import TCGUtils
 
 @MainActor

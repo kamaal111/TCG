@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "%@ • %@" : {
       "localizations" : {
         "en" : {
@@ -34,9 +24,6 @@
 
     },
     "Add %@ to collection" : {
-
-    },
-    "All" : {
 
     },
     "Cancel" : {
@@ -63,19 +50,10 @@
     "Couldn't load more cards" : {
 
     },
-    "Couldn't load wishlist" : {
-
-    },
     "Details for %@" : {
 
     },
-    "Enter at least two characters to search." : {
-
-    },
     "Explore image of %@" : {
-
-    },
-    "Game" : {
 
     },
     "Illustrator" : {
@@ -84,19 +62,10 @@
     "Illustrator name" : {
 
     },
-    "Loading wishlist…" : {
-
-    },
     "Market" : {
 
     },
     "No match" : {
-
-    },
-    "No matching cards" : {
-
-    },
-    "No price" : {
 
     },
     "No search history" : {
@@ -112,9 +81,6 @@
 
     },
     "Remove" : {
-
-    },
-    "Remove from Wishlist" : {
 
     },
     "Remove from history" : {
@@ -147,12 +113,6 @@
     "Switch to Pokémon?" : {
 
     },
-    "Tap the heart in a search result’s details to save the card." : {
-
-    },
-    "The server is unavailable. Please try again." : {
-
-    },
     "This filter is available for Pokémon. Applying it changes Game to Pokémon." : {
 
     },
@@ -160,15 +120,6 @@
 
     },
     "This removes your All games searches from this device." : {
-
-    },
-    "View set checklist" : {
-
-    },
-    "Wishlist" : {
-
-    },
-    "Your wishlist is empty" : {
 
     }
   },
