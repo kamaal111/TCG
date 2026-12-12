@@ -1,0 +1,19 @@
+app/Modules/TCGFeatures/Sources/TCGCardDetails/WishlistFeedback.swift
+  s_481dfc8d80082b::t_e2f52d68cac8f8 21-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "23c74d6d421a7c37abe4b21d71c1728d99fdccd6",
+  "prompts": {},
+  "sessions": {
+    "s_481dfc8d80082b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aad-833a-7e60-b1a7-845c65102ff7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
